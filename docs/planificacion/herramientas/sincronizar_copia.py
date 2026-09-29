@@ -45,7 +45,8 @@ def ultimo_commit_relevante(back, ref):
 
 
 def sha256(contenido):
-    return hashlib.sha256(contenido).hexdigest()
+    # Hash sobre fines de línea LF: evita falsas alarmas cuando Git convierte a CRLF en Windows (core.autocrlf).
+    return hashlib.sha256(contenido.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def copiar(a):
@@ -82,6 +83,7 @@ def copiar(a):
         "sincronizado_por": {"equipo": a.equipo, "sesion": a.sesion},
         "archivos": sorted(entradas, key=lambda e: e["ruta"]),
         "hash_excluye": [MANIFIESTO],
+        "hash_normalizacion": "SHA-256 del contenido con fines de linea convertidos a LF",
         "nota": "Copia de solo lectura. Editar en el origen y volver a sincronizar. RESERVAS.json aquí es informativo; la autoridad es origin/developer del backend.",
     }
     with open(os.path.join(destino, MANIFIESTO), "w", encoding="utf-8", newline="\n") as f:
