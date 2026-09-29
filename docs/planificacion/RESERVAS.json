@@ -5,7 +5,7 @@
     {
       "tarea": "T-001a",
       "jira": "GS-52",
-      "estado": "ACTIVA",
+      "estado": "TRANSFERIDA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20260929T1546Z-codex",
@@ -16,8 +16,25 @@
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:00:04Z",
       "ultima_actividad_utc": "2026-09-29T16:17:10Z",
+      "cerrada_utc": "2026-09-29T16:53:16Z",
+      "nota": "Implementacion y evidencia publicadas en origin/feat/T-001a-solucion-base@b61bf84; transferida a EQUIPO-01-20260929T1653Z-codex para revision de ARQUITECTURA."
+    },
+    {
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260929T1653Z-codex",
+      "rol": "ARQUITECTURA",
+      "alcance": "Revision independiente de arquitectura y criterios tecnicos de la solucion backend base; sin modificar el codigo revisado",
+      "repos": ["BE"],
+      "recursos": ["SHARED-BE"],
+      "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-29T16:53:16Z",
+      "ultima_actividad_utc": "2026-09-29T16:53:16Z",
       "cerrada_utc": null,
-      "nota": "Implementacion y evidencia publicadas en origin/feat/T-001a-solucion-base@b61bf84; Jira en-revision; pendiente revision de ARQUITECTURA y prueba en EQUIPO-02."
+      "nota": "Revision solicitada por el usuario; la validacion fisica en EQUIPO-02 sigue siendo independiente."
     }
   ]
 }
