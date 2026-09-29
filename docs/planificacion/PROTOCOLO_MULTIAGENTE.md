@@ -9,10 +9,10 @@ Objetivo: que cualquier agente (Claude o Codex) en cualquiera de las dos computa
 | Qué | Autoridad | Ubicación |
 |---|---|---|
 | Planificación técnica (este directorio) | Backend, rama `developer` | `Assaylab_Back/docs/planificacion/` |
-| Copia de lectura de la planificación | Frontend, rama de integración (D-01) | `Assaylab_Front/docs/planificacion/` + `MANIFIESTO_SINCRONIZACION.json` |
+| Copia de lectura de la planificación | Frontend, rama `developer` | `Assaylab_Front/docs/planificacion/` + `MANIFIESTO_SINCRONIZACION.json` |
 | Estado operativo, prioridad, dependencias | Jira proyecto `GS` | Sitio Atlassian (D-10) |
 | Exclusividad de ejecución | Registro de reservas | `Assaylab_Back` `origin/developer:docs/planificacion/RESERVAS.json` |
-| Código integrado | Rama de integración de cada repo | BE `developer`; FE según D-01 |
+| Código integrado | `developer` en cada repo | `develop` del frontend está en desuso (D-01) |
 | Producción | `main` | **Prohibido tocar sin autorización humana explícita para esa promoción** |
 
 Orden de consulta ante discrepancia: reservas remotas (exclusividad) > Jira (estado) > `TASKS.md` (definición). Si Jira dice "Listo" pero no hay evidencia integrada, la tarea se trata como `PENDIENTE_DE_VERIFICACION`, no como hecha.
@@ -36,7 +36,7 @@ Proveedor ≠ tecnología: Claude y Codex pueden ejecutar cualquier tarea para l
 
 1. Declarar computadora, sesión y rol (§2).
 2. En cada repo: `git status`, `git branch --show-current`, `git remote -v`. Si hay cambios locales ajenos a la tarea, **no** descartarlos: registrarlos y consultar.
-3. `git fetch origin` en ambos repos; `git log --oneline -15 origin/developer` (BE) y `origin/<rama FE>` (FE).
+3. `git fetch origin` en ambos repos; `git log --oneline -15 origin/developer` en cada uno.
 4. Actualizar la copia local solo por avance rápido (`git merge --ff-only`) o trabajar en un worktree nuevo; nunca `reset --hard` sobre trabajo local.
 5. Leer en el backend remoto: `PLAN_MAESTRO_IMPLEMENTACION.md`, `ESTADO_PROYECTO.md`, `DECISIONES_Y_BLOQUEOS.md`, las últimas 5 entradas de `ENTREGAS.md`.
 6. Consultar Jira (JQL `project = GS AND statusCategory != Done ORDER BY rank`) si hay acceso; si no, registrarlo y **no** iniciar ni cerrar tareas compartidas (§7).
@@ -153,7 +153,7 @@ Sin acceso al remoto de GitHub o a Jira: no reservar, no liberar, no cerrar tare
 
 1. El contrato (OpenAPI) se publica primero en BE (`contracts/openapi.v1.json`) en la rama de la tarea.
 2. FE implementa contra ese contrato (mock si el BE no está integrado).
-3. Integración: BE primero en `developer`, luego FE en su rama de integración; se prueba el par **exacto** y se registra: `BE@<sha> + FE@<sha>` en la entrega y en Jira.
+3. Integración: BE primero en `developer`, luego FE en `developer`; se prueba el par **exacto** y se registra: `BE@<sha> + FE@<sha>` en la entrega y en Jira.
 4. Si se integra un lado y el otro falla, la tarea queda `EN_QA` con la discrepancia registrada; no se cierra.
 
 ## 9. Sincronización de la documentación al frontend
@@ -162,12 +162,12 @@ La documentación se edita **solo** en el backend y luego se copia. Nunca editar
 
 ```bash
 # 1. Publicar primero el cambio de documentación en origin/developer del backend.
-# 2. En un worktree del frontend basado en su rama de integración:
+# 2. En un worktree del frontend basado en origin/developer:
 python Assaylab_Back/docs/planificacion/herramientas/sincronizar_copia.py copiar \
   --back Assaylab_Back --front wt-front-docs --equipo EQUIPO-0X --sesion <sesion>
 git -C wt-front-docs add docs/planificacion
 git -C wt-front-docs commit -m "docs(planificacion): sincroniza desde Assaylab_Back@<sha12> [skip ci]"
-git -C wt-front-docs push origin HEAD:<rama FE>
+git -C wt-front-docs push origin HEAD:developer
 # 3. Verificar:
 python Assaylab_Back/docs/planificacion/herramientas/sincronizar_copia.py verificar --back Assaylab_Back --front wt-front-docs
 ```
@@ -249,7 +249,7 @@ Si el código está integrado pero falló la actualización de estado, se regist
 
 ## 14. Reglas de Git
 
-- Todo termina en la rama de integración (BE `developer`; FE según D-01). Ramas de tarea `feat/T-xxx-slug`, `fix/T-xxx-slug`, `docs/...`.
+- Todo termina en `developer` de cada repo (en el frontend, `develop` está en desuso: no integrar ahí). Ramas de tarea `feat/T-xxx-slug`, `fix/T-xxx-slug`, `docs/...`.
 - Prohibido: modificar `main`, desplegar producción, `push --force`, `reset --hard` sobre trabajo ajeno, borrar ramas ajenas, `--no-verify`.
 - Mensajes de commit: `<tipo>(T-xxx): descripción` y línea `Jira: GS-nn`.
 - Antes de integrar: `git fetch`, revisar commits ajenos nuevos en la rama de integración, rebase/merge local de la rama de tarea, **re-ejecutar** las pruebas afectadas, luego push normal.

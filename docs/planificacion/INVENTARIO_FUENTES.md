@@ -53,7 +53,7 @@
 | ID | Repositorio | Remoto | Ramas remotas | Commit inspeccionado | Estado | Hallazgos |
 |---|---|---|---|---|---|---|
 | R-BE | Backend `Assaylab_Back` | `github.com/JOURT1/Assaylab_Back` (privado) | `main`, `developer` (ambas en el mismo commit) | `151723e` "chore: initialize backend repository" | COMPLETA | **Repositorio vacío**: el commit no contiene archivos. No hay código, pruebas, CI ni documentación. |
-| R-FE | Frontend `Assaylab_Front` | `github.com/JOURT1/Assaylab_Front` (privado) | `main`, `develop` (ambas en `0f2e00e`). **No existe `developer`** (ver D-01) | `0f2e00e` "chore: initialize AssayLab frontend" | COMPLETA (código propio) | Angular 20.3 + PrimeNG 20 + SSR (Express). Reciclado de un proyecto de restaurantes. Pantallas del flujo del laboratorio son **maquetas con datos fijos**; no consumen API salvo login/registro/parámetros heredados. Ver §3.1. |
+| R-FE | Frontend `Assaylab_Front` | `github.com/JOURT1/Assaylab_Front` (privado) | `main`, `develop` (ambas en `0f2e00e`) al inventariar. `developer` se creó el 2026-09-29 desde `develop` por D-01 | `0f2e00e` "chore: initialize AssayLab frontend" | COMPLETA (código propio) | Angular 20.3 + PrimeNG 20 + SSR (Express). Reciclado de un proyecto de restaurantes. Pantallas del flujo del laboratorio son **maquetas con datos fijos**; no consumen API salvo login/registro/parámetros heredados. Ver §3.1. |
 
 ### 3.1 Detalle del frontend (código propio revisado)
 

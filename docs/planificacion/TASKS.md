@@ -203,12 +203,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-002-identidad`.
 
 ### T-005 — Saneamiento del frontend y CI FE
-- **Jira:** nueva subtarea de GS-4 · Sprint 1 · **Estado:** LISTA (tras resolver D-01 para integrar; puede empezarse en rama) · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI`
-- **Resultado:** FE sin restos del proyecto anterior ni registro público; sin `clientSecret`; prueba unitaria corregida; decisión D-07 aplicada (SSR desactivado si se aprueba); `engines`/`.nvmrc`; workflow de CI FE (build + test headless); `README` con ramas según D-01.
+- **Jira:** nueva subtarea de GS-4 · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI`
+- **Resultado:** FE sin restos del proyecto anterior ni registro público; sin `clientSecret`; prueba unitaria corregida; decisión D-07 aplicada (SSR desactivado si se aprueba); `engines`/`.nvmrc`; workflow de CI FE (build + test headless) sobre `developer`; `README` con el flujo de ramas `main`/`developer` (D-01) indicando que `develop` está en desuso.
 - **Requisitos:** C-08, DEF-02, DEF-05, DEF-06, REQ-OPS-03, D-07.
 - **Alcance:** limpieza y CI. **Exclusiones:** login real (T-003); rediseño visual.
 - **Repos:** FE `src/app/modules/register`, `parametros`, `core/services/parametro.service.ts`, `environments/*`, `app.spec.ts`, `angular.json`, `server.ts`, `.github/workflows/ci.yml`.
-- **Dependencias:** ninguna para empezar; integración según D-01.
+- **Dependencias:** ninguna.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisa otra sesión.
 - **Pasos:** 1) Línea base (build + test). 2) Eliminar `register` y su ruta; eliminar `parametros` heredado si no se reutiliza (o dejarlo fuera de rutas con nota). 3) Quitar configuración OAuth del SPA. 4) Aplicar D-07. 5) Corregir `app.spec.ts` para lo que realmente renderiza la app. 6) CI. 7) Verificar build + test.
 - **Criterios:** `ng build` OK; `ng test` 100 % aprobadas; no hay textos "Foodie/Restaurante/Beneficios" en `src/`; no hay `clientSecret`; CI verde en un PR.

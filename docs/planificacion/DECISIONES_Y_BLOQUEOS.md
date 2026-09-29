@@ -21,7 +21,7 @@ Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara cor
 
 | ID | Tema | Estado | Opciones y evidencia | Recomendación | Tareas afectadas / bloqueadas |
 |---|---|---|---|---|---|
-| D-01 | Rama de integración del frontend | **PENDIENTE (bloquea publicar la copia en frontend)** | S01 exige `developer` en ambos repos. R-FE solo tiene `develop` y su README la define como integración/staging. A) Usar `develop` como rama de integración del frontend. B) Crear `developer` desde `develop` y retirar `develop`. | A: evita dos ramas de integración en el frontend. El protocolo usa el término "rama de integración" = `developer` (BE) / `develop` (FE) si se aprueba A. | Sincronización de documentación al frontend; todas las tareas FE. |
+| D-01 | Rama de integración del frontend | **APROBADA** por el usuario el 2026-09-29 (respuesta en la sesión de planificación): opción B | S01 exige `developer` en ambos repos. R-FE solo tenía `develop` (README: integración/staging). A) Usar `develop`. B) Crear `developer` desde `develop`. | Se creó `developer` en el frontend desde `develop` (`0f2e00e`). `developer` es la rama de integración en **ambos** repos. `develop` queda en desuso: ningún agente integra en ella ni la elimina; su retiro lo decide una persona. El README del frontend se actualiza en T-005. | Todas las tareas FE. |
 | D-02 | Estilo arquitectónico | PROPUESTA | S03 elige monolito modular (4,50/5) con texto "MVC/Razor", pero su propio C4 N2 de la alternativa 2 incluye "Aplicación Web [Angular 20 SPA]" + "Aplicación Monolítica Modular [ASP.NET Core / .NET 10]". R-FE ya es Angular 20. S05/S06 proponen microservicios (propuesta comercial de 14 meses, fuera del Capstone). | SPA Angular 20 (R-FE) + API REST monolítica modular ASP.NET Core .NET 10 con Clean Architecture y una sola base PostgreSQL (R-BE). Sin API Gateway ni microservicios. | T-001…T-005 y todo el diseño. |
 | D-03 | Correo | PROPUESTA (envío) / PENDIENTE (servicio en VPS) | S01: Amazon SES + "servicio de correo en la VPS". S04 diap.14: Amazon SES. S05/S06: Brevo. Jira GS-43: "SMTP". No hay requisito de recepción de correo ni de buzones. | SES (API v2 o SMTP) para envío transaccional. El "servicio de correo en la VPS" queda sin implementar hasta que se defina si es recepción, buzones o relay (ver D-20). | T-022, T-051, T-056. |
 | D-04 | Número de orden único | PENDIENTE (no bloquea: formato configurable) | S02 l.6: el mismo número de orden en registro de análisis, cotización y orden de trabajo. S03 RF-04: "mismo número o identificador". Prototipos S03 usan códigos distintos (`SOL-`, `COT-`, `OT-`, `ORD-`, `INF-`). S09 tiene "Número de oferta de servicios". | Asignar el número al crear la solicitud, correlativo anual sin huecos por transacción (`AAAA-NNNNN`), inmutable. Cotización = número + versión (`V1`, `V2`). OT e informe reutilizan el número. Formato parametrizable hasta confirmación. | T-011, T-013, T-020, T-030, T-050. |
@@ -69,7 +69,7 @@ Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara cor
 | C-11 | Correo en Sprint 5 (GS-42/43) vs correos necesarios desde Sprint 2 (credenciales y cotización) | S11 vs S02 | Subtarea T-022 en Sprint 2 con bandeja de salida y proveedor de desarrollo; SES en T-051. |
 | C-12 | Manual guía requerido en el primer correo (Sprint 2) vs manuales en Sprint 5 (GS-49) | S02 l.5 vs S11 | Subtarea T-028 (versión 1 del manual del cliente) en Sprint 2. |
 | C-13 | Auditoría consultable en Sprint 4 (GS-33) vs toda acción crítica auditada desde el inicio (RNF-02) | S11 vs S03 | Captura de auditoría en T-004 (Sprint 1); consulta en T-041 (Sprint 4). |
-| C-14 | Rama `developer` (S01) vs `develop` (R-FE) | S01 vs R-FE | D-01. |
+| C-14 | Rama `developer` (S01) vs `develop` (R-FE) | S01 vs R-FE | D-01 aprobada: `developer` en ambos repos. |
 
 ## 4. Bloqueos activos
 
@@ -77,7 +77,7 @@ Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara cor
 |---|---|---|---|
 | B-01 | Sin acceso API a Jira (D-10) | Actualizar Jira; verificar estado real antes de reservar | Usuario |
 | B-02 | Insumos de negocio (D-05) | Datos reales de catálogo, fórmulas y plantillas; cierre de T-010, T-033, T-044, T-042, T-050 | Usuario con la empresa |
-| B-03 | Rama del frontend (D-01) | Publicar copia de planificación en frontend e integrar tareas FE | Usuario |
+| ~~B-03~~ | Rama del frontend (D-01) — **resuelto 2026-09-29** | — | — |
 | B-04 | Dominio, VPS, cuenta AWS (D-21, D-22) | T-055c…T-055f, T-056 (Sprint 5) | Usuario |
 
 ## 5. Defectos detectados en el código existente

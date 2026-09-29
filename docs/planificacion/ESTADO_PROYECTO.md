@@ -12,15 +12,15 @@
 | Frontend | Maquetas Angular 20 que compilan; 1 prueba fallida preexistente (DEF-06); defectos DEF-01…07 |
 | Jira | 50 incidencias en To Do; cambios del plan pendientes (`REGISTRO_CAMBIOS_JIRA.md`) |
 | Reservas activas | Ninguna |
-| Copia de documentación en frontend | **No sincronizada** (D-01 pendiente) |
-| Bloqueos | B-01 Jira, B-02 insumos de negocio, B-03 rama FE, B-04 dominio/VPS/AWS |
+| Copia de documentación en frontend | Ver §5 |
+| Bloqueos | B-01 Jira, B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
 ## 2. Primeras tareas disponibles
 
 | Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
 |---|---|---|---|---|
 | 1 | T-001a Solución backend base | BE | EQUIPO-01 | Instalar SDK .NET 10 |
-| 1 | T-005 Saneamiento FE + CI | FE | EQUIPO-02 | Trabajar en rama; integrar cuando se resuelva D-01 |
+| 1 | T-005 Saneamiento FE + CI | FE | EQUIPO-02 | Integrar en `developer` del frontend |
 | 1 | T-000 Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 | 2 | T-015 Motor de cálculo de cotización | BE | Quien termine primero, tras T-001a | Dominio puro, sin migraciones |
 | 2 | T-028 Manual del cliente v1 | BE docs | Cualquiera | Sin dependencias |
@@ -39,7 +39,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-001c | nueva (GS-3) | PENDIENTE | T-001a |
 | T-004 | nueva (GS-3) | PENDIENTE | T-001b |
 | T-002 | GS-2 | PENDIENTE | T-004 |
-| T-005 | nueva (GS-4) | LISTA | Integración sujeta a D-01 |
+| T-005 | nueva (GS-4) | LISTA | — |
 | T-003 | GS-4 | PENDIENTE | T-005, contrato T-002 |
 | T-010 | nueva (GS-9) | PENDIENTE | T-001b, T-002 |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
@@ -94,4 +94,4 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Destino | Commit de origen | Estado |
 |---|---|---|
-| `Assaylab_Front/docs/planificacion/` | — | NO SINCRONIZADO (D-01) |
+| `Assaylab_Front/docs/planificacion/` (rama `developer`) | Ver `MANIFIESTO_SINCRONIZACION.json` en el frontend | Sincronizar tras cada cambio de planificación; comprobar con `sincronizar_copia.py verificar` |

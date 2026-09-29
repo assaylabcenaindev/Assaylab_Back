@@ -59,7 +59,7 @@ Cantidades: 7 hitos (H0–H6), 6 épicas existentes, 46 tareas del plan (25 mape
 
 ## 6. Fases de entrega
 
-1. **Desarrollo e integración (S1–S5):** todo trabajo en ramas de tarea basadas en la rama de integración; integración en `developer` (BE) y la rama de integración del FE (D-01). Configuración reproducible (`global.json`, `.nvmrc`, `.env.example`, PostgreSQL de desarrollo), sin despliegues.
+1. **Desarrollo e integración (S1–S5):** todo trabajo en ramas de tarea basadas en la rama de integración; integración en `developer` de ambos repos (D-01). Configuración reproducible (`global.json`, `.nvmrc`, `.env.example`, PostgreSQL de desarrollo), sin despliegues.
 2. **Validación funcional (cierre de cada release):** QA por una sesión distinta; regresión según `PLAN_PRUEBAS.md` §4.
 3. **Fase final (tras T-053):** contenerizar (T-055a) → probar contenerizado (T-055b) → staging en OVH con migraciones (T-055c) → respaldo y restauración (T-055d) → regresión completa, reversión y candidata con evidencias (T-055e) → **autorización humana** → promoción y verificación posterior (T-055f). Las pruebas previas a Docker no sustituyen las del entorno final.
 

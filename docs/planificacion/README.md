@@ -1,7 +1,7 @@
 # Planificación técnica — AssayLab
 
 Ubicación autoritativa: repositorio `Assaylab_Back`, rama `developer`, carpeta `docs/planificacion/`.
-Si estás leyendo esto en `Assaylab_Front`, es una **copia de solo lectura**: revisa `MANIFIESTO_SINCRONIZACION.json` y edita únicamente en el backend.
+Si estás leyendo esto en `Assaylab_Front` (rama `developer`), es una **copia de solo lectura**: revisa `MANIFIESTO_SINCRONIZACION.json` y edita únicamente en el backend.
 
 Orden de lectura para un agente que inicia:
 
