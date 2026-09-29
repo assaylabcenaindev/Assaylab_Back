@@ -1,5 +1,23 @@
 {
   "version_esquema": "1.0.0",
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
-  "reservas": []
+  "reservas": [
+    {
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260929T1546Z-codex",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Solucion backend base .NET 10, pruebas unitarias y endpoint de salud; sin base de datos, autenticacion ni Docker",
+      "repos": ["BE"],
+      "recursos": ["SHARED-BE"],
+      "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-29T16:00:04Z",
+      "ultima_actividad_utc": "2026-09-29T16:00:04Z",
+      "cerrada_utc": null,
+      "nota": ""
+    }
+  ]
 }
