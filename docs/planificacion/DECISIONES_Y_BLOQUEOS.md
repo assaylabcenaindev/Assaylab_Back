@@ -1,0 +1,107 @@
+# Decisiones, contradicciones, bloqueos y riesgos
+
+Fuente autoritativa: este archivo en `Assaylab_Back`, rama `developer`, `docs/planificacion/`.
+Identificadores de fuentes: ver `INVENTARIO_FUENTES.md`.
+
+Estados de una decisión: `PENDIENTE` (requiere respuesta humana), `PROPUESTA` (el plan la adopta por defecto; puede objetarse), `APROBADA` (confirmada por una persona; registrar quién y cuándo), `DESCARTADA`.
+
+Regla: un agente **no** cambia el estado de una decisión a `APROBADA` sin una confirmación humana explícita registrada (quién, fecha, medio).
+
+## 1. Jerarquía de fuentes aplicada
+
+1. Instrucciones explícitas del usuario (S01) — gobiernan flujo de trabajo, autorizaciones, VPS OVH, Amazon SES, ramas.
+2. Requisitos documentados: S02 (flujo acordado con la empresa, más reciente y más detallado) > S07 (carta de auspicio, alcance firmado) > S03/S04 (anteproyecto) > S05/S06 (propuesta comercial, no aprobada como alcance del Capstone).
+3. Jira `GS` (estado operativo; fechas y estimaciones **no se modifican**, por instrucción de S01).
+4. Código (R-BE vacío, R-FE maquetas).
+5. Propuestas técnicas de este plan (marcadas `PROPUESTA`).
+
+Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara corregir lo anterior ("cambian varias cosas", S02 l.1), salvo que S02 contradiga la carta firmada S07.
+
+## 2. Decisiones
+
+| ID | Tema | Estado | Opciones y evidencia | Recomendación | Tareas afectadas / bloqueadas |
+|---|---|---|---|---|---|
+| D-01 | Rama de integración del frontend | **PENDIENTE (bloquea publicar la copia en frontend)** | S01 exige `developer` en ambos repos. R-FE solo tiene `develop` y su README la define como integración/staging. A) Usar `develop` como rama de integración del frontend. B) Crear `developer` desde `develop` y retirar `develop`. | A: evita dos ramas de integración en el frontend. El protocolo usa el término "rama de integración" = `developer` (BE) / `develop` (FE) si se aprueba A. | Sincronización de documentación al frontend; todas las tareas FE. |
+| D-02 | Estilo arquitectónico | PROPUESTA | S03 elige monolito modular (4,50/5) con texto "MVC/Razor", pero su propio C4 N2 de la alternativa 2 incluye "Aplicación Web [Angular 20 SPA]" + "Aplicación Monolítica Modular [ASP.NET Core / .NET 10]". R-FE ya es Angular 20. S05/S06 proponen microservicios (propuesta comercial de 14 meses, fuera del Capstone). | SPA Angular 20 (R-FE) + API REST monolítica modular ASP.NET Core .NET 10 con Clean Architecture y una sola base PostgreSQL (R-BE). Sin API Gateway ni microservicios. | T-001…T-005 y todo el diseño. |
+| D-03 | Correo | PROPUESTA (envío) / PENDIENTE (servicio en VPS) | S01: Amazon SES + "servicio de correo en la VPS". S04 diap.14: Amazon SES. S05/S06: Brevo. Jira GS-43: "SMTP". No hay requisito de recepción de correo ni de buzones. | SES (API v2 o SMTP) para envío transaccional. El "servicio de correo en la VPS" queda sin implementar hasta que se defina si es recepción, buzones o relay (ver D-20). | T-022, T-051, T-056. |
+| D-04 | Número de orden único | PENDIENTE (no bloquea: formato configurable) | S02 l.6: el mismo número de orden en registro de análisis, cotización y orden de trabajo. S03 RF-04: "mismo número o identificador". Prototipos S03 usan códigos distintos (`SOL-`, `COT-`, `OT-`, `ORD-`, `INF-`). S09 tiene "Número de oferta de servicios". | Asignar el número al crear la solicitud, correlativo anual sin huecos por transacción (`AAAA-NNNNN`), inmutable. Cotización = número + versión (`V1`, `V2`). OT e informe reutilizan el número. Formato parametrizable hasta confirmación. | T-011, T-013, T-020, T-030, T-050. |
+| D-05 | Insumos de negocio de la empresa | **PENDIENTE (bloqueante)** | S07 compromete 10 informes de referencia; S02 l.28-32 pide 4 formatos (registro de análisis, cotización, orden de trabajo, informe con y sin encabezado). Solo existe S09 (formato de ingreso). | Solicitar a la Dra. Vivien Hernández: 10 informes, lista de precios vigente, catálogo "casos de estudio → análisis → método/norma → unidades → referencias → fórmulas", formatos de cotización, OT e informe. | Datos reales de T-010, T-033, plantillas de T-023, T-044, T-042, T-050; validación de cálculos en T-034 y T-053. |
+| D-06 | Impuestos, descuentos, vigencia y condiciones de la cotización | PENDIENTE | No definido en ninguna fuente. El prototipo muestra "vigencia comercial 15 días" sin respaldo documental. | Modelar líneas, subtotal, descuento opcional, impuesto parametrizable y vigencia parametrizable; confirmar valores con la empresa. | T-015, T-013. |
+| D-07 | Angular SSR | PROPUESTA | R-FE usa SSR con Express. Las pantallas son autenticadas y `app.routes.server.ts` ya fuerza render en cliente en la mayoría. SSR agrega un proceso Node en producción. | Desactivar SSR y servir el build estático detrás de Nginx; conservar SSR solo si el usuario lo pide. | T-005, T-055a. |
+| D-08 | Mecanismo de autenticación | PROPUESTA | S05: JWT, contraseñas cifradas. S03: ASP.NET Identity. R-FE: tokens en `localStorage`, `clientSecret` embebido. | ASP.NET Core Identity para usuarios y hash; token de acceso JWT corto en memoria; refresh token rotativo en cookie `HttpOnly; Secure; SameSite=Strict`; sin secretos en el SPA; bloqueo por intentos fallidos. | T-002, T-003. |
+| D-09 | Datos del registro de pago | PROPUESTA | S02 y S07: solo "pagado sí/no". Prototipos: comprobante, banco, monto. | Obligatorios: estado Sí/No, fecha, usuario. Opcionales: referencia y observación. Sin montos bancarios obligatorios. | T-026. |
+| D-10 | Acceso a Jira | **PENDIENTE (bloquea sincronizar Jira)** | Falta URL del sitio Atlassian y correo de la cuenta dueña del token. | Proveer `JIRA_BASE_URL` y `JIRA_EMAIL`; guardar el token solo en variable de entorno `JIRA_API_TOKEN` en cada computadora. **Revocar el token que se pegó en el chat y en S01 y emitir uno nuevo**. | Aplicar `REGISTRO_CAMBIOS_JIRA.md`. |
+| D-11 | "Documento de Tita" | PENDIENTE | S01 lo menciona como fuente de tecnologías y versiones; no hay un archivo con ese nombre. | Indicar qué archivo es o entregarlo. Mientras tanto, tecnologías y versiones se toman de S03, S04 y R-FE. | ARQUITECTURA §2. |
+| D-12 | Identidad de las computadoras | PENDIENTE | S01 usa `EQUIPO-01` / `EQUIPO-02`. | Asignar: EQUIPO-01 = computadora de …, EQUIPO-02 = computadora de …; registrarlo en `PROTOCOLO_MULTIAGENTE.md` §2. | Reservas. |
+| D-13 | Almacenamiento de archivos binarios | PROPUESTA | S01 §13 pide no asumir binarios en PostgreSQL. S03: "almacenamiento documental en volumen seguro VPS". | Binarios (PDF emitidos, firmas, adjuntos, plantillas renderizadas) en volumen persistente del servidor con ruta derivada de un identificador; metadatos, SHA-256, versión y propietario en PostgreSQL. Respaldo externo del volumen y de la base. | T-023, T-042, T-050, T-055d. |
+| D-14 | Quién aplica la firma | PENDIENTE | S02 l.14: firma de la Dra. Vivien. S02 l.21: admin "todo permisos"; secretaria sin "poner firmas". S03: "solo usuarios autorizados". | Permiso `INFORME_FIRMAR` exclusivo del rol Dirección Técnica; la imagen de firma pertenece a un usuario y solo ese usuario puede aplicarla. El rol admin no firma en nombre de otro. | T-050. |
+| D-15 | Vista previa | PROPUESTA | S02 l.14: solo por correo, sin encabezado ni logos, no en el portal. S03: revisión técnica de vista previa en el sistema. | Vista previa interna para revisión + envío por correo al cliente solo cuando lo solicite; se guarda copia interna y evidencia de envío; no se publica en el portal. | T-042. |
+| D-16 | Rechazo definitivo | PENDIENTE | S02 l.5 y S03 RF-03: el proceso puede cerrarse. No se define reapertura. | Cierre definitivo sin reapertura; un nuevo requerimiento crea una nueva solicitud. Confirmar. | T-021. |
+| D-17 | Envío de contraseña por correo | PENDIENTE | S02 l.5: usuario = correo, contraseña aleatoria enviada por correo, cambiable. Enviar contraseñas en texto por correo es un riesgo de seguridad. | Mantener S02 con contraseña temporal de un solo uso y **cambio obligatorio en el primer ingreso**, o sustituir por enlace de activación con vencimiento. Requiere elección del usuario. | T-021, T-022. |
+| D-18 | Fechas y estimaciones de Jira | APROBADA por S01 | S01: "los tiempos tienes que dejarles tal y cual". | No modificar fechas de sprint, fechas de vencimiento ni estimaciones originales de GS-1…GS-50. Las subtareas nuevas se crean **sin estimación** para no alterar el total de 616 h. | Todo Jira. |
+| D-19 | Retención de registros | PENDIENTE | ISO/IEC 17025 exige conservar registros según los procedimientos del laboratorio (S10: pirámide documental). No hay plazo en las fuentes. | Por defecto: no se elimina físicamente ningún registro ni documento emitido; plazo a definir por el laboratorio. | T-050, T-055d. |
+| D-20 | Servicio de correo en la VPS | PENDIENTE | S01 lo menciona sin propósito definido. | Definir si es recepción (MX, buzones), relay saliente o nada. Hasta entonces no se instala. | T-056. |
+| D-21 | Dominio y subdominios | PENDIENTE | S03: dominio USD 25/año; ninguno nombrado. | Proveer dominio; propuesta de subdominios: `app.` (producción), `staging.` (staging), API bajo `/api` del mismo host. | T-055c, T-056. |
+| D-22 | Especificación de la VPS OVH | PENDIENTE | S01: VPS OVH; no hay plan ni recursos. S05 cita Hostinger 4 vCPU/16 GB (no aplicable). | Proveer plan contratado; staging y producción aislados en la misma VPS con proyectos Compose, redes, bases, usuarios y secretos separados, salvo decisión distinta. | T-055*. |
+| D-23 | Motor de PDF y plantillas | PROPUESTA (se confirma con ADR en T-023) | S02: formatos cambiables por admin; S03 RNF-06: cambios sin alterar históricos. | Plantillas HTML versionadas en base de datos + renderizado a PDF con un motor headless; alternativa QuestPDF (plantillas en código, no editables por admin). T-023 incluye una prueba de concepto y un ADR. | T-023, T-042, T-050. |
+| D-24 | SDK .NET 10 en ambas computadoras | ACCIÓN | La computadora de planificación solo tiene SDK 7.0.410 y 9.0.201. | Instalar SDK .NET 10 y fijarlo con `global.json` en T-001a. | T-001a. |
+| D-25 | Funciones de la propuesta comercial no incluidas en el Capstone | PROPUESTA | S05/S06: análisis subcontratados, normas aplicables, estimación de tiempos, muestreo con GPS, aprobación formal de fórmulas, "hasta 10 tipos de informe". | Fuera del MVP salvo las que S02/S03/S07 recogen (fórmulas versionadas, formatos configurables). Registrar como trabajo futuro. | — |
+| D-26 | Eventos de la campana de notificaciones | PROPUESTA | S02 l.8; S03 "Notificaciones y eventos". | Eventos mínimos: cotización enviada, aprobada, rechazada, recotización solicitada, pago confirmado, OT creada, OT tomada, análisis completado, informe listo para autorizar, informe emitido, error de envío de correo. | T-025. |
+| D-27 | Visibilidad del analista | PROPUESTA | S02 l.23: analista solo ve órdenes de trabajo. | El analista ve datos de muestra y análisis de la OT; no ve precios, cotizaciones ni datos de facturación. | T-031, T-032. |
+| D-28 | Alcance del auditor | PROPUESTA | S02 l.25: registro de cambios. S03: trazabilidad, documentos, bitácora. | Solo lectura sobre auditoría, estados y documentos emitidos; sin acciones operativas. | T-041. |
+| D-29 | Muestras por solicitud | PROPUESTA | S09 describe una muestra por formato; S02 no lo limita. | Modelo 1..n muestras por solicitud; la interfaz inicia con una y permite agregar. Confirmar con la empresa. | T-011, T-012, T-030. |
+| D-30 | Ciclo de soporte de Angular 20 | PENDIENTE (verificación) | R-FE y S03/S05 fijan Angular 20. El soporte LTS de cada versión mayor de Angular es limitado. | Verificar en la documentación oficial si Angular 20 sigue soportada en la fecha de producción; actualizar de versión mayor solo con aprobación. | T-005, T-055a. |
+
+## 3. Contradicciones registradas
+
+| ID | Contradicción | Fuentes | Resolución |
+|---|---|---|---|
+| C-01 | Microservicios (propuesta comercial) vs monolito modular (anteproyecto) | S05, S06 vs S03 §2 | D-02. |
+| C-02 | MVC/Razor (texto de S03) vs Angular SPA (C4 N2 de S03, prototipos de S03 tomados de R-FE, R-FE) | S03 texto vs S03 figuras, R-FE | D-02: Angular SPA + API. |
+| C-03 | Brevo vs SMTP vs Amazon SES | S05, GS-43, S04, S01 | D-03: SES. |
+| C-04 | Hostinger vs VPS genérica vs OVH | S05, S03, S01 | OVH por S01. |
+| C-05 | Números distintos por documento vs número de orden único | Prototipos S03 vs S02 l.6, S03 RF-04 | D-04. |
+| C-06 | Fechas de sprint de S03 tabla 24 (p. ej. S1 21/09–30/10, S2 21/09–20/11) vs Jira (S1 21 sep–9 oct, S2 12–30 oct…) | S03 vs S11 | Prevalece Jira (D-18). S03 tabla 26 coincide aproximadamente con Jira. |
+| C-07 | 14 meses (propuesta) vs 5 sprints sep 2026–ene 2027 (Capstone) | S05/S06 vs S03, S11 | Prevalece el plan Capstone. |
+| C-08 | Registro público de usuarios (R-FE) vs cuentas de cliente creadas por el sistema | R-FE `register` vs S02 l.5 | Eliminar registro público (T-005). |
+| C-09 | Campos del formulario de solicitud de R-FE (GPS, toma de muestra, costo, forma de pago, cierre) vs formato real S09 | R-FE vs S09 | Prevalece S09 + S02 (T-012). |
+| C-10 | "Responsable técnico" (S03) vs "Doctora Vivian" con todos los permisos (S02) | S03 vs S02 | Rol `DIRECCION_TECNICA` con todos los permisos y auditoría completa; firma según D-14. |
+| C-11 | Correo en Sprint 5 (GS-42/43) vs correos necesarios desde Sprint 2 (credenciales y cotización) | S11 vs S02 | Subtarea T-022 en Sprint 2 con bandeja de salida y proveedor de desarrollo; SES en T-051. |
+| C-12 | Manual guía requerido en el primer correo (Sprint 2) vs manuales en Sprint 5 (GS-49) | S02 l.5 vs S11 | Subtarea T-028 (versión 1 del manual del cliente) en Sprint 2. |
+| C-13 | Auditoría consultable en Sprint 4 (GS-33) vs toda acción crítica auditada desde el inicio (RNF-02) | S11 vs S03 | Captura de auditoría en T-004 (Sprint 1); consulta en T-041 (Sprint 4). |
+| C-14 | Rama `developer` (S01) vs `develop` (R-FE) | S01 vs R-FE | D-01. |
+
+## 4. Bloqueos activos
+
+| ID | Bloqueo | Qué impide | Quién lo resuelve |
+|---|---|---|---|
+| B-01 | Sin acceso API a Jira (D-10) | Actualizar Jira; verificar estado real antes de reservar | Usuario |
+| B-02 | Insumos de negocio (D-05) | Datos reales de catálogo, fórmulas y plantillas; cierre de T-010, T-033, T-044, T-042, T-050 | Usuario con la empresa |
+| B-03 | Rama del frontend (D-01) | Publicar copia de planificación en frontend e integrar tareas FE | Usuario |
+| B-04 | Dominio, VPS, cuenta AWS (D-21, D-22) | T-055c…T-055f, T-056 (Sprint 5) | Usuario |
+
+## 5. Defectos detectados en el código existente
+
+| ID | Defecto | Ubicación | Severidad | Tarea |
+|---|---|---|---|---|
+| DEF-01 | Credenciales `admin`/`admin` embebidas que otorgan sesión de administrador sin servidor | `Assaylab_Front/src/app/core/services/auth.service.ts` (`isDemoAdminCredentials`, `loginAsDemoAdmin`) | Alta (seguridad) | T-003 |
+| DEF-02 | `clientSecret` OAuth embebido en el SPA | `Assaylab_Front/src/environments/*.ts` | Media | T-005 |
+| DEF-03 | Formulario de solicitud no corresponde al formato real | `Assaylab_Front/src/app/modules/solicitud` | Media | T-012 |
+| DEF-04 | Números de solicitud/orden aleatorios generados en el cliente | `solicitud.component.ts` | Alta (trazabilidad) | T-011/T-012 |
+| DEF-05 | Registro público de usuarios | `Assaylab_Front/src/app/modules/register` | Media | T-005 |
+| DEF-06 | Prueba unitaria fallida `App should render title` | `Assaylab_Front/src/app/app.spec.ts` | Baja | T-005 |
+| DEF-07 | Guardas sin autorización por rol | `Assaylab_Front/src/app/core/guards/auth.guard.ts` | Alta | T-003 |
+
+## 6. Riesgos
+
+| ID | Riesgo | Probabilidad / impacto | Mitigación |
+|---|---|---|---|
+| RK-01 | Las fuentes originales no están versionadas; la otra computadora puede no tenerlas | Media / Media | Hallazgos trazables en este repositorio; compartir la carpeta de documentos por un canal privado. No versionar documentos con datos personales. |
+| RK-02 | Token de Atlassian expuesto en S01 y en el chat | Alta / Alta | Revocarlo y emitir uno nuevo; usar solo variables de entorno; no escribirlo en archivos. |
+| RK-03 | Sprint 1 termina el 9 oct 2026 con backend vacío y sin SDK .NET 10 en la computadora de planificación | Alta / Alta | Empezar T-001a y T-005 en paralelo de inmediato. |
+| RK-04 | Insumos de negocio tardíos | Alta / Alta | Modelo de catálogo y fórmulas genérico con datos de prueba; datos reales al llegar D-05. |
+| RK-05 | Varios analistas editan la misma OT | Media / Alta | Concurrencia optimista por línea de resultado + auditoría por campo (T-032). |
+| RK-06 | Salida de sandbox de Amazon SES requiere solicitud y aprobación de AWS | Media / Alta | Solicitarla en Sprint 4 (T-056) con dominio verificado. |
+| RK-07 | Staging y producción en la misma VPS compiten por recursos | Media / Media | Límites de recursos por contenedor; staging apagable; monitoreo (T-055c). |
+| RK-08 | Documentos emitidos regenerados no reproducen el mismo archivo | Media / Alta | Conservar el PDF exacto emitido con SHA-256 (T-050). |
+| RK-09 | Dos agentes toman la misma tarea | Media / Media | Reservas por Git con push no forzado (`PROTOCOLO_MULTIAGENTE.md` §5). |

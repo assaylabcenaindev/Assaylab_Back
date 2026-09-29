@@ -1,0 +1,5 @@
+{
+  "version_esquema": "1.0.0",
+  "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
+  "reservas": []
+}

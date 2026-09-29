@@ -1,0 +1,17 @@
+# Planificación técnica — AssayLab
+
+Ubicación autoritativa: repositorio `Assaylab_Back`, rama `developer`, carpeta `docs/planificacion/`.
+Si estás leyendo esto en `Assaylab_Front`, es una **copia de solo lectura**: revisa `MANIFIESTO_SINCRONIZACION.json` y edita únicamente en el backend.
+
+Orden de lectura para un agente que inicia:
+
+1. [PLAN_MAESTRO_IMPLEMENTACION.md](PLAN_MAESTRO_IMPLEMENTACION.md)
+2. [PROTOCOLO_MULTIAGENTE.md](PROTOCOLO_MULTIAGENTE.md)
+3. [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md) y [ENTREGAS.md](ENTREGAS.md)
+4. [DECISIONES_Y_BLOQUEOS.md](DECISIONES_Y_BLOQUEOS.md)
+5. [TASKS.md](TASKS.md) (solo la tarea que vas a tomar y sus dependencias)
+6. Según la tarea: [ARQUITECTURA.md](ARQUITECTURA.md), [REQUISITOS_Y_TRAZABILIDAD.md](REQUISITOS_Y_TRAZABILIDAD.md), [PLAN_PRUEBAS.md](PLAN_PRUEBAS.md)
+
+Otros: [INVENTARIO_FUENTES.md](INVENTARIO_FUENTES.md), [REGISTRO_CAMBIOS_JIRA.md](REGISTRO_CAMBIOS_JIRA.md), `RESERVAS.json` (válido solo en `origin/developer` del backend), `herramientas/sincronizar_copia.py`.
+
+Versión del esquema de documentación: `1.0.0`.
