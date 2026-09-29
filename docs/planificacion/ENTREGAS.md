@@ -2,6 +2,20 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (ARQUITECTURA APROBADA)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1659Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
+- Reserva: `LIBERADA` para que EQUIPO-02 reserve y ejecute la QA pendiente.
+- Resultado: ARQ-001/002/003 corregidos y re-revisión aprobada sobre un segundo worktree limpio en BE@`541961f`.
+- Estado real de la tarea: `EN_QA`; arquitectura aprobada, todavía no integrada.
+- Repos, rama(s) y commits publicados: BE `feat/T-001a-solucion-base@541961f`; dictamen actualizado en `docs/evidencias/T-001a/revision-arquitectura-20260929.md` de `developer`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): checkout limpio con 0 archivos CRLF; restore OK; build Release 0 advertencias / 0 errores; xUnit 3/3; format OK; paquetes vulnerables 0; contrato OpenAPI igual al documento servido al excluir `servers`; `/health/live` 200 exacto; ProblemDetails 404 con correlación; 0 archivos sin salto final.
+- Fallos conocidos / preexistentes: ninguno en el alcance de T-001a. Observación no bloqueante: D-04 sigue pendiente antes de T-011.
+- Pendientes: EQUIPO-02 reserva T-001a para QA, repite build/test/health; luego INTEGRACION incorpora en `developer` y cierra Jira/reserva.
+- Siguiente paso exacto: EQUIPO-02 crea una reserva `ACTIVA` con rol `QA` sobre `541961f` y ejecuta los comandos de la evidencia.
+- Condiciones para transferir: si QA aprueba, transferir a `INTEGRACION`; si falla, devolver a `IMPLEMENTACION` con evidencia.
+- Jira actualizado: pendiente de cambiar etiqueta a `en-qa` y comentar la aprobación.
+
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL (CORRECCIÓN DE REVISIÓN)
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1656Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
 - Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1659Z-codex` para re-revisión de arquitectura.

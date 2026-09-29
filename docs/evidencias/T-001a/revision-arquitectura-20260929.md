@@ -5,7 +5,8 @@
 - Rol: `ARQUITECTURA`.
 - Commit revisado: `origin/feat/T-001a-solucion-base@b61bf84`.
 - Método: worktree nuevo, detached y limpio; comparación completa contra `7f6a555`.
-- Dictamen: **CAMBIOS SOLICITADOS**.
+- Dictamen inicial: **CAMBIOS SOLICITADOS** sobre `b61bf84`.
+- Dictamen final: **APROBADA** en re-revisión sobre `541961f`.
 
 ## Verificaciones aprobadas
 
@@ -40,3 +41,23 @@ Corrección requerida: publicar un contrato determinista que documente `/health/
 ## Observación no bloqueante
 
 `NumeroOrden` congela el máximo en 99 999 aunque D-04 continúa pendiente y pide formato parametrizable. Es aceptable como ejemplo de T-001a, pero debe revisarse antes de T-011 y no tratarse todavía como decisión de negocio aprobada.
+
+## Re-revisión de las correcciones
+
+- Sesión: `EQUIPO-01-20260929T1659Z-codex`.
+- Commit: `origin/feat/T-001a-solucion-base@541961f`.
+- Método: segundo worktree nuevo, detached y limpio.
+
+Resultados:
+
+- ARQ-001: aprobado; 0 archivos CRLF en fuentes y configuración, y `dotnet format --verify-no-changes` terminó con código 0.
+- ARQ-002: aprobado; `contracts/openapi.v1.json` existe y coincide semánticamente con `/openapi/v1.json` al excluir el servidor dependiente del entorno.
+- ARQ-003: aprobado; 0 archivos versionados sin salto final.
+- Restore: aprobado.
+- Build Release: 0 advertencias y 0 errores.
+- xUnit: 3 ejecutadas, 3 aprobadas.
+- NuGet vulnerable: 0 paquetes reportados con las fuentes configuradas.
+- `GET /health/live`: HTTP 200, cuerpo exacto `{"status":"Healthy"}` y correlación conservada.
+- Ruta inexistente: HTTP 404 `application/problem+json` con `correlationId`.
+
+La arquitectura queda aprobada. Persiste como criterio independiente la ejecución en EQUIPO-02 antes de integrar.

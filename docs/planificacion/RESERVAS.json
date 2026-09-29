@@ -56,7 +56,7 @@
     {
       "tarea": "T-001a",
       "jira": "GS-52",
-      "estado": "ACTIVA",
+      "estado": "LIBERADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20260929T1659Z-codex",
@@ -66,9 +66,9 @@
       "recursos": ["SHARED-BE", "CONTRATO:health"],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:59:47Z",
-      "ultima_actividad_utc": "2026-09-29T16:59:47Z",
-      "cerrada_utc": null,
-      "nota": "Validar 541961f en worktree nuevo; la ejecucion en EQUIPO-02 sigue pendiente."
+      "ultima_actividad_utc": "2026-09-29T17:02:24Z",
+      "cerrada_utc": "2026-09-29T17:02:24Z",
+      "nota": "Revision de ARQUITECTURA aprobada sobre checkout limpio de 541961f; reserva liberada para que EQUIPO-02 ejecute la validacion pendiente."
     }
   ]
 }

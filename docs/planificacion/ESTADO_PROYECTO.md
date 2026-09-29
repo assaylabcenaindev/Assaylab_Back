@@ -6,12 +6,12 @@
 
 | Aspecto | Estado |
 |---|---|
-| Fase | H0 Fundación en implementación; T-001a en revisión |
+| Fase | H0 Fundación en implementación; T-001a en QA |
 | Sprint en curso (Jira) | Sprint 1 (21 sep–9 oct 2026) planificado pero **no iniciado** en Jira; quedan ~10 días |
-| Backend | Solución base .NET 10 publicada en `feat/T-001a-solucion-base@b61bf84`; pendiente de revisión e integración, por lo que `developer` aún no contiene el código |
+| Backend | Solución base .NET 10 publicada y aprobada por ARQUITECTURA en `feat/T-001a-solucion-base@541961f`; pendiente QA en EQUIPO-02 e integración, por lo que `developer` aún no contiene el código |
 | Frontend | Maquetas Angular 20 que compilan; 1 prueba fallida preexistente (DEF-06); defectos DEF-01…07 |
 | Jira | 71 incidencias (50 originales + GS-51…GS-71 creadas), todas "Tareas por hacer"; plan técnico, etiquetas y 63 dependencias aplicados (`REGISTRO_CAMBIOS_JIRA.md`) |
-| Reservas activas | T-001a — EQUIPO-01 — `EQUIPO-01-20260929T1546Z-codex` |
+| Reservas activas | Ninguna; la reserva de T-001a quedó liberada para QA en EQUIPO-02 |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -19,7 +19,7 @@
 
 | Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
 |---|---|---|---|---|
-| 1 | T-001a (GS-52) Solución backend base | BE | EQUIPO-01 (en revisión) | Reserva activa; no tomar. Código en `feat/T-001a-solucion-base@b61bf84` |
+| 1 | T-001a (GS-52) Solución backend base | BE | EQUIPO-02 (QA pendiente) | ARQUITECTURA aprobó `feat/T-001a-solucion-base@541961f`; falta validar en la segunda computadora |
 | 1 | T-005 (GS-56) Saneamiento FE + CI | FE | EQUIPO-02 (compañero) | Integrar en `developer` del frontend |
 | 1 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 | 2 | T-015 Motor de cálculo de cotización | BE | Quien termine primero, tras T-001a | Dominio puro, sin migraciones |
@@ -34,7 +34,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
 | T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
-| T-001a | GS-52 (sub. de GS-3) | EN_REVISION | Implementación y evidencia en `feat/T-001a-solucion-base@b61bf84`; falta revisión de ARQUITECTURA y prueba en EQUIPO-02 |
+| T-001a | GS-52 (sub. de GS-3) | EN_QA | ARQUITECTURA aprobó `feat/T-001a-solucion-base@541961f` en checkout limpio; falta prueba en EQUIPO-02 e integración |
 | T-001b | GS-53 (sub. de GS-3) | PENDIENTE | T-001a |
 | T-001c | GS-54 (sub. de GS-3) | PENDIENTE | T-001a |
 | T-004 | GS-55 (sub. de GS-3) | PENDIENTE | T-001b |
