@@ -14,7 +14,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Pendientes: revisión de `ARQUITECTURA` por otra sesión; ejecutar build, test y `/health/live` en EQUIPO-02; después integración a `developer`, revalidación y cierre.
 - Siguiente paso exacto: una sesión con rol `ARQUITECTURA` revisa `origin/feat/T-001a-solucion-base@b61bf84`; EQUIPO-02 valida los criterios; si ambos aprueban, `INTEGRACION` actualiza la rama contra `origin/developer`, repite pruebas e integra.
 - Condiciones para transferir: conservar la reserva T-001a hasta revisión; no iniciar T-001b porque depende de T-001a integrada y completada.
-- Jira actualizado: sí, GS-52 asignada y en `En curso`; falta registrar el paso a revisión con comentario/etiqueta.
+- Jira actualizado: sí, GS-52 asignada, en `En curso`, con etiqueta `en-revision` y comentario de evidencia.
 
 ## 2026-09-29 — SINCRONIZACION JIRA (épicas GS-1, GS-5, GS-16, GS-23, GS-32, GS-47) — FINAL
 - Sesión / equipo / rol: EQUIPO-01 (Cristian), agente Claude, rol `COORDINACION`.

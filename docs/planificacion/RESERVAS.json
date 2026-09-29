@@ -15,9 +15,9 @@
       "recursos": ["SHARED-BE"],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:00:04Z",
-      "ultima_actividad_utc": "2026-09-29T16:15:45Z",
+      "ultima_actividad_utc": "2026-09-29T16:17:10Z",
       "cerrada_utc": null,
-      "nota": "Implementacion y evidencia publicadas en origin/feat/T-001a-solucion-base@b61bf84; pendiente revision de ARQUITECTURA y prueba en EQUIPO-02."
+      "nota": "Implementacion y evidencia publicadas en origin/feat/T-001a-solucion-base@b61bf84; Jira en-revision; pendiente revision de ARQUITECTURA y prueba en EQUIPO-02."
     }
   ]
 }
