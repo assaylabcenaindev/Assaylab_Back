@@ -34,6 +34,8 @@ En desarrollo, la API expone:
 - `GET /health/live`: estado de vida del proceso; responde `{"status":"Healthy"}`.
 - `GET /openapi/v1.json`: documento OpenAPI, disponible únicamente en `Development`.
 
+El contrato versionado que consumirá el frontend está en `contracts/openapi.v1.json`. Cualquier cambio de endpoint debe actualizarlo en el mismo cambio.
+
 La URL local exacta se muestra al iniciar la aplicación y también puede configurarse con `ASPNETCORE_URLS`.
 
 ## Estructura
