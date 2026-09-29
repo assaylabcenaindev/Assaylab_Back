@@ -2,6 +2,20 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-29 — T-001a (GS-52) — PARCIAL
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1546Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
+- Reserva: `ACTIVA`, actualizada con la rama y el commit publicados.
+- Resultado: solución `AssayLab.sln` en .NET 10 con proyectos Domain, Application, Infrastructure, Api y UnitTests; dependencias de Clean Architecture; `global.json`, `.editorconfig`, `.gitignore` y README; logs JSON; correlación; `ProblemDetails`; OpenAPI solo en desarrollo; `/health/live`; value object `NumeroOrden` y pruebas reales.
+- Estado real de la tarea: `EN_REVISION`; implementación terminada en rama, todavía no integrada en `developer`.
+- Repos, rama(s) y commits publicados: BE `feat/T-001a-solucion-base` — código `b8d27de`, evidencia `b61bf84`. FE sin cambios de producto.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): BE@`b8d27de`; `dotnet build AssayLab.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false -v:minimal` — 0 advertencias / 0 errores; `dotnet test AssayLab.sln -c Release --no-build -m:1 -p:UseSharedCompilation=false -nodeReuse:false --logger "console;verbosity=normal"` — 3/3 aprobadas; `dotnet format AssayLab.sln --verify-no-changes --no-restore --verbosity minimal` — OK; verificación manual de salud, OpenAPI, correlación y ProblemDetails — OK. Detalle en `docs/evidencias/T-001a/README.md` de la rama.
+- Fallos conocidos / preexistentes: línea base sin solución arrojaba MSB1003, resuelto por esta implementación. Ningún fallo conocido en el resultado publicado.
+- Pendientes: revisión de `ARQUITECTURA` por otra sesión; ejecutar build, test y `/health/live` en EQUIPO-02; después integración a `developer`, revalidación y cierre.
+- Siguiente paso exacto: una sesión con rol `ARQUITECTURA` revisa `origin/feat/T-001a-solucion-base@b61bf84`; EQUIPO-02 valida los criterios; si ambos aprueban, `INTEGRACION` actualiza la rama contra `origin/developer`, repite pruebas e integra.
+- Condiciones para transferir: conservar la reserva T-001a hasta revisión; no iniciar T-001b porque depende de T-001a integrada y completada.
+- Jira actualizado: sí, GS-52 asignada y en `En curso`; falta registrar el paso a revisión con comentario/etiqueta.
+
 ## 2026-09-29 — SINCRONIZACION JIRA (épicas GS-1, GS-5, GS-16, GS-23, GS-32, GS-47) — FINAL
 - Sesión / equipo / rol: EQUIPO-01 (Cristian), agente Claude, rol `COORDINACION`.
 - Reserva: no aplica (coordinación).
