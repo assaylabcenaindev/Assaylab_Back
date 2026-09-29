@@ -12,6 +12,8 @@ Orden de lectura para un agente que inicia:
 5. [TASKS.md](TASKS.md) (solo la tarea que vas a tomar y sus dependencias)
 6. Según la tarea: [ARQUITECTURA.md](ARQUITECTURA.md), [REQUISITOS_Y_TRAZABILIDAD.md](REQUISITOS_Y_TRAZABILIDAD.md), [PLAN_PRUEBAS.md](PLAN_PRUEBAS.md)
 
+Nueva computadora: [PUESTA_EN_MARCHA.md](PUESTA_EN_MARCHA.md).
+
 Otros: [INVENTARIO_FUENTES.md](INVENTARIO_FUENTES.md), [REGISTRO_CAMBIOS_JIRA.md](REGISTRO_CAMBIOS_JIRA.md), `RESERVAS.json` (válido solo en `origin/developer` del backend), `herramientas/sincronizar_copia.py`.
 
 Versión del esquema de documentación: `1.0.0`.

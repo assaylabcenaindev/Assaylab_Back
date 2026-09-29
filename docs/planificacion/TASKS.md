@@ -1,9 +1,9 @@
 # Backlog ejecutable (TASKS)
 
-> **Instantánea.** Estados tomados el 2026-09-29 UTC de las capturas de Jira (S11) — **Jira no se consultó por API** (D-10). Un agente conectado debe comprobar el estado actual en Jira y en `RESERVAS.json` remoto antes de actuar (`PROTOCOLO_MULTIAGENTE.md` §3).
+> **Instantánea.** Estados de Jira consultados por API el 2026-09-29 UTC (71 incidencias, todas "Tareas por hacer"). Un agente conectado debe comprobar el estado actual en Jira y en `RESERVAS.json` remoto antes de actuar (`PROTOCOLO_MULTIAGENTE.md` §3).
 
 - Hitos = releases de S03 (R1…R5) sobre los sprints de Jira. Fechas y estimaciones de Jira **no se modifican** (D-18).
-- `T-xxx` = identificador del plan. "Jira" = clave existente; "nueva subtarea de GS-nn" = a crear sin estimación (ver `REGISTRO_CAMBIOS_JIRA.md`).
+- `T-xxx` = identificador del plan. "Jira" = clave de la incidencia; GS-51…GS-71 fueron creadas por esta planificación sin estimación (ver `REGISTRO_CAMBIOS_JIRA.md`). Cada incidencia lleva la etiqueta `plan-T-xxx`.
 - Clasificación del trabajo existente (S01 §9): ver §1.
 - Reglas comunes a todas las tareas: §2. Cada tarea solo detalla lo específico.
 
@@ -87,7 +87,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 ## 4. Tareas
 
 ### T-000 — Insumos de negocio de la empresa
-- **Jira:** nueva Tarea en la épica GS-5 (sin estimación) · Sprint 1 · **Estado:** PENDIENTE · Complejidad: M (gestión) · Riesgo: alto (bloqueante)
+- **Jira:** GS-51 (Tarea en la épica GS-5, sin estimación) · Sprint 1 · **Estado:** PENDIENTE · Complejidad: M (gestión) · Riesgo: alto (bloqueante)
 - **Resultado:** Carpeta privada compartida con: 10 informes de referencia, lista de precios vigente, catálogo caso de estudio → análisis → método/norma → unidad → referencia → fórmula, formatos de cotización, orden de trabajo, informe con y sin encabezado; y respuestas a D-04, D-06, D-14, D-16, D-17, D-29.
 - **Requisitos / fuentes:** S07 p.1-2; S02 l.28-32; D-05.
 - **Alcance:** solicitar, recibir, inventariar (agregar a `INVENTARIO_FUENTES.md` como S14…), extraer catálogo estructurado a una hoja de datos sin datos personales. **Exclusiones:** implementar código; versionar documentos con datos personales.
@@ -107,7 +107,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** estado de la solicitud a la empresa y lista de faltantes.
 
 ### T-001a — Solución backend base .NET 10
-- **Jira:** nueva subtarea de GS-3 · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: bajo
+- **Jira:** GS-52 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: bajo
 - **Resultado:** `Assaylab_Back` con solución .NET 10 compilable (`dotnet build`), proyectos de ARQUITECTURA §4, proyecto de pruebas unitarias con una prueba real, endpoint `/health/live`, OpenAPI en desarrollo, ProblemDetails global, logging JSON, `global.json`, `.editorconfig`, `.gitignore`, `README.md` con cómo compilar y probar.
 - **Requisitos / fuentes:** REQ-OPS-03; S03 §2 (Clean Architecture, .NET 10); D-02, D-24.
 - **Alcance:** esqueleto y convenciones. **Exclusiones:** base de datos (T-001b), autenticación (T-002), Docker.
@@ -127,7 +127,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-001a-solucion-base`.
 
 ### T-001b — PostgreSQL, EF Core, migraciones y pruebas de integración
-- **Jira:** nueva subtarea de GS-3 · Sprint 1 · **Estado:** PENDIENTE (depende de T-001a) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`
+- **Jira:** GS-53 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (depende de T-001a) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`
 - **Resultado:** `DbContext` con Npgsql, primera migración, `/health/ready` que verifica la base, proyecto `AssayLab.IntegrationTests` con Testcontainers que levanta PostgreSQL real y aplica migraciones, script/guía para PostgreSQL local de desarrollo.
 - **Requisitos / fuentes:** S03 (PostgreSQL + EF Core); REQ-RNF-04; ARQUITECTURA §5, §13.
 - **Alcance:** infraestructura de persistencia, convenciones (UUID v7, UTC, `xmin` como token de concurrencia, snake_case). **Exclusiones:** entidades de negocio (cada módulo las agrega).
@@ -147,7 +147,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-001b-persistencia`.
 
 ### T-001c — CI del backend
-- **Jira:** nueva subtarea de GS-3 · Sprint 1 · **Estado:** PENDIENTE (T-001a) · Complejidad: S · Riesgo: bajo · Recursos: `CI`
+- **Jira:** GS-54 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001a) · Complejidad: S · Riesgo: bajo · Recursos: `CI`
 - **Resultado:** workflow de GitHub Actions que en PR y push a `developer` ejecuta restore, build y `dotnet test` (incluidas integraciones con PostgreSQL de servicio o Testcontainers) y publica el reporte de pruebas como artefacto; ignora commits de solo documentación/reservas.
 - **Requisitos:** REQ-OPS-03; S03 §5.6.
 - **Alcance:** CI. **Exclusiones:** CD, imágenes Docker (fase final).
@@ -164,7 +164,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-001c-ci`.
 
 ### T-004 — Auditoría transversal (captura)
-- **Jira:** nueva subtarea de GS-3 · Sprint 1 · **Estado:** PENDIENTE (T-001b) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-55 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001b) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** tabla `auditoria_evento` append-only, servicio `IAuditoria` para acciones de negocio e interceptor de `SaveChanges` para entidades marcadas `[Auditable]` con antes/después; usuario de base sin `UPDATE/DELETE` sobre la tabla.
 - **Requisitos:** REQ-AUD-01, REQ-AUD-03, REQ-AUD-04, REQ-SOL-06, REQ-RES-03; C-13.
 - **Alcance:** captura. **Exclusiones:** pantalla de consulta (T-041).
@@ -203,7 +203,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-002-identidad`.
 
 ### T-005 — Saneamiento del frontend y CI FE
-- **Jira:** nueva subtarea de GS-4 · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI`
+- **Jira:** GS-56 (subtarea de GS-4, sin estimación) · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI`
 - **Resultado:** FE sin restos del proyecto anterior ni registro público; sin `clientSecret`; prueba unitaria corregida; decisión D-07 aplicada (SSR desactivado si se aprueba); `engines`/`.nvmrc`; workflow de CI FE (build + test headless) sobre `developer`; `README` con el flujo de ramas `main`/`developer` (D-01) indicando que `develop` está en desuso.
 - **Requisitos:** C-08, DEF-02, DEF-05, DEF-06, REQ-OPS-03, D-07.
 - **Alcance:** limpieza y CI. **Exclusiones:** login real (T-003); rediseño visual.
@@ -238,7 +238,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-003-auth-fe`.
 
 ### T-010 — Catálogo: casos de estudio, análisis y precios versionados
-- **Jira:** nueva subtarea de GS-9 · Sprint 1 · **Estado:** PENDIENTE (T-001b, T-002) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
+- **Jira:** GS-57 (subtarea de GS-9, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001b, T-002) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
 - **Resultado:** entidades `caso_estudio`, `analisis`, `caso_estudio_analisis`, `lista_precio`, `precio_analisis`; API de consulta (para secretaria) y administración (ADMIN/DIRECCION_TECNICA); UI mínima de administración de análisis y lista de precios (nueva versión, activar); semilla de datos **de prueba** y cargador desde `docs/insumos/catalogo_analisis.csv` cuando exista (T-000).
 - **Requisitos:** REQ-SOL-02, REQ-SOL-03, REQ-COT-02, REQ-ADM-02, REQ-ADM-03.
 - **Alcance:** catálogo y precios. **Exclusiones:** fórmulas (T-033), plantillas (T-023).
@@ -380,7 +380,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-020-versionamiento`.
 
 ### T-022 — Bandeja de salida de correo y plantillas de correo
-- **Jira:** nueva subtarea de GS-14 · Sprint 2 · **Estado:** PENDIENTE (T-001b, T-004) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-001b, T-004) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** tabla `correo_salida`, puerto `IProveedorCorreo` con implementación de desarrollo (escribe `.eml` en una carpeta local y registra), worker `BackgroundService` con reintentos exponenciales y `FOR UPDATE SKIP LOCKED`, clave de idempotencia única, plantillas de correo versionadas (credenciales, cotización, recotización, vista previa, informe final, recuperación de clave), reintento manual y notificación ante `FALLIDO`.
 - **Requisitos:** REQ-NOT-02, REQ-POR-02 (mecanismo); C-11; D-03.
 - **Alcance:** mecanismo. **Exclusiones:** Amazon SES real (T-051).
@@ -399,7 +399,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-022-bandeja-correo`.
 
 ### T-023 — Motor documental: plantillas versionadas, PDF y archivos (cotización)
-- **Jira:** nueva subtarea de GS-15 · Sprint 2 · **Estado:** PENDIENTE (T-013; formato real de T-000) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-013; formato real de T-000) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** ADR del motor PDF (D-23) con prueba de concepto; `plantilla_documento` versionada; `archivo` con almacenamiento en volumen y SHA-256; renderizado del PDF de cotización al emitir (asociado a `cotizacion.documento_id`); descarga autenticada; UI de administración para cargar y activar versiones de plantilla (`PLANTILLAS_GESTIONAR`).
 - **Requisitos:** REQ-COT-05, REQ-ADM-02, REQ-INF-06; D-13, D-23.
 - **Alcance:** motor + plantilla de cotización. **Exclusiones:** plantillas de OT (T-044) e informes (T-042, T-050).
@@ -417,7 +417,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-023-motor-documental`.
 
 ### T-028 — Manual guía del cliente v1
-- **Jira:** nueva subtarea de GS-14 · Sprint 2 · **Estado:** LISTA · Complejidad: S · Riesgo: bajo
+- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** LISTA · Complejidad: S · Riesgo: bajo
 - **Resultado:** PDF breve para el cliente: cómo ingresar al portal, cambiar la clave, revisar, aprobar, rechazar o pedir recotización, consultar estado e informes; se adjunta en los correos de cotización (C-12).
 - **Requisitos:** REQ-POR-02.
 - **Alcance:** contenido v1. **Exclusiones:** manuales internos (T-054).
@@ -449,7 +449,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-021-portal`.
 
 ### T-024 — Procesos: búsqueda y reenvío de cotización
-- **Jira:** nueva subtarea de GS-12 · Sprint 2 · **Estado:** PENDIENTE (T-020, T-021) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-61 (subtarea de GS-12, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-020, T-021) · Complejidad: M · Riesgo: medio
 - **Resultado:** sección "Procesos" con búsqueda por nombre (parcial), cédula/RUC (exacta) y número de orden; avance del proceso y estado de la cotización; acciones: editar (nueva versión) y reenviar cotización (+ manual, sin credenciales).
 - **Requisitos:** REQ-PRO-01, REQ-COT-07.
 - **Alcance:** consulta y acciones. **Exclusiones:** reportes estadísticos.
@@ -467,7 +467,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-024-procesos`.
 
 ### T-025 — Notificaciones internas (campana)
-- **Jira:** nueva subtarea de GS-14 · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: M · Riesgo: bajo · Recursos: `MIGRACIONES`, `SHARED-FE` (encabezado)
+- **Jira:** GS-62 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: M · Riesgo: bajo · Recursos: `MIGRACIONES`, `SHARED-FE` (encabezado)
 - **Resultado:** `notificacion` por usuario o rol; publicación desde los casos de uso de los eventos de D-26; campana en el encabezado con contador, lista y marcar leída (consulta periódica; sin WebSocket en el MVP).
 - **Requisitos:** REQ-NOT-01, REQ-POR-04; D-26.
 - **Alcance:** mecanismo y eventos existentes en S2. **Exclusiones:** eventos de sprints posteriores (se agregan en sus tareas).
@@ -529,7 +529,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-030-ot`.
 
 ### T-044 — Documento de orden de trabajo
-- **Jira:** nueva subtarea de GS-22 · Sprint 3 · **Estado:** PENDIENTE (T-030, T-023; formato X03) · Complejidad: S · Riesgo: medio · Recursos: `PLANTILLAS`
+- **Jira:** GS-63 (subtarea de GS-22, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-030, T-023; formato X03) · Complejidad: S · Riesgo: medio · Recursos: `PLANTILLAS`
 - **Resultado:** plantilla y PDF de la OT generados al crearla, descargables por roles internos.
 - **Requisitos:** REQ-OT-07.
 - **Alcance / exclusiones:** solo documento de OT.
@@ -560,7 +560,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-031-bandejas`.
 
 ### T-033 — Motor de fórmulas versionadas
-- **Jira:** nueva subtarea de GS-27 · Sprint 3 · **Estado:** PENDIENTE (T-010; datos de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
+- **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-010; datos de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
 - **Resultado:** `formula_version` (variables con unidad y tipo, expresión, vigencia, estado); evaluador seguro (sin ejecución de código arbitrario; biblioteca de expresiones con lista blanca de funciones) con precisión decimal; administración de versiones (`FORMULAS_GESTIONAR`); casos de prueba tomados de los 10 informes de referencia.
 - **Requisitos:** REQ-RES-02, REQ-RES-06, REQ-ADM-03.
 - **Alcance:** motor y administración. **Exclusiones:** formulario de captura (T-032).
@@ -645,7 +645,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-042-vista-previa`.
 
 ### T-056 — Dominio y Amazon SES listos para producción
-- **Jira:** nueva subtarea de GS-43 · Sprint 4 (anticipada por RK-06) · **Estado:** BLOQUEADA (D-20, D-21; cuenta AWS) · Complejidad: M · Riesgo: alto · Recursos: `INFRA`
+- **Jira:** GS-65 (subtarea de GS-43, sin estimación) · Sprint 5 en Jira (hereda el sprint de GS-43), pero debe empezarse en el Sprint 4 por RK-06 · **Estado:** BLOQUEADA (D-20, D-21; cuenta AWS) · Complejidad: M · Riesgo: alto · Recursos: `INFRA`
 - **Resultado:** identidad de dominio verificada en SES; registros DNS SPF, DKIM (Easy DKIM) y DMARC publicados; MAIL FROM personalizado opcional; solicitud de salida del sandbox presentada y aprobada; usuario IAM de mínimo privilegio (solo envío, restringido a la identidad); eventos de rebote y queja configurados; remitentes definidos; separación de remitentes o conjuntos de configuración para staging y producción. MX solo si D-20 define recepción.
 - **Requisitos:** REQ-OPS-06; S01 §15; D-03, D-20, D-21.
 - **Acciones humanas:** consola AWS, DNS del dominio, aprobación de salida del sandbox.
@@ -714,32 +714,32 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 
 ### T-055a — Contenerización
-- **Jira:** nueva subtarea de GS-50 · Sprint 5 · **Estado:** PENDIENTE (T-053) · Complejidad: M · Riesgo: medio · Recursos: `INFRA`
+- **Jira:** GS-66 (subtarea de GS-50, sin estimación) · Sprint 5 · **Estado:** PENDIENTE (T-053) · Complejidad: M · Riesgo: medio · Recursos: `INFRA`
 - **Resultado:** Dockerfile multi-etapa del BE (usuario no root), build del FE servido por Nginx (según D-07), `compose.yaml` con nginx, api, postgres (y renderizador PDF si el ADR lo exige), volúmenes nombrados, red interna, healthchecks, `.env.example` sin secretos.
 - **Requisitos:** REQ-OPS-05; S01 §14 (solo en la fase final).
 - **Criterios de aceptación:** `docker compose up` local levanta todo; PR-OPS-01 en local.
 
 ### T-055b — Pruebas del sistema contenerizado
-- **Jira:** nueva subtarea de GS-50 · **Estado:** PENDIENTE (T-055a)
+- **Jira:** GS-67 (subtarea de GS-50, sin estimación) · **Estado:** PENDIENTE (T-055a)
 - **Resultado:** E y A ejecutadas contra el stack contenerizado; persistencia tras reinicio; conectividad interna; tamaño de imágenes y tiempos registrados. Las pruebas previas a Docker no sustituyen estas.
 
 ### T-055c — Staging en la VPS OVH
-- **Jira:** nueva subtarea de GS-50 · **Estado:** BLOQUEADA (D-21, D-22) · Recursos: `INFRA`
+- **Jira:** GS-68 (subtarea de GS-50, sin estimación) · **Estado:** BLOQUEADA (D-21, D-22) · Recursos: `INFRA`
 - **Resultado:** proyecto Compose `assaylab-staging` aislado (red, base, usuario de base, volúmenes y secretos propios), Nginx con TLS para el subdominio de staging, firewall solo 22/80/443, SSH por llave, migraciones aplicadas, monitoreo y alertas de ARQUITECTURA §12.
 - **Acciones humanas:** acceso a la VPS y al DNS.
 - **Criterios de aceptación:** PR-OPS-01, PR-OPS-03 y PR-SEC-01 en staging.
 
 ### T-055d — Respaldo y restauración
-- **Jira:** nueva subtarea de GS-50 · **Estado:** PENDIENTE (T-055c)
+- **Jira:** GS-69 (subtarea de GS-50, sin estimación) · **Estado:** PENDIENTE (T-055c)
 - **Resultado:** respaldo lógico diario de PostgreSQL + copia del volumen de archivos a almacenamiento externo, snapshot semanal de la VPS, verificación mensual; restauración probada en un entorno limpio.
 - **Requisitos:** REQ-OPS-01.
 - **Criterios de aceptación:** PR-OPS-02 aprobada con hashes de archivos coincidentes.
 
 ### T-055e — Regresión en staging, reversión y candidata de versión
-- **Jira:** nueva subtarea de GS-50 · **Estado:** PENDIENTE (T-055d)
+- **Jira:** GS-70 (subtarea de GS-50, sin estimación) · **Estado:** PENDIENTE (T-055d)
 - **Resultado:** regresión completa en staging; guion de reversión probado (PR-OPS-04); candidata etiquetada (`vX.Y.Z-rc.N`) en la rama de integración de ambos repos con el par de commits probado y paquete de evidencias.
 
 ### T-055f — Promoción a producción (requiere autorización humana)
-- **Jira:** nueva subtarea de GS-50 · **Estado:** BLOQUEADA hasta autorización humana explícita · Riesgo: alto
+- **Jira:** GS-71 (subtarea de GS-50, sin estimación) · **Estado:** BLOQUEADA hasta autorización humana explícita · Riesgo: alto
 - **Resultado:** con autorización escrita (quién, cuándo, qué candidata): merge de la candidata a `main` en ambos repos, despliegue del proyecto Compose de producción aislado y verificación posterior (salud, login, flujo mínimo, correo real, respaldo inicial).
 - **Regla:** ningún agente ejecuta esta tarea sin la autorización registrada en `DECISIONES_Y_BLOQUEOS.md`.

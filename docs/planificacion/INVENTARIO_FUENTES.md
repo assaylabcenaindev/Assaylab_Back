@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|---|---|
 | S01 | `Nuevo promt claude jira.txt` | TXT | Instrucciones del usuario para la planificación multiagente | Sin versión; fecha de archivo 2026-09-28 | `ab18e064` | COMPLETA | Leído íntegro. Contiene un token de Atlassian en texto plano: **no se copió a ningún archivo** (ver RK-02). |
 | S02 | `flujo inicio a fin.txt` | TXT | Flujo de negocio acordado con la empresa, roles y formatos requeridos | Sin versión; posterior al anteproyecto (declara que "cambian varias cosas") | `e264f1d4` | COMPLETA | 32 líneas leídas. Fuente de mayor detalle funcional. |
-| S03 | `Gomezcoello-Suárez.docx` | DOCX | Anteproyecto/documento Capstone: problema, RF, RNF, alternativas, alcance, backlog, sprints, costos | Fecha de portada 7 de mayo de 2026 | `ee1ed4e1` | COMPLETA | 779 bloques de texto, 32 tablas, 41 imágenes (BPMN, Ishikawa, organigrama, C4 N1, C4 N2 de ambas alternativas, 7 diagramas de casos de uso, 27 prototipos, Gantt, CI/CD, gráfico de esfuerzo). Sin comentarios, sin cambios controlados (ins=0, del=0), sin notas al pie con contenido. Secciones 6.x (diseño, desarrollo, pruebas, resultados, conclusiones) son plantillas vacías. |
+| S03 | `Gomezcoello-Suárez.docx` ("documento de Tita", D-11) | DOCX | Anteproyecto/documento Capstone: problema, RF, RNF, alternativas, alcance, backlog, sprints, costos | Fecha de portada 7 de mayo de 2026 | `ee1ed4e1` | COMPLETA | 779 bloques de texto, 32 tablas, 41 imágenes (BPMN, Ishikawa, organigrama, C4 N1, C4 N2 de ambas alternativas, 7 diagramas de casos de uso, 27 prototipos, Gantt, CI/CD, gráfico de esfuerzo). Sin comentarios, sin cambios controlados (ins=0, del=0), sin notas al pie con contenido. Secciones 6.x (diseño, desarrollo, pruebas, resultados, conclusiones) son plantillas vacías. |
 | S04 | `Gomezcoello-Suárez.pptx` | PPTX | Presentación académica del anteproyecto | 15 diapositivas | `0e1b726d` | COMPLETA | 15 diapositivas, sin notas del presentador. Imágenes revisadas; las diapositivas 11 (objetivos), 12 (casos de uso), 14 (costos: VPS USD 300/año, Amazon SES 2000 correos = USD 0,20) y 15 (Gantt) solo tienen imagen. Diapositiva 13 enlaza a un prototipo en Canva (no accedido). |
 | S05 | `Sistema Integral de Gestión de Laboratorio presntacion a empresa.pdf` | PDF | Propuesta técnica comercial presentada a la empresa | 12 páginas | `30d371c0` | COMPLETA | Texto extraído de las 12 páginas y revisión visual. Propone microservicios, 14 meses, Hostinger, Brevo. |
 | S06 | `Laboratory_Digital_Twin_Platform.pdf` | PDF (solo imágenes) | Presentación comercial generada con NotebookLM | 13 páginas | `63b4fd17` | COMPLETA | Sin texto extraíble; las 13 páginas se revisaron visualmente. Menciona "hasta 10 tipos de informes reales", microservicios (YARP, .NET 10, Angular 20), costos Hostinger + Brevo USD 37,99/mes. |
@@ -43,7 +43,7 @@
 | X02 | Formato de cotización y lista de precios de la empresa | S02 l.5, l.28-32 | Bloqueante para plantilla de cotización y precios reales (D-05). |
 | X03 | Formato de orden de trabajo | S02 l.28-32 | Bloqueante para la plantilla de OT (D-05). |
 | X04 | Formato de informe final con y sin encabezado | S02 l.28-32 | Bloqueante para plantillas de informe (D-05). |
-| X05 | "Documento de Tita" | S01 §2, §12 | No identificado en la carpeta. Ver D-11. |
+| X05 | "Documento de Tita" | S01 §2, §12 | Resuelto: es S03 (D-11). |
 | X06 | Entrevista en video a la Dra. Vivien Hernández (Anexo I de S03) | Enlace SharePoint en S03 | NO ACCEDIDO. El contenido relevante está resumido en S03. |
 | X07 | Prototipo en Canva | S04 diapositiva 13 | NO ACCEDIDO. Los prototipos equivalentes están en S03 (figuras 9-36). |
 | X08 | Organigrama "Figura 3" de S03 | S03 §1.2 | Está en S03 como imagen (revisado) y en S10. |
@@ -88,7 +88,7 @@ Línea base ejecutada el 2026-09-29 UTC en EQUIPO no identificado (Node 22.14.0,
 
 | ID | Fuente | Estado | Detalle |
 |---|---|---|---|
-| J | Proyecto Jira "Gomezcoello-Suarez", clave `GS` | **NO ACCEDIDO por API** | No se dispone de la URL del sitio Atlassian ni del correo de la cuenta dueña del token. Un token de API de Atlassian Cloud requiere autenticación Basic `correo:token` contra `https://<sitio>.atlassian.net`. No se configuraron variables `JIRA_*` en esta computadora. El estado de Jira se tomó de las capturas S11 y de la tabla 23 de S03 (instantánea de la fecha de creación del tablero). Ver D-10. |
+| J | Proyecto Jira "Gomezcoello-Suarez", clave `GS`, sitio `udla-team-q2p0la5a.atlassian.net`, tablero 306 | **COMPLETA por API (2026-09-29)**: 50 incidencias leídas con paginación (descripciones, etiquetas, enlaces, tipos, estados, transiciones, campo Sprint). Situación inicial antes del acceso: | No se dispone de la URL del sitio Atlassian ni del correo de la cuenta dueña del token. Un token de API de Atlassian Cloud requiere autenticación Basic `correo:token` contra `https://<sitio>.atlassian.net`. No se configuraron variables `JIRA_*` en esta computadora. El estado de Jira se tomó de las capturas S11 y de la tabla 23 de S03 (instantánea de la fecha de creación del tablero). Ver D-10. |
 
 Contenido verificado en capturas (S11) y en S03 tabla 23:
 - 50 incidencias: 6 épicas (GS-1, GS-5, GS-16, GS-23, GS-32, GS-47), 20 historias, 24 tareas, 0 subtareas, 0 errores.

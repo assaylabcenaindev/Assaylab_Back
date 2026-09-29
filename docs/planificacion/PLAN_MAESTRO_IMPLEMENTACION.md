@@ -31,6 +31,7 @@ Detalle: `INVENTARIO_FUENTES.md`.
 | `DECISIONES_Y_BLOQUEOS.md` | Decisiones, contradicciones, bloqueos, defectos y riesgos |
 | `REGISTRO_CAMBIOS_JIRA.md` | Cambios de Jira pendientes/aplicados, procedimiento idempotente |
 | `ENTREGAS.md` | Bitácora de entregas y traspasos |
+| `PUESTA_EN_MARCHA.md` | Preparar una computadora (herramientas, repos, credenciales Jira propias) |
 | `RESERVAS.json` | Registro autoritativo de reservas |
 | `herramientas/sincronizar_copia.py` | Copia verificable al frontend + manifiesto |
 
@@ -112,9 +113,9 @@ Roles, límites, entradas, entregables, evidencias y escalamiento: `PROTOCOLO_MU
 
 | Verificación | Resultado |
 |---|---|
-| Cobertura de lectura real | 13 fuentes locales leídas completas (1 duplicado); 2 repos; Jira solo por capturas. Faltantes listados (X01–X08). |
+| Cobertura de lectura real | 13 fuentes locales leídas completas (1 duplicado); 2 repos; Jira completo por API. Faltantes listados (X01–X08). |
 | Requisitos cubiertos | 69/69 con tarea y prueba; exclusiones justificadas (S03 §4.1.3). |
-| Jira sin duplicar | Se reutilizan las 50 incidencias; 21 creaciones solo como descomposición, con etiqueta idempotente. **No aplicado** (sin acceso). |
+| Jira sin duplicar | Se reutilizan las 50 incidencias; 21 creaciones (GS-51…GS-71) solo como descomposición, con etiqueta idempotente. **Aplicado y verificado el 2026-09-29**. |
 | Tareas ejecutables sin ciclos | Grafo en `TASKS.md` §3, acíclico (orden topológico: T-000/T-001a/T-005 → … → T-055f). |
 | Arquitectura sustentada | D-02 con evidencia de S03 (C4 N2), R-FE y S01. |
 | QA y regresión | `PLAN_PRUEBAS.md` §2–§4. |

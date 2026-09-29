@@ -10,7 +10,7 @@ Objetivo: que cualquier agente (Claude o Codex) en cualquiera de las dos computa
 |---|---|---|
 | Planificación técnica (este directorio) | Backend, rama `developer` | `Assaylab_Back/docs/planificacion/` |
 | Copia de lectura de la planificación | Frontend, rama `developer` | `Assaylab_Front/docs/planificacion/` + `MANIFIESTO_SINCRONIZACION.json` |
-| Estado operativo, prioridad, dependencias | Jira proyecto `GS` | Sitio Atlassian (D-10) |
+| Estado operativo, prioridad, dependencias | Jira proyecto `GS` | `https://udla-team-q2p0la5a.atlassian.net` (tablero 306) |
 | Exclusividad de ejecución | Registro de reservas | `Assaylab_Back` `origin/developer:docs/planificacion/RESERVAS.json` |
 | Código integrado | `developer` en cada repo | `develop` del frontend está en desuso (D-01) |
 | Producción | `main` | **Prohibido tocar sin autorización humana explícita para esa promoción** |
@@ -21,14 +21,14 @@ Orden de consulta ante discrepancia: reservas remotas (exclusividad) > Jira (est
 
 | Elemento | Formato | Ejemplo |
 |---|---|---|
-| Computadora | `EQUIPO-01`, `EQUIPO-02` (asignación pendiente, D-12) | `EQUIPO-01` |
+| Computadora | `EQUIPO-01`, `EQUIPO-02` (D-12) | `EQUIPO-01` |
 | Agente | `claude` o `codex` | `codex` |
 | Sesión | `<EQUIPO>-<AAAAMMDDTHHMMZ>-<agente>` | `EQUIPO-02-20261001T1400Z-codex` |
 | Rol en la sesión | uno de §10 | `IMPLEMENTACION` |
 
 Asignación de computadoras (completar al resolver D-12):
-- `EQUIPO-01`: _pendiente_
-- `EQUIPO-02`: _pendiente_
+- `EQUIPO-01`: computadora de Cristian Gomezcoello
+- `EQUIPO-02`: computadora del compañero (Jhoel Suárez)
 
 Proveedor ≠ tecnología: Claude y Codex pueden ejecutar cualquier tarea para la que tengan contexto y herramientas.
 
@@ -221,18 +221,18 @@ Cada entrega (parcial o final) se agrega al principio de `ENTREGAS.md` y se publ
 
 Flujo del plan: `PENDIENTE → LISTA → EN_PROGRESO → EN_REVISION → EN_QA → COMPLETADA`, más `BLOQUEADA` y `PENDIENTE_DE_VERIFICACION`.
 
-El workflow real de `GS` no pudo inspeccionarse (D-10). Las capturas muestran la categoría "Tareas por hacer". Mapeo provisional, sin modificar el workflow del proyecto:
+Workflow real de `GS` (verificado por API el 2026-09-29): `Tareas por hacer` → `En curso` → `Finalizada`; transiciones id `2` (To Do), `3` (In Progress), `4` (Done). Dependencias con el enlace `Blocks` ("is blocked by"). Mapeo sin modificar el workflow:
 
-| Estado del plan | Jira (a confirmar con `GET /rest/api/3/issue/{key}/transitions`) |
+| Estado del plan | Jira |
 |---|---|
 | PENDIENTE | Tareas por hacer |
 | LISTA | Tareas por hacer + etiqueta `lista` |
-| EN_PROGRESO | En curso |
-| EN_REVISION | En curso + etiqueta `en-revision` (o estado "En revisión" si existe) |
+| EN_PROGRESO | En curso (transición 3) |
+| EN_REVISION | En curso + etiqueta `en-revision` |
 | EN_QA | En curso + etiqueta `en-qa` |
-| BLOQUEADA | Estado actual + marca "Flagged"/etiqueta `bloqueada` + comentario con D-xx |
-| COMPLETADA | Listo |
-| PENDIENTE_DE_VERIFICACION | Listo en Jira sin evidencia integrada: comentar y etiquetar `verificar` |
+| BLOQUEADA | Estado actual + etiqueta `bloqueada` + comentario con D-xx |
+| COMPLETADA | Finalizada (transición 4) |
+| PENDIENTE_DE_VERIFICACION | Finalizada sin evidencia integrada: comentar y etiquetar `verificar` |
 
 ## 13. Definición de terminado (cierre)
 

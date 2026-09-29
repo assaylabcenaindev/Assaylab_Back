@@ -1,8 +1,8 @@
 # Registro de cambios de Jira
 
-**Estado global: NINGÚN CAMBIO APLICADO.** Jira no fue accedido por API (D-10: falta URL del sitio y correo de la cuenta). Este archivo es el registro de cambios **pendientes**. No afirmar que Jira fue actualizado hasta que cada fila tenga resultado `APLICADO` con fecha y verificación.
+**Estado global: APLICADO el 2026-09-29** (sitio `https://udla-team-q2p0la5a.atlassian.net`, tablero 306, cuenta de Cristian Gomezcoello). Resultado verificado por API: 71 incidencias; las 50 originales conservan estimación, fecha de vencimiento, sprint, prioridad y estado; 50 descripciones ampliadas con el bloque "Plan técnico (plan-v1)"; 21 incidencias creadas (GS-51…GS-71); 63 dependencias `Blocks`. Bitácora en §8. Una re-ejecución del sincronizador no crea duplicados (comprobado).
 
-Proyecto: "Gomezcoello-Suarez", clave `GS`. Instantánea de origen: capturas S11 + tabla 23 de S03 (fecha de creación del tablero).
+Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).
 
 ## 1. Restricciones
 
@@ -83,7 +83,7 @@ Clasificaciones (S01 §4): V = vigente y suficientemente definida; VI = vigente 
 
 Ninguna incidencia es IMP ni TPV (nada está implementado ni marcado como terminado). No hay duplicados reales ni incidencias fuera de alcance.
 
-## 4. Actualizaciones pendientes de incidencias existentes
+## 4. Actualizaciones de incidencias existentes (aplicadas)
 
 Para todas las incidencias GS-1…GS-50 (mismo patrón):
 
@@ -104,7 +104,7 @@ Cambios específicos adicionales:
 | GS-50 | Nota: la promoción a producción requiere autorización humana explícita (T-055f). | S01 §6, §14 |
 | GS-7 | Nota: el formulario debe seguir el formato S09 rev. 01; el actual del frontend no lo sigue. | C-09 |
 
-## 5. Creaciones pendientes (sin estimación)
+## 5. Creaciones (aplicadas, sin estimación)
 
 | Etiqueta (clave de idempotencia) | Tipo | Padre | Resumen | Sprint |
 |---|---|---|---|---|
@@ -127,11 +127,43 @@ Cambios específicos adicionales:
 
 Total: 1 tarea + 20 subtareas. Ninguna altera el alcance aprobado: descomponen historias/tareas existentes o hacen explícitas dependencias ya implícitas en S02/S03.
 
-## 6. Campos, tipos y transiciones del proyecto
+## 6. Campos, tipos y transiciones del proyecto (verificado 2026-09-29)
 
-Pendiente de inspección por API. Completar aquí: tipos disponibles, campos obligatorios por tipo, id del campo Sprint, transiciones disponibles por estado, estados reales del workflow (para confirmar el mapeo de `PROTOCOLO_MULTIAGENTE.md` §12).
+| Elemento | Valor |
+|---|---|
+| Tipos | Epic `10347`, Historia `10343`, Tarea `10344`, Subtarea `10346`, Error `10345` |
+| Estados (todos los tipos) | `Tareas por hacer` (new), `En curso` (indeterminate), `Finalizada` (done) |
+| Transiciones | `2` To Do, `3` In Progress, `4` Done |
+| Campo Sprint | `customfield_10020` (Sprint 1 = id 130) |
+| Otros campos | `customfield_10015` Fecha de inicio, `customfield_10016` Story point estimate |
+| Tipos de enlace | `Blocks` (is blocked by / blocks), `Relates`, `Duplicate`, `Cloners` |
+| Etiquetas previas | Una por épica (p. ej. `Gestión_de_Solicitudes_y_Cotizaciones`); se conservaron |
+| Descripciones previas | Una línea por incidencia; se conservaron y se agregó el bloque del plan al final |
 
-## 7. Enlaces de dependencia pendientes ("is blocked by")
+Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por eso GS-65 (T-056) figura en Sprint 5 aunque el plan recomienda empezarla en Sprint 4.
+
+### Claves creadas
+
+| Tarea | Clave | Tipo | Padre | Sprint |
+|---|---|---|---|---|
+| T-000 | GS-51 | Tarea | GS-5 | Sprint 1 |
+| T-001a | GS-52 | Subtarea | GS-3 | Sprint 1 |
+| T-001b | GS-53 | Subtarea | GS-3 | Sprint 1 |
+| T-001c | GS-54 | Subtarea | GS-3 | Sprint 1 |
+| T-004 | GS-55 | Subtarea | GS-3 | Sprint 1 |
+| T-005 | GS-56 | Subtarea | GS-4 | Sprint 1 |
+| T-010 | GS-57 | Subtarea | GS-9 | Sprint 1 |
+| T-022 | GS-58 | Subtarea | GS-14 | Sprint 2 |
+| T-023 | GS-59 | Subtarea | GS-15 | Sprint 2 |
+| T-028 | GS-60 | Subtarea | GS-14 | Sprint 2 |
+| T-024 | GS-61 | Subtarea | GS-12 | Sprint 2 |
+| T-025 | GS-62 | Subtarea | GS-14 | Sprint 2 |
+| T-044 | GS-63 | Subtarea | GS-22 | Sprint 3 |
+| T-033 | GS-64 | Subtarea | GS-27 | Sprint 3 |
+| T-056 | GS-65 | Subtarea | GS-43 | Sprint 5 (heredado) |
+| T-055a…T-055f | GS-66…GS-71 | Subtarea | GS-50 | Sprint 5 |
+
+## 7. Enlaces de dependencia ("is blocked by", aplicados)
 
 | Incidencia | Bloqueada por | Origen en el plan |
 |---|---|---|
@@ -164,4 +196,11 @@ Pendiente de inspección por API. Completar aquí: tipos disponibles, campos obl
 
 | Fecha UTC | Operación | Clave | Valor previo (resumen) | Resultado | Sesión |
 |---|---|---|---|---|---|
-| 2026-09-29 | Intento de acceso | — | — | NO REALIZADO: faltan `JIRA_BASE_URL` y `JIRA_EMAIL` (D-10). El token no se usó contra ningún sitio no confirmado. | Planificación inicial (Claude) |
+| 2026-09-29 | Intento de acceso | — | — | NO REALIZADO: faltaban `JIRA_BASE_URL` y `JIRA_EMAIL` (D-10). El token no se usó contra ningún sitio no confirmado. | Planificación inicial (Claude) |
+| 2026-09-29 | Autenticación | — | — | OK (`GET /myself`) con el sitio confirmado por el usuario | EQUIPO-01, Claude |
+| 2026-09-29 | Lectura completa | GS-1…GS-50 | — | 50 incidencias, 1 página, sin cambios ajenos posteriores al 2026-07-04 | EQUIPO-01, Claude |
+| 2026-09-29 | UPDATE descripción + etiquetas (×2, la segunda idempotente para limpiar formato) | GS-1…GS-50 | Descripción de 1 línea; etiqueta de épica | 50 OK / 50 OK; sin cambios en estimación, fechas, sprint, estado | EQUIPO-01, Claude |
+| 2026-09-29 | CREATE | GS-51…GS-71 | — | 21 OK, sin estimación, etiquetas `plan-v1` + `plan-T-xxx` | EQUIPO-01, Claude |
+| 2026-09-29 | LINK (error propio) | GS-2 ↔ GS-3 (link 10000) | — | Creado con dirección invertida ("GS-2 blocks GS-3"); detectado por la verificación automática y **eliminado** (solo el enlace) | EQUIPO-01, Claude |
+| 2026-09-29 | LINK | 63 enlaces de §7 | Sin enlaces | 63 OK verificados; re-ejecución: 63 "sin cambio" | EQUIPO-01, Claude |
+| 2026-09-29 | Verificación final | GS-1…GS-71 | — | 71 incidencias; 0 diferencias en estimación, fecha o estado de las 50 originales | EQUIPO-01, Claude |
