@@ -25,7 +25,7 @@ git -C Assaylab_Front switch developer
 git -C Assaylab_Back worktree add ../wt-coord-back --detach origin/developer   # reservas y documentación
 ```
 
-Los dos repos son privados: la cuenta de GitHub de cada persona debe tener acceso de escritura (el dueño `JOURT1` la invita como colaboradora).
+Los dos repos son privados. Acceso verificado el 2026-09-29: `JOURT1` (Jhoel Suárez, EQUIPO-02) es el dueño; la cuenta de EQUIPO-01 ya tiene escritura (publicó en `developer` de ambos repos). No se requiere invitación adicional.
 
 No se trabaja en `main`. En el frontend, `develop` está en desuso (D-01).
 
@@ -53,7 +53,7 @@ Los documentos originales (anteproyecto, formato de ingreso de muestras, cartas,
 | Computadora | Persona |
 |---|---|
 | EQUIPO-01 | Cristian Gomezcoello |
-| EQUIPO-02 | Compañero (Jhoel Suárez) |
+| EQUIPO-02 | Jhoel Suárez (GitHub `JOURT1`) |
 
 Sesión: `<EQUIPO>-<AAAAMMDDTHHMMZ>-<claude|codex>`.
 
