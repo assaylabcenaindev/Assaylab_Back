@@ -22,6 +22,8 @@ git clone https://github.com/JOURT1/Assaylab_Back.git
 git clone https://github.com/JOURT1/Assaylab_Front.git
 git -C Assaylab_Back switch developer
 git -C Assaylab_Front switch developer
+git -C Assaylab_Back config core.hooksPath .githooks   # quita atribuciones de IA en los commits (D-31)
+git -C Assaylab_Front config core.hooksPath .githooks
 git -C Assaylab_Back worktree add ../wt-coord-back --detach origin/developer   # reservas y documentación
 ```
 

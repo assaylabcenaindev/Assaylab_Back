@@ -251,7 +251,7 @@ Si el código está integrado pero falló la actualización de estado, se regist
 
 - Todo termina en `developer` de cada repo (en el frontend, `develop` está en desuso: no integrar ahí). Ramas de tarea `feat/T-xxx-slug`, `fix/T-xxx-slug`, `docs/...`.
 - Prohibido: modificar `main`, desplegar producción, `push --force`, `reset --hard` sobre trabajo ajeno, borrar ramas ajenas, `--no-verify`.
-- Mensajes de commit: `<tipo>(T-xxx): descripción` y línea `Jira: GS-nn`.
+- Mensajes de commit: `<tipo>(T-xxx): descripción` y línea `Jira: GS-nn`. **Sin** trailers `Co-Authored-By` de agentes de IA ni "Generated with Claude Code" (D-31); el hook `.githooks/commit-msg` los elimina.
 - Antes de integrar: `git fetch`, revisar commits ajenos nuevos en la rama de integración, rebase/merge local de la rama de tarea, **re-ejecutar** las pruebas afectadas, luego push normal.
 - Verificar después del push que el commit está en el remoto (`git branch -r --contains <sha>`).
 

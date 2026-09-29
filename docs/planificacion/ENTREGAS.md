@@ -17,7 +17,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Sesión / equipo / rol: planificación inicial, agente Claude, computadora no identificada (D-12), rol `COORDINACION` + `ANALISIS` + `ARQUITECTURA` + `DOCUMENTACION`.
 - Reserva: no aplica (tarea de planificación previa al registro de reservas).
 - Resultado: inventario y lectura completa de las fuentes locales; análisis de ambos repositorios; línea base del frontend; creación de la documentación de `docs/planificacion/` en el backend.
-- Estado real: planificación publicada en `origin/developer` del backend (commits `6103341`, `758ce98` y el de este cambio). D-01 aprobada por el usuario: se crea `developer` en el frontend desde `develop` y se publica la copia sincronizada con manifiesto. Jira sin actualizar (D-10).
+- Estado real: planificación publicada en `origin/developer` del backend (commits `5f0eab3`, `f59c87c` y el de este cambio). D-01 aprobada por el usuario: se crea `developer` en el frontend desde `develop` y se publica la copia sincronizada con manifiesto. Jira sin actualizar (D-10).
 - Repos, ramas y commits: BE `developer` (ver `git log origin/developer -- docs/planificacion`). FE `developer` (nueva, desde `develop@0f2e00e`) con la copia y `AGENTS.md`/`CLAUDE.md`.
 - Cambios locales NO publicados: ninguno relevante; `node_modules/` y `dist/` generados por la línea base en el clon local del frontend (ignorados por `.gitignore`).
 - Pruebas ejecutadas: FE `npm ci` OK; `ng build` OK; `ng test` 2 ejecutadas / 1 fallida (DEF-06, preexistente). BE sin código.
