@@ -14,7 +14,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Pendientes: EQUIPO-02 reserva T-001a para QA, repite build/test/health; luego INTEGRACION incorpora en `developer` y cierra Jira/reserva.
 - Siguiente paso exacto: EQUIPO-02 crea una reserva `ACTIVA` con rol `QA` sobre `541961f` y ejecuta los comandos de la evidencia.
 - Condiciones para transferir: si QA aprueba, transferir a `INTEGRACION`; si falla, devolver a `IMPLEMENTACION` con evidencia.
-- Jira actualizado: pendiente de cambiar etiqueta a `en-qa` y comentar la aprobación.
+- Jira actualizado: sí, GS-52 continúa `En curso`, con etiqueta `en-qa` y comentario de aprobación de arquitectura.
 
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL (CORRECCIÓN DE REVISIÓN)
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1656Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
