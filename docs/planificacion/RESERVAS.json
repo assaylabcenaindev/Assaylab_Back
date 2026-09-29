@@ -39,7 +39,7 @@
     {
       "tarea": "T-001a",
       "jira": "GS-52",
-      "estado": "ACTIVA",
+      "estado": "TRANSFERIDA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20260929T1656Z-codex",
@@ -49,9 +49,26 @@
       "recursos": ["SHARED-BE", "CONTRATO:health"],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:56:32Z",
-      "ultima_actividad_utc": "2026-09-29T16:56:32Z",
+      "ultima_actividad_utc": "2026-09-29T16:59:47Z",
+      "cerrada_utc": "2026-09-29T16:59:47Z",
+      "nota": "Hallazgos ARQ-001/002/003 corregidos en origin/feat/T-001a-solucion-base@541961f; transferida a EQUIPO-01-20260929T1659Z-codex para re-revision limpia."
+    },
+    {
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260929T1659Z-codex",
+      "rol": "ARQUITECTURA",
+      "alcance": "Re-revision independiente de los hallazgos ARQ-001/002/003 sobre un checkout limpio",
+      "repos": ["BE"],
+      "recursos": ["SHARED-BE", "CONTRATO:health"],
+      "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-29T16:59:47Z",
+      "ultima_actividad_utc": "2026-09-29T16:59:47Z",
       "cerrada_utc": null,
-      "nota": "Corregir normalizacion LF reproducible, publicar contrato OpenAPI y salto final del csproj de pruebas; luego repetir revision limpia."
+      "nota": "Validar 541961f en worktree nuevo; la ejecucion en EQUIPO-02 sigue pendiente."
     }
   ]
 }

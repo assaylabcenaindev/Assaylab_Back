@@ -2,6 +2,20 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (CORRECCIÓN DE REVISIÓN)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1656Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
+- Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1659Z-codex` para re-revisión de arquitectura.
+- Resultado: corregidos ARQ-001/002/003: política `.gitattributes` reproducible, contrato `contracts/openapi.v1.json` y salto final del proyecto de pruebas.
+- Estado real de la tarea: `EN_REVISION`; corrección publicada, todavía no integrada.
+- Repos, rama(s) y commits publicados: BE `feat/T-001a-solucion-base@541961f`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): build Release 0/0; xUnit 3/3; format OK en el worktree de implementación. La prueba determinante se repetirá en checkout nuevo.
+- Fallos conocidos / preexistentes: ninguno adicional observado; pendiente confirmar la corrección fuera del worktree original.
+- Pendientes: re-revisión limpia y validación física en EQUIPO-02.
+- Siguiente paso exacto: ARQUITECTURA crea un worktree nuevo sobre `541961f`, repite restore/build/test/format y contrasta el OpenAPI servido con el contrato.
+- Condiciones para transferir: revisión aprobada o nuevos hallazgos documentados.
+- Jira actualizado: conserva `en-revision`; comentario final tras la re-revisión.
+
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL (REVISIÓN DE ARQUITECTURA)
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1653Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
 - Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1656Z-codex` para corregir los hallazgos.
