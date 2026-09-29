@@ -2,6 +2,20 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (REVISIÓN DE ARQUITECTURA)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1653Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
+- Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1656Z-codex` para corregir los hallazgos.
+- Resultado: revisión independiente ejecutada sobre un worktree limpio y detached en BE@`b61bf84`; cambios solicitados antes de integrar.
+- Estado real de la tarea: `EN_REVISION`, no aprobada todavía.
+- Repos, rama(s) y commits publicados: código revisado BE `feat/T-001a-solucion-base@b61bf84`; dictamen en `docs/evidencias/T-001a/revision-arquitectura-20260929.md` de `developer`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): restore OK; build Release 0 advertencias / 0 errores; xUnit 3/3; paquetes vulnerables 0; `dotnet format --verify-no-changes` FALLÓ en checkout limpio por finales CRLF incompatibles con `.editorconfig`.
+- Fallos conocidos / preexistentes: faltan `.gitattributes`/normalización reproducible, `contracts/openapi.v1.json` y salto final en `tests/AssayLab.UnitTests/AssayLab.UnitTests.csproj`.
+- Pendientes: corregir los tres hallazgos, publicar nueva cabeza de rama y repetir la revisión desde otro checkout limpio; EQUIPO-02 sigue pendiente.
+- Siguiente paso exacto: la sesión de implementación corrige únicamente los hallazgos y transfiere de nuevo a `ARQUITECTURA`.
+- Condiciones para transferir: build/test/format aprobados desde checkout limpio y contrato OpenAPI presente.
+- Jira actualizado: pendiente de comentar este dictamen.
+
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1546Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
 - Reserva: `ACTIVA`, actualizada con la rama y el commit publicados.

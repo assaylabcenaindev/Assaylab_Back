@@ -22,7 +22,7 @@
     {
       "tarea": "T-001a",
       "jira": "GS-52",
-      "estado": "ACTIVA",
+      "estado": "TRANSFERIDA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20260929T1653Z-codex",
@@ -32,9 +32,26 @@
       "recursos": ["SHARED-BE"],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:53:16Z",
-      "ultima_actividad_utc": "2026-09-29T16:53:16Z",
+      "ultima_actividad_utc": "2026-09-29T16:56:32Z",
+      "cerrada_utc": "2026-09-29T16:56:32Z",
+      "nota": "Revision con cambios solicitados: checkout limpio falla dotnet format por CRLF/LF, falta contracts/openapi.v1.json y un csproj no termina en salto de linea. Transferida a EQUIPO-01-20260929T1656Z-codex para correccion."
+    },
+    {
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260929T1656Z-codex",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Corregir exclusivamente los hallazgos de la revision de arquitectura sobre T-001a",
+      "repos": ["BE"],
+      "recursos": ["SHARED-BE", "CONTRATO:health"],
+      "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-29T16:56:32Z",
+      "ultima_actividad_utc": "2026-09-29T16:56:32Z",
       "cerrada_utc": null,
-      "nota": "Revision solicitada por el usuario; la validacion fisica en EQUIPO-02 sigue siendo independiente."
+      "nota": "Corregir normalizacion LF reproducible, publicar contrato OpenAPI y salto final del csproj de pruebas; luego repetir revision limpia."
     }
   ]
 }
