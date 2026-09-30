@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-30 — T-001a (GS-52) — FINAL técnico
+- Sesión/equipo: EQUIPO-01-20260930T2023Z-coordinacion; revisión por agente separado EQUIPO-01-20260930T2023Z-qa.
+- Resultado: QA independiente desde checkout limpio aprobada e integración publicada en developer, merge d46009d y evidencia d19541d.
+- Pruebas: restore/build Release 0 errores y advertencias, 3/3 pruebas, format, HTTP dev/producción local, contrato OpenAPI, correlación y ProblemDetails 404. Ver docs/evidencias/T-001a/qa-independiente-20260930.md.
+- Verificación integrada: dotnet test Release 3/3 y dotnet format salida 0. No cambios locales sin publicar de esta tarea.
+- Reserva COMPLETADA. Jira: cierre pendiente de reconciliación, no reimplementar.
+- No se probó EQUIPO-02 ni Linux; usuario sustituyó ese bloqueo por QA independiente y checkout limpio. CI corresponde a T-001c. No producción.
+- Siguiente paso: T-001b reservada en feat/T-001b-persistencia, recursos MIGRACIONES y SHARED-BE.
+
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL (ARQUITECTURA APROBADA)
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1659Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
 - Reserva: `LIBERADA` para que EQUIPO-02 reserve y ejecute la QA pendiente.
