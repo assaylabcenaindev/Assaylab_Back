@@ -1,0 +1,31 @@
+## .NET build outputs
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+
+## IDE and editor state
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## Test and coverage outputs
+[Tt]est[Rr]esult*/
+*.trx
+coverage*.json
+coverage*.xml
+coverage*.info
+
+## Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+secrets.json
+
+## Operating system files
+.DS_Store
+Thumbs.db
