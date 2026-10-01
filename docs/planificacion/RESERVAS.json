@@ -4,10 +4,10 @@
   "reservas": [
     {
       "tarea": "T-002", "jira": "GS-2", "estado": "ACTIVA",
-      "agente": "implementacion-identidad", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1430Z-identidad", "rol": "IMPLEMENTACION",
+      "agente": "implementacion-identidad-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1500Z-identidad-correccion", "rol": "IMPLEMENTACION",
       "alcance": "Identidad API, roles, permisos, cuentas internas de demostración configurables, migración y contrato OpenAPI",
       "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES", "CONTRATO:identidad"], "rama": "feat/T-002-identidad",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T14:30:00Z", "cerrada_utc": null, "nota": "Inicio autorizado por el usuario. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:00:00Z", "cerrada_utc": null, "nota": "Transferida para corrección tras revisión independiente: formato y revocación de familia refresh deben resolverse con prueba de regresión antes de QA. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
     },
     {
       "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
