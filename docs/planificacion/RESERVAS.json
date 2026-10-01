@@ -3,6 +3,20 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-002", "jira": "GS-2", "estado": "ACTIVA",
+      "agente": "implementacion-identidad", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1430Z-identidad", "rol": "IMPLEMENTACION",
+      "alcance": "Identidad API, roles, permisos, cuentas internas de demostración configurables, migración y contrato OpenAPI",
+      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES", "CONTRATO:identidad"], "rama": "feat/T-002-identidad",
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T14:30:00Z", "cerrada_utc": null, "nota": "Inicio autorizado por el usuario. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
+    },
+    {
+      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "agente": "implementacion-frontend-identidad", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1430Z-frontend-identidad", "rol": "IMPLEMENTACION",
+      "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
+      "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T14:30:00Z", "cerrada_utc": null, "nota": "Puede adelantar adaptadores y pruebas con el contrato publicado por T-002; no se declarará integrada hasta probar el par BE+FE."
+    },
+    {
       "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
       "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
       "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
