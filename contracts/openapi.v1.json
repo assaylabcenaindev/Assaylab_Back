@@ -26,6 +26,37 @@
           }
         }
       }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "AssayLab.Api"
+        ],
+        "summary": "Comprueba PostgreSQL y las migraciones aplicadas.",
+        "operationId": "GetReadiness",
+        "responses": {
+          "200": {
+            "description": "La persistencia está disponible y actualizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La persistencia no está disponible o tiene migraciones pendientes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

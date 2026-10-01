@@ -6,6 +6,8 @@ API del Sistema Integral de Gestión de Laboratorio AssayLab. La solución usa .
 
 - SDK .NET 10.0.401 o una revisión posterior de la misma feature band, según `global.json`.
 - Git con `core.hooksPath` configurado en `.githooks`.
+- Docker con motor Linux operativo para las pruebas de integración (PostgreSQL real).
+- PostgreSQL 17 para desarrollo; EF Core 10.0.12 y Npgsql EF 10.0.3 están fijados en el proyecto.
 
 Comprueba el SDK activo:
 
@@ -32,6 +34,7 @@ dotnet run --project src/AssayLab.Api
 En desarrollo, la API expone:
 
 - `GET /health/live`: estado de vida del proceso; responde `{"status":"Healthy"}`.
+- `GET /health/ready`: PostgreSQL accesible y todas las migraciones aplicadas; responde 200 `{"status":"Healthy"}` o 503 `{"status":"Unhealthy"}` sin detalles de conexión.
 - `GET /openapi/v1.json`: documento OpenAPI, disponible únicamente en `Development`.
 
 El contrato versionado que consumirá el frontend está en `contracts/openapi.v1.json`. Cualquier cambio de endpoint debe actualizarlo en el mismo cambio.
@@ -48,9 +51,63 @@ src/
   AssayLab.Api/             Host HTTP; depende de Infrastructure.
 tests/
   AssayLab.UnitTests/       Pruebas unitarias del dominio.
+  AssayLab.IntegrationTests/ PostgreSQL real, migraciones, HTTP, UTC y concurrencia.
 ```
 
-La persistencia PostgreSQL, autenticación y contenedores están fuera del alcance de T-001a y se incorporan en tareas posteriores.
+La persistencia PostgreSQL se incorpora en T-001b. Autenticación y entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+
+## PostgreSQL de desarrollo y migraciones
+
+Docker Desktop debe tener activo el motor Linux. `docker version` debe mostrar una versión de servidor, no solamente el cliente. Las pruebas crean una instancia efímera `postgres:17.9-alpine`, puerto aleatorio y contraseña aleatoria; Testcontainers la elimina al terminar. No usan una base compartida ni requieren una contraseña fija.
+
+Para una base persistente local, iniciar un contenedor dedicado (PowerShell 7):
+
+```powershell
+$env:POSTGRES_PASSWORD = Read-Host 'Contraseña nueva para PostgreSQL local' -MaskInput
+docker run --detach --name assaylab-postgres-dev --publish 127.0.0.1:54329:5432 --env POSTGRES_PASSWORD --env POSTGRES_USER=assaylab --env POSTGRES_DB=assaylab --volume assaylab-postgres-dev:/var/lib/postgresql/data postgres:17.9-alpine
+Remove-Item Env:POSTGRES_PASSWORD
+```
+
+Si ese contenedor ya existe, usar `docker start assaylab-postgres-dev`; no recrear ni borrar el volumen. El servidor solo publica en loopback. La contraseña debe ser propia y nunca compartirse en Git, Jira o capturas.
+
+La configuración se llama `ConnectionStrings:AssayLab`; en variables de entorno, `ConnectionStrings__AssayLab`. Estructura sin valores secretos: `Host=127.0.0.1;Port=54329;Database=assaylab;Username=assaylab;Password=<secreto>;Timeout=3;Command Timeout=5`.
+
+```powershell
+$env:ConnectionStrings__AssayLab = Read-Host 'Cadena de conexión local completa' -MaskInput
+dotnet tool restore
+dotnet ef database update --project src/AssayLab.Infrastructure
+dotnet run --project src/AssayLab.Api
+```
+
+Para la API en Development también puede usarse `dotnet user-secrets` (proyecto `src/AssayLab.Api`); la fábrica de diseño de EF usa la variable de entorno anterior, no lee secretos desde archivos del repositorio. Cerrar la terminal elimina las variables de esa sesión. No habilitar `EnableSensitiveDataLogging`.
+
+La migración inicial crea el esquema `assaylab` y la historia de migraciones de EF. No agrega tablas de negocio artificiales. Los módulos posteriores agregan sus entidades y migraciones bajo la reserva exclusiva `MIGRACIONES`.
+
+En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. En Staging/Production el arranque falla si la base no está disponible o falta aplicar una migración. La API **no ejecuta migraciones automáticamente**. Aplicarlas con identidad de migración antes de arrancar; no conceder DDL a la identidad operativa por conveniencia. La separación de permisos de auditoría se completa en T-004.
+
+```powershell
+dotnet ef migrations add NombreEnEspanol --project src/AssayLab.Infrastructure --output-dir Persistence/Migrations
+dotnet ef migrations script --idempotent --project src/AssayLab.Infrastructure
+dotnet ef migrations has-pending-model-changes --project src/AssayLab.Infrastructure
+```
+
+Revisar el SQL antes de aplicarlo y respaldar bases con datos. No eliminar ni regenerar una migración ya aplicada a una base compartida.
+
+## Convenciones y pruebas de persistencia
+
+- `Entidad` usa UUID v7 generado en aplicación. Las entidades concretas se incorporan por configuración EF; el dominio no referencia EF Core.
+- Las tablas y columnas usan snake_case; los metadatos se almacenan como `created_at` y `updated_at` UTC. El interceptor rechaza fechas `Local` o `Unspecified` antes de acceder a la base.
+- `Version` se mapea al `xmin` nativo de PostgreSQL. Una edición con versión obsoleta genera `DbUpdateConcurrencyException`; cada futuro endpoint debe traducirla a su contrato HTTP de concurrencia.
+- Las pruebas de ida y vuelta usan una entidad y tabla exclusivas del ensamblado de pruebas; nunca se agregan al modelo ni migraciones del producto.
+
+```powershell
+dotnet test AssayLab.sln -c Release
+dotnet format AssayLab.sln --verify-no-changes --no-restore
+```
+
+Diagnóstico sin Docker: `dotnet test AssayLab.sln -c Release --filter 'Categoria!=PostgreSQL'`. Este subconjunto **no sustituye** la integración contra PostgreSQL real ni permite cerrar T-001b. Si Docker no funciona, la prueba integral falla explícitamente; no se omite silenciosamente ni utiliza SQLite/InMemory.
+
+Fuentes técnicas: [Npgsql EF 10](https://www.npgsql.org/efcore/release-notes/10.0.html), [concurrencia xmin](https://www.npgsql.org/efcore/modeling/concurrency.html), [Testcontainers PostgreSQL](https://dotnet.testcontainers.org/modules/postgres/), [aplicación de migraciones EF](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying).
 
 ## Convenciones iniciales
 
