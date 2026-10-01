@@ -1,13 +1,13 @@
 # Backlog ejecutable (TASKS)
 
-> **Instantánea.** Estados de Jira consultados por API el 2026-09-29 UTC (71 incidencias, todas "Tareas por hacer"). Un agente conectado debe comprobar el estado actual en Jira y en `RESERVAS.json` remoto antes de actuar (`PROTOCOLO_MULTIAGENTE.md` §3).
+> **Definiciones, no tablero vivo.** Línea base del 2026-09-29 ampliada el 2026-09-30 a 48 tareas y 73 incidencias. T-001a integrada con QA independiente; T-005/T-006 iniciadas. Consultar Jira y RESERVAS.json remoto para estado operativo. Criterios vigentes de acceso: enlace de activación (D-17); Angular 21 después del saneamiento (D-30). No contraseñas temporales por correo ni tokens en logs, aunque aparezcan en descripciones históricas posteriores.
 
 - Hitos = releases de S03 (R1…R5) sobre los sprints de Jira. Fechas y estimaciones de Jira **no se modifican** (D-18).
 - `T-xxx` = identificador del plan. "Jira" = clave de la incidencia; GS-51…GS-71 fueron creadas por esta planificación sin estimación (ver `REGISTRO_CAMBIOS_JIRA.md`). Cada incidencia lleva la etiqueta `plan-T-xxx`.
 - Clasificación del trabajo existente (S01 §9): ver §1.
 - Reglas comunes a todas las tareas: §2. Cada tarea solo detalla lo específico.
 
-## 1. Clasificación de lo existente
+## 1. Clasificación inicial histórica (ver ESTADO_PROYECTO para cambios)
 
 | Elemento | Clasificación | Evidencia |
 |---|---|---|
@@ -118,13 +118,27 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Reglas:** ninguna de negocio salvo el value object.
 - **Contratos:** `/health/live` → 200 `{"status":"Healthy"}`.
 - **Casos:** SDK distinto al de `global.json` → error explícito de `dotnet`.
-- **Criterios de aceptación:** `dotnet build` y `dotnet test` en limpio OK en ambas computadoras; `GET /health/live` 200; estructura igual a ARQUITECTURA §4.
+- **Criterios de aceptación:** `dotnet build`, `dotnet test` y formato desde checkout limpio por agente independiente; `GET /health/live` 200; estructura igual a ARQUITECTURA §4. Usuario sustituyó el requisito de ambas computadoras el 2026-09-30; la incorporación de EQUIPO-02 no bloquea esta tarea. CI se incorpora en T-001c después de integrar la base.
 - **Pruebas:** U (value object); ejecución manual del endpoint.
 - **Evidencias:** salida de `dotnet --info` (versión), `dotnet test`, commit.
 - **Riesgos:** versión de SDK distinta entre computadoras → `global.json` con `rollForward: latestFeature`.
 - **Documentación:** README del BE; ESTADO_PROYECTO.
 - **Conflictos:** es la base de todo el BE; nadie más toca la raíz del BE mientras esté activa.
 - **Traspaso:** rama `feat/T-001a-solucion-base`.
+
+### T-006 — Gobierno y automatización del desarrollo
+- **Jira:** GS-72 (Tarea en GS-1, sin estimación). Recursos: GOBIERNO. No altera fechas ni estimaciones originales.
+- **Resultado:** reglas permanentes, contribución en español, validación de commits sin reescritura silenciosa, automatización Jira idempotente y evidencia de Scrum/documentación.
+- **Alcance:** AGENTS, protocolo, CONTRIBUTING, hooks/CI de gobierno y herramientas con pruebas. No cambia código de producto ni Word; coordinación concentra escrituras Jira y reservas.
+- **Aceptación:** reglas coherentes en ambos repos, ejemplos válidos, hook y CI rechazan atribución/mensajes inválidos; sincronizador simula por defecto, limita GS, preserva campos protegidos, evita duplicados y exige evidencia para cerrar. Pruebas de errores/timeouts/cierre inválido y revisión independiente; verificar ejecución real del workflow y actualización Jira antes de cerrar.
+- **Dependencias:** ninguna para gobierno; ambas ramas developer para cierre conjunto. Sincronizar copia frontend solo desde commit backend publicado.
+- **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
+
+### T-005b — Actualizar frontend estabilizado a Angular 21
+- **Jira:** GS-73 (Subtarea de GS-4, sin estimación). Recursos: SHARED-FE, CI:FE. Dependencia: T-005 integrada y revisada.
+- **Resultado:** Angular/CLI 21 y PrimeNG compatible, lock reproducible y versión Node compatible fijada. Seguir migraciones oficiales y conservar runner actual si compatible; no mezclar funciones nuevas.
+- **Aceptación:** npm ci, build, pruebas y CI verdes; regresión de navegación, formularios y componentes compartidos; revisar vulnerabilidades y documentar excepciones reales, nunca audit fix --force indiscriminado. No paquetes prerelease ni licencias pagadas sin autorización.
+- **Pruebas/reversión:** evidencia antes/después, revisión independiente; revertir solo commits de migración si falla regresión.
 
 ### T-001b — PostgreSQL, EF Core, migraciones y pruebas de integración
 - **Jira:** GS-53 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (depende de T-001a) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`
@@ -147,7 +161,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-001b-persistencia`.
 
 ### T-001c — CI del backend
-- **Jira:** GS-54 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001a) · Complejidad: S · Riesgo: bajo · Recursos: `CI`
+- **Jira:** GS-54 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001a) · Complejidad: S · Riesgo: bajo · Recursos: `CI:BE`
 - **Resultado:** workflow de GitHub Actions que en PR y push a `developer` ejecuta restore, build y `dotnet test` (incluidas integraciones con PostgreSQL de servicio o Testcontainers) y publica el reporte de pruebas como artefacto; ignora commits de solo documentación/reservas.
 - **Requisitos:** REQ-OPS-03; S03 §5.6.
 - **Alcance:** CI. **Exclusiones:** CD, imágenes Docker (fase final).
@@ -184,7 +198,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-002 — Identidad, roles, permisos y gestión de usuarios (API)
 - **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** PENDIENTE (T-004) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
-- **Resultado:** Identity con roles de §1 de requisitos y permisos de ARQUITECTURA §7 sembrados; endpoints: login, refresh (cookie HttpOnly), logout, `me`, cambio de clave, recuperación (token de un uso, envío vía bandeja de salida cuando exista T-022; mientras tanto registro en log de desarrollo), CRUD de usuarios (crear, editar, deshabilitar; sin eliminar), asignar roles; bloqueo por intentos; políticas por permiso; CORS por configuración.
+- **Resultado:** Identity con roles de §1 de requisitos y permisos de ARQUITECTURA §7 sembrados; endpoints: login, refresh (cookie HttpOnly), logout, `me`, cambio de clave, activación/recuperación con token de un uso. Antes de T-022, el proveedor local escribe archivos `.eml` privados fuera de Git con permisos restringidos; nunca imprime enlaces, contraseñas ni tokens en logs. Incluye CRUD de usuarios (crear, editar, deshabilitar; sin eliminar), asignación de roles, bloqueo por intentos, políticas por permiso y CORS por configuración.
 - **Requisitos:** REQ-ACC-01…06, REQ-ADM-01, REQ-OPS-04; D-08, D-17.
 - **Alcance:** API. **Exclusiones:** UI (T-003), cuentas de cliente automáticas (T-021).
 - **Repos:** BE `Modules/Identidad`, `Api/Auth`.
@@ -203,7 +217,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** rama `feat/T-002-identidad`.
 
 ### T-005 — Saneamiento del frontend y CI FE
-- **Jira:** GS-56 (subtarea de GS-4, sin estimación) · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI`
+- **Jira:** GS-56 (subtarea de GS-4, sin estimación) · Sprint 1 · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`
 - **Resultado:** FE sin restos del proyecto anterior ni registro público; sin `clientSecret`; prueba unitaria corregida; decisión D-07 aplicada (SSR desactivado si se aprueba); `engines`/`.nvmrc`; workflow de CI FE (build + test headless) sobre `developer`; `README` con el flujo de ramas `main`/`developer` (D-01) indicando que `develop` está en desuso.
 - **Requisitos:** C-08, DEF-02, DEF-05, DEF-06, REQ-OPS-03, D-07.
 - **Alcance:** limpieza y CI. **Exclusiones:** login real (T-003); rediseño visual.
@@ -381,7 +395,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-022 — Bandeja de salida de correo y plantillas de correo
 - **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-001b, T-004) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
-- **Resultado:** tabla `correo_salida`, puerto `IProveedorCorreo` con implementación de desarrollo (escribe `.eml` en una carpeta local y registra), worker `BackgroundService` con reintentos exponenciales y `FOR UPDATE SKIP LOCKED`, clave de idempotencia única, plantillas de correo versionadas (credenciales, cotización, recotización, vista previa, informe final, recuperación de clave), reintento manual y notificación ante `FALLIDO`.
+- **Resultado:** tabla `correo_salida`, puerto `IProveedorCorreo` con implementación de desarrollo (escribe `.eml` en una carpeta privada fuera de Git y registra solo metadatos no sensibles), worker `BackgroundService` con reintentos exponenciales y `FOR UPDATE SKIP LOCKED`, clave de idempotencia única, plantillas versionadas (activación, cotización, recotización, vista previa, informe final y recuperación), reintento manual y notificación ante `FALLIDO`.
 - **Requisitos:** REQ-NOT-02, REQ-POR-02 (mecanismo); C-11; D-03.
 - **Alcance:** mecanismo. **Exclusiones:** Amazon SES real (T-051).
 - **Repos:** BE `Modules/Notificaciones/Correo`.
@@ -431,7 +445,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
 - **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** PENDIENTE (T-013, T-022, T-023, T-028) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
-- **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE + `cuenta_portal` con contraseña temporal aleatoria y cambio obligatorio (D-17) y se encola el correo "credenciales + manual + cotización"; emisiones posteriores encolan "cotización + manual" sin credenciales; portal con procesos propios, línea de tiempo de estados, vista y descarga de la cotización vigente, decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
+- **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).
 - **Repos:** BE `Modules/Portal`; FE `modules/portal` (rutas separadas del panel interno, layout propio).
@@ -440,7 +454,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pasos:** contrato → creación de cuenta dentro de la transacción de emisión (idempotente por correo) → correos → endpoints filtrados por cliente → UI → pruebas de aislamiento.
 - **Contratos:** `GET /api/v1/portal/procesos`, `GET /api/v1/portal/procesos/{numeroOrden}`, `GET /api/v1/portal/cotizaciones/{id}/documento`, `POST /api/v1/portal/cotizaciones/{id}/respuesta` `{decision: APROBAR|RECHAZAR|RECOTIZAR, comentario}`.
 - **Casos:** el correo ya pertenece a un usuario interno → error explícito y notificación; respuesta sobre versión reemplazada → 409; recotizar sin comentario → 422.
-- **Criterios de aceptación:** PR-POR-01…05 aprobadas; la contraseña temporal nunca aparece en logs ni en auditoría.
+- **Criterios de aceptación:** PR-POR-01…05 aprobadas; enlace con vencimiento, consumo único y almacenamiento del token solo mediante hash; enlace/token nunca aparece en logs ni auditoría; activación usada o expirada se rechaza de forma genérica.
 - **Pruebas:** I, A, UF, E.
 - **Evidencias:** reporte; par BE+FE.
 - **Riesgos:** envío de contraseñas por correo (D-17).
@@ -450,7 +464,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-024 — Procesos: búsqueda y reenvío de cotización
 - **Jira:** GS-61 (subtarea de GS-12, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-020, T-021) · Complejidad: M · Riesgo: medio
-- **Resultado:** sección "Procesos" con búsqueda por nombre (parcial), cédula/RUC (exacta) y número de orden; avance del proceso y estado de la cotización; acciones: editar (nueva versión) y reenviar cotización (+ manual, sin credenciales).
+- **Resultado:** sección "Procesos" con búsqueda por nombre (parcial), cédula/RUC (exacta) y número de orden; avance del proceso y estado de la cotización; acciones: editar (nueva versión) y reenviar cotización + manual, sin contraseña ni token de activación.
 - **Requisitos:** REQ-PRO-01, REQ-COT-07.
 - **Alcance:** consulta y acciones. **Exclusiones:** reportes estadísticos.
 - **Repos:** BE `Modules/Procesos` (consulta de lectura); FE `modules/procesos`.

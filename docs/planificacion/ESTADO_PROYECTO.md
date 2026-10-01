@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Instantánea del 2026-09-29 UTC.** Jira consultado por API ese día (71 incidencias). Antes de actuar, un agente conectado debe comprobar Jira y `origin/developer:docs/planificacion/RESERVAS.json`.
+> **Estado actualizado el 2026-09-30 UTC.** Jira contiene 73 incidencias tras crear GS-72/T-006 y GS-73/T-005b sin estimación. Comprobar Jira y RESERVAS.json remoto antes de actuar.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | H0 Fundación en implementación; T-001a en QA |
+| Fase | H0 Fundación: T-001a integrada; T-001b, T-005, T-005b y T-006 en ejecución |
 | Sprint en curso (Jira) | Sprint 1 (21 sep–9 oct 2026) planificado pero **no iniciado** en Jira; quedan ~10 días |
-| Backend | Solución base .NET 10 publicada y aprobada por ARQUITECTURA en `feat/T-001a-solucion-base@541961f`; pendiente QA en EQUIPO-02 e integración, por lo que `developer` aún no contiene el código |
-| Frontend | Maquetas Angular 20 que compilan; 1 prueba fallida preexistente (DEF-06); defectos DEF-01…07 |
-| Jira | 71 incidencias (50 originales + GS-51…GS-71 creadas), todas "Tareas por hacer"; plan técnico, etiquetas y 63 dependencias aplicados (`REGISTRO_CAMBIOS_JIRA.md`) |
-| Reservas activas | Ninguna; la reserva de T-001a quedó liberada para QA en EQUIPO-02 |
+| Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b reservado; Docker Linux ya operativo en EQUIPO-01. |
+| Frontend | T-005 sanea SPA, seguridad y pruebas; T-005b migra inmediatamente a Angular 21/PrimeNG compatible. Angular 20 queda solo como línea base histórica. |
+| Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
+| Reservas activas | T-001b, T-005, T-005b y T-006. T-001a completada. Consultar remoto para SHA actual. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 

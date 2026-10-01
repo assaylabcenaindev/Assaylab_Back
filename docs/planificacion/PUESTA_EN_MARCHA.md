@@ -2,12 +2,16 @@
 
 Se hace una sola vez por computadora. Después, cada sesión sigue `PROTOCOLO_MULTIAGENTE.md` §3.
 
+Actualización 2026-09-30: EQUIPO-01 puede ejecutar backend/frontend sin esperar a EQUIPO-02. T-001a ya integrada; no repetir el esqueleto. Empieza con CONTRIBUTING y GUIA_DESARROLLO. Node debe satisfacer engines y .nvmrc vigentes (no cualquier Node >=20); SDK según global.json. PostgreSQL de pruebas requiere motor Docker Linux operativo: comprobar cliente **y servidor** con docker version; Docker instalado sin daemon no basta. Nunca sustituir integración real por InMemory para declarar aprobada.
+
+`git clone` no activa hooks: ejecutar core.hooksPath según el ejemplo. El hook actualizado valida y rechaza, no elimina atribuciones. Usar credenciales propias y un almacén seguro; no introducir tokens literales en comandos que queden en historial. La lectura de variables para herramientas no debe imprimirlas. CI y cada guía de servicio indican comandos de arranque/parada y puertos.
+
 ## 1. Herramientas
 
 | Herramienta | Versión | Para qué | Comprobar |
 |---|---|---|---|
 | Git | reciente | Repos, worktrees, reservas | `git --version` |
-| Node.js + npm | 20 o superior (la línea base usó 22.14 / 10.9) | Frontend Angular 20 | `node -v` |
+| Node.js + npm | Rango exacto de `package.json` y versión sugerida en `.nvmrc` | Frontend Angular 21 | `node -v`; `npm -v` |
 | SDK .NET | 10 | Backend | `dotnet --list-sdks` debe listar 10.x |
 | Python | 3.9 o superior | `herramientas/sincronizar_copia.py` | `python --version` |
 | Google Chrome | reciente | Pruebas del frontend (`ChromeHeadless`) | — |

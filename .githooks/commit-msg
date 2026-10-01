@@ -1,8 +1,4 @@
 #!/bin/sh
-# Elimina líneas de atribución de agentes de IA en los mensajes de commit.
-# Regla del proyecto: en GitHub solo figuran las personas del equipo.
-# Activar una vez por clon: git config core.hooksPath .githooks
-msg_file="$1"
-tmp="$msg_file.tmp"
-grep -viE '^co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|copilot)|generated with \[?claude code' "$msg_file" > "$tmp" || true
-mv "$tmp" "$msg_file"
+# Valida sin reescribir mensajes. Requiere Python 3 según PUESTA_EN_MARCHA.
+set -eu
+exec python "$(git rev-parse --show-toplevel)/herramientas/validar_commits.py" --archivo "$1" --identidad

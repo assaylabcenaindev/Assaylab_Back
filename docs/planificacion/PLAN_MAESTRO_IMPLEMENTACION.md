@@ -1,12 +1,14 @@
 # Plan maestro de implementación — AssayLab (Sistema Integral de Gestión de Laboratorio)
 
-Versión del esquema de documentación: `1.0.0` · Fecha: 2026-09-29 UTC · Autoridad: `Assaylab_Back` rama `developer`, `docs/planificacion/`.
+Versión del esquema de documentación: `1.1.0` · Actualización: 2026-09-30 UTC · Autoridad: `Assaylab_Back` rama `developer`, `docs/planificacion/`.
+
+Plan integral autorizado el 2026-09-30: ejecución desde EQUIPO-01 con agentes independientes; no esperar a EQUIPO-02. T-001a integrada tras QA independiente (d46009d; evidencia d19541d); T-005 y T-006 en ejecución. Jira tiene 73 incidencias, incluyendo T-006/GS-72 y T-005b/GS-73, sin estimaciones adicionales. Acceso cliente por enlace de activación, Angular 21 tras saneamiento. Datos/plantillas sintéticos permiten avanzar sin aceptación de negocio. Word intacto hasta consolidar evidencias.
 
 ## 1. Qué se construye
 
 Plataforma web para Assaylab Cía. Ltda. (CENAIN), laboratorio de ensayos fisicoquímicos y microbiológicos en Quito, que digitaliza el ciclo **solicitud de análisis → cotización (con versiones) → portal del cliente (aprobar/rechazar/recotizar) → pago administrativo → orden de trabajo → bandejas de analistas y resultados con fórmulas → vista previa → informe final con firma y QR → entrega por correo y portal**, con auditoría completa y roles (S02, S03, S07). Proyecto Capstone de Ingeniería de Software (UDLA) de Cristian Gomezcoello y Jhoel Suárez, con alcance MVP (S03 §4) y exclusiones explícitas (`REQUISITOS_Y_TRAZABILIDAD.md` §3.12).
 
-## 2. Punto de partida verificado
+## 2. Línea base histórica del 2026-09-28 (no es el estado actual)
 
 - Backend: repositorio vacío.
 - Frontend: Angular 20 con maquetas estáticas del flujo (útiles como referencia visual), login de demostración inseguro y restos de otro proyecto.
@@ -37,7 +39,7 @@ Detalle: `INVENTARIO_FUENTES.md`.
 
 ## 4. Decisiones que gobiernan el plan
 
-- Arquitectura: SPA Angular 20 + API monolítica modular .NET 10 + PostgreSQL (D-02).
+- Arquitectura vigente: SPA Angular 21 + API monolítica modular .NET 10 + PostgreSQL (D-02, D-30). Angular 20 es únicamente la línea base histórica.
 - Correo: Amazon SES para transaccional (D-03); servicio de correo en la VPS sin definir (D-20).
 - Infraestructura final: VPS OVH, Docker Compose, Nginx, staging y producción aislados (S01; D-22).
 - Fechas y estimaciones de Jira intocables (D-18).
@@ -97,6 +99,8 @@ Cantidades: 7 hitos (H0–H6), 6 épicas existentes, 46 tareas del plan (25 mape
 Datos estructurados de negocio en PostgreSQL; documentos generados desde ellos; versiones emitidas congeladas (snapshot + PDF exacto con hash); binarios en volumen de archivos con metadatos en la base; plantillas versionadas; firmas con acceso restringido; retención sin eliminación física hasta que el laboratorio defina plazos (D-19). Detalle por categoría: `ARQUITECTURA.md` §8.
 
 ## 10. Organización de agentes
+
+Desde el 2026-09-30 hay cuatro puestos: coordinación/integración, backend, frontend y revisión independiente; el cuarto puede preparar herramientas/contratos mientras no haya revisión pendiente. No implica cuatro agentes siempre ejecutándose. Consultar las reservas remotas y ESTADO_PROYECTO; una interrupción debe quedar registrada. La secuencia prioriza fundación, recorrido login-solicitud-cotización, flujo comercial, técnico y cierre, respetando dependencias. Guía de calidad/Scrum: GUIA_DESARROLLO; evidencia académica: EVIDENCIA_ACADEMICA.
 
 Roles, límites, entradas, entregables, evidencias y escalamiento: `PROTOCOLO_MULTIAGENTE.md` §10. Principios: cualquier agente (Claude o Codex) puede tomar cualquier tarea; una sesión = un rol declarado; quien implementa no se valida a sí mismo; revisión proporcional al riesgo; sin agentes "activos" ficticios: si no se lanzan agentes concurrentes, los roles se ejecutan secuencialmente en sesiones.
 
