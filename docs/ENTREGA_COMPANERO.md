@@ -58,7 +58,7 @@ Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de 
 
 ## 5. Estado al entregar
 
-- T-002: rama publicada `feat/T-002-identidad` en `ce39e6f`; revisión independiente: **NO APTO todavía**. Faltan auditoría de identidad, CORS, recuperación/restablecimiento con tokens reales de un solo uso, concurrencia de refresh y pruebas HTTP limpias.
+- T-002: rama publicada `feat/T-002-identidad` en `f570bb8`; revisión independiente de la corrección de concurrencia pendiente. Faltan auditoría de identidad, CORS, recuperación/restablecimiento con tokens reales de un solo uso y pruebas HTTP limpias.
 - T-003: rama publicada `fix/T-003-contrato-usuarios` en `167407c`; pruebas Angular 20 y build verificados por coordinación, pendiente revisión independiente e integración contra T-002.
 - T-028: manual cliente provisional publicado en `c47522e`; pendiente revisión y capturas del portal real.
 - PostgreSQL Docker: servicio de desarrollo activo cuando se entrega esta guía; verificar siempre con `docker ps`.
