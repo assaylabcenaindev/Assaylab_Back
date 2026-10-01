@@ -11,10 +11,10 @@
     },
     {
       "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
-      "agente": "implementacion-frontend-identidad", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1430Z-frontend-identidad", "rol": "IMPLEMENTACION",
+      "agente": "implementacion-frontend-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion", "rol": "IMPLEMENTACION",
       "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
       "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T14:30:00Z", "cerrada_utc": null, "nota": "Puede adelantar adaptadores y pruebas con el contrato publicado por T-002; no se declarará integrada hasta probar el par BE+FE."
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": null, "nota": "Transferida tras QA-FE-003-01/02: alinear claveInicial y activo con el contrato T-002; debe repetir build y pruebas limpias. No se declarará integrada hasta probar el par BE+FE."
     },
     {
       "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
