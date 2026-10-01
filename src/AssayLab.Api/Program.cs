@@ -88,7 +88,7 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
 
 app.MapearIdentidad();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
     await SemillaIdentidad.AplicarAsync(app.Services, app.Configuration);
 }

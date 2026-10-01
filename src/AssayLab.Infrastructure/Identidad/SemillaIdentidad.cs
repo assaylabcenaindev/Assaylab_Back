@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using AssayLab.Infrastructure.Persistence;
 
 namespace AssayLab.Infrastructure.Identidad;
 
@@ -9,6 +11,8 @@ public static class SemillaIdentidad
     public static async Task AplicarAsync(IServiceProvider servicios, IConfiguration configuracion)
     {
         using var alcance = servicios.CreateScope();
+        var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        if ((await db.Database.GetPendingMigrationsAsync()).Any()) return;
         var roles = alcance.ServiceProvider.GetRequiredService<RoleManager<RolAssayLab>>();
         foreach (var par in Permisos.Roles)
         {
