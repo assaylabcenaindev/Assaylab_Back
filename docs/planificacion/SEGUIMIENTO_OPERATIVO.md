@@ -1,0 +1,95 @@
+# Seguimiento operativo
+
+Actualizado: 2026-10-01 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
+
+## Estado verificable
+
+| Frente | Estado | Evidencia o siguiente control |
+| --- | --- | --- |
+| Backend base, PostgreSQL, CI, auditoria y calculo | Integrado en `developer`. | Commits ya publicados en backend; CI remoto previamente verde para backend. |
+| Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`, base `assaylab`. La clave esta fuera del repositorio. |
+| API local persistente | No queda levantada por el entorno del agente. | Ejecutar manualmente con `dotnet run --project src/AssayLab.Api --launch-profile http` cuando T-002 este integrado. |
+| Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
+| T-002 identidad API | En correccion/revision. | Rama `feat/T-002-identidad`; falta aprobacion independiente y cerrar defectos de seguridad restantes. |
+| T-003 autenticacion frontend | En correccion/revision. | Rama de correccion de contrato; falta build/test limpio e integracion con API. |
+| Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
+| Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
+
+## Ejecucion local
+
+PostgreSQL de desarrollo ya puede quedar corriendo en Docker:
+
+```powershell
+docker start assaylab-postgres-dev
+docker ps --filter "name=assaylab-postgres-dev"
+```
+
+La cadena `ConnectionStrings:AssayLab` debe estar en secretos de usuario de .NET o en la variable `ConnectionStrings__AssayLab`. No escribir ni capturar la contrasena. Para aplicar migraciones:
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/AssayLab.Infrastructure
+```
+
+Para iniciar la API en una terminal del usuario:
+
+```powershell
+dotnet run --project src/AssayLab.Api --launch-profile http
+```
+
+Cuando el frontend este integrado con T-003:
+
+```powershell
+npm ci
+npm start
+```
+
+El recorrido minimo de prueba sera: login interno, lectura de `/api/v1/usuarios/me`, navegacion protegida, alta o consulta de usuarios segun rol y cierre de sesion.
+
+## Usuarios locales por rol
+
+No se permite un `admin/admin` ni contrasenas fijas dentro del codigo, Git o Jira. Para desarrollo se prepararan cuentas sembradas solo en entorno local, con claves ingresadas por secretos o generadas fuera del repositorio.
+
+| Usuario propuesto | Rol | Uso |
+| --- | --- | --- |
+| `admin@assaylab.local` | `ADMIN` | Configuracion, usuarios, catalogos y verificacion general. |
+| `secretaria@assaylab.local` | `SECRETARIA` | Solicitudes, cotizaciones, pagos y notificaciones administrativas. |
+| `analista@assaylab.local` | `ANALISTA` | Ordenes de trabajo, resultados y tareas tecnicas. |
+| `direccion.tecnica@assaylab.local` | `DIRECCION_TECNICA` | Aprobaciones tecnicas, informes y autorizaciones restringidas. |
+| `auditor@assaylab.local` | `AUDITOR` | Consulta de auditoria sin modificar datos operativos. |
+| Cliente de prueba | `CLIENTE` | Se crea mediante enlace de activacion de un solo uso; no se envia contrasena. |
+
+Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable en T-002 una vez que la revision independiente apruebe el nucleo de identidad.
+
+## Trabajo que se puede avanzar ya
+
+| Tarea | Subtareas inmediatas | Condicion de cierre |
+| --- | --- | --- |
+| T-002 identidad API | Corregir refresh tokens, invalidacion de sesiones, auditoria de login/fallos/cambios de rol, CORS, validaciones y OpenAPI de seguridad. | Pruebas PostgreSQL y HTTP verdes; revision independiente aprobada; contrato publicado. |
+| T-003 autenticacion FE | Alinear `claveInicial` y `activo`, probar interceptor, guards, menu por permisos y errores de sesion. | Build/test Angular 20 verdes e integracion contra API. |
+| T-010 catalogo y precios sinteticos | Definir datos ficticios versionados, endpoints CRUD basicos, permisos y pruebas. | Catalogo persistido y separado de produccion. |
+| T-011 solicitudes | Usar formato de ingreso existente, muestras multiples, numeracion del servidor y estados. | Solicitud persistida con pruebas de validacion/concurrencia. |
+| T-012 UI solicitudes | Formularios contra contrato o mock temporal, estados de carga/error/vacio. | Pantalla conectada a API cuando T-011 este lista. |
+| T-013/T-014 cotizaciones | Calculo determinista, impuestos/descuentos marcados como pendientes de definicion real, plantilla prototipo. | Cotizacion calculada por API con PDF o vista prototipo marcada. |
+| T-016 QA recorrido 1 | E2E login -> solicitud -> cotizacion. | Evidencia con par exacto BE@sha + FE@sha. |
+| T-022 correo local | Adaptador local a archivos `.eml`, sin envio real. | Mensajes generados sin secretos ni tokens en logs. |
+| T-028 manual cliente v1 | Manual provisional de uso del portal. | Documento marcado provisional y actualizado con capturas reales cuando exista UI. |
+
+## Bloqueos externos que no detienen desarrollo
+
+| Bloqueo | Responsable | Avance permitido |
+| --- | --- | --- |
+| Formatos oficiales de cotizacion, OT e informe | Laboratorio / Dra. Vivien | Plantillas prototipo con leyenda `PROTOTIPO - NO VALIDO PARA EMISION`. |
+| Catalogo, precios, metodos y formulas reales | Laboratorio / Dra. Vivien | Datos sinteticos deterministas y versionados. |
+| Reglas tributarias, descuentos y vigencia comercial | Usuario / laboratorio | Parametros configurables, sin afirmar validez comercial. |
+| Firma y autorizacion final de informes | Dra. Vivien / direccion tecnica | Permisos y flujo tecnico sin firma real. |
+| Dominio, VPS, AWS SES y produccion | Usuario | Docker local, CI, staging futuro y checklist de produccion. |
+
+## Reglas de avance
+
+- Integrar solo en `developer`, con commits Conventional Commits en espanol y trailer `Jira: GS-nn`.
+- No mencionar proveedores de IA en commits, PR, Jira ni metadatos.
+- Quien implementa no aprueba su propia entrega; cada cambio relevante requiere revision independiente.
+- No cerrar Jira por prototipos parciales: backend, frontend, pruebas, evidencia y criterios deben estar completos.
+- Angular permanece en version 20 hasta nueva decision humana documentada.
+- Los datos ficticios y plantillas provisionales deben estar separados de produccion y versionados para reemplazo posterior.

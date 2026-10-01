@@ -4,7 +4,7 @@ Vigente desde el 2026-09-30 por aprobación del plan integral. Complementa el pr
 
 ## Arquitectura y contratos
 
-Monolito modular .NET 10 con Dominio sin dependencias, Aplicación con casos de uso e interfaces e Infraestructura con EF Core, correo y archivos. API compone dependencias y exige permisos. SPA Angular estática; actualizar a 21 tras saneamiento. No microservicios, repositorios genéricos ni capas extra sin necesidad demostrada y ADR.
+Monolito modular .NET 10 con Dominio sin dependencias, Aplicación con casos de uso e interfaces e Infraestructura con EF Core, correo y archivos. API compone dependencias y exige permisos. SPA Angular 20 estática; Angular 20 se mantiene como decisión vigente del proyecto y cualquier cambio de versión mayor exige una nueva decisión humana documentada. No microservicios, repositorios genéricos ni capas extra sin necesidad demostrada y ADR.
 
 Módulos intercambian contratos de aplicación, nunca escrituras directas en tablas ajenas. OpenAPI publicado antes del consumidor: /api/v1, UUID, camelCase, ProblemDetails y errores de campo. El servidor decide numeración, permisos, importes y estados. Decimales en importes, UTC en almacenamiento, transacciones e idempotencia en acciones críticas. Un escritor por migración y por contrato. No cambiar contrato sin actualizar pruebas/consumidores y registrar compatibilidad.
 

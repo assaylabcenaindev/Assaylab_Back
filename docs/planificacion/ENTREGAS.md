@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-01 — T-006 (GS-72) — PARCIAL (SEGUIMIENTO OPERATIVO)
+- Sesion / equipo / rol: `EQUIPO-01-20261001T1600Z-coordinacion` / EQUIPO-01 / `COORDINACION`.
+- Reserva: `ACTIVA`; se conserva porque T-002 y T-003 siguen en correccion y revision.
+- Resultado: se agrego `docs/planificacion/SEGUIMIENTO_OPERATIVO.md` con estado ejecutable, Docker/PostgreSQL local, usuarios locales propuestos por rol sin contrasenas fijas, tareas inmediatas, subtareas y bloqueos externos. Se corrigio la guia de desarrollo para mantener Angular 20 como decision vigente.
+- Estado real: Postgres local `assaylab-postgres-dev` esta disponible en `127.0.0.1:54329`; la API y el frontend no quedan levantados de forma persistente por el entorno del agente. T-002 tiene correccion publicada para reuso de refresh; T-003 esta corrigiendo contrato `claveInicial`/`activo`.
+- Repos, rama(s) y commits publicados: BE `developer` con este cambio de coordinacion.
+- Cambios locales NO publicados: ninguno previsto al publicar esta entrega.
+- Pruebas ejecutadas: verificacion de contenedor Docker activo; busqueda de referencias desactualizadas a Angular mayor; sin pruebas de producto porque no cambia codigo ejecutable.
+- Fallos conocidos / preexistentes: T-002 aun requiere revision independiente, invalidacion de sesiones por usuario deshabilitado/cambio de roles, auditoria de login/fallos/cambios de rol, CORS, recuperacion/restablecimiento, validaciones y OpenAPI de seguridad. T-003 aun requiere build/test limpio e integracion BE+FE.
+- Pendientes: sincronizar copia de planificacion en frontend tras publicar el commit; cerrar revision independiente de T-002; terminar y revisar T-003; luego preparar semilla local configurable de usuarios por rol.
+- Siguiente paso exacto: ejecutar la sincronizacion de planificacion hacia frontend y continuar revision/correccion de T-002 y T-003.
+- Jira actualizado: no; GS-72 sigue pendiente de reconciliacion segura porque la etiqueta `plan-T-006` no esta disponible.
+
 ## 2026-09-30 — T-001a (GS-52) — FINAL técnico
 - Sesión/equipo: EQUIPO-01-20260930T2023Z-coordinacion; revisión por agente separado EQUIPO-01-20260930T2023Z-qa.
 - Resultado: QA independiente desde checkout limpio aprobada e integración publicada en developer, merge d46009d y evidencia d19541d.
