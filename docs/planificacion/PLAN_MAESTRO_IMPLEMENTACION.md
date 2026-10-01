@@ -2,7 +2,7 @@
 
 Versión del esquema de documentación: `1.1.0` · Actualización: 2026-09-30 UTC · Autoridad: `Assaylab_Back` rama `developer`, `docs/planificacion/`.
 
-Plan integral autorizado el 2026-09-30: ejecución desde EQUIPO-01 con agentes independientes; no esperar a EQUIPO-02. T-001a integrada tras QA independiente (d46009d; evidencia d19541d); T-005 y T-006 en ejecución. Jira tiene 73 incidencias, incluyendo T-006/GS-72 y T-005b/GS-73, sin estimaciones adicionales. Acceso cliente por enlace de activación, Angular 21 tras saneamiento. Datos/plantillas sintéticos permiten avanzar sin aceptación de negocio. Word intacto hasta consolidar evidencias.
+Plan integral autorizado el 2026-09-30: ejecución desde EQUIPO-01 con agentes independientes; no esperar a EQUIPO-02. T-001a integrada tras QA independiente (d46009d; evidencia d19541d); T-005 y T-006 en ejecución. Jira tiene 73 incidencias, incluyendo T-006/GS-72 y T-005b/GS-73, sin estimaciones adicionales. Acceso cliente por enlace de activación; Angular 20 se mantiene y T-005b queda cancelada. Datos/plantillas sintéticos permiten avanzar sin aceptación de negocio. Word intacto hasta consolidar evidencias.
 
 ## 1. Qué se construye
 
@@ -39,7 +39,7 @@ Detalle: `INVENTARIO_FUENTES.md`.
 
 ## 4. Decisiones que gobiernan el plan
 
-- Arquitectura vigente: SPA Angular 21 + API monolítica modular .NET 10 + PostgreSQL (D-02, D-30). Angular 20 es únicamente la línea base histórica.
+- Arquitectura vigente: SPA Angular 20 + API monolítica modular .NET 10 + PostgreSQL (D-02, D-30).
 - Correo: Amazon SES para transaccional (D-03); servicio de correo en la VPS sin definir (D-20).
 - Infraestructura final: VPS OVH, Docker Compose, Nginx, staging y producción aislados (S01; D-22).
 - Fechas y estimaciones de Jira intocables (D-18).

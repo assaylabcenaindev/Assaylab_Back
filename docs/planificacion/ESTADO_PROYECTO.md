@@ -6,12 +6,12 @@
 
 | Aspecto | Estado |
 |---|---|
-| Fase | H0 Fundación: T-001a integrada; T-001b, T-005, T-005b y T-006 en ejecución |
+| Fase | H0 Fundación: T-001a integrada; T-001b, T-005 y T-006 en ejecución; T-005b cancelada |
 | Sprint en curso (Jira) | Sprint 1 (21 sep–9 oct 2026) planificado pero **no iniciado** en Jira; quedan ~10 días |
 | Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b reservado; Docker Linux ya operativo en EQUIPO-01. |
-| Frontend | T-005 sanea SPA, seguridad y pruebas; T-005b migra inmediatamente a Angular 21/PrimeNG compatible. Angular 20 queda solo como línea base histórica. |
+| Frontend | T-005 sanea SPA, seguridad y pruebas sobre Angular 20. T-005b fue cancelada y su cambio de prueba, revertido. |
 | Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
-| Reservas activas | T-001b, T-005, T-005b y T-006. T-001a completada. Consultar remoto para SHA actual. |
+| Reservas activas | T-001b, T-005 y T-006. T-005b cancelada; T-001a completada. Consultar remoto para SHA actual. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -20,7 +20,7 @@
 | Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
 |---|---|---|---|---|
 | 1 | T-001b (GS-53) Persistencia PostgreSQL | BE | Agente backend en EQUIPO-01 | T-001a integrada; reserva activa, Docker Linux operativo |
-| 1 | T-005/T-005b (GS-56/GS-73) Saneamiento y Angular 21 | FE | Agente frontend en EQUIPO-01 | Terminar pruebas, revisión independiente e integrar en `developer` |
+| 1 | T-005 (GS-56) Saneamiento sobre Angular 20 | FE | Agente frontend en EQUIPO-01 | Terminar pruebas, revisión independiente e integrar en `developer` |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación y revisión independiente | Rama publicada; falta integrar, comprobar CI y sincronizar copia FE |
 | 1 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 | 2 | T-015 Motor de cálculo de cotización | BE | Quien termine primero, tras T-001a | Dominio puro, sin migraciones |
@@ -41,7 +41,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-004 | GS-55 (sub. de GS-3) | PENDIENTE | T-001b |
 | T-002 | GS-2 | PENDIENTE | T-004 |
 | T-005 | GS-56 (sub. de GS-4) | EN_PROGRESO | Saneamiento en rama, revisión e integración pendientes |
-| T-005b | GS-73 (sub. de GS-4) | EN_PROGRESO | Migración inmediata a Angular 21 tras commit verificable de T-005 |
+| T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | EN_REVISION | Rama de gobierno publicada; pruebas locales aprobadas, CI remoto/integración pendientes |
 | T-003 | GS-4 | PENDIENTE | T-005, contrato T-002 |
 | T-010 | GS-57 (sub. de GS-9) | PENDIENTE | T-001b, T-002 |

@@ -11,7 +11,7 @@ Actualización 2026-09-30: EQUIPO-01 puede ejecutar backend/frontend sin esperar
 | Herramienta | Versión | Para qué | Comprobar |
 |---|---|---|---|
 | Git | reciente | Repos, worktrees, reservas | `git --version` |
-| Node.js + npm | Rango exacto de `package.json` y versión sugerida en `.nvmrc` | Frontend Angular 21 | `node -v`; `npm -v` |
+| Node.js + npm | Rango exacto de `package.json` y versión sugerida en `.nvmrc` | Frontend Angular 20 | `node -v`; `npm -v` |
 | SDK .NET | 10 | Backend | `dotnet --list-sdks` debe listar 10.x |
 | Python | 3.9 o superior | `herramientas/sincronizar_copia.py` | `python --version` |
 | Google Chrome | reciente | Pruebas del frontend (`ChromeHeadless`) | — |

@@ -3,11 +3,11 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-005b", "jira": "GS-73", "estado": "ACTIVA",
+      "tarea": "T-005b", "jira": "GS-73", "estado": "CANCELADA",
       "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
-      "alcance": "Migración inmediata del frontend saneado a Angular 21 y PrimeNG compatible, en commit separado",
+      "alcance": "Registro de migración mayor cancelada; el frontend se mantiene en Angular 20",
       "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
-      "creada_utc": "2026-09-30T20:50:00Z", "ultima_actividad_utc": "2026-09-30T20:50:00Z", "cerrada_utc": null, "nota": "Continuación autorizada explícitamente por el usuario; Angular 20 queda solo como línea base histórica. Separar commits T-005 y T-005b."
+      "creada_utc": "2026-09-30T20:50:00Z", "ultima_actividad_utc": "2026-10-01T04:00:00Z", "cerrada_utc": "2026-10-01T04:00:00Z", "nota": "Cancelada por instrucción explícita del usuario: mantener Angular 20 conforme a la documentación académica. La prueba de migración se revirtió en d25fa69."
     },
     {
       "tarea": "T-001b", "jira": "GS-53", "estado": "ACTIVA",

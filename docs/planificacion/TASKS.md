@@ -1,6 +1,6 @@
 # Backlog ejecutable (TASKS)
 
-> **Definiciones, no tablero vivo.** Línea base del 2026-09-29 ampliada el 2026-09-30 a 48 tareas y 73 incidencias. T-001a integrada con QA independiente; T-005/T-006 iniciadas. Consultar Jira y RESERVAS.json remoto para estado operativo. Criterios vigentes de acceso: enlace de activación (D-17); Angular 21 después del saneamiento (D-30). No contraseñas temporales por correo ni tokens en logs, aunque aparezcan en descripciones históricas posteriores.
+> **Definiciones, no tablero vivo.** Línea base del 2026-09-29 ampliada el 2026-09-30 a 48 tareas y 73 incidencias. T-001a integrada con QA independiente; T-005/T-006 iniciadas. Consultar Jira y RESERVAS.json remoto para estado operativo. Criterios vigentes de acceso: enlace de activación (D-17) y Angular 20 (D-30). No contraseñas temporales por correo ni tokens en logs, aunque aparezcan en descripciones históricas posteriores.
 
 - Hitos = releases de S03 (R1…R5) sobre los sprints de Jira. Fechas y estimaciones de Jira **no se modifican** (D-18).
 - `T-xxx` = identificador del plan. "Jira" = clave de la incidencia; GS-51…GS-71 fueron creadas por esta planificación sin estimación (ver `REGISTRO_CAMBIOS_JIRA.md`). Cada incidencia lleva la etiqueta `plan-T-xxx`.
@@ -134,11 +134,11 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Dependencias:** ninguna para gobierno; ambas ramas developer para cierre conjunto. Sincronizar copia frontend solo desde commit backend publicado.
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
 
-### T-005b — Actualizar frontend estabilizado a Angular 21
-- **Jira:** GS-73 (Subtarea de GS-4, sin estimación). Recursos: SHARED-FE, CI:FE. Dependencia: T-005 integrada y revisada.
-- **Resultado:** Angular/CLI 21 y PrimeNG compatible, lock reproducible y versión Node compatible fijada. Seguir migraciones oficiales y conservar runner actual si compatible; no mezclar funciones nuevas.
-- **Aceptación:** npm ci, build, pruebas y CI verdes; regresión de navegación, formularios y componentes compartidos; revisar vulnerabilidades y documentar excepciones reales, nunca audit fix --force indiscriminado. No paquetes prerelease ni licencias pagadas sin autorización.
-- **Pruebas/reversión:** evidencia antes/después, revisión independiente; revertir solo commits de migración si falla regresión.
+### T-005b — Actualización mayor del frontend (cancelada)
+- **Jira:** GS-73 (Subtarea de GS-4, sin estimación). Recursos liberados: SHARED-FE, CI:FE.
+- **Estado:** CANCELADA por instrucción explícita del usuario el 2026-09-30: el proyecto conserva Angular 20 por coherencia con su documentación académica.
+- **Resultado:** no se aplica una migración mayor ni se mezclan dependencias incompatibles con Angular 20. El commit de prueba de migración fue revertido en `d25fa69`; T-005 de saneamiento permanece como trabajo independiente.
+- **Reapertura:** requiere nueva decisión humana, revisión de la documentación académica, compatibilidad de PrimeNG/Node/TypeScript y una tarea nueva o reactivación explícita de GS-73.
 
 ### T-001b — PostgreSQL, EF Core, migraciones y pruebas de integración
 - **Jira:** GS-53 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (depende de T-001a) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`

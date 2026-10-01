@@ -22,6 +22,6 @@ Reglas que no se negocian:
 - Coordinación es el único escritor de reservas, estados, Jira y documentación autoritativa. Implementación usa worktrees por tarea. Serializa migraciones y contratos; los recursos CI:BE y CI:FE son independientes.
 - Cada commit debe tener asunto Conventional Commits y trailer `Jira: GS-nn`. Se rechazan menciones de proveedores o modelos de IA en asunto, cuerpo, autor y trailers; no se alteran mensajes silenciosamente ni se reescribe el historial.
 - Sigue `docs/planificacion/GUIA_DESARROLLO.md` para revisión, Scrum, skills, pruebas y evidencia. Usa skills pertinentes a la tarea, nunca herramientas ajenas al alcance por obligación genérica.
-- El acceso del cliente usa enlace de activación de un solo uso con vencimiento; nunca contraseña por correo ni tokens en logs. La actualización a Angular 21 después de T-005 está autorizada (T-005b).
+- El acceso del cliente usa enlace de activación de un solo uso con vencimiento; nunca contraseña por correo ni tokens en logs. El frontend se mantiene en Angular 20; cualquier actualización mayor exige una nueva decisión humana documentada.
 - Los datos y formatos de demostración son ficticios, versionados y separados de producción. No certifican aceptación de negocio, fórmulas ni firmas del laboratorio.
 - No modificar el Word académico todavía. Registra evidencias desde cada entrega y conserva las fuentes privadas fuera de Git.
