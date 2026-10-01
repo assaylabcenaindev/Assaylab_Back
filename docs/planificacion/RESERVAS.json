@@ -3,11 +3,11 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-015", "jira": "GS-9", "estado": "ACTIVA",
+      "tarea": "T-015", "jira": "GS-9", "estado": "COMPLETADA",
       "agente": "implementacion-calculo", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0550Z-calculo", "rol": "IMPLEMENTACION",
       "alcance": "Motor puro de cotización con decimal, descuento, impuesto, redondeo y pruebas de propiedades",
       "repos": ["BE"], "recursos": ["DOMINIO:COTIZACIONES"], "rama": "feat/T-015-calculo-cotizacion",
-      "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T05:50:00Z", "cerrada_utc": null, "nota": "Sin persistencia, migraciones ni reglas tributarias reales; valores por defecto parametrizables en cero hasta D-06."
+      "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T06:00:00Z", "cerrada_utc": "2026-10-01T06:00:00Z", "nota": "Integrada en backend developer e606c4b tras revisión independiente aprobada. 17 pruebas unitarias y 9 integraciones correctas; sin persistencia, migraciones ni reglas tributarias reales. Evidencia: docs/evidencias/T-015/revision-independiente-20261001.md."
     },
     {
       "tarea": "T-001c", "jira": "GS-54", "estado": "ACTIVA",

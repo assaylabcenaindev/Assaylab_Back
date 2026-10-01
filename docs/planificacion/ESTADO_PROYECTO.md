@@ -11,7 +11,7 @@
 | Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b integrada en `54b3ab3`: PostgreSQL real, migración, readiness y 12/12 pruebas. T-001c integra CI en `a00af2c`; falta comprobar la ejecución remota. |
 | Frontend | T-005 integrado en `developer` (`06c2e5d`): Angular 20.3.33, pruebas limpias y auditoría sin vulnerabilidades. Falta confirmar la ejecución remota de CI. T-005b fue cancelada y su cambio de prueba, revertido. |
 | Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
-| Reservas activas | T-001c, T-005, T-006 y T-015. T-001b, T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
+| Reservas activas | T-001c, T-005 y T-006. T-015, T-001b y T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -47,7 +47,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-010 | GS-57 (sub. de GS-9) | PENDIENTE | T-001b, T-002 |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
 | T-012 | GS-7 | PENDIENTE | T-003, contrato T-011 |
-| T-015 | GS-9 | EN_PROGRESO | Reserva activa; cálculo puro de cotización sin persistencia |
+| T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
 | T-014 | GS-8 | PENDIENTE | T-013, T-012 |
 | T-016 | GS-10, GS-11 | PENDIENTE | R1 |
