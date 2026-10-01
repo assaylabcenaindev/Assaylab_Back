@@ -40,7 +40,7 @@ jobs:
         run: dotnet build AssayLab.sln -c Release --no-restore
 
       - name: Ejecutar pruebas unitarias e integración
-        run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFileName=pruebas.trx" --results-directory TestResults
+        run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFilePrefix=pruebas" --results-directory TestResults
 
       - name: Publicar resultados de pruebas
         if: always()
