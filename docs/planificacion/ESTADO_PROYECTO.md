@@ -11,7 +11,7 @@
 | Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b integrada en `54b3ab3`: PostgreSQL real, migración, readiness y 12/12 pruebas. T-001c integra CI en `a00af2c`; falta comprobar la ejecución remota. |
 | Frontend | T-005 integrado en `developer` (`06c2e5d`): Angular 20.3.33, pruebas limpias y auditoría sin vulnerabilidades. Falta confirmar la ejecución remota de CI. T-005b fue cancelada y su cambio de prueba, revertido. |
 | Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
-| Reservas activas | T-001c, T-005 y T-006. T-004, T-015, T-001b y T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
+| Reservas activas | T-006. T-001c, T-005, T-004, T-015, T-001b y T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -37,12 +37,12 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | QA independiente aprobada; integrada en developer `d46009d`, evidencia `d19541d`. EQUIPO-02 queda como incorporación posterior. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
-| T-001c | GS-54 (sub. de GS-3) | EN_QA | Integrada en backend `developer` (`a00af2c`) tras revisión independiente; falta comprobar ejecución remota |
+| T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
 | T-004 | GS-55 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`766a74a`), revisión independiente y 30/30 pruebas correctas; privilegios operativos pendientes por entorno |
 | T-002 | GS-2 | PENDIENTE | T-004 |
-| T-005 | GS-56 (sub. de GS-4) | EN_QA | Integrado en frontend `developer` (`06c2e5d`) tras revisión independiente; falta confirmar CI remoto/Jira |
+| T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
-| T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; pruebas locales aprobadas. Jira no se actualizó porque GS-72 carece de la etiqueta de vínculo `plan-T-006`; CI remoto pendiente. |
+| T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; ejecución remota Gobierno del desarrollo 36822097611 correcta. Jira sigue pendiente porque GS-72 carece de la etiqueta de vínculo `plan-T-006`. |
 | T-003 | GS-4 | PENDIENTE | T-005, contrato T-002 |
 | T-010 | GS-57 (sub. de GS-9) | PENDIENTE | T-001b, T-002 |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
