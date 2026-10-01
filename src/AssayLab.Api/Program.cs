@@ -1,9 +1,14 @@
+using System.Text;
 using System.Text.Json;
 using AssayLab.Api.Auditoria;
 using AssayLab.Api.Contracts.Health;
+using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +26,28 @@ builder.Logging.AddJsonConsole(options =>
 
 builder.Services.AddOpenApi();
 builder.Services.AgregarPersistencia();
+builder.Services.AgregarIdentidad();
+builder.Services.AddScoped<ServicioSesion>();
+var claveJwt = builder.Configuration["Identidad:Jwt:Clave"];
+if (!string.IsNullOrWhiteSpace(claveJwt))
+{
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(opciones =>
+        opciones.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(claveJwt)),
+            ClockSkew = TimeSpan.FromSeconds(30),
+        });
+}
+else builder.Services.AddAuthentication();
+builder.Services.AddAuthorization(opciones =>
+{
+    foreach (var permiso in Permisos.Todos)
+        opciones.AddPolicy(permiso, politica => politica.RequireAuthenticatedUser().RequireClaim("permiso", permiso));
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();
 builder.Services.AddProblemDetails(options =>
@@ -36,6 +63,8 @@ var app = builder.Build();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -56,6 +85,13 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
     .WithSummary("Comprueba PostgreSQL y las migraciones aplicadas.")
     .Produces<HealthResponse>(200)
     .Produces<HealthResponse>(503);
+
+app.MapearIdentidad();
+
+if (app.Environment.IsDevelopment())
+{
+    await SemillaIdentidad.AplicarAsync(app.Services, app.Configuration);
+}
 
 app.Run();
 

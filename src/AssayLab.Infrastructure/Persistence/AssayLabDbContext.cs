@@ -1,19 +1,47 @@
 using AssayLab.Infrastructure.Auditoria;
+using AssayLab.Infrastructure.Identidad;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AssayLab.Infrastructure.Persistence;
 
-public class AssayLabDbContext : DbContext
+public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab, Guid>
 {
     public AssayLabDbContext(DbContextOptions<AssayLabDbContext> options) : base(options) { }
 
     protected AssayLabDbContext(DbContextOptions options) : base(options) { }
 
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
+    public DbSet<TokenActualizacion> TokensActualizacion => Set<TokenActualizacion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("assaylab");
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Ignore<IdentityPasskeyData>();
+        modelBuilder.Entity<UsuarioAssayLab>(entidad =>
+        {
+            entidad.ToTable("usuario");
+            entidad.Property(usuario => usuario.Nombre).HasMaxLength(200);
+            entidad.Property(usuario => usuario.RequiereCambioClave).HasDefaultValue(false);
+        });
+        modelBuilder.Entity<RolAssayLab>().ToTable("rol");
+        modelBuilder.Entity<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>>().ToTable("usuario_rol");
+        modelBuilder.Entity<Microsoft.AspNetCore.Identity.IdentityUserClaim<Guid>>().ToTable("usuario_claim");
+        modelBuilder.Entity<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().ToTable("usuario_login");
+        modelBuilder.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("usuario_token");
+        modelBuilder.Entity<Microsoft.AspNetCore.Identity.IdentityRoleClaim<Guid>>().ToTable("rol_claim");
+        modelBuilder.Entity<TokenActualizacion>(entidad =>
+        {
+            entidad.ToTable("token_actualizacion");
+            entidad.HasKey(token => token.Id);
+            entidad.Property(token => token.Hash).HasMaxLength(128);
+            entidad.Property(token => token.Familia).HasMaxLength(64);
+            entidad.HasIndex(token => token.Hash).IsUnique();
+            entidad.HasIndex(token => token.Familia);
+            entidad.HasOne<UsuarioAssayLab>().WithMany(usuario => usuario.TokensActualizacion).HasForeignKey(token => token.UsuarioId);
+        });
         modelBuilder.Entity<AuditoriaEvento>(entidad =>
         {
             entidad.ToTable("auditoria_evento");

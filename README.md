@@ -54,7 +54,20 @@ tests/
   AssayLab.IntegrationTests/ PostgreSQL real, migraciones, HTTP, UTC y concurrencia.
 ```
 
-La persistencia PostgreSQL se incorpora en T-001b. Autenticación y entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+La persistencia PostgreSQL y la identidad están disponibles; las entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+
+## Identidad local
+
+La API no contiene cuentas ni claves predeterminadas. Tras aplicar las migraciones, configura los secretos de desarrollo en el almacén local de .NET (no se versionan):
+
+```powershell
+dotnet user-secrets set "Identidad:Jwt:Clave" (Read-Host 'Clave JWT de 32 o más caracteres' -MaskInput) --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Email" "admin@assaylab.local" --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Nombre" "Administrador local" --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Clave" (Read-Host 'Clave del administrador local' -MaskInput) --project src/AssayLab.Api
+```
+
+En `Development`, el primer inicio crea los roles `ADMIN`, `SECRETARIA`, `ANALISTA`, `DIRECCION_TECNICA`, `AUDITOR` y `CLIENTE`, y crea el administrador únicamente si se proporcionaron las cuatro claves de configuración. El administrador puede crear las demás cuentas mediante `POST /api/v1/usuarios`; las contraseñas no aparecen en respuestas, auditoría ni registros. Fuera de desarrollo, la semilla de administrador no se ejecuta.
 
 ## PostgreSQL de desarrollo y migraciones
 
