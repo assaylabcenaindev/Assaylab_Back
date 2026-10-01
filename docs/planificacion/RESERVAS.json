@@ -3,6 +3,41 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-005b", "jira": "GS-73", "estado": "ACTIVA",
+      "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
+      "alcance": "Migración inmediata del frontend saneado a Angular 21 y PrimeNG compatible, en commit separado",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
+      "creada_utc": "2026-09-30T20:50:00Z", "ultima_actividad_utc": "2026-09-30T20:50:00Z", "cerrada_utc": null, "nota": "Continuación autorizada explícitamente por el usuario; Angular 20 queda solo como línea base histórica. Separar commits T-005 y T-005b."
+    },
+    {
+      "tarea": "T-001b", "jira": "GS-53", "estado": "ACTIVA",
+      "agente": "implementacion-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2041Z-backend", "rol": "IMPLEMENTACION",
+      "alcance": "PostgreSQL real, EF Core, migración inicial, readiness e integraciones",
+      "repos": ["BE"], "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:health"], "rama": "feat/T-001b-persistencia",
+      "creada_utc": "2026-09-30T20:41:08Z", "ultima_actividad_utc": "2026-09-30T20:41:08Z", "cerrada_utc": null, "nota": "T-001a integrada y QA independiente aprobada."
+    },
+    {
+      "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
+      "agente": "coordinacion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-coordinacion", "rol": "COORDINACION",
+      "alcance": "Gobierno, herramientas, contratos de colaboración y documentación; plan autorizado el 2026-09-30",
+      "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-gobierno",
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-09-30T20:23:08Z", "cerrada_utc": null, "nota": "Sin modificar Word ni producción."
+    },
+    {
+      "tarea": "T-005", "jira": "GS-56", "estado": "ACTIVA",
+      "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
+      "alcance": "Saneamiento frontend y CI; sin identidad real ni migración mayor todavía",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-09-30T20:23:08Z", "cerrada_utc": null, "nota": "Ejecución desde EQUIPO-01 autorizada por usuario. Gobernanza y hooks a cargo de coordinación."
+    },
+    {
+      "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
+      "agente": "revision-independiente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-qa", "rol": "QA",
+      "alcance": "Revisión independiente real de 541961f desde checkout limpio; sustituye requisito de segunda computadora por instrucción del usuario",
+      "repos": ["BE"], "recursos": [], "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-09-30T20:41:08Z", "cerrada_utc": "2026-09-30T20:41:08Z", "nota": "QA independiente aprobada, integrada en developer d46009d, evidencia d19541d. Cierre Jira en reconciliación por coordinación."
+    },
+    {
       "tarea": "T-001a",
       "jira": "GS-52",
       "estado": "TRANSFERIDA",

@@ -1,0 +1,11 @@
+@AssayLab.Api_HostAddress = http://localhost:5087
+
+GET {{AssayLab.Api_HostAddress}}/health/live
+Accept: application/json
+
+###
+
+GET {{AssayLab.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
