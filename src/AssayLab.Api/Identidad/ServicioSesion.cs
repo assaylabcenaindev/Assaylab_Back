@@ -29,7 +29,7 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         claims.AddRange(roles.Select(rol => new Claim(ClaimTypes.Role, rol)));
         claims.AddRange(permisos.Select(permiso => new Claim("permiso", permiso)));
         var token = new JwtSecurityToken(claims: claims, expires: expira.UtcDateTime, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)), SecurityAlgorithms.HmacSha256));
-        var refresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        var refresh = Convert.ToHexString(RandomNumberGenerator.GetBytes(48));
         var familiaToken = familia ?? Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         db.TokensActualizacion.Add(new TokenActualizacion(usuario.Id, Hash(refresh), familiaToken, reloj.GetUtcNow().AddDays(7).UtcDateTime));
         await db.SaveChangesAsync(ct);
