@@ -19,6 +19,10 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+## Python local cache
+__pycache__/
+*.py[cod]
+
 ## Local configuration and secrets
 .env
 .env.*
