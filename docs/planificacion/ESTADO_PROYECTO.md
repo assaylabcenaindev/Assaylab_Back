@@ -6,12 +6,12 @@
 
 | Aspecto | Estado |
 |---|---|
-| Fase | H0 Fundación: T-001a y T-005 integradas; T-001b, T-001c y T-006 en revisión/QA; T-005b cancelada |
+| Fase | H0 Fundación: T-001a, T-001b y T-005 integradas; T-001c y T-006 en QA; T-005b cancelada |
 | Sprint en curso (Jira) | Sprint 1 (21 sep–9 oct 2026) planificado pero **no iniciado** en Jira; quedan ~10 días |
-| Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b reservado; Docker Linux ya operativo en EQUIPO-01. |
+| Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b integrada en `54b3ab3`: PostgreSQL real, migración, readiness y 12/12 pruebas. T-001c integra CI en `a00af2c`; falta comprobar la ejecución remota. |
 | Frontend | T-005 integrado en `developer` (`06c2e5d`): Angular 20.3.33, pruebas limpias y auditoría sin vulnerabilidades. Falta confirmar la ejecución remota de CI. T-005b fue cancelada y su cambio de prueba, revertido. |
 | Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
-| Reservas activas | T-001b, T-001c, T-005 y T-006. T-005b cancelada; T-001a completada. Consultar remoto para SHA actual. |
+| Reservas activas | T-001c, T-005 y T-006. T-001b, T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -36,8 +36,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 |---|---|---|---|
 | T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | QA independiente aprobada; integrada en developer `d46009d`, evidencia `d19541d`. EQUIPO-02 queda como incorporación posterior. |
-| T-001b | GS-53 (sub. de GS-3) | EN_REVISION | Rama publicada `e235a7a`; revisión independiente en curso |
-| T-001c | GS-54 (sub. de GS-3) | EN_REVISION | Workflow publicado en rama `2a49e3e`; revisión independiente en curso |
+| T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
+| T-001c | GS-54 (sub. de GS-3) | EN_QA | Integrada en backend `developer` (`a00af2c`) tras revisión independiente; falta comprobar ejecución remota |
 | T-004 | GS-55 (sub. de GS-3) | PENDIENTE | T-001b |
 | T-002 | GS-2 | PENDIENTE | T-004 |
 | T-005 | GS-56 (sub. de GS-4) | EN_QA | Integrado en frontend `developer` (`06c2e5d`) tras revisión independiente; falta confirmar CI remoto/Jira |
