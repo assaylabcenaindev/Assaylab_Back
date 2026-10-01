@@ -35,7 +35,7 @@
       "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
       "alcance": "Saneamiento frontend y CI; sin identidad real ni migración mayor todavía",
       "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-09-30T20:23:08Z", "cerrada_utc": null, "nota": "Ejecución desde EQUIPO-01 autorizada por usuario. Gobernanza y hooks a cargo de coordinación."
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:20:00Z", "cerrada_utc": null, "nota": "Integrada en frontend developer 06c2e5d tras revisión independiente. Angular 20.3.33, build y 10 pruebas correctas, auditoría sin vulnerabilidades; reserva permanece activa hasta confirmar CI remoto y reconciliar Jira."
     },
     {
       "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
