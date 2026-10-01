@@ -1,8 +1,8 @@
+using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
-using AssayLab.Infrastructure.Persistence;
 
 namespace AssayLab.Infrastructure.Identidad;
 

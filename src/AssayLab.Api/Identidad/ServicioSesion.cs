@@ -13,7 +13,11 @@ namespace AssayLab.Api.Identidad;
 
 public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayLabDbContext db, IConfiguration configuracion, TimeProvider reloj)
 {
-    public async Task<SesionRespuesta> CrearAsync(UsuarioAssayLab usuario, HttpResponse respuesta, CancellationToken ct)
+    public async Task<SesionRespuesta> CrearAsync(
+        UsuarioAssayLab usuario,
+        HttpResponse respuesta,
+        CancellationToken ct,
+        string? familia = null)
     {
         var roles = await usuarios.GetRolesAsync(usuario);
         var permisos = await ObtenerPermisosAsync(roles);
@@ -26,8 +30,8 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         claims.AddRange(permisos.Select(permiso => new Claim("permiso", permiso)));
         var token = new JwtSecurityToken(claims: claims, expires: expira.UtcDateTime, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)), SecurityAlgorithms.HmacSha256));
         var refresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
-        var familia = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        db.TokensActualizacion.Add(new TokenActualizacion(usuario.Id, Hash(refresh), familia, reloj.GetUtcNow().AddDays(7).UtcDateTime));
+        var familiaToken = familia ?? Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        db.TokensActualizacion.Add(new TokenActualizacion(usuario.Id, Hash(refresh), familiaToken, reloj.GetUtcNow().AddDays(7).UtcDateTime));
         await db.SaveChangesAsync(ct);
         respuesta.Cookies.Append("assaylab_refresh", refresh, new CookieOptions { HttpOnly = true, Secure = !EsDesarrollo(), SameSite = SameSiteMode.Strict, Path = "/api/v1/auth", MaxAge = TimeSpan.FromDays(7) });
         return new SesionRespuesta(new JwtSecurityTokenHandler().WriteToken(token), minutos * 60, new UsuarioRespuesta(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), permisos, usuario.RequiereCambioClave, usuario.LockoutEnd is null));
@@ -49,7 +53,9 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         actual.Revocar(ahora);
         await db.SaveChangesAsync(ct);
         var usuario = await usuarios.FindByIdAsync(actual.UsuarioId.ToString());
-        return usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario) ? null : await CrearAsync(usuario, respuesta, ct);
+        return usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario)
+            ? null
+            : await CrearAsync(usuario, respuesta, ct, actual.Familia);
     }
 
     public async Task RevocarAsync(string? token, CancellationToken ct)
