@@ -3,11 +3,11 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-004", "jira": "GS-55", "estado": "ACTIVA",
+      "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
       "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
       "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
       "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES"], "rama": "feat/T-004-auditoria",
-      "creada_utc": "2026-10-01T06:10:00Z", "ultima_actividad_utc": "2026-10-01T06:10:00Z", "cerrada_utc": null, "nota": "No incluye pantalla de consulta ni identidad completa; no registrar contraseñas, tokens ni secretos."
+      "creada_utc": "2026-10-01T06:10:00Z", "ultima_actividad_utc": "2026-10-01T06:30:00Z", "cerrada_utc": "2026-10-01T06:30:00Z", "nota": "Integrada en backend developer 766a74a tras revisión independiente aprobada. 17 pruebas unitarias y 13 integraciones PostgreSQL correctas. Antes de despliegue, el rol propietario debe aplicar docs/operaciones/PRIVILEGIOS_AUDITORIA_POSTGRESQL.md."
     },
     {
       "tarea": "T-015", "jira": "GS-9", "estado": "COMPLETADA",
