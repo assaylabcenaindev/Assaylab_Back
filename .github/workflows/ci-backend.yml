@@ -1,0 +1,52 @@
+name: Calidad del backend
+
+on:
+  push:
+    branches: [developer]
+  pull_request:
+    branches: [developer]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Restaurar, compilar y probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Comprobar Docker para integraciones
+        run: docker version
+
+      - name: Restaurar dependencias
+        run: dotnet restore AssayLab.sln
+
+      - name: Comprobar formato
+        run: dotnet format AssayLab.sln --verify-no-changes --no-restore
+
+      - name: Compilar en Release
+        run: dotnet build AssayLab.sln -c Release --no-restore
+
+      - name: Ejecutar pruebas unitarias e integración
+        run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFileName=pruebas.trx" --results-directory TestResults
+
+      - name: Publicar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pruebas-backend
+          path: TestResults
+          if-no-files-found: warn
+          retention-days: 14
