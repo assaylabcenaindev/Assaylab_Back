@@ -29,6 +29,7 @@ builder.Services.AddOpenApi();
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
 builder.Services.AddScoped<ServicioSesion>();
+builder.Services.AddScoped<ServicioRecuperacionClave>();
 builder.Services.AddScoped<IAuthorizationHandler, UsuarioVigenteHandler>();
 var claveJwt = builder.Configuration["Identidad:Jwt:Clave"];
 if (!string.IsNullOrWhiteSpace(claveJwt))

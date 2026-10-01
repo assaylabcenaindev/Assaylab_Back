@@ -14,6 +14,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
 
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
     public DbSet<TokenActualizacion> TokensActualizacion => Set<TokenActualizacion>();
+    public DbSet<TokenRecuperacionClave> TokensRecuperacionClave => Set<TokenRecuperacionClave>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +42,15 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             entidad.HasIndex(token => token.Hash).IsUnique();
             entidad.HasIndex(token => token.Familia);
             entidad.HasOne<UsuarioAssayLab>().WithMany(usuario => usuario.TokensActualizacion).HasForeignKey(token => token.UsuarioId);
+        });
+        modelBuilder.Entity<TokenRecuperacionClave>(entidad =>
+        {
+            entidad.ToTable("token_recuperacion_clave");
+            entidad.HasKey(token => token.Id);
+            entidad.Property(token => token.Hash).HasMaxLength(128);
+            entidad.HasIndex(token => token.Hash).IsUnique();
+            entidad.HasIndex(token => new { token.UsuarioId, token.ExpiraEn });
+            entidad.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(token => token.UsuarioId);
         });
         modelBuilder.Entity<AuditoriaEvento>(entidad =>
         {

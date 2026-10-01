@@ -48,8 +48,15 @@ public static class EndpointsIdentidad
             if (!resultado.Succeeded) return Results.ValidationProblem(new Dictionary<string, string[]> { ["clave"] = resultado.Errors.Select(x => x.Description).ToArray() });
             usuario.RequiereCambioClave = false; await usuarios.UpdateAsync(usuario); return Results.NoContent();
         }).RequireAuthorization();
-        auth.MapPost("/recuperar", (RecuperarClave _) => Results.Accepted()).AllowAnonymous();
-        auth.MapPost("/restablecer", (RestablecerClave _) => Results.Accepted()).AllowAnonymous();
+        auth.MapPost("/recuperar", async (RecuperarClave entrada, ServicioRecuperacionClave recuperacion, CancellationToken ct) =>
+        {
+            var token = await recuperacion.SolicitarAsync(entrada.Email, ct);
+            return Results.Accepted(value: token is null ? null : new { token });
+        }).AllowAnonymous();
+        auth.MapPost("/restablecer", async (RestablecerClave entrada, ServicioRecuperacionClave recuperacion, CancellationToken ct) =>
+            await recuperacion.RestablecerAsync(entrada.Token, entrada.NuevaClave, ct)
+                ? Results.NoContent()
+                : Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["El token no es válido, expiró o ya fue utilizado."] })).AllowAnonymous();
 
         var gestion = app.MapGroup("/api/v1/usuarios").WithTags("Usuarios").RequireAuthorization(Permisos.GestionarUsuarios);
         gestion.MapGet("/", async (UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>

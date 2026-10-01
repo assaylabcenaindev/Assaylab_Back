@@ -165,6 +165,41 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("token_actualizacion", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Infrastructure.Identidad.TokenRecuperacionClave", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ConsumidoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumido_en");
+
+                    b.Property<DateTime>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("hash");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "ExpiraEn");
+
+                    b.ToTable("token_recuperacion_clave", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", b =>
                 {
                     b.Property<Guid>("Id")
@@ -382,6 +417,15 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
                         .WithMany("TokensActualizacion")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AssayLab.Infrastructure.Identidad.TokenRecuperacionClave", b =>
+                {
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

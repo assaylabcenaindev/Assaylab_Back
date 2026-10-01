@@ -20,6 +20,7 @@ public static class RegistroIdentidad
             opciones.Password.RequireNonAlphanumeric = true;
         })
         .AddRoles<RolAssayLab>()
+        .AddTokenProvider<DataProtectorTokenProvider<UsuarioAssayLab>>(TokenOptions.DefaultProvider)
         .AddEntityFrameworkStores<Persistence.AssayLabDbContext>();
         return servicios;
     }
