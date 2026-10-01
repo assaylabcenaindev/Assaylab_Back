@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-01 — T-002 (GS-2) — PARCIAL (USER-SECRETS Y AUTORIZACION VIGENTE)
+- Sesion / equipo / rol: `EQUIPO-01-20261001T1800Z-identidad` / EQUIPO-01 / `IMPLEMENTACION` + coordinacion de evidencia.
+- Reserva: T-002 sigue `ACTIVA`; no se integra por falta de dictamen independiente efectivo.
+- Resultado: publicada `origin/feat/T-002-identidad@ce39e6f`. La API autoriza contra el usuario y roles vigentes, de modo que un JWT anterior no conserva permisos si el usuario fue deshabilitado o si se le retiraron roles. La semilla local ahora acepta usuarios internos por rol desde `dotnet user-secrets`; se agrego `scripts/configurar-usuarios-locales.ps1`.
+- Estado real de la tarea: correccion disponible remotamente; integracion pendiente de QA independiente. Los agentes QA cortos lanzados no respondieron y fueron interrumpidos.
+- Repos, rama(s) y commits publicados: BE `origin/feat/T-002-identidad@ce39e6f`.
+- Cambios locales NO publicados: ninguno de T-002 en su worktree.
+- Pruebas ejecutadas: `dotnet build AssayLab.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false` OK 0/0; `dotnet format AssayLab.sln --verify-no-changes --no-restore --verbosity minimal` OK; `PermisosTests` 7/7 OK; `AutorizacionVigenteTests` + `RotacionSesionPostgreSqlTests` 3/3 OK con PostgreSQL/Testcontainers.
+- Fallos conocidos / preexistentes: faltan auditoria explicita de login/fallos/cambios de rol, CORS, recuperar/restablecer con token real de un solo uso, OpenAPI de seguridad y validaciones mas estrictas.
+- Pendientes: QA independiente efectiva de `ce39e6f`; decidir si se integra como incremento parcial o se corrigen antes todos los pendientes de seguridad.
+- Siguiente paso exacto: revision independiente corta de `ce39e6f`, luego integracion o nueva correccion.
+- Jira actualizado: no; sin cierre por falta de QA.
+
 ## 2026-10-01 — T-002/T-003/T-006 — PARCIAL (CORRECCIONES PUBLICADAS, QA PENDIENTE)
 - Sesion / equipo / rol: `EQUIPO-01-20261001T1700Z-coordinacion` / EQUIPO-01 / `COORDINACION`.
 - Reserva: T-002 y T-003 siguen `ACTIVA`; no se integran por falta de dictamen independiente efectivo. T-006 sigue `ACTIVA` para seguimiento/documentacion.

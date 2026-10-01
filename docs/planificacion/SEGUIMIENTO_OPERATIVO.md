@@ -10,7 +10,7 @@ Actualizado: 2026-10-01 por EQUIPO-01. Este archivo resume el estado ejecutable 
 | Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`, base `assaylab`. La clave esta fuera del repositorio. |
 | API local persistente | No queda levantada por el entorno del agente. | Ejecutar manualmente con `dotnet run --project src/AssayLab.Api --launch-profile http` cuando T-002 este integrado. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | Correccion publicada; pendiente QA independiente efectiva. | `origin/feat/T-002-identidad@ba470da`; coordinacion verifico build Release y formato. Falta dictamen independiente y defectos de seguridad restantes. |
+| T-002 identidad API | Correccion publicada; pendiente QA independiente efectiva. | `origin/feat/T-002-identidad@ce39e6f`; coordinacion verifico build Release, formato, permisos 7/7, refresh/autorizacion 3/3 PostgreSQL. Usuarios locales por rol quedan configurables via `user-secrets`. |
 | T-003 autenticacion frontend | Correccion publicada; pendiente QA independiente efectiva e integracion con `developer`. | `origin/fix/T-003-contrato-usuarios@167407c`; coordinacion verifico `test:ci` 12/12 y build en salida separada. Rebasar con `developer` antes de integrar para conservar docs Angular 20. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
@@ -65,7 +65,7 @@ Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable
 
 | Tarea | Subtareas inmediatas | Condicion de cierre |
 | --- | --- | --- |
-| T-002 identidad API | Completar revision independiente sobre `ba470da`; luego corregir invalidacion de sesiones, auditoria de login/fallos/cambios de rol, CORS, validaciones y OpenAPI de seguridad. | Pruebas PostgreSQL y HTTP verdes; revision independiente aprobada; contrato publicado. |
+| T-002 identidad API | Completar revision independiente sobre `ce39e6f`; luego corregir auditoria de login/fallos/cambios de rol, CORS, recuperar/restablecer, validaciones y OpenAPI de seguridad. | Pruebas PostgreSQL y HTTP verdes; revision independiente aprobada; contrato publicado. |
 | T-003 autenticacion FE | Completar revision independiente sobre `167407c`; rebasar/mezclar `developer`; integrar solo cuando T-002 este aprobado o marcar como listo contra contrato. | Build/test Angular 20 verdes e integracion contra API. |
 | T-010 catalogo y precios sinteticos | Definir datos ficticios versionados, endpoints CRUD basicos, permisos y pruebas. | Catalogo persistido y separado de produccion. |
 | T-011 solicitudes | Usar formato de ingreso existente, muestras multiples, numeracion del servidor y estados. | Solicitud persistida con pruebas de validacion/concurrencia. |
@@ -98,6 +98,6 @@ Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable
 
 | Pregunta | Impacto | Decision propuesta |
 | --- | --- | --- |
-| Claves locales de usuarios por rol | Permite probar login sin contrasenas fijas en Git. | Sembrar cuentas solo en `Development` leyendo secretos/variables locales; el usuario define o guarda las claves fuera del repo. |
+| Claves locales de usuarios por rol | Permite probar login sin contrasenas fijas en Git. | Implementado en T-002 mediante `scripts/configurar-usuarios-locales.ps1`, que guarda claves en `dotnet user-secrets`. |
 | Bloqueo repetido de QA automatizada con agentes | Retrasa integracion de T-002/T-003. | Usar checkout limpio manual y comandos con timeout; si Testcontainers se cuelga, reportar como limitacion sin cerrar la tarea. |
-| Cierre de T-002 parcial | La correccion de refresh esta publicada, pero hay seguridad pendiente. | No cerrar GS-2; integrar solo si se acepta como incremento parcial y dejar defectos vinculados/documentados. |
+| Cierre de T-002 parcial | Refresh, usuario deshabilitado y cambio de roles ya tienen pruebas PostgreSQL publicadas; aun hay seguridad pendiente. | No cerrar GS-2; integrar solo con QA independiente y dejar defectos restantes vinculados/documentados. |
