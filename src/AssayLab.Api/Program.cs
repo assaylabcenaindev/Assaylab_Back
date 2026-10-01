@@ -8,6 +8,7 @@ using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,7 @@ builder.Services.AddOpenApi();
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
 builder.Services.AddScoped<ServicioSesion>();
+builder.Services.AddScoped<IAuthorizationHandler, UsuarioVigenteHandler>();
 var claveJwt = builder.Configuration["Identidad:Jwt:Clave"];
 if (!string.IsNullOrWhiteSpace(claveJwt))
 {
@@ -45,8 +47,14 @@ if (!string.IsNullOrWhiteSpace(claveJwt))
 else builder.Services.AddAuthentication();
 builder.Services.AddAuthorization(opciones =>
 {
+    opciones.DefaultPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .AddRequirements(new UsuarioVigenteRequirement())
+        .Build();
     foreach (var permiso in Permisos.Todos)
-        opciones.AddPolicy(permiso, politica => politica.RequireAuthenticatedUser().RequireClaim("permiso", permiso));
+        opciones.AddPolicy(permiso, politica => politica
+            .RequireAuthenticatedUser()
+            .AddRequirements(new UsuarioVigenteRequirement(permiso)));
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();

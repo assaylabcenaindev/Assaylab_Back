@@ -28,19 +28,56 @@ public static class SemillaIdentidad
                     await roles.AddClaimAsync(rol, new System.Security.Claims.Claim("permiso", permiso));
         }
 
-        var email = configuracion["Identidad:AdminInicial:Email"];
-        var clave = configuracion["Identidad:AdminInicial:Clave"];
-        var nombre = configuracion["Identidad:AdminInicial:Nombre"] ?? "Administrador local";
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(clave)) return;
-
         var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        await CrearUsuarioInicialAsync(
+            usuarios,
+            email: configuracion["Identidad:AdminInicial:Email"],
+            clave: configuracion["Identidad:AdminInicial:Clave"],
+            nombre: configuracion["Identidad:AdminInicial:Nombre"] ?? "Administrador local",
+            rol: "ADMIN");
+
+        foreach (var usuarioLocal in configuracion.GetSection("Identidad:UsuariosLocales").GetChildren())
+        {
+            await CrearUsuarioInicialAsync(
+                usuarios,
+                email: usuarioLocal["Email"],
+                clave: usuarioLocal["Clave"],
+                nombre: usuarioLocal["Nombre"] ?? usuarioLocal.Key,
+                rol: usuarioLocal["Rol"] ?? usuarioLocal.Key);
+        }
+    }
+
+    private static async Task CrearUsuarioInicialAsync(
+        UserManager<UsuarioAssayLab> usuarios,
+        string? email,
+        string? clave,
+        string nombre,
+        string rol)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(clave))
+        {
+            return;
+        }
+        if (!Permisos.Roles.ContainsKey(rol))
+        {
+            throw new InvalidOperationException($"El rol local '{rol}' no existe.");
+        }
+
         var usuario = await usuarios.FindByEmailAsync(email);
         if (usuario is null)
         {
-            usuario = new UsuarioAssayLab { Id = Guid.CreateVersion7(), UserName = email, Email = email, EmailConfirmed = true, Nombre = nombre, LockoutEnabled = true };
+            usuario = new UsuarioAssayLab
+            {
+                Id = Guid.CreateVersion7(),
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                Nombre = nombre,
+                LockoutEnabled = true,
+            };
             var resultado = await usuarios.CreateAsync(usuario, clave);
-            if (!resultado.Succeeded) throw new InvalidOperationException("No fue posible crear el administrador inicial.");
+            if (!resultado.Succeeded) throw new InvalidOperationException($"No fue posible crear el usuario local '{email}'.");
         }
-        if (!await usuarios.IsInRoleAsync(usuario, "ADMIN")) await usuarios.AddToRoleAsync(usuario, "ADMIN");
+        if (!await usuarios.IsInRoleAsync(usuario, rol)) await usuarios.AddToRoleAsync(usuario, rol);
     }
 }

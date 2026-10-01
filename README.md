@@ -98,6 +98,26 @@ Para la API en Development también puede usarse `dotnet user-secrets` (proyecto
 
 La migración inicial crea el esquema `assaylab` y la historia de migraciones de EF. No agrega tablas de negocio artificiales. Los módulos posteriores agregan sus entidades y migraciones bajo la reserva exclusiva `MIGRACIONES`.
 
+## Usuarios locales de desarrollo
+
+En `Development`, la semilla de identidad crea roles y puede crear usuarios internos locales leyendo claves desde `dotnet user-secrets`. No hay contraseñas fijas en código, Git, Jira ni documentación.
+
+Para configurar usuarios locales por rol:
+
+```powershell
+.\scripts\configurar-usuarios-locales.ps1
+```
+
+El script solicita las claves en la terminal y guarda estos usuarios en `user-secrets` del proyecto API:
+
+- `admin@assaylab.local` (`ADMIN`)
+- `secretaria@assaylab.local` (`SECRETARIA`)
+- `analista@assaylab.local` (`ANALISTA`)
+- `direccion.tecnica@assaylab.local` (`DIRECCION_TECNICA`)
+- `auditor@assaylab.local` (`AUDITOR`)
+
+Luego aplicar migraciones y arrancar la API. La semilla se ejecuta solo en `Development`, cuando la cadena `ConnectionStrings:AssayLab` está configurada y no hay migraciones pendientes. Si un usuario ya existe, conserva la cuenta y asegura el rol configurado.
+
 En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. En Staging/Production el arranque falla si la base no está disponible o falta aplicar una migración. La API **no ejecuta migraciones automáticamente**. Aplicarlas con identidad de migración antes de arrancar; no conceder DDL a la identidad operativa por conveniencia. La separación de permisos de auditoría se completa en T-004.
 
 ```powershell
