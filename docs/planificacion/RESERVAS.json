@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-015", "jira": "GS-9", "estado": "ACTIVA",
+      "agente": "implementacion-calculo", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0550Z-calculo", "rol": "IMPLEMENTACION",
+      "alcance": "Motor puro de cotización con decimal, descuento, impuesto, redondeo y pruebas de propiedades",
+      "repos": ["BE"], "recursos": ["DOMINIO:COTIZACIONES"], "rama": "feat/T-015-calculo-cotizacion",
+      "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T05:50:00Z", "cerrada_utc": null, "nota": "Sin persistencia, migraciones ni reglas tributarias reales; valores por defecto parametrizables en cero hasta D-06."
+    },
+    {
       "tarea": "T-001c", "jira": "GS-54", "estado": "ACTIVA",
       "agente": "implementacion-ci-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0515Z-ci-be", "rol": "IMPLEMENTACION",
       "alcance": "Workflow CI del backend: restauración, compilación, formato y pruebas contra PostgreSQL real",
