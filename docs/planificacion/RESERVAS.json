@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-005b", "jira": "GS-73", "estado": "ACTIVA",
+      "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
+      "alcance": "Migración inmediata del frontend saneado a Angular 21 y PrimeNG compatible, en commit separado",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
+      "creada_utc": "2026-09-30T20:50:00Z", "ultima_actividad_utc": "2026-09-30T20:50:00Z", "cerrada_utc": null, "nota": "Continuación autorizada explícitamente por el usuario; Angular 20 queda solo como línea base histórica. Separar commits T-005 y T-005b."
+    },
+    {
       "tarea": "T-001b", "jira": "GS-53", "estado": "ACTIVA",
       "agente": "implementacion-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2041Z-backend", "rol": "IMPLEMENTACION",
       "alcance": "PostgreSQL real, EF Core, migración inicial, readiness e integraciones",
