@@ -1,11 +1,11 @@
 # Manual guia del cliente v1
 
-Sistema AssayLab  
-Version: 0.1 provisional  
-Estado: borrador para revision del equipo  
+Sistema AssayLab
+Versión: 0.1 provisional
+Estado: borrador para revisión del equipo
 Fecha: 2026-10-01
 
-> Documento provisional. No contiene datos reales de clientes, precios, informes ni resultados. Las capturas se agregaran cuando el portal del cliente este integrado.
+> Documento provisional. No contiene datos reales de clientes, precios, informes ni resultados. Las capturas se agregarán cuando el portal del cliente esté integrado.
 
 ## 1. Proposito
 
@@ -22,7 +22,7 @@ Para usar el portal, el cliente necesita:
 - Navegador actualizado.
 - Acceso a internet.
 
-El laboratorio nunca enviara una contrasena por correo. El cliente define su propia contrasena desde el enlace de activacion.
+El laboratorio nunca enviará una contraseña por correo. El cliente define su propia contraseña desde el enlace de activación.
 
 ## 3. Activar la cuenta
 

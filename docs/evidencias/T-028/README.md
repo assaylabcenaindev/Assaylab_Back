@@ -1,8 +1,8 @@
 # Evidencia T-028 - Manual guia del cliente v1
 
-Fecha: 2026-10-01  
-Rama: `docs/T-028-manual-cliente`  
-Estado: borrador publicado, pendiente de revision del equipo.
+Fecha: 2026-10-01
+Rama: `docs/T-028-manual-cliente`
+Estado: borrador publicado, revisión independiente realizada; pendiente corregir formato antes de integrar.
 
 ## Resultado
 
