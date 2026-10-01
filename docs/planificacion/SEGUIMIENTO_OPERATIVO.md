@@ -73,7 +73,7 @@ Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable
 | T-013/T-014 cotizaciones | Calculo determinista, impuestos/descuentos marcados como pendientes de definicion real, plantilla prototipo. | Cotizacion calculada por API con PDF o vista prototipo marcada. |
 | T-016 QA recorrido 1 | E2E login -> solicitud -> cotizacion. | Evidencia con par exacto BE@sha + FE@sha. |
 | T-022 correo local | Adaptador local a archivos `.eml`, sin envio real. | Mensajes generados sin secretos ni tokens en logs. |
-| T-028 manual cliente v1 | Manual provisional publicado; pendiente revisión independiente. | Documento marcado provisional y actualizado con capturas reales cuando exista UI. |
+| T-028 manual cliente v1 | **APTO CON CORRECCIONES; no cerrado**. | `origin/docs/T-028-manual-cliente@85e64b3`; revisión independiente confirmó alcance y ausencia de datos reales. Se corrigieron espacios finales y metadatos; faltan integración, capturas del portal y validación del laboratorio. |
 
 ## Bloqueos externos que no detienen desarrollo
 
