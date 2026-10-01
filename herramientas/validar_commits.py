@@ -44,7 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     fuente = parser.add_mutually_exclusive_group(required=True)
     fuente.add_argument("--archivo", type=Path)
-    fuente.add_argument("--rango", help="Rango Git a validar por primera línea de parentesco")
+    fuente.add_argument("--rango", help="Rango Git; valida todos los commits introducidos, incluidas ramas fusionadas")
     parser.add_argument("--identidad", action="store_true")
     args = parser.parse_args()
     if args.archivo:

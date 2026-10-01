@@ -18,9 +18,9 @@ Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10
 | Frontend | Angular | 21.x, actualización T-005b | D-30; R-FE tenía 20.3.x | Verificar package-lock, build, pruebas y CI antes de cerrar GS-73. |
 | UI | PrimeNG + PrimeIcons + @primeuix/themes | 21.x compatible / 7.x / versión compatible | D-30; línea base R-FE 20.2/7.0/1.2 | Confirmar versiones exactas tras migración y registrar evidencia. |
 | Lenguaje FE | TypeScript | 5.9 | R-FE | — |
-| Runtime FE (build) | Node.js | ≥ 20 (README); 22.14 usado en la línea base | R-FE | Fijar con `.nvmrc`/`engines` en T-005. |
+| Runtime FE (build) | Node.js | Rango declarado por `engines`; `.nvmrc` 22.14.0 durante T-005/T-005b | R-FE, compatibilidad oficial Angular 21 | Confirmar `npm ci` con la versión fijada en el SHA integrado. |
 | Pruebas FE | Karma + Jasmine | 6.4 / 5.9 | R-FE | E2E: Playwright (propuesta, T-016). |
-| Backend | .NET / ASP.NET Core | 10 | S03, S04, S05 | SDK .NET 10 no instalado en la computadora de planificación (D-24). Fijar con `global.json`. |
+| Backend | .NET / ASP.NET Core | 10.0; SDK 10.0.401 fijado por `global.json` | S03, S04, S05; T-001a | Verificado en EQUIPO-01; comprobar al incorporar EQUIPO-02 y en CI. |
 | ORM | Entity Framework Core + Npgsql | 10.x | S03 ("EF Core") | Confirmar versión de Npgsql compatible en T-001b. |
 | Identidad | ASP.NET Core Identity + JWT Bearer | .NET 10 | S03, S05 | — |
 | Base de datos | PostgreSQL | Propuesta: 17 (a confirmar) | S01, S03 | Confirmar versión soportada por Npgsql 10 y disponible en la imagen oficial; registrar en T-001b. |

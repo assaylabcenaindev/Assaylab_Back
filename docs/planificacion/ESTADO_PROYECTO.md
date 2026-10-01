@@ -19,8 +19,9 @@
 
 | Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
 |---|---|---|---|---|
-| 1 | T-001a (GS-52) Solución backend base | BE | EQUIPO-02 (QA pendiente) | ARQUITECTURA aprobó `feat/T-001a-solucion-base@541961f`; falta validar en la segunda computadora |
-| 1 | T-005 (GS-56) Saneamiento FE + CI | FE | EQUIPO-02 (compañero) | Integrar en `developer` del frontend |
+| 1 | T-001b (GS-53) Persistencia PostgreSQL | BE | Agente backend en EQUIPO-01 | T-001a integrada; reserva activa, Docker Linux operativo |
+| 1 | T-005/T-005b (GS-56/GS-73) Saneamiento y Angular 21 | FE | Agente frontend en EQUIPO-01 | Terminar pruebas, revisión independiente e integrar en `developer` |
+| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación y revisión independiente | Rama publicada; falta integrar, comprobar CI y sincronizar copia FE |
 | 1 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 | 2 | T-015 Motor de cálculo de cotización | BE | Quien termine primero, tras T-001a | Dominio puro, sin migraciones |
 | 2 | T-028 Manual del cliente v1 | BE docs | Cualquiera | Sin dependencias |
@@ -34,12 +35,14 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
 | T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
-| T-001a | GS-52 (sub. de GS-3) | EN_QA | ARQUITECTURA aprobó `feat/T-001a-solucion-base@541961f` en checkout limpio; falta prueba en EQUIPO-02 e integración |
-| T-001b | GS-53 (sub. de GS-3) | PENDIENTE | T-001a |
+| T-001a | GS-52 (sub. de GS-3) | COMPLETADA | QA independiente aprobada; integrada en developer `d46009d`, evidencia `d19541d`. EQUIPO-02 queda como incorporación posterior. |
+| T-001b | GS-53 (sub. de GS-3) | EN_PROGRESO | Reserva activa; PostgreSQL/EF/pruebas reales en implementación |
 | T-001c | GS-54 (sub. de GS-3) | PENDIENTE | T-001a |
 | T-004 | GS-55 (sub. de GS-3) | PENDIENTE | T-001b |
 | T-002 | GS-2 | PENDIENTE | T-004 |
-| T-005 | GS-56 (sub. de GS-4) | LISTA | — |
+| T-005 | GS-56 (sub. de GS-4) | EN_PROGRESO | Saneamiento en rama, revisión e integración pendientes |
+| T-005b | GS-73 (sub. de GS-4) | EN_PROGRESO | Migración inmediata a Angular 21 tras commit verificable de T-005 |
+| T-006 | GS-72 (tarea de GS-1) | EN_REVISION | Rama de gobierno publicada; pruebas locales aprobadas, CI remoto/integración pendientes |
 | T-003 | GS-4 | PENDIENTE | T-005, contrato T-002 |
 | T-010 | GS-57 (sub. de GS-9) | PENDIENTE | T-001b, T-002 |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
