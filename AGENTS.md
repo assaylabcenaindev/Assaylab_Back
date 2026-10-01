@@ -1,4 +1,4 @@
-# Instrucciones para agentes (Codex, Claude y otros)
+# Instrucciones de colaboración del proyecto
 
 Repositorio: `Assaylab_Back` (API .NET 10 del sistema AssayLab). Este repo aloja la **planificación autoritativa** en `docs/planificacion/`.
 
@@ -14,3 +14,14 @@ Reglas que no se negocian:
 - Nada de secretos en archivos, commits, logs o Jira (`JIRA_API_TOKEN` y demás solo en variables de entorno).
 - Un cambio local sin publicar no existe para la otra computadora.
 - Registra tu entrega en `docs/planificacion/ENTREGAS.md` antes de terminar la sesión.
+
+## Reglas de ejecución vigentes desde el 2026-09-30
+
+- Lee `CONTRIBUTING.md`. Todo texto de producto, documentación, commits y PR se redacta en español; conserva nombres de APIs y tipos de Conventional Commits.
+- El usuario autorizó trabajar desde EQUIPO-01 sin esperar EQUIPO-02. La revisión debe pertenecer a otro agente real; cambiar la etiqueta de una sesión no crea independencia. No afirmar validación en otra computadora si no ocurrió.
+- Coordinación es el único escritor de reservas, estados, Jira y documentación autoritativa. Implementación usa worktrees por tarea. Serializa migraciones y contratos; los recursos CI:BE y CI:FE son independientes.
+- Cada commit debe tener asunto Conventional Commits y trailer `Jira: GS-nn`. Se rechazan menciones de proveedores o modelos de IA en asunto, cuerpo, autor y trailers; no se alteran mensajes silenciosamente ni se reescribe el historial.
+- Sigue `docs/planificacion/GUIA_DESARROLLO.md` para revisión, Scrum, skills, pruebas y evidencia. Usa skills pertinentes a la tarea, nunca herramientas ajenas al alcance por obligación genérica.
+- El acceso del cliente usa enlace de activación de un solo uso con vencimiento; nunca contraseña por correo ni tokens en logs. La actualización a Angular 21 después de T-005 está autorizada (T-005b).
+- Los datos y formatos de demostración son ficticios, versionados y separados de producción. No certifican aceptación de negocio, fórmulas ni firmas del laboratorio.
+- No modificar el Word académico todavía. Registra evidencias desde cada entrega y conserva las fuentes privadas fuera de Git.

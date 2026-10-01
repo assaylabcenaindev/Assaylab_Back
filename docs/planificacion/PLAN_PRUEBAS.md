@@ -79,13 +79,13 @@ Nivel: ver §2. Todas `DEFINIDA`.
 | PR-COT-03 | U | Cálculo de subtotal, descuento, impuesto y redondeo (D-06) | Valores exactos con `decimal` |
 | PR-COT-04 | I, A | Recotización | Nueva versión; anterior `REEMPLAZADA` e intacta (hash del PDF igual) |
 | PR-COT-05 | U | Transiciones inválidas de estado | Rechazadas por el dominio |
-| PR-COT-06 | A, E | Reenviar desde Procesos | Correo con cotización y manual, **sin** credenciales |
+| PR-COT-06 | A, E | Reenviar desde Procesos | Correo con cotización y manual, sin contraseña ni token de activación |
 
 ### Portal
 | ID | Nivel | Caso | Resultado esperado |
 |---|---|---|---|
 | PR-POR-01 | I, A | Primera emisión para un correo nuevo; segunda emisión para el mismo correo | Se crea una sola cuenta CLIENTE |
-| PR-POR-02 | A | Contenido del primer correo y de los siguientes | Primero: credenciales + manual + cotización; siguientes: sin credenciales |
+| PR-POR-02 | A, S | Primer correo; activar; repetir enlace; enlace vencido; correos posteriores | Primero: enlace de un solo uso + manual + cotización; activación permite definir clave una vez; reutilizado/vencido se rechaza; siguientes sin enlace ni contraseña |
 | PR-POR-03 | A, E | Aprobar; rechazo definitivo; recotizar sin comentario; recotizar con comentario | Estados correctos; recotizar sin comentario → 422 |
 | PR-POR-04 | A | Decisión del cliente | Evento en auditoría y notificación interna |
 | PR-POR-05 | A | Cliente A intenta ver proceso o documento del cliente B | 403/404 sin filtrar existencia |

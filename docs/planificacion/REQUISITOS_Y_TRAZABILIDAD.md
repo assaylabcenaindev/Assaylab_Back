@@ -18,16 +18,16 @@ Cadena de trazabilidad: **Fuente → requisito → tarea del plan / clave Jira �
 | `DIRECCION_TECNICA` | Dra. Vivien Hernández (responsable técnico / gerente) | Todos los permisos y acceso a todos los apartados; **todas sus acciones se auditan**; firma de informes (D-14) | S02 l.14, l.24; S03 C4 "Responsable técnico" |
 | `AUDITOR` | Auditor | Solo lectura del registro de cambios y trazabilidad (D-28) | S02 l.25; S03 RF-07 |
 | `CLIENTE` | Cliente externo | Portal propio: sus cotizaciones, decisiones, estado e informes | S02 l.5, l.17; S03 RF-03 |
-| Sistema de correo | Actor externo | Envío de credenciales, cotizaciones, vistas previas, informes | S03 C4; S01 §15 |
+| Sistema de correo | Actor externo | Envío de activación, cotizaciones, vistas previas e informes | S03 C4; S01 §15; D-17 |
 
 ## 2. Flujo de negocio objetivo (resumen verificable de S02)
 
 1. El cliente contacta a la empresa y llena el formato de la empresa (S09). El proceso entra al sistema solo cuando se tiene la información (S02 l.3).
 2. La secretaria registra la **solicitud de análisis** con los datos del formato, elige el caso de estudio y marca los análisis a realizar (S02 l.5).
 3. Si faltan datos, la solicitud queda editable/pendiente; completa → se genera la **cotización** con ítems y costos (S02 l.5).
-4. Al emitir la cotización se crea la cuenta del portal del cliente y se envía por correo: credenciales (solo la primera vez), manual guía y cotización (S02 l.5).
+4. Al emitir la primera cotización se crea una cuenta inactiva y se envían un enlace de activación de un solo uso, el manual y la cotización. D-17 sustituye la contraseña por correo descrita en S02 l.5.
 5. El cliente aprueba, rechaza definitivamente o pide recotización con comentario (S02 l.5).
-6. La empresa busca el proceso en **Procesos** (nombre, cédula/RUC, número de orden), reedita y reenvía la cotización (sin credenciales) (S02 l.6). Una **campana** notifica los eventos (S02 l.8).
+6. La empresa busca el proceso en **Procesos** (nombre, cédula/RUC, número de orden), reedita y reenvía la cotización sin contraseña ni token de activación (S02 l.6; D-17). Una **campana** notifica los eventos (S02 l.8).
 7. Aprobada la cotización, la secretaria gestiona el pago fuera del sistema y marca **"ya pagó" Sí/No**; con Sí se crea la **orden de trabajo** (S02 l.10).
 8. Los analistas trabajan desde la **bandeja general** (todas las OT por hacer) y su **bandeja personal**; una OT puede ser editada por varios analistas y permanece en la general hasta completarse (S02 l.12).
 9. Opcionalmente se envía al cliente una **vista previa** sin encabezado ni logos, solo por correo (S02 l.14).
@@ -68,14 +68,14 @@ Cadena de trazabilidad: **Fuente → requisito → tarea del plan / clave Jira �
 | REQ-COT-04 | La recotización crea una nueva versión; las versiones anteriores se conservan sin cambios. | S03 RF-02, §4.1.4.3 |
 | REQ-COT-05 | Documento de cotización según el formato de la empresa (X02). | S02 l.28-32 |
 | REQ-COT-06 | Estados: borrador, enviada, aprobada, rechazada, en recotización, reemplazada. | S03 RF-02 |
-| REQ-COT-07 | Desde "Procesos" se puede editar y reenviar la cotización; el reenvío incluye cotización y manual guía, sin credenciales. | S02 l.6 |
+| REQ-COT-07 | Desde "Procesos" se puede editar y reenviar la cotización; el reenvío incluye cotización y manual guía, sin contraseña ni token de activación. | S02 l.6; D-17 |
 
 ### 3.4 Portal del cliente (POR)
 
 | ID | Requisito | Fuentes |
 |---|---|---|
-| REQ-POR-01 | Al emitir la primera cotización se crea la cuenta del cliente: usuario = correo de la cotización, contraseña aleatoria, cambiable (D-17). | S02 l.5 |
-| REQ-POR-02 | Correo inicial con credenciales, manual guía y cotización; las credenciales se envían solo la primera vez. | S02 l.5-6 |
+| REQ-POR-01 | Al emitir la primera cotización se crea la cuenta inactiva del cliente con usuario = correo; el cliente define su contraseña mediante activación de un solo uso con vencimiento. | S02 l.5; D-17 aprobada |
+| REQ-POR-02 | Correo inicial con enlace de activación, manual y cotización. Nunca se genera ni envía una contraseña; emisiones posteriores no incluyen activación salvo reenvío explícito, vigente y auditado. | S02 l.5-6 sustituida por D-17 |
 | REQ-POR-03 | El cliente aprueba o rechaza; el rechazo es definitivo o con recotización; la recotización exige describir lo que falta. | S02 l.5; S03 RF-03 |
 | REQ-POR-04 | Cada decisión queda registrada (usuario, fecha) y genera notificación interna. | S03 RF-03; S02 l.8 |
 | REQ-POR-05 | El portal muestra la trazabilidad del proceso, las cotizaciones y los informes finales. | S02 l.17; S03 §4.1.4.3 |

@@ -114,7 +114,7 @@ git checkout --detach origin/developer          # parte SIEMPRE de la versión r
 # 2. Si la tarea o un recurso exclusivo está ACTIVO en otra reserva: NO empezar; elegir otra tarea.
 # 3. Agregar la reserva (estado ACTIVA) editando el JSON.
 git add docs/planificacion/RESERVAS.json
-git commit -m "reserva(T-011): ACTIVA EQUIPO-02 codex [skip ci]"
+git commit -m "chore(T-011): reservar implementación de solicitudes" -m "Jira: GS-6"
 git push origin HEAD:developer                   # push normal; NUNCA --force
 ```
 
@@ -138,7 +138,8 @@ git push origin HEAD:developer                   # push normal; NUNCA --force
 | `CONTRATO:<modulo>` | Sí | Un solo dueño del contrato de API de un módulo a la vez |
 | `SHARED-FE` (`src/app/shared`, `core`, layout) | Sí | Componentes compartidos del frontend |
 | `SHARED-BE` (Infrastructure transversal, autenticación, auditoría) | Sí | Afecta a todos los módulos |
-| `CI` (workflows) | Sí | Evita workflows rotos por ediciones cruzadas |
+| `CI:BE`, `CI:FE` (workflows del repositorio indicado) | Sí, por repositorio | Permite CI BE y FE en paralelo sin editar el mismo workflow |
+| `GOBIERNO` | Sí | Reglas, hooks y automatización compartida; coordinación administra las reservas |
 | `PLANTILLAS` | Sí | Plantillas documentales versionadas |
 | `INFRA` (Docker, Nginx, VPS) | Sí | Fase final |
 | `REPO:BE`, `REPO:FE` | No | Varias tareas pueden tocar el mismo repo en archivos distintos |
@@ -166,7 +167,7 @@ La documentación se edita **solo** en el backend y luego se copia. Nunca editar
 python Assaylab_Back/docs/planificacion/herramientas/sincronizar_copia.py copiar \
   --back Assaylab_Back --front wt-front-docs --equipo EQUIPO-0X --sesion <sesion>
 git -C wt-front-docs add docs/planificacion
-git -C wt-front-docs commit -m "docs(planificacion): sincroniza desde Assaylab_Back@<sha12> [skip ci]"
+git -C wt-front-docs commit -m "docs(planificacion): sincronizar desde Assaylab_Back@<sha12>" -m "Jira: GS-72"
 git -C wt-front-docs push origin HEAD:developer
 # 3. Verificar:
 python Assaylab_Back/docs/planificacion/herramientas/sincronizar_copia.py verificar --back Assaylab_Back --front wt-front-docs
@@ -251,11 +252,19 @@ Si el código está integrado pero falló la actualización de estado, se regist
 
 - Todo termina en `developer` de cada repo (en el frontend, `develop` está en desuso: no integrar ahí). Ramas de tarea `feat/T-xxx-slug`, `fix/T-xxx-slug`, `docs/...`.
 - Prohibido: modificar `main`, desplegar producción, `push --force`, `reset --hard` sobre trabajo ajeno, borrar ramas ajenas, `--no-verify`.
-- Mensajes de commit: `<tipo>(T-xxx): descripción` y línea `Jira: GS-nn`. **Sin** trailers `Co-Authored-By` de agentes de IA ni "Generated with Claude Code" (D-31); el hook `.githooks/commit-msg` los elimina.
+- Mensajes de commit: `<tipo>(T-xxx): descripción en español` y línea `Jira: GS-nn`. Tipos: feat, fix, docs, test, refactor, perf, ci, build, chore, style, revert. Sin menciones de proveedores/modelos de IA en asunto, cuerpo, autores ni trailers. El hook valida y rechaza; nunca elimina líneas silenciosamente. CI repite la validación. No reescribir mensajes históricos.
 - Antes de integrar: `git fetch`, revisar commits ajenos nuevos en la rama de integración, rebase/merge local de la rama de tarea, **re-ejecutar** las pruebas afectadas, luego push normal.
 - Verificar después del push que el commit está en el remoto (`git branch -r --contains <sha>`).
 
 ## 15. Seguridad
+
+## Actualización operativa aprobada el 2026-09-30
+
+Esta actualización prevalece sobre referencias anteriores a dos computadoras, cambios de rol o asignaciones sugeridas. EQUIPO-01 ejecuta las tareas disponibles sin esperar a Jhoel. Un agente separado revisa la implementación; no basta renombrar la sesión. La prueba en EQUIPO-02 será una verificación posterior de incorporación. T-001a puede integrarse después de QA independiente desde checkout limpio; T-001c agrega CI después, sin crear una dependencia circular.
+
+Coordinación reserva y actualiza Jira, implementación publica solo ramas de tarea, revisión entrega dictamen, integración verifica el resultado combinado en developer. Si no hay capacidad de agente independiente, avanzar implementación y publicar EN_REVISION, sin inventar aprobación ni cerrar tareas. Conservar identidad humana Git configurada. Las sesiones nuevas pueden identificarse por función (coordinacion, frontend, qa); los IDs históricos no se reescriben.
+
+Guía operativa: [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md). Evidencias: [EVIDENCIA_ACADEMICA.md](EVIDENCIA_ACADEMICA.md). Jira no se cierra por un commit o un mock: exige criterios completos, pruebas, revisión e integración.
 
 - Credenciales solo en variables de entorno o almacenes locales: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY=GS`. Nunca en archivos versionados, prompts, commits, logs, Jira ni respuestas. No imprimirlas para "comprobar" que existen: usar `test -n "$JIRA_API_TOKEN"`.
 - Autenticación Jira Cloud con token de API: HTTP Basic `JIRA_EMAIL:JIRA_API_TOKEN` contra `JIRA_BASE_URL/rest/api/3/...`. Un token con alcance (scoped) puede requerir `https://api.atlassian.com/ex/jira/<cloudId>/rest/api/3/...`; verificar el tipo antes de usarlo.
