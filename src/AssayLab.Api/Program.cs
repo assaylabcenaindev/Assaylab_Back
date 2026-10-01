@@ -1,6 +1,8 @@
 using System.Text.Json;
+using AssayLab.Api.Auditoria;
 using AssayLab.Api.Contracts.Health;
 using AssayLab.Api.Middleware;
+using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +21,8 @@ builder.Logging.AddJsonConsole(options =>
 
 builder.Services.AddOpenApi();
 builder.Services.AgregarPersistencia();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
