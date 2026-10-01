@@ -21,7 +21,7 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         var expira = reloj.GetUtcNow().AddMinutes(minutos);
         var clave = configuracion["Identidad:Jwt:Clave"] ?? throw new InvalidOperationException("La clave JWT no está configurada.");
         if (clave.Length < 32) throw new InvalidOperationException("La clave JWT debe tener al menos 32 caracteres.");
-        var claims = new List<Claim> { new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()), new(JwtRegisteredClaimNames.Email, usuario.Email!), new(ClaimTypes.Name, usuario.Nombre) };
+        var claims = new List<Claim> { new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()), new(ClaimTypes.NameIdentifier, usuario.Id.ToString()), new(JwtRegisteredClaimNames.Email, usuario.Email!), new(ClaimTypes.Name, usuario.Nombre) };
         claims.AddRange(roles.Select(rol => new Claim(ClaimTypes.Role, rol)));
         claims.AddRange(permisos.Select(permiso => new Claim("permiso", permiso)));
         var token = new JwtSecurityToken(claims: claims, expires: expira.UtcDateTime, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)), SecurityAlgorithms.HmacSha256));
@@ -37,8 +37,16 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
     {
         if (string.IsNullOrWhiteSpace(token)) return null;
         var actual = await db.TokensActualizacion.SingleOrDefaultAsync(x => x.Hash == Hash(token), ct);
-        if (actual is null || !actual.EstaActivo(reloj.GetUtcNow().UtcDateTime)) return null;
-        actual.Revocar(reloj.GetUtcNow().UtcDateTime);
+        if (actual is null) return null;
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        if (!actual.EstaActivo(ahora))
+        {
+            foreach (var tokenFamilia in db.TokensActualizacion.Where(x => x.Familia == actual.Familia && x.RevocadoEn == null))
+                tokenFamilia.Revocar(ahora);
+            await db.SaveChangesAsync(ct);
+            return null;
+        }
+        actual.Revocar(ahora);
         await db.SaveChangesAsync(ct);
         var usuario = await usuarios.FindByIdAsync(actual.UsuarioId.ToString());
         return usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario) ? null : await CrearAsync(usuario, respuesta, ct);
