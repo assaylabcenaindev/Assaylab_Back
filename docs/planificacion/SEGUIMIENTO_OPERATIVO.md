@@ -11,7 +11,7 @@ Actualizado: 2026-10-01 por EQUIPO-01. Este archivo resume el estado ejecutable 
 | API local persistente | No queda levantada por el entorno del agente. | Ejecutar manualmente con `dotnet run --project src/AssayLab.Api --launch-profile http` cuando T-002 este integrado. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
 | T-002 identidad API | **NO APTO para integración/cierre** tras revisión independiente. | `origin/feat/T-002-identidad@ce39e6f`; build Release, formato, permisos 7/7 y refresh/autorizacion 3/3 PostgreSQL verificados. Faltan auditoría de identidad, CORS, recuperación/restablecimiento real, concurrencia de refresh y pruebas HTTP limpias. |
-| T-003 autenticacion frontend | Correccion publicada; pendiente revisión independiente e integración con `developer`. | `origin/fix/T-003-contrato-usuarios@167407c`; coordinación verificó `test:ci` 12/12 y build en salida separada. Rebasar con `developer` antes de integrar para conservar docs Angular 20. |
+| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`, pendiente recorrido real con BE y cierre**. | `Assaylab_Front@0fbd97b`; revisión independiente APTO condicionada, `test:ci` 12/12, build integrado y `check:security` correctos. Falta integrar T-002 y ejecutar E2E con el par exacto BE@sha + FE@sha. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
 
