@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-028", "jira": "GS-60", "estado": "ACTIVA",
+      "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1730Z-manual-cliente", "rol": "DOCUMENTACION",
+      "alcance": "Manual guia del cliente v1 con contenido provisional sin capturas reales ni datos reales",
+      "repos": ["BE"], "recursos": [], "rama": "docs/T-028-manual-cliente",
+      "creada_utc": "2026-10-01T17:30:00Z", "ultima_actividad_utc": "2026-10-01T17:30:00Z", "cerrada_utc": null, "nota": "Trabajo paralelo permitido por TASKS.md: sin dependencias ni conflictos. Capturas y rutas finales se actualizan cuando exista portal integrado."
+    },
+    {
       "tarea": "T-002", "jira": "GS-2", "estado": "ACTIVA",
       "agente": "implementacion-identidad-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1500Z-identidad-correccion", "rol": "IMPLEMENTACION",
       "alcance": "Identidad API, roles, permisos, cuentas internas de demostración configurables, migración y contrato OpenAPI",
