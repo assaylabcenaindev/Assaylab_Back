@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-001c", "jira": "GS-54", "estado": "ACTIVA",
+      "agente": "implementacion-ci-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0515Z-ci-be", "rol": "IMPLEMENTACION",
+      "alcance": "Workflow CI del backend: restauración, compilación, formato y pruebas contra PostgreSQL real",
+      "repos": ["BE"], "recursos": ["CI:BE"], "rama": "chore/T-001c-ci-backend",
+      "creada_utc": "2026-10-01T05:15:00Z", "ultima_actividad_utc": "2026-10-01T05:15:00Z", "cerrada_utc": null, "nota": "No modifica migraciones ni contratos; T-001b continúa en revisión independiente."
+    },
+    {
       "tarea": "T-005b", "jira": "GS-73", "estado": "CANCELADA",
       "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
       "alcance": "Registro de migración mayor cancelada; el frontend se mantiene en Angular 20",
