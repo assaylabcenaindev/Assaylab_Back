@@ -40,22 +40,38 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
     public async Task<SesionRespuesta?> RotarAsync(string? token, HttpResponse respuesta, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(token)) return null;
-        var actual = await db.TokensActualizacion.SingleOrDefaultAsync(x => x.Hash == Hash(token), ct);
-        if (actual is null) return null;
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var hash = Hash(token);
+        // El bloqueo de fila mantiene juntas la invalidación del token recibido y
+        // la emisión de su descendiente. Así, dos solicitudes concurrentes no
+        // pueden observar el mismo refresh como activo.
+        var actual = await db.TokensActualizacion
+            .FromSqlInterpolated($"SELECT * FROM assaylab.token_actualizacion WHERE hash = {hash} FOR UPDATE")
+            .SingleOrDefaultAsync(ct);
+        if (actual is null)
+        {
+            await transaccion.CommitAsync(ct);
+            return null;
+        }
+
         var ahora = reloj.GetUtcNow().UtcDateTime;
         if (!actual.EstaActivo(ahora))
         {
             foreach (var tokenFamilia in db.TokensActualizacion.Where(x => x.Familia == actual.Familia && x.RevocadoEn == null))
                 tokenFamilia.Revocar(ahora);
             await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
             return null;
         }
+
         actual.Revocar(ahora);
         await db.SaveChangesAsync(ct);
         var usuario = await usuarios.FindByIdAsync(actual.UsuarioId.ToString());
-        return usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario)
+        var sesion = usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario)
             ? null
             : await CrearAsync(usuario, respuesta, ct, actual.Familia);
+        await transaccion.CommitAsync(ct);
+        return sesion;
     }
 
     public async Task RevocarAsync(string? token, CancellationToken ct)

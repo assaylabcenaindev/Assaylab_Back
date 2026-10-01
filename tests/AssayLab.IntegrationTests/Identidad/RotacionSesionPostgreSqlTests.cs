@@ -60,6 +60,58 @@ public sealed class RotacionSesionPostgreSqlTests(PostgreSqlFixture fixture) : I
         Assert.Null(sesionDescendiente);
     }
 
+    [Fact]
+    public async Task RotarEnParalelo_EmiteUnSoloDescendienteYRevocaLaFamilia()
+    {
+        await using var migrador = fixture.CrearContexto();
+        await migrador.Database.MigrateAsync();
+
+        var correo = $"concurrencia-{Guid.CreateVersion7()}@prueba.local";
+        var usuario = new UsuarioAssayLab
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = correo,
+            Email = correo,
+            EmailConfirmed = true,
+            LockoutEnabled = true,
+            Nombre = "Prueba de concurrencia",
+        };
+
+        await using var servicios = CrearServicios();
+        using (var alcance = servicios.CreateScope())
+        {
+            var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+            var creado = await usuarios.CreateAsync(usuario, "ClaveLocalPrueba!2026");
+            Assert.True(creado.Succeeded, string.Join(", ", creado.Errors.Select(error => error.Description)));
+        }
+
+        string tokenInicial;
+        using (var alcance = servicios.CreateScope())
+        {
+            var sesiones = alcance.ServiceProvider.GetRequiredService<ServicioSesion>();
+            var respuesta = new DefaultHttpContext().Response;
+            await sesiones.CrearAsync(usuario, respuesta, CancellationToken.None);
+            tokenInicial = ObtenerRefresh(respuesta);
+        }
+
+        async Task<SesionRespuesta?> RotarEnAlcanceNuevoAsync()
+        {
+            using var alcance = servicios.CreateScope();
+            var sesiones = alcance.ServiceProvider.GetRequiredService<ServicioSesion>();
+            return await sesiones.RotarAsync(tokenInicial, new DefaultHttpContext().Response, CancellationToken.None);
+        }
+
+        var resultados = await Task.WhenAll(RotarEnAlcanceNuevoAsync(), RotarEnAlcanceNuevoAsync());
+
+        Assert.Single(resultados, resultado => resultado is not null);
+        await using var verificador = fixture.CrearContexto();
+        var tokens = await verificador.TokensActualizacion
+            .Where(token => token.UsuarioId == usuario.Id)
+            .ToListAsync();
+        Assert.Equal(2, tokens.Count);
+        Assert.All(tokens, token => Assert.NotNull(token.RevocadoEn));
+    }
+
     private ServiceProvider CrearServicios()
     {
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
