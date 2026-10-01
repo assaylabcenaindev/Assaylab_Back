@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-01 — T-002/T-003/T-006 — PARCIAL (CORRECCIONES PUBLICADAS, QA PENDIENTE)
+- Sesion / equipo / rol: `EQUIPO-01-20261001T1700Z-coordinacion` / EQUIPO-01 / `COORDINACION`.
+- Reserva: T-002 y T-003 siguen `ACTIVA`; no se integran por falta de dictamen independiente efectivo. T-006 sigue `ACTIVA` para seguimiento/documentacion.
+- Resultado: T-002 quedo publicada en `origin/feat/T-002-identidad@ba470da` con correcciones de refresh; T-003 quedo publicada en `origin/fix/T-003-contrato-usuarios@167407c` con contrato de usuarios alineado (`claveInicial`, `activo`) y limpieza de imports de formularios. Postgres local sigue activo en Docker.
+- Estado real de la tarea: correcciones disponibles remotamente; integracion pendiente. Los agentes QA lanzados en esta ronda no respondieron a solicitudes de estado y fueron interrumpidos para no dejar procesos colgados; no se declara aprobacion independiente.
+- Repos, rama(s) y commits publicados: BE `origin/feat/T-002-identidad@ba470da`; FE `origin/fix/T-003-contrato-usuarios@167407c`; BE/FE `developer` conservan documentacion de seguimiento publicada.
+- Cambios locales NO publicados: ninguno previsto tras publicar esta entrega de documentacion.
+- Pruebas ejecutadas por coordinacion: BE T-002 `dotnet build AssayLab.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false` OK 0/0; `dotnet format AssayLab.sln --verify-no-changes --no-restore --verbosity minimal` OK. FE T-003 `npm run test:ci` OK 12/12; `npx ng build assaylab-front --output-path dist/assaylab-front-verify` OK. Un `npm run build` paralelo previo fallo por EPERM sobre `dist` mientras Karma usaba archivos; se considero incidencia local de concurrencia y se repitio secuencialmente en otra salida.
+- Fallos conocidos / preexistentes: T-002 aun requiere invalidacion de JWT ya emitidos por usuario deshabilitado/cambio de roles, auditoria de login/fallos/cambios de rol, CORS, recuperar/restablecer, OpenAPI de seguridad y validaciones. T-003 debe rebasarse/mezclarse con `developer` antes de integrar para conservar la documentacion Angular 20 y probarse contra API integrada.
+- Pendientes: QA independiente efectiva de T-002 y T-003; si aprueban, integracion en `developer`; luego semilla local configurable para usuarios por rol sin contrasenas fijas; despues arranque API+SPA para prueba manual.
+- Siguiente paso exacto: crear checkout limpio para QA de `ba470da` y `167407c`, con timeout explicito para Testcontainers/Karma; no cerrar Jira hasta integrar y verificar.
+- Jira actualizado: no; sin cierre ni cambio de estado por falta de QA completa.
+
 ## 2026-10-01 — T-006 (GS-72) — PARCIAL (SEGUIMIENTO OPERATIVO)
 - Sesion / equipo / rol: `EQUIPO-01-20261001T1600Z-coordinacion` / EQUIPO-01 / `COORDINACION`.
 - Reserva: `ACTIVA`; se conserva porque T-002 y T-003 siguen en correccion y revision.
