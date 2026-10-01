@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-004", "jira": "GS-55", "estado": "ACTIVA",
+      "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
+      "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
+      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES"], "rama": "feat/T-004-auditoria",
+      "creada_utc": "2026-10-01T06:10:00Z", "ultima_actividad_utc": "2026-10-01T06:10:00Z", "cerrada_utc": null, "nota": "No incluye pantalla de consulta ni identidad completa; no registrar contraseñas, tokens ni secretos."
+    },
+    {
       "tarea": "T-015", "jira": "GS-9", "estado": "COMPLETADA",
       "agente": "implementacion-calculo", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0550Z-calculo", "rol": "IMPLEMENTACION",
       "alcance": "Motor puro de cotización con decimal, descuento, impuesto, redondeo y pruebas de propiedades",
