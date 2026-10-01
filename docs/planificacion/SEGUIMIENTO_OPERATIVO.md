@@ -10,8 +10,8 @@ Actualizado: 2026-10-01 por EQUIPO-01. Este archivo resume el estado ejecutable 
 | Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`, base `assaylab`. La clave esta fuera del repositorio. |
 | API local persistente | No queda levantada por el entorno del agente. | Ejecutar manualmente con `dotnet run --project src/AssayLab.Api --launch-profile http` cuando T-002 este integrado. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | Correccion publicada; pendiente QA independiente efectiva. | `origin/feat/T-002-identidad@ce39e6f`; coordinacion verifico build Release, formato, permisos 7/7, refresh/autorizacion 3/3 PostgreSQL. Usuarios locales por rol quedan configurables via `user-secrets`. |
-| T-003 autenticacion frontend | Correccion publicada; pendiente QA independiente efectiva e integracion con `developer`. | `origin/fix/T-003-contrato-usuarios@167407c`; coordinacion verifico `test:ci` 12/12 y build en salida separada. Rebasar con `developer` antes de integrar para conservar docs Angular 20. |
+| T-002 identidad API | **NO APTO para integración/cierre** tras revisión independiente. | `origin/feat/T-002-identidad@ce39e6f`; build Release, formato, permisos 7/7 y refresh/autorizacion 3/3 PostgreSQL verificados. Faltan auditoría de identidad, CORS, recuperación/restablecimiento real, concurrencia de refresh y pruebas HTTP limpias. |
+| T-003 autenticacion frontend | Correccion publicada; pendiente revisión independiente e integración con `developer`. | `origin/fix/T-003-contrato-usuarios@167407c`; coordinación verificó `test:ci` 12/12 y build en salida separada. Rebasar con `developer` antes de integrar para conservar docs Angular 20. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
 
@@ -73,7 +73,7 @@ Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable
 | T-013/T-014 cotizaciones | Calculo determinista, impuestos/descuentos marcados como pendientes de definicion real, plantilla prototipo. | Cotizacion calculada por API con PDF o vista prototipo marcada. |
 | T-016 QA recorrido 1 | E2E login -> solicitud -> cotizacion. | Evidencia con par exacto BE@sha + FE@sha. |
 | T-022 correo local | Adaptador local a archivos `.eml`, sin envio real. | Mensajes generados sin secretos ni tokens en logs. |
-| T-028 manual cliente v1 | Manual provisional de uso del portal. | Documento marcado provisional y actualizado con capturas reales cuando exista UI. |
+| T-028 manual cliente v1 | Manual provisional publicado; pendiente revisión independiente. | Documento marcado provisional y actualizado con capturas reales cuando exista UI. |
 
 ## Bloqueos externos que no detienen desarrollo
 
