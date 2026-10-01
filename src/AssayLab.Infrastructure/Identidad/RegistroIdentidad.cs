@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,6 +8,7 @@ public static class RegistroIdentidad
 {
     public static IServiceCollection AgregarIdentidad(this IServiceCollection servicios)
     {
+        servicios.AddDataProtection();
         servicios.AddIdentityCore<UsuarioAssayLab>(opciones =>
         {
             opciones.User.RequireUniqueEmail = true;
