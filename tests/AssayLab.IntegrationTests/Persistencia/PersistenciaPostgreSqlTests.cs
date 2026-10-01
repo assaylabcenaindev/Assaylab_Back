@@ -29,7 +29,9 @@ public sealed class PersistenciaPostgreSqlTests(PostgreSqlFixture fixture) : ICl
 
         await contexto.Database.MigrateAsync();
         await contexto.Database.MigrateAsync();
-        Assert.Single(await contexto.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(
+            contexto.Database.GetMigrations(),
+            await contexto.Database.GetAppliedMigrationsAsync());
         Assert.Empty(await contexto.Database.GetPendingMigrationsAsync());
         Assert.True(await new EstadoPersistencia(contexto).EstaListaAsync());
 
