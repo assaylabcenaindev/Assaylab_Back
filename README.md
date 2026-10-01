@@ -118,6 +118,14 @@ El script solicita las claves en la terminal y guarda estos usuarios en `user-se
 
 Luego aplicar migraciones y arrancar la API. La semilla se ejecuta solo en `Development`, cuando la cadena `ConnectionStrings:AssayLab` está configurada y no hay migraciones pendientes. Si un usuario ya existe, conserva la cuenta y asegura el rol configurado.
 
+La recuperación de clave usa tokens Identity con vencimiento y consumo único. El endpoint no devuelve el token en entornos distintos de `Development`; el adaptador de correo local/SES queda para T-022. Para pruebas locales explícitas puede habilitarse solo en secretos de usuario:
+
+```powershell
+dotnet user-secrets set "Identidad:Recuperacion:DevolverTokenEnDesarrollo" "true" --project src/AssayLab.Api
+```
+
+El SPA puede llamar a la API desde otro origen únicamente cuando ese origen esté configurado de forma explícita en `Cors:AllowedOrigins`; no se usa `AllowAnyOrigin` y las credenciales se mantienen protegidas.
+
 En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. En Staging/Production el arranque falla si la base no está disponible o falta aplicar una migración. La API **no ejecuta migraciones automáticamente**. Aplicarlas con identidad de migración antes de arrancar; no conceder DDL a la identidad operativa por conveniencia. La separación de permisos de auditoría se completa en T-004.
 
 ```powershell
