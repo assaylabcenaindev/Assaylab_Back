@@ -54,7 +54,22 @@ tests/
   AssayLab.IntegrationTests/ PostgreSQL real, migraciones, HTTP, UTC y concurrencia.
 ```
 
-La persistencia PostgreSQL se incorpora en T-001b. Autenticación y entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+La persistencia PostgreSQL y la identidad están disponibles; las entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+
+## Identidad local
+
+La API no contiene cuentas ni claves predeterminadas. Tras aplicar las migraciones, configura los secretos de desarrollo en el almacén local de .NET (no se versionan):
+
+```powershell
+dotnet user-secrets set "Identidad:Jwt:Clave" (Read-Host 'Clave JWT de 32 o más caracteres' -MaskInput) --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Email" "admin@assaylab.local" --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Nombre" "Administrador local" --project src/AssayLab.Api
+dotnet user-secrets set "Identidad:AdminInicial:Clave" (Read-Host 'Clave del administrador local' -MaskInput) --project src/AssayLab.Api
+```
+
+En `Development`, el primer inicio crea los roles `ADMIN`, `SECRETARIA`, `ANALISTA`, `DIRECCION_TECNICA`, `AUDITOR` y `CLIENTE`, y crea el administrador únicamente si se proporcionaron las cuatro claves de configuración. El administrador puede crear las demás cuentas mediante `POST /api/v1/usuarios`; las contraseñas no aparecen en respuestas, auditoría ni registros. Fuera de desarrollo, la semilla de administrador no se ejecuta.
+
+`POST /api/v1/auth/recuperar` y `POST /api/v1/auth/restablecer` mantienen por ahora una respuesta genérica de aceptación para no filtrar cuentas. La emisión segura del enlace de un solo uso, su persistencia mediante hash y el proveedor local de correo se implementarán conjuntamente en **T-020**; por tanto, esta rama no afirma recuperación funcional ni activación de clientes. La activación del portal permanece en T-021.
 
 ## PostgreSQL de desarrollo y migraciones
 
@@ -82,6 +97,34 @@ dotnet run --project src/AssayLab.Api
 Para la API en Development también puede usarse `dotnet user-secrets` (proyecto `src/AssayLab.Api`); la fábrica de diseño de EF usa la variable de entorno anterior, no lee secretos desde archivos del repositorio. Cerrar la terminal elimina las variables de esa sesión. No habilitar `EnableSensitiveDataLogging`.
 
 La migración inicial crea el esquema `assaylab` y la historia de migraciones de EF. No agrega tablas de negocio artificiales. Los módulos posteriores agregan sus entidades y migraciones bajo la reserva exclusiva `MIGRACIONES`.
+
+## Usuarios locales de desarrollo
+
+En `Development`, la semilla de identidad crea roles y puede crear usuarios internos locales leyendo claves desde `dotnet user-secrets`. No hay contraseñas fijas en código, Git, Jira ni documentación.
+
+Para configurar usuarios locales por rol:
+
+```powershell
+.\scripts\configurar-usuarios-locales.ps1
+```
+
+El script solicita las claves en la terminal y guarda estos usuarios en `user-secrets` del proyecto API:
+
+- `admin@assaylab.local` (`ADMIN`)
+- `secretaria@assaylab.local` (`SECRETARIA`)
+- `analista@assaylab.local` (`ANALISTA`)
+- `direccion.tecnica@assaylab.local` (`DIRECCION_TECNICA`)
+- `auditor@assaylab.local` (`AUDITOR`)
+
+Luego aplicar migraciones y arrancar la API. La semilla se ejecuta solo en `Development`, cuando la cadena `ConnectionStrings:AssayLab` está configurada y no hay migraciones pendientes. Si un usuario ya existe, conserva la cuenta y asegura el rol configurado.
+
+La recuperación de clave usa tokens Identity con vencimiento y consumo único. El endpoint no devuelve el token en entornos distintos de `Development`; el adaptador de correo local/SES queda para T-022. Para pruebas locales explícitas puede habilitarse solo en secretos de usuario:
+
+```powershell
+dotnet user-secrets set "Identidad:Recuperacion:DevolverTokenEnDesarrollo" "true" --project src/AssayLab.Api
+```
+
+El SPA puede llamar a la API desde otro origen únicamente cuando ese origen esté configurado de forma explícita en `Cors:AllowedOrigins`; no se usa `AllowAnyOrigin` y las credenciales se mantienen protegidas.
 
 En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. En Staging/Production el arranque falla si la base no está disponible o falta aplicar una migración. La API **no ejecuta migraciones automáticamente**. Aplicarlas con identidad de migración antes de arrancar; no conceder DDL a la identidad operativa por conveniencia. La separación de permisos de auditoría se completa en T-004.
 

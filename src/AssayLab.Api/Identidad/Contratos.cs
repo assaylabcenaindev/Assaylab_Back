@@ -1,0 +1,10 @@
+namespace AssayLab.Api.Identidad;
+
+public sealed record CredencialesLogin(string Email, string Clave);
+public sealed record CambioClave(string ClaveActual, string NuevaClave);
+public sealed record RecuperarClave(string Email);
+public sealed record RestablecerClave(string Token, string NuevaClave);
+public sealed record CrearUsuario(string Nombre, string Email, IReadOnlyCollection<string> Roles, string ClaveInicial);
+public sealed record EditarUsuario(string Nombre, IReadOnlyCollection<string> Roles, bool Activo);
+public sealed record UsuarioRespuesta(Guid Id, string Nombre, string Email, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Permisos, bool RequiereCambioClave, bool Activo);
+public sealed record SesionRespuesta(string AccessToken, int ExpiresIn, UsuarioRespuesta Usuario);

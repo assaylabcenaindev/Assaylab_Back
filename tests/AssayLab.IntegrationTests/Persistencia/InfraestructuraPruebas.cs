@@ -34,8 +34,14 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing") : W
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(entorno);
+        builder.UseSetting("Identidad:Jwt:Clave", "clave-local-de-pruebas-con-longitud-suficiente-2026");
         builder.ConfigureAppConfiguration((_, configuracion) => configuracion.AddInMemoryCollection(
-            new Dictionary<string, string?> { ["ConnectionStrings:AssayLab"] = conexion }));
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:AssayLab"] = conexion,
+                ["Identidad:Jwt:Clave"] = "clave-local-de-pruebas-con-longitud-suficiente-2026",
+                ["Identidad:Jwt:MinutosAcceso"] = "15",
+            }));
     }
 }
 
