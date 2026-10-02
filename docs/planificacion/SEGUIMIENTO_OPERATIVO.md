@@ -1,17 +1,17 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-01 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-10-02 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
 | Frente | Estado | Evidencia o siguiente control |
 | --- | --- | --- |
 | Backend base, PostgreSQL, CI, auditoria y calculo | Integrado en `developer`. | Commits ya publicados en backend; CI remoto previamente verde para backend. |
-| Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`, base `assaylab`. La clave esta fuera del repositorio. |
-| API local persistente | No queda levantada por el entorno del agente. | Ejecutar manualmente con `dotnet run --project src/AssayLab.Api --launch-profile http` cuando T-002 este integrado. |
+| Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`; la base de validación integrada es `assaylab_integrated`. La base histórica `assaylab` conserva una discrepancia de migraciones y no se modificó. La clave esta fuera del repositorio. |
+| API local persistente | Validada en esta ronda. | `http://localhost:5087`: `/health/live` y `/health/ready` devuelven 200 contra `assaylab_integrated`. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | **Pendiente de revisión final antes de integración**. | `origin/feat/T-002-seguridad-final@e8b9c76`; incorpora CORS explícito, auditoría de login/refresh/logout/recuperación/cambio de clave y transacciones. Suite de identidad PostgreSQL 16/16 verificada; falta dictamen independiente final y comprobación de CORS HTTP. |
-| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`, pendiente recorrido real con BE y cierre**. | `Assaylab_Front@0fbd97b`; revisión independiente APTO condicionada, `test:ci` 12/12, build integrado y `check:security` correctos. Falta integrar T-002 y ejecutar E2E con el par exacto BE@sha + FE@sha. |
+| T-002 identidad API | **Integrada técnicamente en backend `developer`; cierre funcional pendiente**. | Merge `5839dea`; formato y compilación Release sin advertencias, suite de identidad PostgreSQL 16/16. El API integrado responde salud 200 en la base limpia `assaylab_integrated`. Falta recorrido autenticado con cuentas locales y revisión de negocio. |
+| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`; pareja local validada sin sesión**. | `Assaylab_Front@0fbd97b`; Angular 20, `test:ci` 12/12, build integrado y `check:security` correctos. SPA 200, proxy `/health/live` 200 y `/api/v1/auth/me` sin sesión 401. Falta login E2E con cuentas locales. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
 
@@ -59,14 +59,14 @@ No se permite un `admin/admin` ni contrasenas fijas dentro del codigo, Git o Jir
 | `auditor@assaylab.local` | `AUDITOR` | Consulta de auditoria sin modificar datos operativos. |
 | Cliente de prueba | `CLIENTE` | Se crea mediante enlace de activacion de un solo uso; no se envia contrasena. |
 
-Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable en T-002 una vez que la revision independiente apruebe el nucleo de identidad.
+Pendiente tecnico inmediato: ejecutar `scripts/configurar-usuarios-locales.ps1` con claves elegidas por el equipo para habilitar el recorrido autenticado; las claves no se almacenan en Git.
 
 ## Trabajo que se puede avanzar ya
 
 | Tarea | Subtareas inmediatas | Condicion de cierre |
 | --- | --- | --- |
-| T-002 identidad API | Completar revision independiente sobre `ce39e6f`; luego corregir auditoria de login/fallos/cambios de rol, CORS, recuperar/restablecer, validaciones y OpenAPI de seguridad. | Pruebas PostgreSQL y HTTP verdes; revision independiente aprobada; contrato publicado. |
-| T-003 autenticacion FE | Completar revision independiente sobre `167407c`; rebasar/mezclar `developer`; integrar solo cuando T-002 este aprobado o marcar como listo contra contrato. | Build/test Angular 20 verdes e integracion contra API. |
+| T-002 identidad API | Ejecutar cuentas locales y recorrido autenticado independiente sobre `5839dea`; conservar la base histórica sin migrarla destructivamente. | Login, renovación, permisos, cierre y recuperación verificados con evidencia; después actualizar Jira. |
+| T-003 autenticacion FE | Ejecutar recorrido Angular 20 con sesión real contra el API integrado. | Login, navegación protegida y cierre de sesión verificados con el par `BE@5839dea + FE@0fbd97b`. |
 | T-010 catalogo y precios sinteticos | Definir datos ficticios versionados, endpoints CRUD basicos, permisos y pruebas. | Catalogo persistido y separado de produccion. |
 | T-011 solicitudes | Usar formato de ingreso existente, muestras multiples, numeracion del servidor y estados. | Solicitud persistida con pruebas de validacion/concurrencia. |
 | T-012 UI solicitudes | Formularios contra contrato o mock temporal, estados de carga/error/vacio. | Pantalla conectada a API cuando T-011 este lista. |
@@ -100,4 +100,4 @@ Pendiente tecnico inmediato: agregar script o semilla de desarrollo configurable
 | --- | --- | --- |
 | Claves locales de usuarios por rol | Permite probar login sin contrasenas fijas en Git. | Implementado en T-002 mediante `scripts/configurar-usuarios-locales.ps1`, que guarda claves en `dotnet user-secrets`. |
 | Bloqueo repetido de QA automatizada con agentes | Retrasa integracion de T-002/T-003. | Usar checkout limpio manual y comandos con timeout; si Testcontainers se cuelga, reportar como limitacion sin cerrar la tarea. |
-| Cierre de T-002 parcial | Refresh, usuario deshabilitado y cambio de roles ya tienen pruebas PostgreSQL publicadas; aun hay seguridad pendiente. | No cerrar GS-2; integrar solo con QA independiente y dejar defectos restantes vinculados/documentados. |
+| Cierre de T-002 parcial | La integración técnica y las pruebas automatizadas están verdes; falta una sesión real con usuarios locales y aceptación funcional. | Mantener GS-2 en revisión/QA hasta adjuntar evidencia del recorrido autenticado; no cerrar por la sola integración. |

@@ -30,7 +30,7 @@ Configura `ConnectionStrings:AssayLab` mediante `dotnet user-secrets` o la varia
 
 ## 3. Usuarios locales por rol
 
-Después de integrar T-002, ejecuta desde el backend:
+Para habilitar el recorrido autenticado después de clonar e integrar T-002, ejecuta desde el backend:
 
 ```powershell
 .\scripts\configurar-usuarios-locales.ps1
@@ -58,8 +58,8 @@ Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de 
 
 ## 5. Estado al entregar
 
-- T-002: rama candidata `feat/T-002-seguridad-final` en `e8b9c76`; suite de identidad PostgreSQL 16/16 correcta, con recuperación de clave, pruebas HTTP, CORS explícito y auditoría ampliada. Falta revisión independiente final antes de integrar.
-- T-003: rama publicada `fix/T-003-contrato-usuarios` en `167407c`; pruebas Angular 20 y build verificados por coordinación, pendiente revisión independiente e integración contra T-002.
+- T-002: integrado en `developer` mediante `5839dea`; suite de identidad PostgreSQL 16/16, formato y compilación Release correctos. El API integrado fue comprobado con `/health/live` y `/health/ready` en 200 contra la base limpia `assaylab_integrated`. Falta recorrido autenticado con cuentas locales y aceptación funcional.
+- T-003: integrado en `Assaylab_Front/developer` en `0fbd97b`; Angular 20, `test:ci` 12/12, build y control preventivo correctos. La SPA y el proxy al API responden; falta login E2E con cuentas locales.
 - T-028: manual cliente provisional publicado en `c47522e`; pendiente revisión y capturas del portal real.
 - PostgreSQL Docker: servicio de desarrollo activo cuando se entrega esta guía; verificar siempre con `docker ps`.
 
@@ -67,8 +67,7 @@ No cierres Jira solo porque exista una rama. La Definition of Done exige revisi�
 
 ## 6. Siguiente trabajo recomendado
 
-1. Corregir los cinco pendientes de T-002 y agregar pruebas HTTP desde checkout limpio.
-2. Revisar T-003 y rebasarla sobre el `developer` actual conservando Angular 20.
-3. Integrar primero T-002 y luego T-003; ejecutar el par exacto BE@sha + FE@sha.
-4. Continuar con T-010 (catálogo sintético), T-011 (solicitudes) y T-016 (recorrido login → solicitud → cotización).
-5. Mantener formatos oficiales, precios, métodos, firmas y producción como pendientes externos hasta recibir aprobación del laboratorio.
+1. Ejecutar `scripts/configurar-usuarios-locales.ps1` con claves locales elegidas por el equipo y conservarlas solo en `dotnet user-secrets`.
+2. Ejecutar el recorrido autenticado Angular 20 → API con el par `BE@5839dea + FE@0fbd97b`, registrar respuestas y actualizar Jira sin cerrar GS-2 hasta la aceptación.
+3. Continuar con T-010 (catálogo sintético), T-011 (solicitudes) y T-016 (recorrido login → solicitud → cotización).
+4. Mantener formatos oficiales, precios, métodos, firmas y producción como pendientes externos hasta recibir aprobación del laboratorio.
