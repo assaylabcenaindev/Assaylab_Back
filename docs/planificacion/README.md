@@ -14,6 +14,8 @@ Orden de lectura para un agente que inicia:
 
 Nueva computadora: [PUESTA_EN_MARCHA.md](PUESTA_EN_MARCHA.md).
 
+Ejecución diaria y estado por módulos: [`../GUIA_EJECUCION_Y_ESTADO.md`](../GUIA_EJECUCION_Y_ESTADO.md).
+
 Calidad y Scrum: [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md). Evidencia para el Word futuro: [EVIDENCIA_ACADEMICA.md](EVIDENCIA_ACADEMICA.md). Contribución: `CONTRIBUTING.md` en la raíz. Automatización de Jira: herramientas/sincronizar_jira.py (simulación por defecto, aplicar solo con evidencia y coordinación).
 
 Otros: [INVENTARIO_FUENTES.md](INVENTARIO_FUENTES.md), [REGISTRO_CAMBIOS_JIRA.md](REGISTRO_CAMBIOS_JIRA.md), `RESERVAS.json` (válido solo en `origin/developer` del backend), `herramientas/sincronizar_copia.py`.

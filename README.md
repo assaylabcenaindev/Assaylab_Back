@@ -2,6 +2,8 @@
 
 API del Sistema Integral de Gestión de Laboratorio AssayLab. La solución usa .NET 10 y una arquitectura monolítica modular con dependencias dirigidas hacia el dominio.
 
+Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCION_Y_ESTADO.md). Incluye clonación, PostgreSQL, secretos locales, arranque coordinado API + Angular 20, pruebas, módulos pendientes y Definition of Done.
+
 ## Requisitos
 
 - SDK .NET 10.0.401 o una revisión posterior de la misma feature band, según `global.json`.

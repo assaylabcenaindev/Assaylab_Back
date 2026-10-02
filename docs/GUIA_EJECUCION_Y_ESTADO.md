@@ -1,0 +1,196 @@
+# Guía completa de ejecución y estado de AssayLab
+
+Documento operativo para clonar, preparar, ejecutar, probar y continuar el proyecto. La planificación autoritativa sigue siendo `docs/planificacion/` en el backend, rama `developer`.
+
+## 1. Estado publicado
+
+| Repositorio | Rama | Referencia publicada | Estado |
+| --- | --- | --- | --- |
+| `Assaylab_Back` | `developer` | `e0d9009` | API .NET 10, identidad, roles, auditoría, migraciones y pruebas integradas disponibles. |
+| `Assaylab_Front` | `developer` | `0fbd97b` | SPA Angular 20, login, sesión en memoria, guardas, permisos y administración inicial de usuarios. |
+
+La validación local más reciente comprobó el par `BE@aead8d6 + FE@0fbd97b`: backend 17/17 pruebas de identidad, frontend 12/12 pruebas, build Angular correcto, API saludable, login de los cinco roles y `/api/v1/auth/me` correcto mediante el proxy.
+
+## 2. Requisitos de una computadora nueva
+
+- Git y una identidad humana configurada.
+- .NET SDK 10.0.401 o la versión indicada por `global.json`.
+- Node.js 22.14.x y npm 10.9.x, según `Assaylab_Front/package.json`.
+- PostgreSQL 17 mediante Docker Desktop con el motor Linux activo.
+- Google Chrome para `ChromeHeadless`.
+- PowerShell 7 en Windows.
+
+Comprobar antes de continuar:
+
+```powershell
+git --version
+dotnet --info
+node --version
+npm --version
+docker version
+```
+
+`docker version` debe mostrar también `Server`. Tener solo el cliente instalado no permite ejecutar PostgreSQL ni las pruebas reales.
+
+## 3. Clonar y seleccionar la integración
+
+```powershell
+cd "D:\noveno semestre\Proyecto Capstone"
+git clone https://github.com/JOURT1/Assaylab_Back.git
+git clone https://github.com/JOURT1/Assaylab_Front.git
+git -C Assaylab_Back switch developer
+git -C Assaylab_Front switch developer
+git -C Assaylab_Back config core.hooksPath .githooks
+git -C Assaylab_Front config core.hooksPath .githooks
+```
+
+No se trabaja en `main` ni en `develop`. Antes de editar, leer `AGENTS.md`, `CONTRIBUTING.md` y `docs/planificacion/README.md`. Las fuentes privadas del laboratorio y el documento Word no se suben a GitHub.
+
+## 4. PostgreSQL local
+
+Crear el contenedor una sola vez. La contraseña se escribe de forma enmascarada y no se guarda en el repositorio:
+
+```powershell
+$env:POSTGRES_PASSWORD = Read-Host "Contraseña nueva para PostgreSQL local" -MaskInput
+docker run --detach --name assaylab-postgres-dev --publish 127.0.0.1:54329:5432 --env POSTGRES_PASSWORD --env POSTGRES_USER=assaylab --env POSTGRES_DB=assaylab --volume assaylab-postgres-dev:/var/lib/postgresql/data postgres:17.9-alpine
+Remove-Item Env:POSTGRES_PASSWORD
+```
+
+Si el contenedor ya existe:
+
+```powershell
+docker start assaylab-postgres-dev
+docker ps --filter "name=assaylab-postgres-dev"
+```
+
+Configurar la cadena fuera de Git. En una base nueva se puede usar `assaylab`; en la computadora de coordinación se usa `assaylab_integrated` porque la base histórica `assaylab` conserva una discrepancia de migraciones y no se modifica destructivamente.
+
+```powershell
+$env:ConnectionStrings__AssayLab = Read-Host "Cadena de conexión completa" -MaskInput
+dotnet tool restore
+dotnet ef database update --project src/AssayLab.Infrastructure --startup-project src/AssayLab.Api --context AssayLabDbContext
+```
+
+La API no aplica migraciones automáticamente. Revisar siempre el SQL y respaldar una base que contenga datos antes de migrar.
+
+## 5. Usuarios locales y secretos
+
+No existe `admin/admin` ni una contraseña escrita en código. Configurar las cinco cuentas internas en secretos de usuario:
+
+```powershell
+cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Back"
+.\scripts\configurar-usuarios-locales.ps1
+```
+
+El script solicita enmascaradamente las claves de `ADMIN`, `SECRETARIA`, `ANALISTA`, `DIRECCION_TECNICA` y `AUDITOR`. Para consultar valores solo en la propia computadora:
+
+```powershell
+dotnet user-secrets list --project src/AssayLab.Api | Select-String "Identidad:UsuariosLocales"
+```
+
+Nunca copiar esas claves a Git, capturas, Jira, tickets o mensajes. Los clientes no reciben contraseñas: su acceso futuro será mediante enlace de activación de un solo uso.
+
+## 6. Ejecutar el backend
+
+En una terminal:
+
+```powershell
+cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Back"
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project src/AssayLab.Api --launch-profile http
+```
+
+Comprobar en otra terminal:
+
+```powershell
+curl.exe -i http://localhost:5087/health/live
+curl.exe -i http://localhost:5087/health/ready
+curl.exe -i http://localhost:5087/openapi/v1.json
+```
+
+`live` confirma que el proceso está levantado; `ready` confirma que PostgreSQL y las migraciones están disponibles. OpenAPI solo se publica en `Development`.
+
+## 7. Ejecutar Angular 20
+
+En otra terminal, sin cerrar la terminal del API:
+
+```powershell
+cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Front"
+npm ci
+npm start
+```
+
+Abrir `http://localhost:4200`. El proxy reenvía `/api/**` y `/health/**` al API en el puerto 5087; no se guardan tokens en `localStorage`.
+
+Si `npm ci` informa `EPERM` sobre `esbuild.exe`, primero detener el `ng serve` que esté usando la carpeta (`Ctrl+C`). Para localizar un proceso huérfano:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "ng serve" | Select-Object ProcessId,CommandLine
+Stop-Process -Id <PID> -Force
+```
+
+Después repetir `npm ci`. No ejecutar `npm audit fix --force` sin una tarea de actualización aprobada, porque puede cambiar Angular 20.
+
+## 8. Pruebas obligatorias
+
+Backend:
+
+```powershell
+dotnet format AssayLab.sln --verify-no-changes --no-restore --verbosity minimal
+dotnet build AssayLab.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false
+dotnet test AssayLab.sln -c Release
+```
+
+Frontend:
+
+```powershell
+npm run check:security
+npm run build
+npm run test:ci
+```
+
+No declarar una tarea terminada por un mock o por una prueba aislada. Registrar el par exacto `BE@sha + FE@sha`, el comando y la limitación observada.
+
+## 9. Mapa de módulos y pendientes
+
+| Grupo | Tareas | Estado actual | Siguiente trabajo |
+| --- | --- | --- | --- |
+| Fundación | T-001a, T-001b, T-001c, T-004, T-005, T-006, T-015 | Base integrada y verificaciones disponibles. | Mantener CI, auditoría, contratos y evidencias. |
+| Identidad | T-002, T-003 | Integrado técnicamente; login por rol y cambio de clave verificados. | Recorrido completo desde UI, renovación, cierre y aceptación funcional. |
+| Catálogo | T-010 | Pendiente. | Catálogo sintético versionado, precios ficticios, permisos y pruebas. |
+| Solicitudes | T-011, T-012 | Pendiente; UI actual es maqueta. | Persistencia, muestras múltiples, numeración, estados y formulario basado en S09. |
+| Cotización MVP 1 | T-013, T-014, T-015 | Motor base disponible; flujo comercial pendiente. | Cotización API/UI, impuestos configurables y plantilla marcada como prototipo. |
+| Calidad MVP 1 | T-016 | Pendiente. | E2E login → solicitud → cotización con evidencia reproducible. |
+| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | Pendiente. | Versiones, activación por enlace, correo local `.eml`, documentos, portal, procesos, notificaciones, pago y manual. |
+| Calidad MVP 2 | T-027 | Pendiente. | Regresión del flujo comercial y autorización de QA. |
+| Laboratorio | T-030, T-031, T-032, T-033, T-044 | Pendiente. | OT, bandejas, fórmulas versionadas, resultados y documento de OT. |
+| Calidad MVP 3 | T-034 | Pendiente. | Concurrencia, trazabilidad y recorrido técnico completo. |
+| Cierre técnico | T-040, T-041, T-042 | Pendiente. | Correcciones, consulta de auditoría y vista previa de informe. |
+| Informe y portal final | T-045, T-050, T-051, T-052, T-053, T-054 | Pendiente. | QR, firma/autorización, emisión inmutable, SES, descarga segura, regresión, manuales y documento académico. |
+| Despliegue | T-055a…T-055f, T-056 | Pendiente y bloqueado por infraestructura/autorización. | Contenedores, staging, respaldo/restauración, reversión y autorización humana de producción. |
+
+Datos reales del laboratorio, precios, fórmulas, firmas, dominio, VPS, AWS SES y autorización de producción siguen siendo dependencias externas. Se puede avanzar con datos sintéticos deterministas sin presentarlos como resultados oficiales.
+
+## 10. Flujo de trabajo y Definition of Done
+
+1. Leer planificación y reservar la tarea en `RESERVAS.json` del backend remoto.
+2. Crear rama/worktree desde `origin/developer`.
+3. Publicar contrato antes de construir consumidores.
+4. Implementar con pruebas, formato, controles de secretos y documentación.
+5. Solicitar revisión independiente; quien implementa no aprueba su propio cambio.
+6. Coordinar integración únicamente en `developer`.
+7. Repetir pruebas desde checkout limpio y registrar evidencia.
+8. Actualizar seguimiento y Jira solo con resultado comprobado.
+
+Los commits usan Conventional Commits en español y `Jira: GS-nn`. No contienen secretos, atribuciones de proveedores ni cambios silenciosos de mensaje.
+
+## 11. Detener servicios
+
+En cada terminal de desarrollo presionar `Ctrl+C`. Para PostgreSQL, conservar el volumen y detener solo el contenedor del proyecto:
+
+```powershell
+docker stop assaylab-postgres-dev
+```
+
+No borrar el volumen ni la base histórica como solución a un error de migración.
+
