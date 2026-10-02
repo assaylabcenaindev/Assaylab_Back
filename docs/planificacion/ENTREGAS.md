@@ -138,4 +138,3 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Validación local: API `/health/live`, `/health/ready` y OpenAPI en 200; SPA y proxy Angular en 200; cinco roles internos y `/api/v1/auth/me` autenticados correctamente. Evidencia: `docs/evidencias/T-002/VALIDACION_INTEGRADA_2026-10-02.md`.
 - Limitaciones: faltan solicitud, catálogo, cotización y recorrido E2E completo desde la UI; la base histórica `assaylab` no se modificó por discrepancia de migraciones y la validación usa `assaylab_integrated`.
 - Siguiente paso: ejecutar T-010 → T-011/T-012 → T-013/T-014 y cerrar T-016 con el par `BE@aead8d6 + FE@0fbd97b`, adjuntar evidencia y luego sincronizar Jira.
-
