@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
+      "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-003-qa-equipo-02",
+      "creada_utc": "2026-10-02T20:23:00Z", "ultima_actividad_utc": "2026-10-02T20:23:00Z", "cerrada_utc": null, "nota": "Continúa la implementación integrada tras QA independiente en EQUIPO-02. No cierra T-003 hasta repetir CI y E2E contra el backend corregido."
+    },
+    {
       "tarea": "T-001a", "jira": "GS-52", "estado": "ACTIVA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2020Z-codex", "rol": "QA",
       "alcance": "Verificación física adicional en EQUIPO-02 del commit 541961f: restore, build, test y health/live; sin reimplementar ni modificar producto",
@@ -31,11 +38,11 @@
       "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:00:00Z", "cerrada_utc": null, "nota": "Transferida para corrección tras revisión independiente: formato y revocación de familia refresh deben resolverse con prueba de regresión antes de QA. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
     },
     {
-      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "tarea": "T-003", "jira": "GS-4", "estado": "TRANSFERIDA",
       "agente": "implementacion-frontend-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion", "rol": "IMPLEMENTACION",
       "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
       "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": null, "nota": "Transferida tras QA-FE-003-01/02: alinear claveInicial y activo con el contrato T-002; debe repetir build y pruebas limpias. No se declarará integrada hasta probar el par BE+FE."
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": "2026-10-02T20:23:00Z", "nota": "Las correcciones se integraron en frontend developer. Transferida a EQUIPO-02-20261002T2023Z-codex tras QA independiente que detectó guardas por permiso incompletas, cambio obligatorio de clave no forzado y CI rojo por dependencia transitiva."
     },
     {
       "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
