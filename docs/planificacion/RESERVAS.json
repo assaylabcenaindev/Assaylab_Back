@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-001a", "jira": "GS-52", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2020Z-codex", "rol": "QA",
+      "alcance": "Verificación física adicional en EQUIPO-02 del commit 541961f: restore, build, test y health/live; sin reimplementar ni modificar producto",
+      "repos": ["BE"], "recursos": [], "rama": "qa/T-001a-equipo-02",
+      "creada_utc": "2026-10-02T20:20:00Z", "ultima_actividad_utc": "2026-10-02T20:20:00Z", "cerrada_utc": null, "nota": "Solicitada expresamente por el compañero para completar la evidencia física de EQUIPO-02. T-001a ya está integrada; esta reserva verifica el SHA histórico exacto y luego el contenido integrado."
+    },
+    {
       "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2014Z-codex", "rol": "COORDINACION",
       "alcance": "Conciliar ramas, documentación, reservas, CI y Jira; corregir sincronización segura contra el workflow real",
