@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2014Z-codex", "rol": "COORDINACION",
+      "alcance": "Conciliar ramas, documentación, reservas, CI y Jira; corregir sincronización segura contra el workflow real",
+      "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-reconciliacion-equipo-02",
+      "creada_utc": "2026-10-02T20:14:05Z", "ultima_actividad_utc": "2026-10-02T20:14:05Z", "cerrada_utc": null, "nota": "Continuidad solicitada por el usuario en EQUIPO-02. La sesión anterior dejó cambios publicados e integrados; esta reserva toma únicamente la reconciliación pendiente y no atribuye a EQUIPO-02 validaciones no ejecutadas."
+    },
+    {
       "tarea": "T-028", "jira": "GS-60", "estado": "ACTIVA",
       "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1730Z-manual-cliente", "rol": "DOCUMENTACION",
       "alcance": "Manual guia del cliente v1 con contenido provisional sin capturas reales ni datos reales",
@@ -59,11 +66,11 @@
       "creada_utc": "2026-09-30T20:41:08Z", "ultima_actividad_utc": "2026-10-01T05:30:00Z", "cerrada_utc": "2026-10-01T05:30:00Z", "nota": "Integrada en backend developer 54b3ab3 tras revisión independiente aprobada. Verificación combinada: formato, compilación sin advertencias, 3 unitarias y 9 integraciones PostgreSQL correctas. Evidencia: docs/evidencias/T-001b/revision-independiente-20261001.md."
     },
     {
-      "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
+      "tarea": "T-006", "jira": "GS-72", "estado": "TRANSFERIDA",
       "agente": "coordinacion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-coordinacion", "rol": "COORDINACION",
       "alcance": "Gobierno, herramientas, contratos de colaboración y documentación; plan autorizado el 2026-09-30",
       "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-gobierno",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": null, "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. No se modificó Word ni producción."
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": "2026-10-02T20:14:05Z", "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. Transferida a EQUIPO-02-20261002T2014Z-codex por solicitud expresa de continuidad; no se modificó Word ni producción."
     },
     {
       "tarea": "T-005", "jira": "GS-56", "estado": "COMPLETADA",
