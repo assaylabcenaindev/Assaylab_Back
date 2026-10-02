@@ -62,6 +62,25 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task CambiarClave_UsaLaIdentidadDeLaSesion()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "http-cambio-clave", "ADMIN");
+
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave });
+        var sesion = await login.Content.ReadFromJsonAsync<SesionRespuesta>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
+
+        var cambio = await cliente.PostAsJsonAsync("/api/v1/auth/cambiar-clave", new { claveActual = Clave, nuevaClave = NuevaClave });
+
+        Assert.Equal(HttpStatusCode.NoContent, cambio.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = NuevaClave })).StatusCode);
+    }
+
+    [Fact]
     public async Task Refresh_RotaCookieYRechazaElTokenAnterior()
     {
         await PrepararBaseAsync();
@@ -104,6 +123,7 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
     }
 
     private const string Clave = "ClaveLocalPrueba!2026";
+    private const string NuevaClave = "NuevaClaveLocalPrueba!2026";
 
     private async Task PrepararBaseAsync()
     {

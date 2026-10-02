@@ -54,7 +54,7 @@ public static class EndpointsIdentidad
         auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-            var id = principal.FindFirstValue("sub"); var usuario = id is null ? null : await usuarios.FindByIdAsync(id);
+            var id = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier); var usuario = id is null ? null : await usuarios.FindByIdAsync(id);
             if (usuario is null)
             {
                 auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", id ?? "desconocido", "CAMBIO_CLAVE", "RECHAZADO", DespuesJson: "{\"motivo\":\"usuario_no_encontrado\"}"));
