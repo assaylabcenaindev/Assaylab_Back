@@ -44,7 +44,7 @@ npm ci
 npm start
 ```
 
-El recorrido minimo de prueba sera: login interno, lectura de `/api/v1/usuarios/me`, navegacion protegida, alta o consulta de usuarios segun rol y cierre de sesion.
+El recorrido minimo de prueba sera: login interno, lectura de `/api/v1/auth/me`, navegacion protegida, alta o consulta de usuarios segun rol y cierre de sesion.
 
 ## Usuarios locales por rol
 

@@ -130,3 +130,12 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Siguiente paso exacto: resolver D-10 (Jira) y D-12; luego EQUIPO-01 reserva T-001a y EQUIPO-02 reserva T-005 según el protocolo.
 - Condiciones para transferir: ninguna.
 - Jira actualizado: no en esta entrega (se hizo en la entrega siguiente, arriba).
+## 2026-10-02 — T-002/T-003 — INTEGRACIÓN TÉCNICA COMPLETADA, QA FUNCIONAL PENDIENTE
+
+- Reserva: T-002 y T-003 conservan estado activo para completar QA funcional; la integración técnica no equivale al cierre de Jira.
+- Resultado: T-002 se integró en backend `developer` mediante `5839dea`; T-003 permanece integrado en frontend `developer` en `0fbd97b`, conservando Angular 20.
+- Pruebas: backend formato y compilación Release sin advertencias, identidad PostgreSQL 16/16; frontend `npm run test:ci` 12/12, build y control preventivo correctos.
+- Validación local: API `/health/live`, `/health/ready` y OpenAPI en 200; SPA y proxy Angular en 200; `/api/v1/auth/me` sin cookie devuelve 401 esperado. Evidencia: `docs/evidencias/T-002/VALIDACION_INTEGRADA_2026-10-02.md`.
+- Limitaciones: falta login E2E con cuentas locales configuradas mediante `scripts/configurar-usuarios-locales.ps1`; la base histórica `assaylab` no se modificó por discrepancia de migraciones y la validación usa `assaylab_integrated`.
+- Siguiente paso: ejecutar el recorrido autenticado con el par `BE@5839dea + FE@0fbd97b`, adjuntar evidencia y luego sincronizar Jira.
+

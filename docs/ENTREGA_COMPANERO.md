@@ -54,7 +54,7 @@ npm ci
 npm start
 ```
 
-Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de sesión, `/api/v1/usuarios/me`, la navegación protegida y el cierre de sesión. Detén los procesos iniciados por ti al terminar la sesión.
+Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de sesión, `/api/v1/auth/me`, la navegación protegida y el cierre de sesión. Detén los procesos iniciados por ti al terminar la sesión.
 
 ## 5. Estado al entregar
 
