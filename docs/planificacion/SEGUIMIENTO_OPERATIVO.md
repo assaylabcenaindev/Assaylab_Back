@@ -10,8 +10,8 @@ Actualizado: 2026-10-02 por EQUIPO-01. Este archivo resume el estado ejecutable 
 | Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`; la base de validación integrada es `assaylab_integrated`. La base histórica `assaylab` conserva una discrepancia de migraciones y no se modificó. La clave esta fuera del repositorio. |
 | API local persistente | Validada en esta ronda. | `http://localhost:5087`: `/health/live` y `/health/ready` devuelven 200 contra `assaylab_integrated`. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | **Integrada técnicamente en backend `developer`; cierre funcional pendiente**. | Merge `5839dea`; formato y compilación Release sin advertencias, suite de identidad PostgreSQL 16/16. El API integrado responde salud 200 en la base limpia `assaylab_integrated`. Falta recorrido autenticado con cuentas locales y revisión de negocio. |
-| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`; pareja local validada sin sesión**. | `Assaylab_Front@0fbd97b`; Angular 20, `test:ci` 12/12, build integrado y `check:security` correctos. SPA 200, proxy `/health/live` 200 y `/api/v1/auth/me` sin sesión 401. Falta login E2E con cuentas locales. |
+| T-002 identidad API | **Integrada técnicamente en backend `developer`; cierre funcional pendiente**. | `aead8d6` sobre `5839dea`; formato y compilación Release sin advertencias, suite de identidad PostgreSQL 17/17. El API integrado responde salud 200 en la base limpia `assaylab_integrated`; cinco cuentas locales devuelven login 200. Falta recorrido de negocio y aceptación. |
+| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`; login de pareja validado**. | `Assaylab_Front@0fbd97b`; Angular 20, `test:ci` 12/12, build integrado y `check:security` correctos. SPA 200, proxy `/health/live` 200, login ADMIN y `/api/v1/auth/me` 200. Falta recorrido funcional completo desde la UI. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
 
@@ -59,7 +59,7 @@ No se permite un `admin/admin` ni contrasenas fijas dentro del codigo, Git o Jir
 | `auditor@assaylab.local` | `AUDITOR` | Consulta de auditoria sin modificar datos operativos. |
 | Cliente de prueba | `CLIENTE` | Se crea mediante enlace de activacion de un solo uso; no se envia contrasena. |
 
-Pendiente tecnico inmediato: ejecutar `scripts/configurar-usuarios-locales.ps1` con claves elegidas por el equipo para habilitar el recorrido autenticado; las claves no se almacenan en Git.
+Pendiente tecnico inmediato: conservar las cuentas locales en `dotnet user-secrets` y ejecutar el recorrido funcional; en un clon nuevo usar `scripts/configurar-usuarios-locales.ps1` con claves nuevas.
 
 ## Trabajo que se puede avanzar ya
 

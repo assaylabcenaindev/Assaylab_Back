@@ -46,6 +46,8 @@ Terminal de API:
 dotnet run --project src/AssayLab.Api --launch-profile http
 ```
 
+La configuración local ya apunta a la base `assaylab_integrated`, con la cadena y la clave JWT en `dotnet user-secrets`. En un clon nuevo, ejecuta primero el script de usuarios y configura la cadena de conexión fuera de Git; no copies el archivo de secretos de otra máquina.
+
 Terminal de frontend:
 
 ```powershell
@@ -58,8 +60,9 @@ Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de 
 
 ## 5. Estado al entregar
 
-- T-002: integrado en `developer` mediante `5839dea`; suite de identidad PostgreSQL 16/16, formato y compilación Release correctos. El API integrado fue comprobado con `/health/live` y `/health/ready` en 200 contra la base limpia `assaylab_integrated`. Falta recorrido autenticado con cuentas locales y aceptación funcional.
-- T-003: integrado en `Assaylab_Front/developer` en `0fbd97b`; Angular 20, `test:ci` 12/12, build y control preventivo correctos. La SPA y el proxy al API responden; falta login E2E con cuentas locales.
+- T-002: integrado en `developer` mediante `5839dea`; suite de identidad PostgreSQL 17/17, formato y compilación Release correctos. El API integrado fue comprobado con `/health/live` y `/health/ready` en 200 contra la base limpia `assaylab_integrated`. Falta recorrido funcional de negocio y aceptación.
+- T-002: corrección adicional publicada en `aead8d6`; el cambio de clave usa correctamente la identidad del JWT y la suite de identidad queda en 17/17. Las cinco cuentas locales ya fueron configuradas en secretos de usuario y sus logins fueron comprobados sin publicar sus claves.
+- T-003: integrado en `Assaylab_Front/developer` en `0fbd97b`; Angular 20, `test:ci` 12/12, build y control preventivo correctos. La SPA, el proxy, login ADMIN y `/auth/me` responden; falta recorrido funcional completo desde la UI.
 - T-028: manual cliente provisional publicado en `c47522e`; pendiente revisión y capturas del portal real.
 - PostgreSQL Docker: servicio de desarrollo activo cuando se entrega esta guía; verificar siempre con `docker ps`.
 
@@ -67,7 +70,8 @@ No cierres Jira solo porque exista una rama. La Definition of Done exige revisi�
 
 ## 6. Siguiente trabajo recomendado
 
-1. Ejecutar `scripts/configurar-usuarios-locales.ps1` con claves locales elegidas por el equipo y conservarlas solo en `dotnet user-secrets`.
-2. Ejecutar el recorrido autenticado Angular 20 → API con el par `BE@5839dea + FE@0fbd97b`, registrar respuestas y actualizar Jira sin cerrar GS-2 hasta la aceptación.
-3. Continuar con T-010 (catálogo sintético), T-011 (solicitudes) y T-016 (recorrido login → solicitud → cotización).
-4. Mantener formatos oficiales, precios, métodos, firmas y producción como pendientes externos hasta recibir aprobación del laboratorio.
+1. En la máquina actual, iniciar PostgreSQL, API y Angular con los comandos anteriores; las cuentas locales ya existen en secretos de usuario.
+2. En un clon nuevo, ejecutar `scripts/configurar-usuarios-locales.ps1` y definir claves nuevas; nunca copiar secretos de esta máquina.
+3. Probar el par `BE@aead8d6 + FE@0fbd97b`: login por rol, `/api/v1/auth/me`, cambio de clave, renovación, cierre y navegación protegida; registrar evidencia antes de actualizar Jira.
+4. Continuar con T-010 (catálogo sintético), T-011 (solicitudes) y T-016 (recorrido login → solicitud → cotización).
+5. Mantener formatos oficiales, precios, métodos, firmas y producción como pendientes externos hasta recibir aprobación del laboratorio.
