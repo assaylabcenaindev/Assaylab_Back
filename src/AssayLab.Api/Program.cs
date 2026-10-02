@@ -28,6 +28,12 @@ builder.Logging.AddJsonConsole(options =>
 builder.Services.AddOpenApi();
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
+var origenesSpa = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(opciones => opciones.AddPolicy("Spa", politica =>
+{
+    if (origenesSpa.Length == 0) return;
+    politica.WithOrigins(origenesSpa).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+}));
 builder.Services.AddScoped<ServicioSesion>();
 builder.Services.AddScoped<ServicioRecuperacionClave>();
 builder.Services.AddScoped<IAuthorizationHandler, UsuarioVigenteHandler>();
@@ -72,6 +78,7 @@ var app = builder.Build();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors("Spa");
 app.UseAuthentication();
 app.UseAuthorization();
 

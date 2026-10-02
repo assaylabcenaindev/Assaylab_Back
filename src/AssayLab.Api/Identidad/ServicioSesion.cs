@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -11,7 +13,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AssayLab.Api.Identidad;
 
-public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayLabDbContext db, IConfiguration configuracion, TimeProvider reloj)
+public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayLabDbContext db, IConfiguration configuracion, TimeProvider reloj, IAuditoria auditoria)
 {
     public async Task<SesionRespuesta> CrearAsync(
         UsuarioAssayLab usuario,
@@ -39,7 +41,12 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
 
     public async Task<SesionRespuesta?> RotarAsync(string? token, HttpResponse respuesta, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(token)) return null;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", "desconocido", "REFRESH_FALLIDO", "RECHAZADO", DespuesJson: "{\"motivo\":\"cookie_ausente\"}"));
+            await db.SaveChangesAsync(ct);
+            return null;
+        }
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var hash = Hash(token);
         // El bloqueo de fila mantiene juntas la invalidación del token recibido y
@@ -50,6 +57,8 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
             .SingleOrDefaultAsync(ct);
         if (actual is null)
         {
+            auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", "desconocido", "REFRESH_FALLIDO", "RECHAZADO", DespuesJson: "{\"motivo\":\"token_no_encontrado\"}"));
+            await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
             return null;
         }
@@ -59,6 +68,7 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         {
             foreach (var tokenFamilia in db.TokensActualizacion.Where(x => x.Familia == actual.Familia && x.RevocadoEn == null))
                 tokenFamilia.Revocar(ahora);
+            auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", actual.UsuarioId.ToString(), "REFRESH_REUTILIZADO", "RECHAZADO", DespuesJson: JsonSerializer.Serialize(new { motivo = "token_inactivo" })));
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
             return null;
@@ -70,17 +80,33 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         var sesion = usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario)
             ? null
             : await CrearAsync(usuario, respuesta, ct, actual.Familia);
+        auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", actual.UsuarioId.ToString(), "REFRESH_EXITOSO", sesion is null ? "RECHAZADO" : "OK", DespuesJson: JsonSerializer.Serialize(new { emitida = sesion is not null })));
+        await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
         return sesion;
     }
 
     public async Task RevocarAsync(string? token, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", "desconocido", "LOGOUT", "OK", DespuesJson: "{\"motivo\":\"cookie_ausente\"}"));
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var actual = await db.TokensActualizacion.SingleOrDefaultAsync(x => x.Hash == Hash(token), ct);
-        if (actual is null) return;
+        if (actual is null)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", "desconocido", "LOGOUT", "OK", DespuesJson: "{\"motivo\":\"token_no_encontrado\"}"));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return;
+        }
         actual.Revocar(reloj.GetUtcNow().UtcDateTime);
+        auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", actual.UsuarioId.ToString(), "LOGOUT", "OK"));
         await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
     }
 
     public async Task<IReadOnlyCollection<string>> ObtenerPermisosAsync(IEnumerable<string> roles)

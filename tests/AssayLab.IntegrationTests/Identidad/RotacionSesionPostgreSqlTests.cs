@@ -1,4 +1,6 @@
 using AssayLab.Api.Identidad;
+using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using AssayLab.IntegrationTests.Persistencia;
@@ -124,6 +126,8 @@ public sealed class RotacionSesionPostgreSqlTests(PostgreSqlFixture fixture) : I
         servicios.AddSingleton(TimeProvider.System);
         servicios.AddDbContext<AssayLabDbContext>(opciones => opciones.UseNpgsql(fixture.Conexion, postgres => postgres.SetPostgresVersion(17, 0)));
         servicios.AgregarIdentidad();
+        servicios.AddSingleton<IContextoAuditoria>(AssayLab.IntegrationTests.Auditoria.ContextoAuditoriaPrueba.Vacio);
+        servicios.AddScoped<IAuditoria, AuditoriaEf>();
         servicios.AddScoped<ServicioSesion>();
         return servicios.BuildServiceProvider();
     }
