@@ -3,6 +3,13 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-010", "jira": "GS-57", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261003T1625Z-codex", "rol": "IMPLEMENTACION",
+      "alcance": "Catálogo de casos de estudio, análisis y listas de precios versionadas; API, migración, semilla de prueba y pruebas de vigencia",
+      "repos": ["BE"], "recursos": ["MIGRACIONES", "CONTRATO:catalogo"], "rama": "feat/T-010-catalogo",
+      "creada_utc": "2026-10-03T16:25:00Z", "ultima_actividad_utc": "2026-10-03T16:25:00Z", "cerrada_utc": null, "nota": "Implementación iniciada tras verificar que la persistencia base y la identidad ya están integradas técnicamente; datos reales siguen fuera de alcance y se usa semilla sintética."
+    },
+    {
       "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
       "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
