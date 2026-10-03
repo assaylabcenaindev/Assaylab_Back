@@ -158,3 +158,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Verificación: `dotnet format --verify-no-changes`, build Release y 21/21 unitarias aprobadas.
 - Estado: GS-57 permanece `EN_PROGRESO`/QA; faltan pruebas HTTP de autorización/422/semilla, integración con PostgreSQL y UI frontend de administración.
 - Revisión: independiente aprobó las correcciones de formato y mantuvo los pendientes funcionales; no se declara cierre.
+## 2026-10-03 — T-010 (GS-57) — FRONTEND INTEGRADO, QA ABIERTA
+
+- Integración FE: `developer@ac54f50` incorpora administración de catálogo/listas y separación de permisos desde `feat/T-010-catalogo-fe@e752f8a`.
+- Verificación FE: 19/19 pruebas, build y control preventivo aprobados; auditoría completa mantiene vulnerabilidades históricas de desarrollo sin usar `--force`.
+- Revisión independiente: aprobada para integración técnica; pendiente prueba funcional exclusiva de `PRECIOS_GESTIONAR`, errores HTTP y validación integrada contra PostgreSQL.
+- Estado: GS-57 sigue en QA; no se cierra hasta levantar Docker/PostgreSQL y ejecutar autorización, activación 422/404, semilla y recorrido UI.
