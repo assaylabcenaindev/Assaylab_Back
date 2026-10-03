@@ -23,6 +23,250 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.Analisis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MetodoNorma")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("metodo_norma");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("referencia");
+
+                    b.Property<bool>("TieneFormula")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tiene_formula");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unidad");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("analisis", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.CasoEstudio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("casos_estudio", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.CasoEstudioAnalisis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("AnalisisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("analisis_id");
+
+                    b.Property<Guid>("CasoEstudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("caso_estudio_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalisisId");
+
+                    b.HasIndex("CasoEstudioId", "AnalisisId")
+                        .IsUnique();
+
+                    b.ToTable("caso_estudio_analisis", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.ListaPrecio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("VigenteDesde")
+                        .HasColumnType("date")
+                        .HasColumnName("vigente_desde");
+
+                    b.Property<DateOnly?>("VigenteHasta")
+                        .HasColumnType("date")
+                        .HasColumnName("vigente_hasta");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Activa")
+                        .IsUnique()
+                        .HasFilter("activa = true");
+
+                    b.HasIndex("Activa", "VigenteDesde");
+
+                    b.ToTable("listas_precio", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.PrecioAnalisis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("AnalisisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("analisis_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ListaPrecioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lista_precio_id");
+
+                    b.Property<decimal>("Precio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("precio");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalisisId");
+
+                    b.HasIndex("ListaPrecioId", "AnalisisId")
+                        .IsUnique();
+
+                    b.ToTable("precios_analisis", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Infrastructure.Auditoria.AuditoriaEvento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -413,6 +657,44 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("usuario_token", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.CasoEstudioAnalisis", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Catalogo.Analisis", "Analisis")
+                        .WithMany("CasosEstudio")
+                        .HasForeignKey("AnalisisId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Catalogo.CasoEstudio", "CasoEstudio")
+                        .WithMany("Analisis")
+                        .HasForeignKey("CasoEstudioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Analisis");
+
+                    b.Navigation("CasoEstudio");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.PrecioAnalisis", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Catalogo.Analisis", "Analisis")
+                        .WithMany("Precios")
+                        .HasForeignKey("AnalisisId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Catalogo.ListaPrecio", "ListaPrecio")
+                        .WithMany("Precios")
+                        .HasForeignKey("ListaPrecioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Analisis");
+
+                    b.Navigation("ListaPrecio");
+                });
+
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.TokenActualizacion", b =>
                 {
                     b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
@@ -480,6 +762,23 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.Analisis", b =>
+                {
+                    b.Navigation("CasosEstudio");
+
+                    b.Navigation("Precios");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.CasoEstudio", b =>
+                {
+                    b.Navigation("Analisis");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Catalogo.ListaPrecio", b =>
+                {
+                    b.Navigation("Precios");
                 });
 
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", b =>

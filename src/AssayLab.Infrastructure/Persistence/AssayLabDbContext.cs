@@ -1,3 +1,4 @@
+using AssayLab.Domain.Catalogo;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
     public DbSet<TokenActualizacion> TokensActualizacion => Set<TokenActualizacion>();
     public DbSet<TokenRecuperacionClave> TokensRecuperacionClave => Set<TokenRecuperacionClave>();
+    public DbSet<CasoEstudio> CasosEstudio => Set<CasoEstudio>();
+    public DbSet<Analisis> Analisis => Set<Analisis>();
+    public DbSet<CasoEstudioAnalisis> CasoEstudioAnalisis => Set<CasoEstudioAnalisis>();
+    public DbSet<ListaPrecio> ListasPrecio => Set<ListaPrecio>();
+    public DbSet<PrecioAnalisis> PreciosAnalisis => Set<PrecioAnalisis>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +74,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             entidad.Property(evento => evento.DespuesJson).HasColumnType("jsonb");
             entidad.HasIndex(evento => new { evento.TipoEntidad, evento.EntidadId, evento.OcurridoEn });
         });
+        modelBuilder.Entity<CasoEstudio>(e => { e.HasIndex(x => x.Codigo).IsUnique(); e.Property(x => x.Codigo).HasMaxLength(50); e.Property(x => x.Nombre).HasMaxLength(200); });
+        modelBuilder.Entity<Analisis>(e => { e.HasIndex(x => x.Codigo).IsUnique(); e.Property(x => x.Codigo).HasMaxLength(50); e.Property(x => x.Nombre).HasMaxLength(200); e.Property(x => x.MetodoNorma).HasMaxLength(200); e.Property(x => x.Unidad).HasMaxLength(50); e.Property(x => x.Referencia).HasMaxLength(200); });
+        modelBuilder.Entity<CasoEstudioAnalisis>(e => { e.HasIndex(x => new { x.CasoEstudioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.CasoEstudio).WithMany(x => x.Analisis).HasForeignKey(x => x.CasoEstudioId); e.HasOne(x => x.Analisis).WithMany(x => x.CasosEstudio).HasForeignKey(x => x.AnalisisId); });
+        modelBuilder.Entity<ListaPrecio>(e => { e.Property(x => x.Nombre).HasMaxLength(200); e.HasIndex(x => x.Activa).HasFilter("activa = true").IsUnique(); e.HasIndex(x => new { x.Activa, x.VigenteDesde }); });
+        modelBuilder.Entity<PrecioAnalisis>(e => { e.Property(x => x.Precio).HasPrecision(18, 4); e.HasIndex(x => new { x.ListaPrecioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.ListaPrecio).WithMany(x => x.Precios).HasForeignKey(x => x.ListaPrecioId); e.HasOne(x => x.Analisis).WithMany(x => x.Precios).HasForeignKey(x => x.AnalisisId); });
         modelBuilder.AplicarConvencionesAssayLab();
     }
 }
