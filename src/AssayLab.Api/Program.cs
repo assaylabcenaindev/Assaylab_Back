@@ -1,10 +1,12 @@
 using System.Text;
 using System.Text.Json;
 using AssayLab.Api.Auditoria;
+using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Infrastructure.Catalogo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -103,10 +105,12 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
     .Produces<HealthResponse>(503);
 
 app.MapearIdentidad();
+app.MapearCatalogo();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
     await SemillaIdentidad.AplicarAsync(app.Services, app.Configuration);
+    await SemillaCatalogo.AplicarAsync(app.Services);
 }
 
 app.Run();
