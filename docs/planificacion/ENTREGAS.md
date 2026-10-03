@@ -138,3 +138,10 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Validación local: API `/health/live`, `/health/ready` y OpenAPI en 200; SPA y proxy Angular en 200; cinco roles internos y `/api/v1/auth/me` autenticados correctamente. Evidencia: `docs/evidencias/T-002/VALIDACION_INTEGRADA_2026-10-02.md`.
 - Limitaciones: faltan solicitud, catálogo, cotización y recorrido E2E completo desde la UI; la base histórica `assaylab` no se modificó por discrepancia de migraciones y la validación usa `assaylab_integrated`.
 - Siguiente paso: ejecutar T-010 → T-011/T-012 → T-013/T-014 y cerrar T-016 con el par `BE@aead8d6 + FE@0fbd97b`, adjuntar evidencia y luego sincronizar Jira.
+## 2026-10-03 — T-001a (GS-52) — QA FÍSICA EQUIPO-02 APROBADA
+
+- Sesión/equipo/rol: `EQUIPO-02-20261002T2020Z-codex` / EQUIPO-02 / `QA`.
+- Resultado: checkout exacto de `541961f` validado; restore, build Release sin advertencias/errores, 3/3 pruebas y `GET /health/live` HTTP 200 con `{"status":"Healthy"}`.
+- Integración: `541961f` ya era ancestro de `developer`; no se generó merge duplicado. Evidencia en `docs/evidencias/T-001a/qa-equipo-02-20261003.md`.
+- Reserva: T-001a marcada `COMPLETADA` y transferida a `INTEGRACION` para reconciliar GS-52.
+- Jira: pendiente de aplicar la transición/comentario con la herramienta de sincronización tras la revisión del estado actual.

@@ -10,7 +10,7 @@
       "creada_utc": "2026-10-02T20:23:00Z", "ultima_actividad_utc": "2026-10-02T20:23:00Z", "cerrada_utc": null, "nota": "Continúa la implementación integrada tras QA independiente en EQUIPO-02. No cierra T-003 hasta repetir CI y E2E contra el backend corregido."
     },
     {
-      "tarea": "T-001a", "jira": "GS-52", "estado": "ACTIVA",
+      "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2020Z-codex", "rol": "QA",
       "alcance": "Verificación física adicional en EQUIPO-02 del commit 541961f: restore, build, test y health/live; sin reimplementar ni modificar producto",
       "repos": ["BE"], "recursos": [], "rama": "qa/T-001a-equipo-02",
