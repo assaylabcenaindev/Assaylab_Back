@@ -164,3 +164,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Verificación FE: 19/19 pruebas, build y control preventivo aprobados; auditoría completa mantiene vulnerabilidades históricas de desarrollo sin usar `--force`.
 - Revisión independiente: aprobada para integración técnica; pendiente prueba funcional exclusiva de `PRECIOS_GESTIONAR`, errores HTTP y validación integrada contra PostgreSQL.
 - Estado: GS-57 sigue en QA; no se cierra hasta levantar Docker/PostgreSQL y ejecutar autorización, activación 422/404, semilla y recorrido UI.
+## 2026-10-03 — T-010 (GS-57) — QA POSTGRESQL/API APROBADA PARCIALMENTE
+
+- Evidencia: `docs/evidencias/T-010/qa-integrada-20261003.md`.
+- PostgreSQL Docker aislado `assaylab_t010`: migraciones completas y pruebas de integración **30/30**.
+- API: readiness 200, catálogo sin autenticación 401, semilla ADMIN con 1 caso/2 análisis, precio vigente resuelto y activación incompleta 422.
+- Estado: queda pendiente recorrido funcional real desde navegador y prueba explícita del rol exclusivo `PRECIOS_GESTIONAR`; GS-57 permanece en QA.
