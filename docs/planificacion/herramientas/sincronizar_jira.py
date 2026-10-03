@@ -13,14 +13,14 @@ from pathlib import Path
 
 SITIO = "https://udla-team-q2p0la5a.atlassian.net"
 ESTADOS = {
-    "PENDIENTE": ("Tareas por hacer", None),
-    "LISTA": ("Tareas por hacer", "lista"),
-    "EN_PROGRESO": ("En curso", None),
-    "EN_REVISION": ("En curso", "en-revision"),
-    "EN_QA": ("En curso", "en-qa"),
+    "PENDIENTE": ("new", None),
+    "LISTA": ("new", "lista"),
+    "EN_PROGRESO": ("indeterminate", None),
+    "EN_REVISION": ("indeterminate", "en-revision"),
+    "EN_QA": ("indeterminate", "en-qa"),
     "BLOQUEADA": (None, "bloqueada"),
     "PENDIENTE_DE_VERIFICACION": (None, "verificar"),
-    "COMPLETADA": ("Finalizada", None),
+    "COMPLETADA": ("done", None),
 }
 ETIQUETAS_ESTADO = {v[1] for v in ESTADOS.values() if v[1]}
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -41,6 +41,13 @@ def exigir(condicion, mensaje):
 
 def texto(valor):
     return isinstance(valor, str) and bool(valor.strip())
+
+
+def categoria_estado(estado):
+    categoria = estado.get("statusCategory", {}).get("key") if isinstance(estado, dict) else None
+    exigir(categoria in {"new", "indeterminate", "done"},
+           "Jira devolvió una categoría de estado no admitida; no se altera el workflow.")
+    return categoria
 
 
 def validar_entrega(datos):
@@ -181,23 +188,24 @@ class Sincronizador:
 
     def ejecutar(self, aplicar=False):
         actual = self.incidencia()
-        destino, etiqueta = ESTADOS[self.datos["estado"]]
+        categoria_destino, etiqueta = ESTADOS[self.datos["estado"]]
+        categoria_actual = categoria_estado(actual["status"])
         # Un evento antiguo no debe reabrir una tarea cerrada.
-        exigir(actual["status"]["name"] != "Finalizada" or destino in (None, "Finalizada"),
+        exigir(categoria_actual != "done" or categoria_destino in (None, "done"),
                "No se reabren tareas finalizadas automáticamente.")
         marcador, cuerpo = comentario(self.datos)
         existe = self.tiene_comentario(marcador, cuerpo)
         cambios = []
-        if destino and actual["status"]["name"] != destino:
+        if categoria_destino and categoria_actual != categoria_destino:
             opciones = self.cliente.request("GET", self.ruta + "/transitions")["transitions"]
-            candidatas = [t for t in opciones if t.get("to", {}).get("name") == destino]
+            candidatas = [t for t in opciones if t.get("to", {}).get("statusCategory", {}).get("key") == categoria_destino]
             exigir(len(candidatas) == 1, "No existe una transición única al estado solicitado; no se altera el workflow.")
             cambios.append("estado")
             if aplicar:
                 # Volver a leer antes de escribir; no sobrescribir un cambio concurrente.
                 exigir(self.incidencia()["status"]["name"] == actual["status"]["name"], "El estado cambió durante la operación; repetir la lectura.")
                 self.escribir_verificado("POST", self.ruta + "/transitions", {"transition": {"id": candidatas[0]["id"]}},
-                                         lambda: self.incidencia()["status"]["name"] == destino)
+                                         lambda: categoria_estado(self.incidencia()["status"]) == categoria_destino)
         presentes = set(actual["labels"]) & ETIQUETAS_ESTADO
         deseadas = {etiqueta} if etiqueta else set()
         if presentes != deseadas:
@@ -215,7 +223,8 @@ class Sincronizador:
                                          lambda: self.tiene_comentario(marcador, cuerpo))
         if aplicar:
             final = self.incidencia()
-            exigir(not destino or final["status"]["name"] == destino, "Estado final inesperado; conciliar.")
+            exigir(not categoria_destino or categoria_estado(final["status"]) == categoria_destino,
+                   "Estado final inesperado; conciliar.")
             exigir(set(final["labels"]) & ETIQUETAS_ESTADO == deseadas, "Etiquetas finales inesperadas; conciliar.")
             exigir(self.tiene_comentario(marcador, cuerpo), "Comentario final no verificado.")
         return {"modo": "aplicado" if aplicar else "simulacion", "jira": self.datos["jira"],

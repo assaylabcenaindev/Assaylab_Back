@@ -76,7 +76,7 @@ La herramienta valida la estructura y coherencia de la declaración, **no compru
 | PENDIENTE_DE_VERIFICACION | conserva actual | verificar |
 | COMPLETADA | Finalizada | ninguna |
 
-El identificador de transición se consulta por el nombre de estado de destino, nunca se fija en código. Si falta o es ambiguo, se detiene. Una tarea finalizada no se reabre automáticamente. No cambia workflow, descripción, fechas, sprints, estimaciones, asignación ni etiquetas ajenas. Únicamente añade o retira las cinco etiquetas gestionadas de la tabla, usando operaciones parciales.
+El identificador de transición no se fija en código: se consulta y se selecciona por la categoría estable de Jira (`new`, `indeterminate`, `done`), no por el nombre traducible del estado. Esto admite tanto `To Do`/`In Progress`/`Done` como sus nombres localizados. Si falta la categoría o hay más de una transición candidata, la herramienta se detiene. Una tarea finalizada no se reabre automáticamente. No cambia workflow, descripción, fechas, sprints, estimaciones, asignación ni etiquetas ajenas. Únicamente añade o retira las cinco etiquetas gestionadas de la tabla, usando operaciones parciales.
 
 Cada comentario de entrega en español utiliza ADF y marcador determinista `[assaylab-entrega:T-006:<sha>:<estado>]`. El estado permite registrar avances distintos sobre el mismo commit. Se recorren todas las páginas de comentarios; si el marcador existe con idéntico contenido, no se duplica. Si existe con otra evidencia, se detiene para conciliación manual. No edita ni borra comentarios previos.
 
@@ -92,4 +92,4 @@ Referencia de formato y paginación: [API oficial de comentarios Jira Cloud v3](
 python -m unittest discover -s docs/planificacion/herramientas -p test_sincronizar_jira.py -v
 ```
 
-Las pruebas usan un transporte simulado; nunca requieren credenciales ni escriben en Jira. Cubren simulación, proyecto/tarea, campos protegidos, paginación, marcadores repetidos o contradictorios, transiciones, cierres inválidos, fallos HTTP, timeout confirmado/no confirmado y protección de secretos. El paso por estas pruebas no equivale a una ejecución real contra Jira.
+Las pruebas usan un transporte simulado; nunca requieren credenciales ni escriben en Jira. Cubren simulación, proyecto/tarea, campos protegidos, paginación, marcadores repetidos o contradictorios, categorías de estado independientes del idioma, transiciones, cierres inválidos, fallos HTTP, timeout confirmado/no confirmado y protección de secretos. El paso por estas pruebas no equivale a una ejecución real contra Jira.

@@ -29,7 +29,8 @@ def cierre():
 
 class FakeJira:
     def __init__(self):
-        self.issue = {"key": "GS-72", "fields": {"project": {"key": "GS"}, "status": {"name": "Tareas por hacer"},
+        self.issue = {"key": "GS-72", "fields": {"project": {"key": "GS"},
+                      "status": {"name": "To Do", "statusCategory": {"key": "new"}},
                       "labels": ["plan-T-006", "etiqueta-ajena"], "description": "NO CAMBIAR",
                       "duedate": "2026-10-09", "timeoriginalestimate": 16000}}
         self.comments = []
@@ -37,8 +38,12 @@ class FakeJira:
         self.timeout = None
         self.perder = False
         self.rechazar = False
-        self.transiciones = [{"id": "variable-73", "name": "In Progress", "to": {"name": "En curso"}},
-                             {"id": "variable-95", "name": "Done", "to": {"name": "Finalizada"}}]
+        self.transiciones = [
+            {"id": "variable-73", "name": "In Progress",
+             "to": {"name": "In Progress", "statusCategory": {"key": "indeterminate"}}},
+            {"id": "variable-95", "name": "Done",
+             "to": {"name": "Done", "statusCategory": {"key": "done"}}},
+        ]
 
     def request(self, metodo, ruta, cuerpo=None):
         self.calls.append((metodo, ruta, copy.deepcopy(cuerpo)))
@@ -55,7 +60,8 @@ class FakeJira:
         falla = self.timeout == metodo
         if not (falla and self.perder):
             if ruta.endswith("/transitions"):
-                self.issue["fields"]["status"]["name"] = next(t["to"]["name"] for t in self.transiciones if t["id"] == cuerpo["transition"]["id"])
+                destino = next(t["to"] for t in self.transiciones if t["id"] == cuerpo["transition"]["id"])
+                self.issue["fields"]["status"] = copy.deepcopy(destino)
             elif ruta.endswith("/comment"):
                 self.comments.append({"body": copy.deepcopy(cuerpo["body"])})
             else:
@@ -85,7 +91,7 @@ class PruebasSincronizacion(unittest.TestCase):
         antes = copy.deepcopy(fake.issue["fields"])
         sync = jira.Sincronizador(fake, entrega())
         sync.ejecutar(True)
-        self.assertEqual(fake.issue["fields"]["status"]["name"], "En curso")
+        self.assertEqual(fake.issue["fields"]["status"]["name"], "In Progress")
         self.assertIn("en-qa", fake.issue["fields"]["labels"])
         self.assertNotIn("lista", fake.issue["fields"]["labels"])
         for campo in ("description", "duedate", "timeoriginalestimate"):
@@ -124,7 +130,7 @@ class PruebasSincronizacion(unittest.TestCase):
     def test_bloqueada_conserva_estado(self):
         fake = FakeJira()
         jira.Sincronizador(fake, entrega("BLOQUEADA")).ejecutar(True)
-        self.assertEqual(fake.issue["fields"]["status"]["name"], "Tareas por hacer")
+        self.assertEqual(fake.issue["fields"]["status"]["name"], "To Do")
         self.assertIn("bloqueada", fake.issue["fields"]["labels"])
 
     def test_comentarios_paginados_sin_duplicacion(self):
@@ -179,7 +185,15 @@ class PruebasSincronizacion(unittest.TestCase):
     def test_cierre_valido(self):
         fake = FakeJira()
         jira.Sincronizador(fake, cierre()).ejecutar(True)
-        self.assertEqual(fake.issue["fields"]["status"]["name"], "Finalizada")
+        self.assertEqual(fake.issue["fields"]["status"]["name"], "Done")
+
+    def test_mapeo_por_categoria_no_depende_del_idioma(self):
+        fake = FakeJira()
+        fake.issue["fields"]["status"]["name"] = "Tareas por hacer"
+        fake.transiciones[0]["to"]["name"] = "En curso"
+        jira.Sincronizador(fake, entrega()).ejecutar(True)
+        self.assertEqual(fake.issue["fields"]["status"]["name"], "En curso")
+        self.assertEqual(fake.issue["fields"]["status"]["statusCategory"]["key"], "indeterminate")
 
     def test_cierres_invalidos(self):
         cambios = [{"revisor": "sesion-implementacion"}, {"revision_aprobada": False}, {"pruebas_aprobadas": "true"},
@@ -197,7 +211,7 @@ class PruebasSincronizacion(unittest.TestCase):
 
     def test_no_reabre_finalizada(self):
         fake = FakeJira()
-        fake.issue["fields"]["status"]["name"] = "Finalizada"
+        fake.issue["fields"]["status"] = {"name": "Done", "statusCategory": {"key": "done"}}
         with self.assertRaises(jira.ErrorSeguro):
             jira.Sincronizador(fake, entrega()).ejecutar(True)
 
