@@ -7,18 +7,19 @@ public enum TipoAnalisis { Fisicoquimico, Microbiologico }
 public sealed class CasoEstudio : Entidad
 {
     private CasoEstudio() { }
-    public CasoEstudio(string codigo, string nombre) { Codigo = codigo; Nombre = nombre; }
+    public CasoEstudio(string codigo, string nombre) { Codigo = Requerido(codigo, nameof(codigo)); Nombre = Requerido(nombre, nameof(nombre)); }
     public string Codigo { get; private set; } = null!;
     public string Nombre { get; private set; } = null!;
     public bool Activo { get; private set; } = true;
     public ICollection<CasoEstudioAnalisis> Analisis { get; } = [];
+    private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
 
 public sealed class Analisis : Entidad
 {
     private Analisis() { }
     public Analisis(string codigo, string nombre, TipoAnalisis tipo, string metodoNorma, string unidad, string referencia, bool tieneFormula)
-    { Codigo = codigo; Nombre = nombre; Tipo = tipo; MetodoNorma = metodoNorma; Unidad = unidad; Referencia = referencia; TieneFormula = tieneFormula; }
+    { Codigo = Requerido(codigo, nameof(codigo)); Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
     public string Codigo { get; private set; } = null!;
     public string Nombre { get; private set; } = null!;
     public TipoAnalisis Tipo { get; private set; }
@@ -30,7 +31,8 @@ public sealed class Analisis : Entidad
     public ICollection<CasoEstudioAnalisis> CasosEstudio { get; } = [];
     public ICollection<PrecioAnalisis> Precios { get; } = [];
     public void Actualizar(string nombre, TipoAnalisis tipo, string metodoNorma, string unidad, string referencia, bool tieneFormula)
-    { Nombre = nombre; Tipo = tipo; MetodoNorma = metodoNorma; Unidad = unidad; Referencia = referencia; TieneFormula = tieneFormula; }
+    { Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
+    private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
 
 public sealed class CasoEstudioAnalisis : Entidad
@@ -46,7 +48,7 @@ public sealed class CasoEstudioAnalisis : Entidad
 public sealed class ListaPrecio : Entidad
 {
     private ListaPrecio() { }
-    public ListaPrecio(string nombre, DateOnly vigenteDesde) { Nombre = nombre; VigenteDesde = vigenteDesde; }
+    public ListaPrecio(string nombre, DateOnly vigenteDesde) { Nombre = string.IsNullOrWhiteSpace(nombre) ? throw new ArgumentException("El nombre es obligatorio.", nameof(nombre)) : nombre.Trim(); VigenteDesde = vigenteDesde; }
     public string Nombre { get; private set; } = null!;
     public DateOnly VigenteDesde { get; private set; }
     public DateOnly? VigenteHasta { get; private set; }
@@ -59,7 +61,7 @@ public sealed class ListaPrecio : Entidad
 public sealed class PrecioAnalisis : Entidad
 {
     private PrecioAnalisis() { }
-    public PrecioAnalisis(Guid listaPrecioId, Guid analisisId, decimal precio) { ListaPrecioId = listaPrecioId; AnalisisId = analisisId; Precio = precio; }
+    public PrecioAnalisis(Guid listaPrecioId, Guid analisisId, decimal precio) { if (listaPrecioId == Guid.Empty || analisisId == Guid.Empty) throw new ArgumentException("Las referencias son obligatorias."); if (precio <= 0) throw new ArgumentOutOfRangeException(nameof(precio)); ListaPrecioId = listaPrecioId; AnalisisId = analisisId; Precio = precio; }
     public Guid ListaPrecioId { get; private set; }
     public Guid AnalisisId { get; private set; }
     public decimal Precio { get; private set; }

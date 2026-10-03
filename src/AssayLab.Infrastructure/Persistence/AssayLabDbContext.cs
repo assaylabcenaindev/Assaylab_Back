@@ -77,7 +77,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         modelBuilder.Entity<CasoEstudio>(e => { e.HasIndex(x => x.Codigo).IsUnique(); e.Property(x => x.Codigo).HasMaxLength(50); e.Property(x => x.Nombre).HasMaxLength(200); });
         modelBuilder.Entity<Analisis>(e => { e.HasIndex(x => x.Codigo).IsUnique(); e.Property(x => x.Codigo).HasMaxLength(50); e.Property(x => x.Nombre).HasMaxLength(200); e.Property(x => x.MetodoNorma).HasMaxLength(200); e.Property(x => x.Unidad).HasMaxLength(50); e.Property(x => x.Referencia).HasMaxLength(200); });
         modelBuilder.Entity<CasoEstudioAnalisis>(e => { e.HasIndex(x => new { x.CasoEstudioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.CasoEstudio).WithMany(x => x.Analisis).HasForeignKey(x => x.CasoEstudioId); e.HasOne(x => x.Analisis).WithMany(x => x.CasosEstudio).HasForeignKey(x => x.AnalisisId); });
-        modelBuilder.Entity<ListaPrecio>(e => { e.Property(x => x.Nombre).HasMaxLength(200); e.HasIndex(x => new { x.Activa, x.VigenteDesde }); });
+        modelBuilder.Entity<ListaPrecio>(e => { e.Property(x => x.Nombre).HasMaxLength(200); e.HasIndex(x => x.Activa).HasFilter("activa = true").IsUnique(); e.HasIndex(x => new { x.Activa, x.VigenteDesde }); });
         modelBuilder.Entity<PrecioAnalisis>(e => { e.Property(x => x.Precio).HasPrecision(18, 4); e.HasIndex(x => new { x.ListaPrecioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.ListaPrecio).WithMany(x => x.Precios).HasForeignKey(x => x.ListaPrecioId); e.HasOne(x => x.Analisis).WithMany(x => x.Precios).HasForeignKey(x => x.AnalisisId); });
         modelBuilder.AplicarConvencionesAssayLab();
     }

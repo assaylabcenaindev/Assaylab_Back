@@ -215,6 +215,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Activa")
+                        .IsUnique()
+                        .HasFilter("activa = true");
+
                     b.HasIndex("Activa", "VigenteDesde");
 
                     b.ToTable("listas_precio", "assaylab");

@@ -20,4 +20,16 @@ public sealed class CatalogoTests
         Assert.False(lista.Activa);
         Assert.Equal(new DateOnly(2026, 6, 30), lista.VigenteHasta);
     }
+
+    [Fact]
+    public void Precio_NoAceptaValoresNoPositivos()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PrecioAnalisis(Guid.NewGuid(), Guid.NewGuid(), 0));
+    }
+
+    [Fact]
+    public void Entidad_NoAceptaTextoVacio()
+    {
+        Assert.Throws<ArgumentException>(() => new ListaPrecio(" ", new DateOnly(2026, 1, 1)));
+    }
 }
