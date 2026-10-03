@@ -145,3 +145,10 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Integración: `541961f` ya era ancestro de `developer`; no se generó merge duplicado. Evidencia en `docs/evidencias/T-001a/qa-equipo-02-20261003.md`.
 - Reserva: T-001a marcada `COMPLETADA` y transferida a `INTEGRACION` para reconciliar GS-52.
 - Jira: pendiente de aplicar la transición/comentario con la herramienta de sincronización tras la revisión del estado actual.
+## 2026-10-03 — T-010 (GS-57) — IMPLEMENTACIÓN PARCIAL DEVUELTA A CORRECCIÓN
+
+- Sesión/equipo/rol: `EQUIPO-02-20261003T1625Z-codex` / EQUIPO-02 / `IMPLEMENTACION`.
+- Publicación: backend `feat/T-010-catalogo@5deda29`, con entidades, migración, API y semilla sintética.
+- Verificación: formato, build Release y 19/19 unitarias aprobadas; 30 pruebas de integración no ejecutables por indisponibilidad de Docker en la sesión.
+- Revisión independiente: no aprobada para integración. Faltan pruebas API/autorización/422/semilla, validación robusta de precios, resolución de precio vigente por fecha, garantía transaccional de una sola lista activa y UI frontend.
+- Decisión: la rama vuelve a IMPLEMENTACIÓN para correcciones; GS-57 permanece en progreso y no se integra a `developer` todavía.
