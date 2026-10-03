@@ -42,9 +42,9 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-002 | GS-2 | PENDIENTE | T-004 |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
-| T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; ejecución remota Gobierno del desarrollo 36822097611 correcta. Jira sigue pendiente porque GS-72 carece de la etiqueta de vínculo `plan-T-006`. |
-| T-003 | GS-4 | PENDIENTE | T-005, contrato T-002 |
-| T-010 | GS-57 (sub. de GS-9) | PENDIENTE | T-001b, T-002 |
+| T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; herramienta Jira corregida por categorías y 20/20 pruebas, GS-72 en QA con etiqueta `plan-T-006`. |
+| T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
+| T-010 | GS-57 (sub. de GS-9) | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-010-catalogo`; backend de catálogo iniciado con semilla sintética. |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
 | T-012 | GS-7 | PENDIENTE | T-003, contrato T-011 |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
@@ -54,7 +54,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-020 | GS-12, GS-13 | PENDIENTE | T-013 |
 | T-022 | GS-58 (sub. de GS-14) | PENDIENTE | T-001b, T-004 |
 | T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
-| T-028 | GS-60 (sub. de GS-14) | LISTA | — |
+| T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |
 | T-021 | GS-14, GS-15 | PENDIENTE | T-013, T-022, T-023, T-028; D-17 |
 | T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
 | T-025 | GS-62 (sub. de GS-14) | PENDIENTE | T-021 |
