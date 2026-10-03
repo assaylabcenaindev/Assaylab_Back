@@ -152,3 +152,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Verificación: formato, build Release y 19/19 unitarias aprobadas; 30 pruebas de integración no ejecutables por indisponibilidad de Docker en la sesión.
 - Revisión independiente: no aprobada para integración. Faltan pruebas API/autorización/422/semilla, validación robusta de precios, resolución de precio vigente por fecha, garantía transaccional de una sola lista activa y UI frontend.
 - Decisión: la rama vuelve a IMPLEMENTACIÓN para correcciones; GS-57 permanece en progreso y no se integra a `developer` todavía.
+## 2026-10-03 — T-010 (GS-57) — INTEGRACIÓN TÉCNICA PARCIAL
+
+- Integración: backend `developer@55fae1f` incorpora catálogo, migraciones y validaciones de precios desde `feat/T-010-catalogo@08da37c`.
+- Verificación: `dotnet format --verify-no-changes`, build Release y 21/21 unitarias aprobadas.
+- Estado: GS-57 permanece `EN_PROGRESO`/QA; faltan pruebas HTTP de autorización/422/semilla, integración con PostgreSQL y UI frontend de administración.
+- Revisión: independiente aprobó las correcciones de formato y mantuvo los pendientes funcionales; no se declara cierre.
