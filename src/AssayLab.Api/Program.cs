@@ -5,6 +5,7 @@ using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
+using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Catalogo;
 using AssayLab.Infrastructure.Identidad;
@@ -106,6 +107,7 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
 
 app.MapearIdentidad();
 app.MapearCatalogo();
+app.MapearSolicitudes();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
