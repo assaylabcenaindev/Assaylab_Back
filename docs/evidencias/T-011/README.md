@@ -28,3 +28,4 @@ La aplicación de la migración a una base de desarrollo persistente queda a car
 - `SolicitudAnalisis` admite vínculo opcional con `Muestra` y tiene migración dedicada.
 - Pruebas HTTP nuevas: autenticación/permisos, identificación inválida, ETag/If-Match, conservación de datos y auditoría. Resultado: 3/3.
 - Regresión completa posterior: unitarias 24/24 e integración PostgreSQL Docker 33/33.
+> Corrección de coordinación 2026-10-04: la regresión integrada posterior ejecutó **33/33** pruebas PostgreSQL; la mención anterior de 30/30 corresponde a la primera ejecución antes de agregar las pruebas HTTP de T-011.
