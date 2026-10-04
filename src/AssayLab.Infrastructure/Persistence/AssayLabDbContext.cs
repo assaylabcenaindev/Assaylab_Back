@@ -1,4 +1,6 @@
 using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Numeracion;
+using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using Microsoft.AspNetCore.Identity;
@@ -21,6 +23,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<CasoEstudioAnalisis> CasoEstudioAnalisis => Set<CasoEstudioAnalisis>();
     public DbSet<ListaPrecio> ListasPrecio => Set<ListaPrecio>();
     public DbSet<PrecioAnalisis> PreciosAnalisis => Set<PrecioAnalisis>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
+    public DbSet<Muestra> Muestras => Set<Muestra>();
+    public DbSet<SolicitudAnalisis> SolicitudesAnalisis => Set<SolicitudAnalisis>();
+    public DbSet<SecuenciaOrden> SecuenciasOrden => Set<SecuenciaOrden>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +86,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         modelBuilder.Entity<CasoEstudioAnalisis>(e => { e.HasIndex(x => new { x.CasoEstudioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.CasoEstudio).WithMany(x => x.Analisis).HasForeignKey(x => x.CasoEstudioId); e.HasOne(x => x.Analisis).WithMany(x => x.CasosEstudio).HasForeignKey(x => x.AnalisisId); });
         modelBuilder.Entity<ListaPrecio>(e => { e.Property(x => x.Nombre).HasMaxLength(200); e.HasIndex(x => x.Activa).HasFilter("activa = true").IsUnique(); e.HasIndex(x => new { x.Activa, x.VigenteDesde }); });
         modelBuilder.Entity<PrecioAnalisis>(e => { e.Property(x => x.Precio).HasPrecision(18, 4); e.HasIndex(x => new { x.ListaPrecioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.ListaPrecio).WithMany(x => x.Precios).HasForeignKey(x => x.ListaPrecioId); e.HasOne(x => x.Analisis).WithMany(x => x.Precios).HasForeignKey(x => x.AnalisisId); });
+        modelBuilder.Entity<Cliente>(e => { e.ToTable("cliente"); e.Property(x => x.Identificacion).HasMaxLength(13); e.Property(x => x.RazonSocial).HasMaxLength(250); e.Property(x => x.Email).HasMaxLength(250); e.Property(x => x.Telefono).HasMaxLength(50); e.Property(x => x.Direccion).HasMaxLength(500); e.HasIndex(x => x.Identificacion).IsUnique(); });
+        modelBuilder.Entity<Solicitud>(e => { e.ToTable("solicitud"); e.Property(x => x.NumeroOrden).HasMaxLength(32); e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30); e.Property(x => x.TipoServicio).HasMaxLength(100); e.HasIndex(x => x.NumeroOrden).IsUnique(); e.HasOne(x => x.Cliente).WithMany(x => x.Solicitudes).HasForeignKey(x => x.ClienteId); });
+        modelBuilder.Entity<Muestra>(e => { e.ToTable("muestra"); e.Property(x => x.Nombre).HasMaxLength(250); e.Property(x => x.Matriz).HasMaxLength(250); e.Property(x => x.Cantidad).HasMaxLength(100); e.Property(x => x.Observaciones).HasMaxLength(1000); e.HasOne(x => x.Solicitud).WithMany(x => x.Muestras).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); });
+        modelBuilder.Entity<SolicitudAnalisis>(e => { e.ToTable("solicitud_analisis"); e.HasIndex(x => new { x.SolicitudId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.Solicitud).WithMany(x => x.AnalisisSolicitados).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict); });
+        modelBuilder.Entity<SecuenciaOrden>(e => { e.ToTable("secuencia_orden"); e.HasKey(x => x.Anio); e.Property(x => x.Anio).ValueGeneratedNever(); });
         modelBuilder.AplicarConvencionesAssayLab();
     }
 }
