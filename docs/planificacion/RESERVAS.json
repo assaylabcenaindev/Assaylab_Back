@@ -10,6 +10,13 @@
       "creada_utc": "2026-10-03T16:25:00Z", "ultima_actividad_utc": "2026-10-03T16:25:00Z", "cerrada_utc": null, "nota": "Implementación iniciada tras verificar que la persistencia base y la identidad ya están integradas técnicamente; datos reales siguen fuera de alcance y se usa semilla sintética."
     },
     {
+      "tarea": "T-011", "jira": "GS-6", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261004T0010Z-codex", "rol": "IMPLEMENTACION",
+      "alcance": "Solicitud de análisis: clientes, solicitudes, muestras, análisis solicitados, numeración transaccional y validación de mínimos",
+      "repos": ["BE"], "recursos": ["MIGRACIONES", "CONTRATO:solicitudes"], "rama": "feat/T-011-solicitud-api",
+      "creada_utc": "2026-10-04T00:10:00Z", "ultima_actividad_utc": "2026-10-04T00:10:00Z", "cerrada_utc": null, "nota": "Inicio autorizado porque T-010 está integrado técnicamente; formato de orden parametrizable se mantiene como texto hasta decisión D-04."
+    },
+    {
       "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
       "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
