@@ -45,7 +45,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; herramienta Jira corregida por categorías y 20/20 pruebas, GS-72 en QA con etiqueta `plan-T-006`. |
 | T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
 | T-010 | GS-57 (sub. de GS-9) | EN_QA | Backend y frontend integrados; migraciones/semilla, 30/30 integraciones, API 401/200/422 y CI frontend aprobados. Falta recorrido de navegador y prueba explícita del rol `PRECIOS_GESTIONAR`. |
-| T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
+| T-011 | GS-6 | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-011-solicitud-api`; API de solicitudes, numeración y validación de mínimos en implementación. |
 | T-012 | GS-7 | PENDIENTE | T-003, contrato T-011 |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
