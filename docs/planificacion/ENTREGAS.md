@@ -170,3 +170,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - PostgreSQL Docker aislado `assaylab_t010`: migraciones completas y pruebas de integración **30/30**.
 - API: readiness 200, catálogo sin autenticación 401, semilla ADMIN con 1 caso/2 análisis, precio vigente resuelto y activación incompleta 422.
 - Estado: queda pendiente recorrido funcional real desde navegador y prueba explícita del rol exclusivo `PRECIOS_GESTIONAR`; GS-57 permanece en QA.
+## 2026-10-04 — T-011 (GS-6) — IMPLEMENTACIÓN DEVUELTA A CORRECCIÓN
+
+- Rama: `feat/T-011-solicitud-api@c440809`.
+- Verificación: formato, build Release, 24/24 unitarias y 30/30 integraciones existentes aprobadas.
+- Revisión independiente: no aprobada funcionalmente. Faltan pruebas HTTP específicas, contrato If-Match/ETag estándar, relación muestra-análisis, permiso explícito de consulta, preservación de campos omitidos y evidencia de auditoría T-011.
+- Decisión: permanece en implementación/revisión; no se integra a `developer` ni se cierra GS-6.
