@@ -39,12 +39,12 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
 | T-004 | GS-55 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`766a74a`), revisión independiente y 30/30 pruebas correctas; privilegios operativos pendientes por entorno |
-| T-002 | GS-2 | PENDIENTE | T-004 |
+| T-002 | GS-2 | EN_QA | Identidad integrada técnicamente; autenticación/autorización funcional, revocación y contrato OpenAPI aún requieren cierre de QA. |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; herramienta Jira corregida por categorías y 20/20 pruebas, GS-72 en QA con etiqueta `plan-T-006`. |
 | T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
-| T-010 | GS-57 (sub. de GS-9) | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-010-catalogo`; backend de catálogo iniciado con semilla sintética. |
+| T-010 | GS-57 (sub. de GS-9) | EN_QA | Backend y frontend integrados; migraciones/semilla, 30/30 integraciones, API 401/200/422 y CI frontend aprobados. Falta recorrido de navegador y prueba explícita del rol `PRECIOS_GESTIONAR`. |
 | T-011 | GS-6 | PENDIENTE | T-002, T-004, T-010 |
 | T-012 | GS-7 | PENDIENTE | T-003, contrato T-011 |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
