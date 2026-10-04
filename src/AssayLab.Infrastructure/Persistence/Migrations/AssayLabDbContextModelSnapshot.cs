@@ -466,6 +466,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("MuestraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("muestra_id");
+
                     b.Property<Guid>("SolicitudId")
                         .HasColumnType("uuid")
                         .HasColumnName("solicitud_id");
@@ -480,7 +484,9 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AnalisisId");
 
-                    b.HasIndex("SolicitudId", "AnalisisId")
+                    b.HasIndex("MuestraId");
+
+                    b.HasIndex("SolicitudId", "MuestraId", "AnalisisId")
                         .IsUnique();
 
                     b.ToTable("solicitud_analisis", "assaylab");
@@ -943,6 +949,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AnalisisId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Solicitudes.Muestra", null)
+                        .WithMany()
+                        .HasForeignKey("MuestraId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", "Solicitud")
                         .WithMany("AnalisisSolicitados")

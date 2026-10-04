@@ -19,3 +19,12 @@ Implementación en `feat/T-011-solicitud-api` (GS-6), sin datos reales.
 - `dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj -c Release --no-build`: 30/30 con PostgreSQL efímero Docker.
 
 La aplicación de la migración a una base de desarrollo persistente queda a cargo de integración, usando la cadena de conexión local del entorno; no se incluye ninguna credencial en esta evidencia.
+
+## Revisión independiente atendida
+
+- `GET` declara explícitamente `SOLICITUD_REGISTRAR`.
+- `ETag` se emite en alta/consulta/edición y se acepta `If-Match` fuerte o débil; una versión obsoleta devuelve 412.
+- La edición parcial conserva muestras, análisis y campos no enviados.
+- `SolicitudAnalisis` admite vínculo opcional con `Muestra` y tiene migración dedicada.
+- Pruebas HTTP nuevas: autenticación/permisos, identificación inválida, ETag/If-Match, conservación de datos y auditoría. Resultado: 3/3.
+- Regresión completa posterior: unitarias 24/24 e integración PostgreSQL Docker 33/33.

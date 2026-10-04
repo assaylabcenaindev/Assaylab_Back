@@ -36,8 +36,8 @@ public sealed class Solicitud : Entidad
     public ICollection<Muestra> Muestras { get; } = [];
     public ICollection<SolicitudAnalisis> AnalisisSolicitados { get; } = [];
     public void AsignarNumero(int anio, int secuencia, string numero) { if (!string.IsNullOrWhiteSpace(NumeroOrden)) throw new InvalidOperationException("El número de orden es inmutable."); AnioOrden = anio; SecuenciaOrden = secuencia; NumeroOrden = numero; }
-    public void Actualizar(string? tipoServicio, IEnumerable<MuestraEntrada> muestras, IEnumerable<Guid> analisis)
-    { TipoServicio = tipoServicio?.Trim(); Muestras.Clear(); foreach (var m in muestras) Muestras.Add(new Muestra(Id, m.Nombre, m.Matriz, m.Cantidad, m.Observaciones)); AnalisisSolicitados.Clear(); foreach (var id in analisis.Distinct()) AnalisisSolicitados.Add(new SolicitudAnalisis(Id, id)); Estado = EstadoSolicitud.Incompleta; }
+    public void Actualizar(string? tipoServicio, IEnumerable<MuestraEntrada>? muestras, IEnumerable<Guid>? analisis)
+    { if (tipoServicio is not null) TipoServicio = tipoServicio.Trim(); if (muestras is not null) { Muestras.Clear(); foreach (var m in muestras) Muestras.Add(new Muestra(Id, m.Nombre, m.Matriz, m.Cantidad, m.Observaciones)); } if (analisis is not null) { AnalisisSolicitados.Clear(); foreach (var id in analisis.Distinct()) AnalisisSolicitados.Add(new SolicitudAnalisis(Id, id)); } Estado = EstadoSolicitud.Incompleta; }
     public IReadOnlyList<string> Faltantes() { var faltantes = new List<string>(); if (Cliente is null || string.IsNullOrWhiteSpace(Cliente.RazonSocial)) faltantes.Add("cliente.razonSocial"); if (Muestras.Count == 0) faltantes.Add("muestras"); else if (Muestras.Any(x => string.IsNullOrWhiteSpace(x.Nombre))) faltantes.Add("muestras.nombre"); if (AnalisisSolicitados.Count == 0) faltantes.Add("analisis"); return faltantes; }
     public bool Validar() { var f = Faltantes(); Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta; return f.Count == 0; }
 }
@@ -61,8 +61,9 @@ public sealed class Muestra : Entidad
 public sealed class SolicitudAnalisis : Entidad
 {
     private SolicitudAnalisis() { }
-    public SolicitudAnalisis(Guid solicitudId, Guid analisisId) { SolicitudId = solicitudId; AnalisisId = analisisId; }
+    public SolicitudAnalisis(Guid solicitudId, Guid analisisId, Guid? muestraId = null) { SolicitudId = solicitudId; AnalisisId = analisisId; MuestraId = muestraId; }
     public Guid SolicitudId { get; private set; }
     public Guid AnalisisId { get; private set; }
+    public Guid? MuestraId { get; private set; }
     public Solicitud Solicitud { get; private set; } = null!;
 }
