@@ -17,6 +17,13 @@
       "creada_utc": "2026-10-04T00:10:00Z", "ultima_actividad_utc": "2026-10-04T00:10:00Z", "cerrada_utc": null, "nota": "Inicio autorizado porque T-010 está integrado técnicamente; formato de orden parametrizable se mantiene como texto hasta decisión D-04."
     },
     {
+      "tarea": "T-012", "jira": "GS-7", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261004T0040Z-codex", "rol": "IMPLEMENTACION",
+      "alcance": "Interfaz frontend de solicitud de análisis, borradores, validación de faltantes, caso de estudio y listado editable",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CONTRATO:solicitudes"], "rama": "feat/T-012-solicitud-ui",
+      "creada_utc": "2026-10-04T00:40:00Z", "ultima_actividad_utc": "2026-10-04T00:40:00Z", "cerrada_utc": null, "nota": "Contrato T-011 integrado técnicamente; QA de T-011 permanece abierta y la UI usará el contrato publicado sin inventar campos."
+    },
+    {
       "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
       "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
