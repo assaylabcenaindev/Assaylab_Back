@@ -204,3 +204,5 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | 2026-09-29 | LINK (error propio) | GS-2 ↔ GS-3 (link 10000) | — | Creado con dirección invertida ("GS-2 blocks GS-3"); detectado por la verificación automática y **eliminado** (solo el enlace) | EQUIPO-01, Claude |
 | 2026-09-29 | LINK | 63 enlaces de §7 | Sin enlaces | 63 OK verificados; re-ejecución: 63 "sin cambio" | EQUIPO-01, Claude |
 | 2026-09-29 | Verificación final | GS-1…GS-71 | — | 71 incidencias; 0 diferencias en estimación, fecha o estado de las 50 originales | EQUIPO-01, Claude |
+| 2026-10-08 | Conciliación de responsables y evidencia | GS-72, GS-4, GS-57, GS-6, GS-7, GS-60 | Sin responsable | Asignadas a Jhoel Suárez tras verificar reservas, commits y entregas; comentario de evidencia idempotente agregado. Estados, fechas, estimaciones y sprints sin cambios. | EQUIPO-02, Jhoel / coordinación |
+| 2026-10-08 | Registro de contribución | GS-52 | Asignada a Cristian Justin Gomezcoello Londoño | Responsable conservado; comentario agregado con la QA física ejecutada por Jhoel en EQUIPO-02 | EQUIPO-02, Jhoel / coordinación |

@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-08 — HISTÓRICO Y ATRIBUCIÓN JIRA — FINAL
+- Sesión / equipo / rol: `EQUIPO-02-20261008-coordinacion` / EQUIPO-02 / `COORDINACION` + `DOCUMENTACION`.
+- Reserva: no se inicia implementación de producto; conciliación autorizada expresamente por el usuario.
+- Resultado: creado `HISTORICO_TAREAS_Y_APORTES.md` con tareas completadas, avances integrados y evidencia de Jhoel Suárez; actualizado el estado del proyecto y la bitácora Jira.
+- Estado real de la tarea: conciliación completada. No se declararon completas tareas que aún tienen QA o revisión pendiente.
+- Repos, rama(s) y commits publicados: backend `developer` y copia documental de frontend `developer` en los commits de esta entrega.
+- Cambios locales NO publicados: ninguno previsto al finalizar la sincronización.
+- Pruebas ejecutadas: lectura de `origin/developer`; conteo de autores; verificación Jira antes/después; `git diff --check`; verificación de la copia documental.
+- Fallos conocidos / preexistentes: Jira figura Done para GS-4, GS-6 y GS-7 mientras el plan técnico conserva pendientes de QA; la discrepancia quedó documentada, sin reabrir incidencias automáticamente.
+- Pendientes: cerrar los criterios técnicos enumerados en el histórico y reconciliar los estados solo con nueva evidencia.
+- Siguiente paso exacto: continuar QA de T-003, T-006, T-010, T-011 y T-012; terminar T-028.
+- Jira actualizado: sí. GS-72, GS-4, GS-57, GS-6, GS-7 y GS-60 asignadas a Jhoel Suárez; GS-52 conserva responsable y documenta la QA de Jhoel. No se tocaron fechas, estimaciones ni sprints.
+
 ## 2026-10-01 — T-002 (GS-2) — PARCIAL (USER-SECRETS Y AUTORIZACION VIGENTE)
 - Sesion / equipo / rol: `EQUIPO-01-20261001T1800Z-identidad` / EQUIPO-01 / `IMPLEMENTACION` + coordinacion de evidencia.
 - Reserva: T-002 sigue `ACTIVA`; no se integra por falta de dictamen independiente efectivo.

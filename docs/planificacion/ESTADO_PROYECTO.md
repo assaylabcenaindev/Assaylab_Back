@@ -1,32 +1,32 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-09-30 UTC.** Jira contiene 73 incidencias tras crear GS-72/T-006 y GS-73/T-005b sin estimación. Comprobar Jira y RESERVAS.json remoto antes de actuar.
+> **Estado actualizado el 2026-10-08.** Jira contiene 73 incidencias. La atribución y el estado integrado se conciliaron en `HISTORICO_TAREAS_Y_APORTES.md`; comprobar siempre Jira y `RESERVAS.json` remoto antes de actuar.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | H0 Fundación: T-001a, T-001b y T-005 integradas; T-001c y T-006 en QA; T-005b cancelada |
-| Sprint en curso (Jira) | Sprint 1 (21 sep–9 oct 2026) planificado pero **no iniciado** en Jira; quedan ~10 días |
-| Backend | T-001a integrada en developer: merge `d46009d`, QA/evidencia `d19541d`; 3/3 pruebas y HTTP aprobados. T-001b integrada en `54b3ab3`: PostgreSQL real, migración, readiness y 12/12 pruebas. T-001c integra CI en `a00af2c`; falta comprobar la ejecución remota. |
-| Frontend | T-005 integrado en `developer` (`06c2e5d`): Angular 20.3.33, pruebas limpias y auditoría sin vulnerabilidades. Falta confirmar la ejecución remota de CI. T-005b fue cancelada y su cambio de prueba, revertido. |
-| Jira | 73 incidencias; estados en reconciliación por coordinación. Fechas y estimaciones originales preservadas. |
-| Reservas activas | T-006. T-001c, T-005, T-004, T-015, T-001b y T-001a completadas; T-005b cancelada. Consultar remoto para SHA actual. |
+| Fase | Sprint 1 en cierre técnico: fundación completada; T-002, T-003, T-006, T-010, T-011 y T-012 con avance integrado y QA pendiente |
+| Sprint en curso (Jira) | Sprint 1: 21 sep–9 oct 2026. Comprobar el tablero antes de cambiar estado o sprint. |
+| Backend | Fundación, persistencia, CI, auditoría y cálculo completados. Identidad, catálogo y solicitudes tienen incrementos integrados; T-002, T-010 y T-011 conservan QA pendiente. |
+| Frontend | Angular 20 preservado. Saneamiento completado; guardas, catálogo e interfaz de solicitudes integrados. T-003, T-010 y T-012 conservan QA funcional pendiente. |
+| Jira | 73 incidencias. El 2026-10-08 se asignaron a Jhoel las incidencias con contribución comprobada que estaban sin responsable: GS-72, GS-4, GS-57, GS-6, GS-7 y GS-60. Fechas, estimaciones, sprints y responsables existentes se preservaron. |
+| Reservas activas | T-002, T-003, T-006, T-010, T-011, T-012 y T-028. Consultar `origin/developer:docs/planificacion/RESERVAS.json` para la versión vigente. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
-## 2. Primeras tareas disponibles
+## 2. Trabajo inmediato
 
 | Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
 |---|---|---|---|---|
-| 1 | T-001b (GS-53) Persistencia PostgreSQL | BE | Agente backend en EQUIPO-01 | T-001a integrada; reserva activa, Docker Linux operativo |
-| 1 | T-005 (GS-56) Saneamiento sobre Angular 20 | FE | QA/coordinación en EQUIPO-01 | Confirmar CI remoto y reconciliar Jira; código integrado |
-| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación y revisión independiente | Integrado/sincronizado; falta comprobar CI remoto y reconciliar Jira |
-| 1 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
-| 2 | T-015 Motor de cálculo de cotización | BE | Quien termine primero, tras T-001a | Dominio puro, sin migraciones |
-| 2 | T-028 Manual del cliente v1 | BE docs | Cualquiera | Sin dependencias |
-| 3 | T-001b → T-004 → T-002 | BE | EQUIPO-01 (cadena) | `MIGRACIONES` exclusivo |
-| 3 | T-003 contra contrato de T-002 | FE | EQUIPO-02 | Tras T-005 y publicación del contrato |
+| 1 | T-002 (GS-2) Identidad | BE | Reserva EQUIPO-01 | Cerrar QA funcional y de seguridad sobre el incremento integrado |
+| 1 | T-003 (GS-4) Login, guardas y menú | FE | Reserva EQUIPO-02 / Jhoel | Completar auditoría, menú por rol y QA integrada |
+| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Reserva EQUIPO-02 / Jhoel | Verificación final de workflow/CI y cierre técnico |
+| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Reserva EQUIPO-02 / Jhoel | Recorrido de navegador y permiso `PRECIOS_GESTIONAR` |
+| 1 | T-011 (GS-6) API de solicitudes | BE | Reserva EQUIPO-02 / Jhoel | QA funcional del contrato integrado |
+| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Reserva EQUIPO-02 / Jhoel | Completar contrato cliente/tipoServicio y recorrido HTTP/UI |
+| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Reserva EQUIPO-01 | Capturas, URL oficial y PDF final |
+| 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
 ## 3. Estado por tarea
 
@@ -35,7 +35,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
 | T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
-| T-001a | GS-52 (sub. de GS-3) | COMPLETADA | QA independiente aprobada; integrada en developer `d46009d`, evidencia `d19541d`. EQUIPO-02 queda como incorporación posterior. |
+| T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
 | T-004 | GS-55 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`766a74a`), revisión independiente y 30/30 pruebas correctas; privilegios operativos pendientes por entorno |
@@ -45,7 +45,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; herramienta Jira corregida por categorías y 20/20 pruebas, GS-72 en QA con etiqueta `plan-T-006`. |
 | T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
 | T-010 | GS-57 (sub. de GS-9) | EN_QA | Backend y frontend integrados; migraciones/semilla, 30/30 integraciones, API 401/200/422 y CI frontend aprobados. Falta recorrido de navegador y prueba explícita del rol `PRECIOS_GESTIONAR`. |
-| T-011 | GS-6 | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-011-solicitud-api`; API de solicitudes, numeración y validación de mínimos en implementación. |
+| T-011 | GS-6 | EN_QA | API de solicitudes, numeración y concurrencia integradas en backend `developer` (`5e973c9`); Jira figura Done, pero el cierre técnico conserva QA funcional pendiente. |
 | T-012 | GS-7 | EN_QA | Frontend integrado en `developer` (`b45425d`), 23/23 pruebas y build correctos; falta contrato completo de cliente/tipoServicio en backend y recorrido UI. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
