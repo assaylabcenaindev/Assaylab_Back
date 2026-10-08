@@ -11,21 +11,21 @@
 | Backend | Fundación, persistencia, CI, auditoría y cálculo completados. Identidad, catálogo y solicitudes tienen incrementos integrados; T-002, T-010 y T-011 conservan QA pendiente. |
 | Frontend | Angular 20 preservado. Saneamiento completado; guardas, catálogo e interfaz de solicitudes integrados. T-003, T-010 y T-012 conservan QA funcional pendiente. |
 | Jira | 73 incidencias. El 2026-10-08 se asignaron a Jhoel las incidencias con contribución comprobada que estaban sin responsable: GS-72, GS-4, GS-57, GS-6, GS-7 y GS-60. Fechas, estimaciones, sprints y responsables existentes se preservaron. |
-| Reservas activas | T-002, T-003, T-006, T-010, T-011, T-012 y T-028. Consultar `origin/developer:docs/planificacion/RESERVAS.json` para la versión vigente. |
+| Reservas activas | Ninguna tras liberar las asignaciones históricas por equipo. La persona implementadora semanal reserva justo al empezar una tarea de `TURNOS_Y_COLA.md`. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
 ## 2. Trabajo inmediato
 
-| Prioridad | Tarea | Repo | Sugerencia de asignación | Condición |
+| Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
-| 1 | T-002 (GS-2) Identidad | BE | Reserva EQUIPO-01 | Cerrar QA funcional y de seguridad sobre el incremento integrado |
-| 1 | T-003 (GS-4) Login, guardas y menú | FE | Reserva EQUIPO-02 / Jhoel | Completar auditoría, menú por rol y QA integrada |
-| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Reserva EQUIPO-02 / Jhoel | Verificación final de workflow/CI y cierre técnico |
-| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Reserva EQUIPO-02 / Jhoel | Recorrido de navegador y permiso `PRECIOS_GESTIONAR` |
-| 1 | T-011 (GS-6) API de solicitudes | BE | Reserva EQUIPO-02 / Jhoel | QA funcional del contrato integrado |
-| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Reserva EQUIPO-02 / Jhoel | Completar contrato cliente/tipoServicio y recorrido HTTP/UI |
-| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Reserva EQUIPO-01 | Capturas, URL oficial y PDF final |
+| 1 | T-002 (GS-2) Identidad | BE | Sin preasignación | Cerrar QA funcional y de seguridad sobre el incremento integrado |
+| 1 | T-003 (GS-4) Login, guardas y menú | FE | Sin preasignación | Completar auditoría, menú por rol y QA integrada |
+| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Sin preasignación | Verificación final del agente QA y cierre técnico |
+| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Sin preasignación | Recorrido de navegador y permiso `PRECIOS_GESTIONAR` |
+| 1 | T-011 (GS-6) API de solicitudes | BE | Sin preasignación | QA funcional del contrato integrado |
+| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Sin preasignación | Completar contrato cliente/tipoServicio y recorrido HTTP/UI |
+| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
 ## 3. Estado por tarea

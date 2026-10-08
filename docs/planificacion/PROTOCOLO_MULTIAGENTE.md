@@ -4,6 +4,20 @@ Objetivo: que cualquier agente (Claude o Codex) en cualquiera de las dos computa
 
 **Regla cero:** un archivo local sin publicar no existe para la otra computadora. Nada se considera reservado, entregado ni cerrado hasta que está en el remoto y se verificó allí.
 
+## Actualización operativa aprobada el 2026-10-08
+
+Esta actualización reemplaza toda preasignación histórica por computadora o persona:
+
+- trabaja una sola persona implementadora por semana: Justin del 5 al 11 de octubre de 2026, Jhoel del 12 al 18, y luego alternan semanalmente;
+- el backlog permanece sin responsable fijo; la persona activa toma justo a tiempo la tarea lista de mayor valor descrita en `TURNOS_Y_COLA.md`;
+- `EQUIPO-01`/`EQUIPO-02` se conservan solo como trazabilidad histórica y del entorno, no como dueños de tareas;
+- Justin y Jhoel no cumplen QA sobre su propia implementación;
+- `AGENTE_QA_AUTOMATICO` ejecuta los workflows, prueba el SHA exacto y publica un dictamen; coordinación cierra Jira solo con cobertura suficiente;
+- se permite adelantar trabajo, pero jamás cambiar fechas, sprints ni estimaciones de Jira;
+- las reservas se crean justo al comenzar trabajo real y no sirven para repartir anticipadamente el backlog.
+
+Ante contradicción, esta sección prevalece sobre las asignaciones por equipo y sobre la actualización operativa del 2026-09-30.
+
 ## 1. Fuentes autoritativas
 
 | Qué | Autoridad | Ubicación |
@@ -188,7 +202,7 @@ No hay agentes permanentes ejecutándose. Cada sesión asume **un** rol declarad
 | `ANALISIS` | Refina requisitos, criterios de aceptación y dudas con la empresa | No cambia alcance aprobado | Fuentes S0x, decisiones | Requisitos y criterios actualizados | Referencias a fuente | Falta un dato de negocio (→ decisión) |
 | `ARQUITECTURA` | Contratos de API, modelo de datos, ADR, revisión de migraciones | No integra sin revisión | ARQUITECTURA, tareas | OpenAPI, ADR, diagramas | ADR en `docs/adr/` | Cambio de estilo o de tecnología |
 | `IMPLEMENTACION` | Código + pruebas de la tarea reservada | Solo el alcance de la reserva; no toca `main` | Tarea, contrato | Rama con commits `T-xxx`, pruebas | Salida de pruebas, commits | Dependencia rota, alcance ambiguo |
-| `QA` | Ejecuta pruebas del plan, regresión según §4 de PLAN_PRUEBAS, reporta defectos | No corrige lo que valida en la misma sesión | Rama/commit, criterios | Reporte de pruebas, defectos | Reportes con commit probado | Defecto crítico |
+| `AGENTE_QA_AUTOMATICO` | Ejecuta workflows, pruebas del plan y regresión según §4 de PLAN_PRUEBAS; reporta defectos | No corrige lo que valida ni inventa pruebas manuales/negocio | SHA integrado, criterios | Dictamen y artefactos | Ejecución remota + reportes con commit probado | Defecto crítico o cobertura ausente |
 | `SEGURIDAD_DATOS` | Revisa permisos, secretos, datos personales, migraciones, inmutabilidad de documentos | Solo recomienda o bloquea | Diff, matriz de permisos | Revisión escrita | Checklist firmado en la entrega | Hallazgo alto |
 | `INTEGRACION` | Merge a la rama de integración, verificación del combinado BE+FE, sincronización de docs | No promueve a `main` | Tarea aprobada por revisión y QA | Merge verificado en remoto | SHA integrados, CI verde | Conflictos no triviales, CI rojo |
 | `DOCUMENTACION` | Actualiza plan, entregas, manuales y la sección del documento Capstone | No modifica decisiones sin aprobación | Entregas | Documentos actualizados | Commits | Contradicción entre fuentes |

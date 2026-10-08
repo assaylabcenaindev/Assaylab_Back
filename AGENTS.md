@@ -15,10 +15,12 @@ Reglas que no se negocian:
 - Un cambio local sin publicar no existe para la otra computadora.
 - Registra tu entrega en `docs/planificacion/ENTREGAS.md` antes de terminar la sesión.
 
-## Reglas de ejecución vigentes desde el 2026-09-30
+## Reglas de ejecución vigentes desde el 2026-10-08
 
 - Lee `CONTRIBUTING.md`. Todo texto de producto, documentación, commits y PR se redacta en español; conserva nombres de APIs y tipos de Conventional Commits.
-- El usuario autorizó trabajar desde EQUIPO-01 sin esperar EQUIPO-02. La revisión debe pertenecer a otro agente real; cambiar la etiqueta de una sesión no crea independencia. No afirmar validación en otra computadora si no ocurrió.
+- Justin y Jhoel implementan por rotación semanal; no son el QA de su propio trabajo. Esta semana trabaja Justin y la siguiente Jhoel, alternando después. Las computadoras son metadatos históricos, no dueñas de tareas.
+- No preasignar el backlog a personas ni a EQUIPO-01/EQUIPO-02. El implementador semanal toma justo a tiempo la tarea lista de mayor valor; revisar `TURNOS_Y_COLA.md`.
+- El rol `AGENTE_QA_AUTOMATICO` ejecuta los workflows desde checkout limpio, publica dictamen/artefactos y no corrige el cambio que valida. Un CI verde solo aprueba la cobertura que realmente ejecutó.
 - Coordinación es el único escritor de reservas, estados, Jira y documentación autoritativa. Implementación usa worktrees por tarea. Serializa migraciones y contratos; los recursos CI:BE y CI:FE son independientes.
 - Cada commit debe tener asunto Conventional Commits y trailer `Jira: GS-nn`. Se rechazan menciones de proveedores o modelos de IA en asunto, cuerpo, autor y trailers; no se alteran mensajes silenciosamente ni se reescribe el historial.
 - Sigue `docs/planificacion/GUIA_DESARROLLO.md` para revisión, Scrum, skills, pruebas y evidencia. Usa skills pertinentes a la tarea, nunca herramientas ajenas al alcance por obligación genérica.

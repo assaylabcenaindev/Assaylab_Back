@@ -2,6 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-08 — ROTACIÓN SEMANAL Y AGENTE QA AUTOMÁTICO — FINAL
+- Sesión / rol: coordinación de flujo + `AGENTE_QA_AUTOMATICO`; las computadoras dejan de ser dueñas de tareas.
+- Reserva: se liberan las reservas activas heredadas; la nueva cola no tiene preasignación y se reserva justo al iniciar.
+- Resultado: Justin trabaja la semana 5–11 oct, Jhoel la 12–18 oct y luego alternan; workflows BE/FE emiten dictamen QA automático y artefactos.
+- Estado real: política y automatización publicadas. Un verde general no cierra criterios E2E/manuales ausentes.
+- Repos, ramas y commits: `developer` en BE y FE, publicados en los commits de esta entrega.
+- Pruebas previas al push: YAML y 28/28 pruebas de herramientas correctas; `git diff --check` correcto. La ejecución local de producto quedó bloqueada por falta de SDK .NET 10.0.401 y un binario `esbuild.exe` bloqueado por Windows; el push dispara el agente QA en Linux y su resultado se registra en el cierre posterior.
+- Pendientes: seguir `TURNOS_Y_COLA.md`; cerrar cada tarea cuando su prueba específica esté implementada y aprobada.
+- Jira actualizado: `GS-2`, `GS-72`, `GS-4`, `GS-57`, `GS-6`, `GS-7` y `GS-60` sin responsable y etiquetadas para QA/cola; GS-2, GS-4, GS-6 y GS-7 reabiertas a En curso por QA técnica pendiente. Sin cambios de fechas, sprints ni estimaciones.
+
 ## 2026-10-08 — HISTÓRICO Y ATRIBUCIÓN JIRA — FINAL
 - Sesión / equipo / rol: `EQUIPO-02-20261008-coordinacion` / EQUIPO-02 / `COORDINACION` + `DOCUMENTACION`.
 - Reserva: no se inicia implementación de producto; conciliación autorizada expresamente por el usuario.

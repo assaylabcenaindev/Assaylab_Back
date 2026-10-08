@@ -55,7 +55,9 @@ Al iniciar esta conciliación, `origin/developer` registraba **30 commits en bac
 
 Se confirmó la cuenta asignable activa `Jhoel Suárez`. Solo se modificaron responsable y comentarios de evidencia; se conservaron estados existentes, fechas, estimaciones y sprints.
 
-| Jira | Estado Jira verificado | Responsable final | Acción |
+La política fue reemplazada más tarde el mismo 2026-10-08 por D-34: el backlog vuelve a quedar sin preasignación y los aportes se conservan en comentarios e histórico, no mediante una asignación permanente.
+
+| Jira | Estado Jira verificado en la conciliación inicial | Responsable inicial | Acción inicial |
 |---|---|---|---|
 | GS-52 | Done | Cristian Justin Gomezcoello Londoño | Responsable conservado; comentario de QA de Jhoel agregado |
 | GS-72 | In Progress | Jhoel Suárez | Asignada y comentada |
@@ -64,6 +66,8 @@ Se confirmó la cuenta asignable activa `Jhoel Suárez`. Solo se modificaron res
 | GS-6 | Done | Jhoel Suárez | Asignada y comentada; el plan técnico sigue EN_QA |
 | GS-7 | Done | Jhoel Suárez | Asignada y comentada; el plan técnico sigue EN_QA |
 | GS-60 | In Progress | Jhoel Suárez | Asignada y comentada |
+
+Estado vigente tras D-34, el mismo 2026-10-08: `GS-2`, `GS-72`, `GS-4`, `GS-57`, `GS-6`, `GS-7` y `GS-60` quedan `In Progress`, sin responsable, con etiquetas `qa-automatico` y `cola-oportunista`. La atribución histórica permanece en este documento y en los comentarios de Jira.
 
 ## 5. Pendientes de cierre
 

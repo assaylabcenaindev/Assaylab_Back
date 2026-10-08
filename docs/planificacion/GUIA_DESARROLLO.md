@@ -22,11 +22,11 @@ Registrar objetivo y selección en planificación del sprint; revisar avance y o
 
 ## Revisiones y pruebas
 
-Otro agente real revisa lógica. Autenticación, permisos, migraciones, correo y documentos requieren además revisión de seguridad/datos. Si no hay revisor disponible, publicar EN_REVISION y seguir otra tarea compatible; nunca inventar aprobación. Una revisión de código no sustituye QA.
+El agente QA automático revisa cada SHA publicado desde un checkout limpio y emite un dictamen reproducible. Justin y Jhoel implementan por turnos y no se autoaprueban. Autenticación, permisos, migraciones, correo y documentos requieren además revisión de seguridad/datos. Si la cobertura necesaria no está automatizada o falta un insumo humano, publicar `EN_QA`/`BLOQUEADA` y seguir la siguiente tarea compatible; nunca inventar aprobación. Una revisión de código no sustituye QA.
 
 Checklist: alcance y requisitos; contrato/API; permisos y datos; errores/concurrencia; pruebas positivas y negativas; migración/reversión; accesibilidad y estados de interfaz; secretos/dependencias; documentación y evidencia. Hallazgo bloqueante se corrige y se vuelve a probar.
 
-CI valida build, pruebas, formato, mensajes y metadatos Git, dependencias y patrones de secretos. PostgreSQL se prueba de verdad, no con InMemory. E2E registra par exacto BE@sha + FE@sha. Cada workflow usa permisos mínimos y no entrega secretos a contribuciones no confiables. No confundir un workflow escrito con una ejecución remota verde.
+CI es el agente QA automático: valida build, pruebas, formato, mensajes y metadatos Git, dependencias y patrones de secretos; publica dictamen y artefactos. PostgreSQL se prueba de verdad, no con InMemory. E2E registra par exacto BE@sha + FE@sha. Cada workflow usa permisos mínimos y no entrega secretos a contribuciones no confiables. No confundir un workflow escrito o una regresión general verde con la cobertura específica de una tarea.
 
 ## Commits y entregas
 

@@ -1,6 +1,12 @@
-name: Calidad del backend
+name: Agente QA automático - backend
 
 on:
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: Tarea a validar (por ejemplo T-011)
+        required: false
+        default: regresion
   push:
     branches: [developer]
   pull_request:
@@ -14,8 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verificar:
-    name: Restaurar, compilar y probar
+  qa_automatico_backend:
+    name: QA independiente - restaurar, compilar y probar
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,11 +48,34 @@ jobs:
       - name: Ejecutar pruebas unitarias e integración
         run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFilePrefix=pruebas" --results-directory TestResults
 
+      - name: Emitir dictamen del agente QA
+        if: always()
+        env:
+          RESULTADO: ${{ job.status }}
+          TAREA: ${{ inputs.tarea || 'regresion' }}
+          SHA_PROBADO: ${{ github.sha }}
+          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p TestResults
+          {
+            echo "# Dictamen del agente QA automático"
+            echo
+            echo "- Repositorio: $GITHUB_REPOSITORY"
+            echo "- Tarea solicitada: $TAREA"
+            echo "- Commit probado: $SHA_PROBADO"
+            echo "- Resultado del job: $RESULTADO"
+            echo "- Ejecución: $EJECUCION"
+            echo
+            echo "Este dictamen cubre formato, compilación y suites automáticas del backend."
+            echo "No sustituye criterios E2E, manuales, de seguridad o de negocio que la tarea exija."
+          } > TestResults/dictamen-qa-backend.md
+          cat TestResults/dictamen-qa-backend.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publicar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-pruebas-backend
+          name: dictamen-agente-qa-backend
           path: TestResults
           if-no-files-found: warn
           retention-days: 14
