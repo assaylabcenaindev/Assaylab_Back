@@ -46,7 +46,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
 | T-010 | GS-57 (sub. de GS-9) | EN_QA | Backend y frontend integrados; migraciones/semilla, 30/30 integraciones, API 401/200/422 y CI frontend aprobados. Falta recorrido de navegador y prueba explícita del rol `PRECIOS_GESTIONAR`. |
 | T-011 | GS-6 | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-011-solicitud-api`; API de solicitudes, numeración y validación de mínimos en implementación. |
-| T-012 | GS-7 | EN_PROGRESO | Reserva EQUIPO-02 activa en `feat/T-012-solicitud-ui`; formulario y servicio contra contrato T-011 en implementación. |
+| T-012 | GS-7 | EN_QA | Frontend integrado en `developer` (`b45425d`), 23/23 pruebas y build correctos; falta contrato completo de cliente/tipoServicio en backend y recorrido UI. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
 | T-014 | GS-8 | PENDIENTE | T-013, T-012 |

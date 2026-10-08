@@ -182,3 +182,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Verificación: `npm ci`, seguridad preventiva, build y 22/22 pruebas frontend aprobadas; auditoría completa mantiene vulnerabilidades transitorias heredadas.
 - Revisión independiente: bloqueada la edición persistente porque vacía datos del cliente y solo lista solicitudes de la sesión; falta prueba del mapeo UUID de muestras.
 - Decisión: vuelve a corrección; no se integra a `developer` ni se cierra GS-7 todavía.
+## 2026-10-08 — T-012 (GS-7) — INTEGRACIÓN TÉCNICA PARCIAL
+
+- Frontend integrado en `developer` (`b45425d`) desde `feat/T-012-solicitud-ui@2c840d7`.
+- Verificación: 23/23 pruebas frontend, build y control preventivo aprobados.
+- Revisión independiente: aprobada técnicamente con bloqueo funcional documentado: el backend aún devuelve solo `clienteId`, por lo que una recarga completa no puede rellenar automáticamente todos los datos del cliente.
+- Estado: GS-7 permanece en QA; falta cerrar el contrato cliente/tipoServicio y ejecutar recorrido HTTP/UI completo.
