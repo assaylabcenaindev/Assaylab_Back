@@ -176,3 +176,9 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Verificación: formato, build Release, 24/24 unitarias y 30/30 integraciones existentes aprobadas.
 - Revisión independiente: no aprobada funcionalmente. Faltan pruebas HTTP específicas, contrato If-Match/ETag estándar, relación muestra-análisis, permiso explícito de consulta, preservación de campos omitidos y evidencia de auditoría T-011.
 - Decisión: permanece en implementación/revisión; no se integra a `developer` ni se cierra GS-6.
+## 2026-10-08 — T-012 (GS-7) — FRONTEND DEVUELTO A CORRECCIÓN
+
+- Rama: `feat/T-012-solicitud-ui@bf6f1c5`.
+- Verificación: `npm ci`, seguridad preventiva, build y 22/22 pruebas frontend aprobadas; auditoría completa mantiene vulnerabilidades transitorias heredadas.
+- Revisión independiente: bloqueada la edición persistente porque vacía datos del cliente y solo lista solicitudes de la sesión; falta prueba del mapeo UUID de muestras.
+- Decisión: vuelve a corrección; no se integra a `developer` ni se cierra GS-7 todavía.
