@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-006",
+      "jira": "GS-72",
+      "estado": "ACTIVA",
+      "agente": "coordinacion-integral",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261011T0039Z-coordinacion",
+      "rol": "COORDINACION",
+      "alcance": "Sincronización segura, gobierno directo en developer, validación base y conciliación de los incrementos T-002/T-003/T-010/T-011/T-012",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-11T00:39:45Z",
+      "ultima_actividad_utc": "2026-10-11T00:39:45Z",
+      "cerrada_utc": null,
+      "nota": "Trabajo continuo autorizado por el usuario. No modifica fechas, estimaciones ni sprints de Jira."
+    },
+    {
       "tarea": "T-010", "jira": "GS-57", "estado": "LIBERADA",
       "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261003T1625Z-codex", "rol": "IMPLEMENTACION",
       "alcance": "Catálogo de casos de estudio, análisis y listas de precios versionadas; API, migración, semilla de prueba y pruebas de vigencia",
