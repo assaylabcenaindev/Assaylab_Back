@@ -1,15 +1,42 @@
 # Contribuir a AssayLab
 
-Toda contribución integra en `developer`; no usar `main` ni `develop`. La planificación autoritativa está en `docs/planificacion/`. Empieza por su README y PUESTA_EN_MARCHA.
+Toda contribución se realiza directamente en `developer`. No usar `main`, `develop` ni ramas de tarea. La planificación autoritativa está en `docs/planificacion/`.
 
-1. Clona ambos repos y verifica versiones, permisos y secretos locales propios.
-2. Configura `git config core.hooksPath .githooks`. Confirma tu identidad humana con `git config user.name` y `git config user.email`; nunca suplantes al compañero.
-3. Consulta Jira, `TURNOS_Y_COLA.md` y las reservas remotas. No hay preasignación por computadora: el implementador de la semana toma justo a tiempo la primera tarea lista que pueda cerrar o desbloquear.
-4. Implementa dentro del alcance reservado, con pruebas y contrato antes del consumidor. No publiques secretos ni documentos reales del laboratorio.
-5. Haz commits pequeños y coherentes, con tipo estándar, alcance de tarea, descripción en español y trailer Jira. Ejemplo: `fix(T-005): corregir validación de formularios`, cuerpo con motivo/pruebas y `Jira: GS-56`.
-6. Publica la rama y deja que el agente QA automático ejecute los comandos reproducibles desde checkout limpio. Justin y Jhoel no emiten el dictamen QA de su propio trabajo; tampoco se confunden mocks con integración.
-7. Coordinación integra únicamente con dictamen suficiente, verifica los SHA, sincroniza documentación y Jira, y completa la reserva. Revisa `QA_AUTOMATIZADA.md` y GUIA_DESARROLLO para Definition of Done y manejo de interrupciones.
+## Preparación
 
-Pruebas de herramientas: `python -m unittest discover -s herramientas -p "test_*.py"` y `python -m unittest discover -s docs/planificacion/herramientas -p "test_*.py"`.
+1. Clonar ambos repositorios, seleccionar `developer` y configurar una identidad Git humana.
+2. Activar los controles locales con `git config core.hooksPath .githooks`.
+3. Mantener secretos fuera de Git mediante variables de entorno o `dotnet user-secrets`.
+4. Ejecutar `git fetch origin` y `git pull --ff-only origin developer` antes de reservar o editar.
 
-Los agentes deben utilizar las skills disponibles cuando la tarea las requiera: documentos/PDF para sus artefactos, navegador para pruebas E2E y documentación oficial para versiones/APIs. Si una herramienta no está disponible, registrar la limitación y no afirmar verificaciones no ejecutadas.
+## Ciclo de una tarea
+
+1. Leer Jira, dependencias, criterios de `TASKS.md` y la cola continua de `TURNOS_Y_COLA.md`.
+2. Publicar en el backend una reserva con `rama: developer`. La reserva define el único escritor activo y los recursos exclusivos.
+3. Implementar el cambio mínimo coherente, su contrato, pruebas y evidencia. Backend y frontend se coordinan con el contrato publicado.
+4. Ejecutar los controles locales del repositorio. Para E2E usar el par exacto de SHA y PostgreSQL real.
+5. Crear commits pequeños con Conventional Commits en español y trailer `Jira: GS-nn`.
+6. Antes del push, hacer `git fetch origin`, comprobar que `git rev-parse origin/developer` siga siendo la base esperada y validar que el árbol esté limpio.
+7. Publicar con `git push origin developer`. Nunca forzar ni reescribir commits publicados.
+8. QA revisa ese SHA desde un checkout limpio/detached. Los defectos se corrigen con commits posteriores en `developer`.
+9. Con evidencia suficiente, actualizar reserva, documentación y Jira. No cerrar por maquetas, mocks o regresiones que no cubran los criterios.
+
+Ejemplo:
+
+```text
+feat(T-011): registrar solicitudes con múltiples muestras
+
+Implementa persistencia transaccional y numeración por servidor.
+Incluye pruebas de concurrencia y permisos.
+
+Jira: GS-6
+```
+
+Pruebas de herramientas:
+
+```powershell
+python -m unittest discover -s herramientas -p "test_*.py"
+python -m unittest discover -s docs/planificacion/herramientas -p "test_*.py"
+```
+
+Usar las herramientas especializadas pertinentes: navegador para E2E, documentación/PDF para artefactos y fuentes oficiales para decisiones tecnológicas. Si una verificación no se ejecutó, registrarla como limitación.

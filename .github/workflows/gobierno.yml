@@ -1,10 +1,8 @@
 name: Gobierno del desarrollo
 on:
+  workflow_dispatch:
   push:
     branches: [developer]
-  pull_request:
-    branches: [developer]
-    types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
 jobs:
@@ -23,20 +21,10 @@ jobs:
         run: python -m unittest discover -s docs/planificacion/herramientas -p 'test_*.py'
       - name: Validar commits nuevos y metadatos
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python herramientas/validar_commits.py --rango "$BASE..$HEAD"
-      - name: Validar título y cuerpo de la propuesta
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
         run: |
-          python - <<'PY'
-          import os, sys
-          sys.path.insert(0, 'herramientas')
-          from validar_commits import validar
-          errores = validar(os.environ['PR_TITLE'] + '\n\n' + os.environ.get('PR_BODY', ''))
-          for error in errores: print(error)
-          sys.exit(bool(errores))
-          PY
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ]; then
+            BASE="$(git rev-list --max-parents=0 "$HEAD")"
+          fi
+          python herramientas/validar_commits.py --rango "$BASE..$HEAD"

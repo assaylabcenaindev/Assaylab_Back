@@ -1,41 +1,59 @@
 # Guía de desarrollo y revisión
 
-Vigente desde el 2026-09-30 por aprobación del plan integral. Complementa el protocolo, no crea otra fuente de estados. Planificación en backend; copia verificada en frontend.
+Vigente desde el 2026-10-10. Complementa el protocolo y no crea una fuente paralela de estados.
 
-## Arquitectura y contratos
+## Arquitectura
 
-Monolito modular .NET 10 con Dominio sin dependencias, Aplicación con casos de uso e interfaces e Infraestructura con EF Core, correo y archivos. API compone dependencias y exige permisos. SPA Angular 20 estática; Angular 20 se mantiene como decisión vigente del proyecto y cualquier cambio de versión mayor exige una nueva decisión humana documentada. No microservicios, repositorios genéricos ni capas extra sin necesidad demostrada y ADR.
+AssayLab es un monolito modular .NET 10 con PostgreSQL y una SPA Angular 20. Dominio no depende de infraestructura; Aplicación define casos de uso e interfaces; Infraestructura implementa persistencia/adaptadores; API compone dependencias y autorización. No introducir microservicios, repositorios genéricos ni capas nuevas sin necesidad comprobada y ADR.
 
-Módulos intercambian contratos de aplicación, nunca escrituras directas en tablas ajenas. OpenAPI publicado antes del consumidor: /api/v1, UUID, camelCase, ProblemDetails y errores de campo. El servidor decide numeración, permisos, importes y estados. Decimales en importes, UTC en almacenamiento, transacciones e idempotencia en acciones críticas. Un escritor por migración y por contrato. No cambiar contrato sin actualizar pruebas/consumidores y registrar compatibilidad.
+Los módulos se comunican mediante contratos de aplicación. La API mantiene `/api/v1`, UUID, camelCase y ProblemDetails. El servidor controla numeración, permisos, importes, estados, concurrencia e idempotencia. UTC se usa en persistencia; `decimal` en importes. Cada cambio de contrato actualiza OpenAPI, pruebas y consumidores.
 
-Validar toda entrada, permisos por recurso y aislamiento de clientes. Acceso en memoria, refresh rotativo en cookie protegida y activación con vencimiento/de un solo uso. No claves ni tokens en logs. Correo local restringido antes de SES. Documentos emitidos inmutables con snapshot, versión de plantilla, archivo exacto y hash.
+## Seguridad y datos
 
-## Flujo de trabajo y Scrum
+- Validar entradas, permisos por endpoint/recurso y separación entre clientes.
+- Token de acceso en memoria y refresh rotativo en cookie protegida.
+- Activación y recuperación con vencimiento y un solo uso.
+- Secretos solo en variables de entorno o almacenes locales.
+- Auditoría append-only desde el inicio.
+- Documentos emitidos inmutables con snapshot, versión y hash.
+- Correo local restringido antes del adaptador externo.
+- Datos ficticios deterministas y prototipos claramente rotulados.
 
-Objetivo del producto: trazabilidad del ciclo solicitud a informe del laboratorio. Mantener objetivos de sprint e incrementos en Jira, sin alterar fechas ni estimaciones originales. El backlog técnico amplía la descomposición, no duplica esfuerzo ni autoriza funciones fuera del Capstone.
+## Flujo en developer
 
-Preparado para trabajar: requisito y criterio verificables, dependencias resueltas o mock identificado, contrato cuando aplique, reserva libre y datos sintéticos definidos. La Definition of Ready es acuerdo del equipo, no elemento obligatorio adicional de Scrum.
+Un escritor por repositorio implementa directamente en `developer`. No hay rotación semanal ni ramas de tarea. Antes de editar y antes de publicar se actualiza el remoto por fast-forward. Las reservas serializan repositorio, migraciones, contratos y archivos transversales.
 
-Terminado: criterios satisfechos, pruebas ejecutadas, revisión independiente, ausencia de defectos bloqueantes, integración verificada, evidencia publicada, Jira/documentación/reserva reconciliados. Separar terminado técnico de aprobación del laboratorio; un prototipo no completa el criterio de formato oficial.
+Los commits son coherentes, probados, Conventional Commits en español y llevan `Jira: GS-nn`. No contienen secretos ni atribuciones de herramientas. Después del push, CI verifica el SHA; cualquier corrección se publica como un nuevo commit.
 
-Registrar objetivo y selección en planificación del sprint; revisar avance y obstáculos diariamente; demostrar incremento en revisión y registrar mejoras de proceso en retrospectiva. Solo documentar eventos ocurridos y participantes reales. Roles Scrum humanos se mantienen según los acuerdos del proyecto: ningún agente se autodesigna Product Owner ni aprueba negocio por la doctora. Fuente: https://scrumguides.org/docs/scrumguide/v2020/2020-Scrum-Guide-Spanish-Latin-South-American.pdf
+## Scrum y terminado
 
-## Revisiones y pruebas
+El objetivo del producto es dar trazabilidad al ciclo solicitud → informe. Jira conserva fechas, sprints y estimaciones originales. Adelantar una tarea técnicamente lista está permitido.
 
-El agente QA automático revisa cada SHA publicado desde un checkout limpio y emite un dictamen reproducible. Justin y Jhoel implementan por turnos y no se autoaprueban. Autenticación, permisos, migraciones, correo y documentos requieren además revisión de seguridad/datos. Si la cobertura necesaria no está automatizada o falta un insumo humano, publicar `EN_QA`/`BLOQUEADA` y seguir la siguiente tarea compatible; nunca inventar aprobación. Una revisión de código no sustituye QA.
+Una tarea está preparada cuando tiene criterios verificables, dependencias técnicas resueltas o prototipo explícito, contrato cuando aplique, datos de prueba y reserva libre.
 
-Checklist: alcance y requisitos; contrato/API; permisos y datos; errores/concurrencia; pruebas positivas y negativas; migración/reversión; accesibilidad y estados de interfaz; secretos/dependencias; documentación y evidencia. Hallazgo bloqueante se corrige y se vuelve a probar.
+Terminado exige: criterios satisfechos, pruebas aplicables verdes, QA independiente, ausencia de defectos bloqueantes, integración verificada, evidencia publicada y Jira/documentación/reserva conciliados. Aprobación técnica no equivale a aceptación del laboratorio.
 
-CI es el agente QA automático: valida build, pruebas, formato, mensajes y metadatos Git, dependencias y patrones de secretos; publica dictamen y artefactos. PostgreSQL se prueba de verdad, no con InMemory. E2E registra par exacto BE@sha + FE@sha. Cada workflow usa permisos mínimos y no entrega secretos a contribuciones no confiables. No confundir un workflow escrito o una regresión general verde con la cobertura específica de una tarea.
+Registrar solo eventos Scrum, participantes y resultados reales. Ningún agente asume el rol humano de Product Owner ni aprueba negocio.
 
-## Commits y entregas
+## Pruebas y revisión
 
-Conventional Commits: tipos feat/fix/docs/test/refactor/perf/ci/build/chore/style/revert; alcance T-xxx o módulo para coordinación; resumen y cuerpo en español, `Jira: GS-nn`. Los cambios incompatibles se identifican con `!` y explicación. Hook rechaza mensajes inválidos, no los reescribe. No atribuciones de IA en mensajes, autores ni PR; preservar identidad humana real. Fuente: https://www.conventionalcommits.org/es/v1.0.0/
+La intensidad de prueba sigue el riesgo:
 
-Commit al completar un cambio coherente y probado; no incluir archivos ajenos con un git add indiscriminado. Push de rama, revisión, integración y verificación remota. No force push, no main, no reescritura histórica. Al interrumpir: rama/SHA publicados, pruebas, límites, reserva y siguiente paso exacto.
+- compilación, formato, unitarias y controles de dependencias/secretos;
+- PostgreSQL real, migraciones, persistencia y concurrencia;
+- autenticación, revocación, expiración, reutilización, permisos y separación;
+- importes, versiones inmutables, numeración e idempotencia;
+- estados de UI, errores, accesibilidad básica y conflictos;
+- documentos: paginación, autorización, hash e inmutabilidad;
+- E2E por incremento con `BE@sha + FE@sha`;
+- restauración y reversión antes de entrega final.
 
-## Entornos y prototipos
+QA revisa un SHA publicado desde checkout limpio/detached y no corrige su propia entrega. Un workflow verde solo demuestra sus comandos. Hallazgos se corrigen y se vuelve a probar.
 
-Datos ficticios deterministas y opción demo explícita, separada de entrega. Nunca fallback silencioso ante caída de API ni administrador embebido. PDF provisional marcado PROTOTIPO — NO VÁLIDO PARA EMISIÓN, sin firma real. Cambios oficiales se incorporan como versiones nuevas y regresión; históricos emitidos se conservan.
+## Evidencia y servicios
 
-Servicios locales se registran con dueño, comando, PID o contenedor, puerto, salud y parada. No detener procesos ajenos. No dejar watchers sin propósito. Un servicio iniciado no prueba que sigue saludable: verificar antes de informar. No gastos, DNS, correo real ni producción sin los insumos y autorizaciones correspondientes.
+Cada tarea registra decisiones, comandos, resultados, capturas sanitizadas, defectos y límites. Los servicios locales se documentan con comando, puerto, salud y parada; no se dejan watchers sin propósito ni se detienen procesos ajenos.
+
+Las capturas reproducibles se obtienen con navegador automatizado. Los crudos van a `output/playwright/T-xxx/`; la evidencia seleccionada a `docs/evidencias/T-xxx/`.
+
+Referencias: Scrum Guide 2020 y Conventional Commits 1.0.0 enlazadas en la planificación.

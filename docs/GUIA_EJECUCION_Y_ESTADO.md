@@ -120,7 +120,7 @@ npm ci
 npm start
 ```
 
-Abrir `http://localhost:4200`. El proxy reenvía `/api/**` y `/health/**` al API en el puerto 5087; no se guardan tokens en `localStorage`.
+Abrir `http://127.0.0.1:4600`. El puerto evita rangos dinámicos que Windows/Hyper-V puede reservar alrededor de 4200. El proxy reenvía `/api/**` y `/health/**` al API en el puerto 5087; no se guardan tokens en `localStorage`.
 
 Si `npm ci` informa `EPERM` sobre `esbuild.exe`, primero detener el `ng serve` que esté usando la carpeta (`Ctrl+C`). Para localizar un proceso huérfano:
 

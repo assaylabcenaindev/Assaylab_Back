@@ -1,29 +1,34 @@
-# Instrucciones de colaboración del proyecto
+# Instrucciones de colaboración de AssayLab
 
-Repositorio: `Assaylab_Back` (API .NET 10 del sistema AssayLab). Este repo aloja la **planificación autoritativa** en `docs/planificacion/`.
+Repositorio: `Assaylab_Back` (API .NET 10). La planificación autoritativa está en `docs/planificacion/`; el frontend conserva una copia generada de solo lectura.
 
-Antes de modificar cualquier archivo:
+## Antes de modificar
 
-1. Lee `docs/planificacion/README.md` y sigue el orden de lectura.
-2. Ejecuta el arranque de `docs/planificacion/PROTOCOLO_MULTIAGENTE.md` §3: identifica equipo, sesión y rol; `git fetch`; revisa `origin/developer`; consulta Jira `GS` y `origin/developer:docs/planificacion/RESERVAS.json`.
-3. No trabajes en una tarea sin una reserva publicada y verificada en `origin/developer` (§5).
+1. Leer `docs/planificacion/README.md`, `ESTADO_PROYECTO.md`, `TURNOS_Y_COLA.md` y la tarea correspondiente en `TASKS.md`.
+2. Ejecutar `git status`, comprobar que la rama sea `developer`, hacer `git fetch origin` y actualizar únicamente con `git pull --ff-only origin developer`.
+3. Consultar Jira `GS` sin alterar fechas, estimaciones ni sprints.
+4. Verificar `origin/developer:docs/planificacion/RESERVAS.json` y publicar una reserva en `developer` antes de editar. La reserva es un bloqueo de escritor, no una asignación personal del backlog.
 
-Reglas que no se negocian:
-- Integración solo en `developer`. Prohibido modificar `main`, desplegar producción, `push --force` o `reset --hard` sobre trabajo ajeno.
-- **Sin atribución de agentes en Git:** ningún commit ni PR lleva `Co-Authored-By` de Claude, Codex u otra IA, ni "Generated with Claude Code". En GitHub solo figuran las personas del equipo (JustinGomezcoello y JOURT1). Activa el hook una vez por clon: `git config core.hooksPath .githooks`.
-- Nada de secretos en archivos, commits, logs o Jira (`JIRA_API_TOKEN` y demás solo en variables de entorno).
-- Un cambio local sin publicar no existe para la otra computadora.
-- Registra tu entrega en `docs/planificacion/ENTREGAS.md` antes de terminar la sesión.
+## Reglas obligatorias
 
-## Reglas de ejecución vigentes desde el 2026-10-08
+- Solo existen `main` y `developer`. Todo trabajo ordinario se confirma y publica directamente en `developer`; no crear ramas de tarea. `main` permanece intocable hasta una promoción final autorizada expresamente.
+- Hay un único escritor activo por repositorio. Backend y frontend pueden avanzar en paralelo; migraciones, contratos y archivos compartidos se serializan mediante los recursos de la reserva.
+- QA no modifica la entrega que revisa. Prueba el SHA exacto de `developer` desde un clon temporal o checkout detached, sin crear ramas.
+- Antes de cada push: volver a consultar el remoto, confirmar que `origin/developer` no avanzó, ejecutar los controles aplicables y validar los commits. Si el remoto avanzó, detenerse y conciliar sin reescribir historia.
+- Un fallo detectado después del push se corrige con otro commit. Están prohibidos `push --force`, rebase de commits publicados y `reset --hard` sobre trabajo ajeno.
+- Commits Conventional Commits, texto en español y trailer `Jira: GS-nn`. Activa `git config core.hooksPath .githooks`.
+- No incluir atribuciones, firmas ni menciones de proveedores o herramientas de IA en commits, PR, Jira o metadatos. Conservar la identidad Git humana configurada.
+- No guardar secretos, tokens, contraseñas ni datos personales en archivos, comandos documentados, logs, capturas o Jira. Usar variables de entorno, `dotnet user-secrets` o almacenes aprobados.
+- Angular permanece en la línea 20. Un cambio mayor necesita una nueva decisión humana documentada.
+- Datos, precios, fórmulas y formatos provisionales deben identificarse como sintéticos o `PROTOTIPO — NO VÁLIDO PARA EMISIÓN`.
+- No modificar todavía `Gomezcoello-Suárez.docx`. Cada tarea sí debe generar evidencia reutilizable para la tesis.
 
-- Lee `CONTRIBUTING.md`. Todo texto de producto, documentación, commits y PR se redacta en español; conserva nombres de APIs y tipos de Conventional Commits.
-- Justin y Jhoel implementan por rotación semanal; no son el QA de su propio trabajo. Esta semana trabaja Justin y la siguiente Jhoel, alternando después. Las computadoras son metadatos históricos, no dueñas de tareas.
-- No preasignar el backlog a personas ni a EQUIPO-01/EQUIPO-02. El implementador semanal toma justo a tiempo la tarea lista de mayor valor; revisar `TURNOS_Y_COLA.md`.
-- El rol `AGENTE_QA_AUTOMATICO` ejecuta los workflows desde checkout limpio, publica dictamen/artefactos y no corrige el cambio que valida. Un CI verde solo aprueba la cobertura que realmente ejecutó.
-- Coordinación es el único escritor de reservas, estados, Jira y documentación autoritativa. Implementación usa worktrees por tarea. Serializa migraciones y contratos; los recursos CI:BE y CI:FE son independientes.
-- Cada commit debe tener asunto Conventional Commits y trailer `Jira: GS-nn`. Se rechazan menciones de proveedores o modelos de IA en asunto, cuerpo, autor y trailers; no se alteran mensajes silenciosamente ni se reescribe el historial.
-- Sigue `docs/planificacion/GUIA_DESARROLLO.md` para revisión, Scrum, skills, pruebas y evidencia. Usa skills pertinentes a la tarea, nunca herramientas ajenas al alcance por obligación genérica.
-- El acceso del cliente usa enlace de activación de un solo uso con vencimiento; nunca contraseña por correo ni tokens en logs. El frontend se mantiene en Angular 20; cualquier actualización mayor exige una nueva decisión humana documentada.
-- Los datos y formatos de demostración son ficticios, versionados y separados de producción. No certifican aceptación de negocio, fórmulas ni firmas del laboratorio.
-- No modificar el Word académico todavía. Registra evidencias desde cada entrega y conserva las fuentes privadas fuera de Git.
+## Calidad y trazabilidad
+
+- Ejecutar compilación, formato, pruebas unitarias, PostgreSQL real, controles de seguridad y E2E según el riesgo y `PLAN_PRUEBAS.md`.
+- Toda validación integrada registra el par exacto `BE@sha + FE@sha`.
+- Los artefactos crudos de navegador se guardan en `output/playwright/T-xxx/`; solo capturas seleccionadas, sanitizadas y reproducibles pasan a `docs/evidencias/T-xxx/`.
+- Actualizar `ENTREGAS.md`, evidencia, estado y Jira solo con resultados comprobados. Un workflow verde cubre únicamente las pruebas que ejecutó.
+- Fechas, estimaciones y sprints de Jira nunca se cambian. La aceptación del laboratorio sigue siendo humana.
+
+El procedimiento completo está en `docs/planificacion/PROTOCOLO_MULTIAGENTE.md` y `CONTRIBUTING.md`.

@@ -9,14 +9,12 @@ on:
         default: regresion
   push:
     branches: [developer]
-  pull_request:
-    branches: [developer]
 
 permissions:
   contents: read
 
 concurrency:
-  group: calidad-backend-${{ github.workflow }}-${{ github.ref }}
+  group: calidad-backend-developer
   cancel-in-progress: true
 
 jobs:

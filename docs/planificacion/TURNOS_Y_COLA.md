@@ -1,37 +1,28 @@
-# Turnos semanales y cola oportunista
+# Cola continua de trabajo
 
-Vigente desde el 2026-10-08. Esta organización no cambia fechas, sprints ni estimaciones de Jira.
+Vigente desde el 2026-10-10. Sustituye la rotación semanal anterior sin reescribir el historial. No modifica fechas, estimaciones ni sprints de Jira.
 
-## 1. Regla de operación
+## Regla de operación
 
-- Trabaja **una sola persona implementadora por semana**.
-- Las tareas permanecen sin preasignación por persona o computadora hasta que se toman para ejecución inmediata.
-- El implementador activo toma la tarea lista de mayor valor que pueda terminar o desbloquear con los recursos disponibles.
-- Límite de trabajo humano en curso: **una tarea principal**. Puede atender una corrección corta mientras el agente QA ejecuta pruebas.
-- El agente QA automático trabaja de forma independiente y no cuenta como segunda persona implementadora.
-- Las fechas de Jira se conservan; adelantar trabajo está permitido.
+- El desarrollo no depende de una persona o computadora específica.
+- Se toma la primera tarea lista que permita entregar valor o retirar un bloqueo técnico.
+- Hay un único escritor activo por repositorio y un único escritor para cada recurso exclusivo.
+- Backend y frontend pueden avanzar simultáneamente cuando no comparten contrato o archivo.
+- El límite ordinario es una tarea principal por repositorio; QA puede ejecutarse en paralelo sobre un SHA publicado.
+- Una dependencia externa se documenta y se avanza con un prototipo claramente marcado cuando sea técnicamente seguro.
+- QA y aceptación de negocio son puertas distintas: el agente QA verifica software; el laboratorio acepta reglas y formatos oficiales.
 
-## 2. Rotación aprobada
+## Cola actual
 
-| Semana | Implementador humano |
-|---|---|
-| 5–11 octubre 2026 | Justin |
-| 12–18 octubre 2026 | Jhoel |
-| 19–25 octubre 2026 | Justin |
-| 26 octubre–1 noviembre 2026 | Jhoel |
-
-Después se alterna semanalmente con el mismo patrón. Si una persona no está disponible, se deja registro y la otra continúa; no se cambian fechas de Jira por ese motivo.
-
-## 3. Cola actual sin preasignación
-
-| Orden | Tarea | Jira | Acción de mayor avance |
+| Orden | Bloque | Tareas | Resultado esperado |
 |---|---|---|---|
-| 1 | T-006 | GS-72 | Validar los workflows del agente QA, conciliar Jira y cerrar gobierno |
-| 2 | T-003 | GS-4 | Completar menú por rol/auditoría y prueba E2E de acceso |
-| 3 | T-010 | GS-57 | Ejecutar recorrido de navegador y permiso exclusivo `PRECIOS_GESTIONAR` |
-| 4 | T-011 | GS-6 | Completar cobertura HTTP/contrato de solicitudes y dictamen QA |
-| 5 | T-012 | GS-7 | Cerrar contrato cliente/tipoServicio y recorrido integrado UI/API |
-| 6 | T-002 | GS-2 | Cerrar QA de seguridad, revocación y contrato de identidad |
-| 7 | T-028 | GS-60 | Incorporar capturas/URL oficial y generar PDF final cuando estén disponibles |
+| 1 | Estabilización | T-002, T-003, T-006, T-010, T-011, T-012 | Autenticación, permisos, catálogo y solicitudes persistentes con QA y evidencia completa |
+| 2 | Primer recorrido | T-013, T-014, T-016 | Login → catálogo → solicitud → cotización persistida y E2E reproducible |
+| 3 | Flujo comercial | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026, T-027 | Aprobación/recotización, correo local, documentos, portal, pago y regresión |
+| 4 | Laboratorio | T-030, T-044, T-031, T-033, T-032, T-034 | OT, bandejas, fórmulas, resultados y trazabilidad técnica |
+| 5 | Informes | T-040, T-041, T-042, T-045, T-050, T-051, T-052 | Correcciones, auditoría, informe inmutable, QR y descarga |
+| 6 | Despliegue | T-053, T-054, T-055, T-056 | Adaptador externo, regresión final, staging, restauración, reversión y promoción autorizada |
 
-Si una tarea está bloqueada por insumos externos, se registra el bloqueo y se toma inmediatamente la siguiente compatible. No se mantiene una persona o equipo como responsable permanente del backlog.
+## Selección y bloqueo
+
+Una tarea está lista cuando sus dependencias técnicas están integradas, tiene criterios verificables y no existe otra reserva activa sobre el repositorio o recurso. Si faltan precios, fórmulas, formatos, dominio, VPS, AWS o aprobación humana, se registra la dependencia concreta y se continúa con datos sintéticos/prototipos sin declararlos oficiales.
