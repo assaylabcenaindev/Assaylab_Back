@@ -1,8 +1,8 @@
 # Plan maestro de implementación — AssayLab (Sistema Integral de Gestión de Laboratorio)
 
-Versión del esquema de documentación: `1.1.0` · Actualización: 2026-09-30 UTC · Autoridad: `Assaylab_Back` rama `developer`, `docs/planificacion/`.
+Versión del esquema de documentación: `1.2.0` · Actualización: 2026-10-11 UTC · Autoridad: `Assaylab_Back` rama `developer`, `docs/planificacion/`.
 
-Plan integral autorizado el 2026-09-30: ejecución desde EQUIPO-01 con agentes independientes; no esperar a EQUIPO-02. T-001a integrada tras QA independiente (d46009d; evidencia d19541d); T-005 y T-006 en ejecución. Jira tiene 73 incidencias, incluyendo T-006/GS-72 y T-005b/GS-73, sin estimaciones adicionales. Acceso cliente por enlace de activación; Angular 20 se mantiene y T-005b queda cancelada. Datos/plantillas sintéticos permiten avanzar sin aceptación de negocio. Word intacto hasta consolidar evidencias.
+Plan integral autorizado el 2026-09-30 y actualizado por D-35 el 2026-10-11: ejecución directa en `developer` desde EQUIPO-01 con agentes independientes, sin rotación semanal ni dependencia respecto de EQUIPO-02. T-001a/b/c, T-004, T-005 y T-015 están completas; T-002, T-003, T-006, T-010, T-011 y T-012 tienen cierre técnico local y atraviesan publicación/CI/evidencia/Jira. Jira conserva fechas, sprints y estimaciones. Acceso cliente por enlace de activación; Angular 20 se mantiene y T-005b queda cancelada. Datos/plantillas sintéticos permiten avanzar sin aceptación de negocio. Word intacto hasta consolidar evidencias.
 
 ## 1. Qué se construye
 
@@ -62,7 +62,7 @@ Cantidades: 7 hitos (H0–H6), 6 épicas existentes, 46 tareas del plan (25 mape
 
 ## 6. Fases de entrega
 
-1. **Desarrollo e integración (S1–S5):** todo trabajo en ramas de tarea basadas en la rama de integración; integración en `developer` de ambos repos (D-01). Configuración reproducible (`global.json`, `.nvmrc`, `.env.example`, PostgreSQL de desarrollo), sin despliegues.
+1. **Desarrollo e integración (S1–S5):** todo trabajo se confirma y publica directamente en `developer` de ambos repos, sin ramas de tarea; `main` queda intocable hasta la promoción final (D-35). Un escritor por repositorio y QA sobre SHAs exactos en checkouts temporales. Configuración reproducible (`global.json`, `.nvmrc`, `.env.example`, PostgreSQL de desarrollo), sin despliegues.
 2. **Validación funcional (cierre de cada release):** QA por una sesión distinta; regresión según `PLAN_PRUEBAS.md` §4.
 3. **Fase final (tras T-053):** contenerizar (T-055a) → probar contenerizado (T-055b) → staging en OVH con migraciones (T-055c) → respaldo y restauración (T-055d) → regresión completa, reversión y candidata con evidencias (T-055e) → **autorización humana** → promoción y verificación posterior (T-055f). Las pruebas previas a Docker no sustituyen las del entorno final.
 

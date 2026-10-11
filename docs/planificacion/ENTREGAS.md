@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-11 — T-002/T-003/T-006/T-010/T-011/T-012 — CIERRE TÉCNICO LOCAL
+
+- Sesión / equipo / rol: `EQUIPO-01-20261011T0039Z-coordinacion` / EQUIPO-01 / coordinación, implementación y QA automatizada.
+- Reserva: T-006 activa para la reconciliación integral; cubre los recursos compartidos de esta ronda.
+- Resultado: corregidas identidad/recuperación, gobierno directo en `developer`, permisos y auditoría de catálogo, contrato persistente de solicitudes y reconstrucción Angular 20.
+- Código probado: `BE@5ba84cd69063332138173f081d275d71970bdf3e + FE@4980ff19f7a904690a713ddb50c039a6cc4fa1b6`.
+- Pruebas: backend build Release 0 advertencias, 24/24 unitarias y 42/42 integraciones PostgreSQL; migraciones desde cero y sin cambios pendientes. Frontend 34/34, build, control preventivo y 0 vulnerabilidades de ejecución altas.
+- Evidencia: `docs/evidencias/T-002`, `T-003`, `T-006`, `T-010`, `T-011` y `T-012`.
+- Estado real: código y regresión local completos; aún no se declara cierre Jira hasta publicar, comprobar CI y adjuntar el recorrido de navegador.
+- Jira: lectura en vivo previa sin escrituras; GS-2, GS-4, GS-6, GS-7, GS-57 y GS-72 continúan En curso. Fechas, estimaciones y sprints intactos.
+- Siguiente paso: sincronizar esta planificación, publicar sin fuerza, comprobar CI y capturas, conciliar Jira de forma idempotente y liberar la reserva.
+
 ## 2026-10-08 — ROTACIÓN SEMANAL Y AGENTE QA AUTOMÁTICO — FINAL
 - Sesión / rol: coordinación de flujo + `AGENTE_QA_AUTOMATICO`; las computadoras dejan de ser dueñas de tareas.
 - Reserva: se liberan las reservas activas heredadas; la nueva cola no tiene preasignación y se reserva justo al iniciar.

@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-08.** Jira contiene 73 incidencias. La atribución y el estado integrado se conciliaron en `HISTORICO_TAREAS_Y_APORTES.md`; comprobar siempre Jira y `RESERVAS.json` remoto antes de actuar.
+> **Estado actualizado el 2026-10-11.** La base local reconciliada conserva Angular 20 y prepara la publicación de los cierres técnicos. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | Sprint 1 en cierre técnico: fundación completada; T-002, T-003, T-006, T-010, T-011 y T-012 con avance integrado y QA pendiente |
+| Fase | Sprint 1 en cierre técnico: fundación completada y brechas de T-002, T-003, T-006, T-010, T-011 y T-012 corregidas; publicación, CI, QA de navegador y conciliación Jira en curso |
 | Sprint en curso (Jira) | Sprint 1: 21 sep–9 oct 2026. Comprobar el tablero antes de cambiar estado o sprint. |
-| Backend | Fundación, persistencia, CI, auditoría y cálculo completados. Identidad, catálogo y solicitudes tienen incrementos integrados; T-002, T-010 y T-011 conservan QA pendiente. |
-| Frontend | Angular 20 preservado. Saneamiento completado; guardas, catálogo e interfaz de solicitudes integrados. T-003, T-010 y T-012 conservan QA funcional pendiente. |
-| Jira | 73 incidencias. El 2026-10-08 se asignaron a Jhoel las incidencias con contribución comprobada que estaban sin responsable: GS-72, GS-4, GS-57, GS-6, GS-7 y GS-60. Fechas, estimaciones, sprints y responsables existentes se preservaron. |
-| Reservas activas | Ninguna tras liberar las asignaciones históricas por equipo. La persona implementadora semanal reserva justo al empezar una tarea de `TURNOS_Y_COLA.md`. |
+| Backend | .NET 10: 24/24 unitarias, 42/42 integraciones PostgreSQL, build Release sin advertencias y migraciones sin cambios pendientes sobre `5ba84cd`. |
+| Frontend | Angular 20 preservado sobre `4980ff1`: 34/34 pruebas, build de producción, control de seguridad y auditoría de dependencias de ejecución aprobados. |
+| Jira | Lectura del 2026-10-11: GS-2, GS-4, GS-6, GS-7, GS-57 y GS-72 permanecen `En curso`. Conciliar solo tras publicar, verificar CI y adjuntar evidencia; no cambiar fechas, estimaciones ni sprints. |
+| Reservas activas | T-006 reservada por coordinación para la reconciliación integral; se libera al terminar publicación, CI, copia documental y Jira. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -19,12 +19,12 @@
 
 | Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
-| 1 | T-002 (GS-2) Identidad | BE | Sin preasignación | Cerrar QA funcional y de seguridad sobre el incremento integrado |
-| 1 | T-003 (GS-4) Login, guardas y menú | FE | Sin preasignación | Completar auditoría, menú por rol y QA integrada |
-| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Sin preasignación | Verificación final del agente QA y cierre técnico |
-| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Sin preasignación | Recorrido de navegador y permiso `PRECIOS_GESTIONAR` |
-| 1 | T-011 (GS-6) API de solicitudes | BE | Sin preasignación | QA funcional del contrato integrado |
-| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Sin preasignación | Completar contrato cliente/tipoServicio y recorrido HTTP/UI |
+| 1 | T-002 (GS-2) Identidad | BE/FE | Coordinación | Publicar, comprobar CI y recorrer login/recuperación/permisos |
+| 1 | T-003 (GS-4) Login, guardas y menú | FE | Coordinación | Capturar recorrido de navegador por rol y permiso |
+| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación | Sincronizar documentación, verificar CI y liberar reserva |
+| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Coordinación | Recorrido de navegador con lectura y rechazo de mutación sin permiso |
+| 1 | T-011 (GS-6) API de solicitudes | BE | Coordinación | Publicar el contrato persistente y verificar CI |
+| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Coordinación | Recorrido UI con recarga de una solicitud persistida |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
@@ -39,14 +39,14 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
 | T-004 | GS-55 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`766a74a`), revisión independiente y 30/30 pruebas correctas; privilegios operativos pendientes por entorno |
-| T-002 | GS-2 | EN_QA | Identidad integrada técnicamente; autenticación/autorización funcional, revocación y contrato OpenAPI aún requieren cierre de QA. |
+| T-002 | GS-2 | EN_QA | Brechas de bloqueo, revocación, recuperación, CORS y OpenAPI corregidas en `ab57844`; regresión local completa aprobada; falta CI publicado y evidencia de navegador. |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
-| T-006 | GS-72 (tarea de GS-1) | EN_QA | Integrado en backend y documentación sincronizada en frontend; herramienta Jira corregida por categorías y 20/20 pruebas, GS-72 en QA con etiqueta `plan-T-006`. |
-| T-003 | GS-4 | EN_QA | Correcciones de guardas y cambio obligatorio de clave integradas en frontend `20de079`; 16/16 pruebas y build aprobados, auditoría completa y menú por rol pendientes. |
-| T-010 | GS-57 (sub. de GS-9) | EN_QA | Backend y frontend integrados; migraciones/semilla, 30/30 integraciones, API 401/200/422 y CI frontend aprobados. Falta recorrido de navegador y prueba explícita del rol `PRECIOS_GESTIONAR`. |
-| T-011 | GS-6 | EN_QA | API de solicitudes, numeración y concurrencia integradas en backend `developer` (`5e973c9`); Jira figura Done, pero el cierre técnico conserva QA funcional pendiente. |
-| T-012 | GS-7 | EN_QA | Frontend integrado en `developer` (`b45425d`), 23/23 pruebas y build correctos; falta contrato completo de cliente/tipoServicio en backend y recorrido UI. |
+| T-006 | GS-72 (tarea de GS-1) | EN_QA | Flujo directo en `developer` documentado en `18abf3c`/`3017c2f`; 8/8 pruebas de gobierno y 20/20 de planificación; cierre pendiente de CI, copia y Jira. |
+| T-003 | GS-4 | EN_QA | Restauración, cambio obligatorio, guardas y menú por permisos completados; Angular 20 build y 34/34 pruebas aprobados; falta evidencia del recorrido en navegador. |
+| T-010 | GS-57 (sub. de GS-9) | EN_QA | Permiso `PRECIOS_GESTIONAR`, activación transaccional y auditoría cubiertos en `10ebf87`/`c7a141f`; pruebas HTTP aprobadas; falta captura de navegador. |
+| T-011 | GS-6 | EN_QA | Contrato completo, numeración atómica, caso de estudio y 50 altas concurrentes cubiertos en `5ba84cd`; 42/42 integraciones; falta CI publicado. |
+| T-012 | GS-7 | EN_QA | Recarga desde API y reconstrucción de cliente, servicio, caso, muestras y análisis cubiertas en `4980ff1`; 34/34 pruebas; falta captura UI. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
 | T-014 | GS-8 | PENDIENTE | T-013, T-012 |

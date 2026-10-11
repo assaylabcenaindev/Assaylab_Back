@@ -2,14 +2,14 @@
 
 Documento operativo para clonar, preparar, ejecutar, probar y continuar el proyecto. La planificación autoritativa sigue siendo `docs/planificacion/` en el backend, rama `developer`.
 
-## 1. Estado publicado
+## 1. Estado verificado para publicación
 
-| Repositorio | Rama | Referencia publicada | Estado |
+| Repositorio | Rama | Referencia de código | Estado |
 | --- | --- | --- | --- |
-| `Assaylab_Back` | `developer` | `e0d9009` | API .NET 10, identidad, roles, auditoría, migraciones y pruebas integradas disponibles. |
-| `Assaylab_Front` | `developer` | `0fbd97b` | SPA Angular 20, login, sesión en memoria, guardas, permisos y administración inicial de usuarios. |
+| `Assaylab_Back` | `developer` | `5ba84cd` | API .NET 10 con identidad endurecida, catálogo auditado y solicitudes persistentes/recargables. |
+| `Assaylab_Front` | `developer` | `4980ff1` | SPA Angular 20 con recuperación, guardas/menú por permiso, catálogo y solicitudes conectadas. |
 
-La validación local más reciente comprobó el par `BE@aead8d6 + FE@0fbd97b`: backend 17/17 pruebas de identidad, frontend 12/12 pruebas, build Angular correcto, API saludable, login de los cinco roles y `/api/v1/auth/me` correcto mediante el proxy.
+La validación local más reciente comprobó el par `BE@5ba84cd69063332138173f081d275d71970bdf3e + FE@4980ff19f7a904690a713ddb50c039a6cc4fa1b6`: backend 24/24 unitarias y 42/42 integraciones PostgreSQL; frontend 34/34 pruebas, build Angular 20, control preventivo y auditoría de dependencias de ejecución correctos.
 
 ## 2. Requisitos de una computadora nueva
 
@@ -156,9 +156,9 @@ No declarar una tarea terminada por un mock o por una prueba aislada. Registrar 
 | Grupo | Tareas | Estado actual | Siguiente trabajo |
 | --- | --- | --- | --- |
 | Fundación | T-001a, T-001b, T-001c, T-004, T-005, T-006, T-015 | Base integrada y verificaciones disponibles. | Mantener CI, auditoría, contratos y evidencias. |
-| Identidad | T-002, T-003 | Integrado técnicamente; login por rol y cambio de clave verificados. | Recorrido completo desde UI, renovación, cierre y aceptación funcional. |
-| Catálogo | T-010 | Pendiente. | Catálogo sintético versionado, precios ficticios, permisos y pruebas. |
-| Solicitudes | T-011, T-012 | Pendiente; UI actual es maqueta. | Persistencia, muestras múltiples, numeración, estados y formulario basado en S09. |
+| Identidad | T-002, T-003 | Brechas técnicas corregidas y regresión local aprobada. | CI publicado, capturas por rol/permiso y conciliación Jira. |
+| Catálogo | T-010 | Persistencia, permisos, auditoría y UI integrados con datos sintéticos. | Capturar el recorrido de navegador y conciliar Jira. |
+| Solicitudes | T-011, T-012 | Contrato persistente y UI recargable integrados. | Capturar alta/recarga/edición y conciliar Jira. |
 | Cotización MVP 1 | T-013, T-014, T-015 | Motor base disponible; flujo comercial pendiente. | Cotización API/UI, impuestos configurables y plantilla marcada como prototipo. |
 | Calidad MVP 1 | T-016 | Pendiente. | E2E login → solicitud → cotización con evidencia reproducible. |
 | Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | Pendiente. | Versiones, activación por enlace, correo local `.eml`, documentos, portal, procesos, notificaciones, pago y manual. |
@@ -174,11 +174,11 @@ Datos reales del laboratorio, precios, fórmulas, firmas, dominio, VPS, AWS SES 
 ## 10. Flujo de trabajo y Definition of Done
 
 1. Leer planificación y reservar la tarea en `RESERVAS.json` del backend remoto.
-2. Crear rama/worktree desde `origin/developer`.
+2. Confirmar que `developer` está actualizado por fast-forward y reservar el repositorio/recursos compartidos.
 3. Publicar contrato antes de construir consumidores.
 4. Implementar con pruebas, formato, controles de secretos y documentación.
 5. Solicitar revisión independiente; quien implementa no aprueba su propio cambio.
-6. Coordinar integración únicamente en `developer`.
+6. Publicar el commit verificado directamente en `developer`, sin ramas de tarea y sin tocar `main`.
 7. Repetir pruebas desde checkout limpio y registrar evidencia.
 8. Actualizar seguimiento y Jira solo con resultado comprobado.
 

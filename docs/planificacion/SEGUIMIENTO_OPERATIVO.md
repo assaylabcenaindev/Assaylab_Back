@@ -1,6 +1,6 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-02 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-10-11 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
@@ -10,8 +10,10 @@ Actualizado: 2026-10-02 por EQUIPO-01. Este archivo resume el estado ejecutable 
 | Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`; la base de validación integrada es `assaylab_integrated`. La base histórica `assaylab` conserva una discrepancia de migraciones y no se modificó. La clave esta fuera del repositorio. |
 | API local persistente | Validada en esta ronda. | `http://localhost:5087`: `/health/live` y `/health/ready` devuelven 200 contra `assaylab_integrated`. |
 | Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | **Integrada técnicamente en backend `developer`; cierre funcional pendiente**. | `aead8d6` sobre `5839dea`; formato y compilación Release sin advertencias, suite de identidad PostgreSQL 17/17. El API integrado responde salud 200 en la base limpia `assaylab_integrated`; cinco cuentas locales devuelven login 200. Falta recorrido de negocio y aceptación. |
-| T-003 autenticacion frontend | **Integrada técnicamente en FE `developer`; login de pareja validado**. | `Assaylab_Front@0fbd97b`; Angular 20, `test:ci` 12/12, build integrado y `check:security` correctos. SPA 200, proxy `/health/live` 200, login ADMIN y `/api/v1/auth/me` 200. Falta recorrido funcional completo desde la UI. |
+| T-002 identidad API | **Brechas técnicas corregidas; cierre publicado pendiente**. | `ab57844`; bloqueo, revocación, recuperación de un solo uso, CORS y OpenAPI cubiertos. Regresión combinada backend: 24/24 unitarias y 42/42 integraciones PostgreSQL. |
+| T-003 autenticacion frontend | **Brechas técnicas corregidas; evidencia de navegador pendiente**. | `Assaylab_Front@4980ff1`; Angular 20, `test:ci` 34/34, build, `check:security` y auditoría de ejecución correctos. |
+| T-010 catálogo | **Código y permisos corregidos; evidencia de navegador pendiente**. | `BE@10ebf87 + FE@c7a141f`; `PRECIOS_GESTIONAR`, activación transaccional y auditoría verificadas. |
+| T-011/T-012 solicitudes | **Contrato persistente y recargable completado**. | `BE@5ba84cd + FE@4980ff1`; cliente, servicio, caso, muestras y análisis sobreviven recarga; numeración concurrente probada. |
 | Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
 | Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
 
@@ -44,7 +46,7 @@ npm ci
 npm start
 ```
 
-El recorrido minimo de prueba sera: login interno, lectura de `/api/v1/auth/me`, navegacion protegida, alta o consulta de usuarios segun rol y cierre de sesion.
+El recorrido mínimo de prueba es: login interno, lectura de `/api/v1/auth/me`, navegación protegida, catálogo según permiso, alta/recarga de solicitud y cierre de sesión. La cotización se incorpora al recorrido cuando terminen T-013/T-014.
 
 ## Usuarios locales por rol
 
@@ -59,17 +61,17 @@ No se permite un `admin/admin` ni contrasenas fijas dentro del codigo, Git o Jir
 | `auditor@assaylab.local` | `AUDITOR` | Consulta de auditoria sin modificar datos operativos. |
 | Cliente de prueba | `CLIENTE` | Se crea mediante enlace de activacion de un solo uso; no se envia contrasena. |
 
-Pendiente tecnico inmediato: conservar las cuentas locales en `dotnet user-secrets` y ejecutar el recorrido funcional; en un clon nuevo usar `scripts/configurar-usuarios-locales.ps1` con claves nuevas.
+Las cuentas locales permanecen en `dotnet user-secrets`; en un clon nuevo se crean con `scripts/configurar-usuarios-locales.ps1` y claves nuevas. No existen contraseñas predeterminadas en el repositorio.
 
 ## Trabajo que se puede avanzar ya
 
 | Tarea | Subtareas inmediatas | Condicion de cierre |
 | --- | --- | --- |
-| T-002 identidad API | Ejecutar cuentas locales y recorrido autenticado independiente sobre `5839dea`; conservar la base histórica sin migrarla destructivamente. | Login, renovación, permisos, cierre y recuperación verificados con evidencia; después actualizar Jira. |
-| T-003 autenticacion FE | Ejecutar recorrido Angular 20 con sesión real contra el API integrado. | Login, navegación protegida y cierre de sesión verificados con el par `BE@5839dea + FE@0fbd97b`. |
-| T-010 catalogo y precios sinteticos | Definir datos ficticios versionados, endpoints CRUD basicos, permisos y pruebas. | Catalogo persistido y separado de produccion. |
-| T-011 solicitudes | Usar formato de ingreso existente, muestras multiples, numeracion del servidor y estados. | Solicitud persistida con pruebas de validacion/concurrencia. |
-| T-012 UI solicitudes | Formularios contra contrato o mock temporal, estados de carga/error/vacio. | Pantalla conectada a API cuando T-011 este lista. |
+| T-002 identidad API | Publicar, comprobar CI y ejecutar el recorrido autenticado del par actual. | Login, renovación, permisos, cierre y recuperación con evidencia; después conciliar Jira. |
+| T-003 autenticacion FE | Capturar recorrido Angular 20 por rol y permiso. | Login, navegación protegida, cambio obligatorio y cierre verificados. |
+| T-010 catalogo y precios sinteticos | Capturar lectura y rechazo/autorización de mutaciones según permiso. | Catálogo persistido, auditado y claramente sintético. |
+| T-011 solicitudes | Publicar y comprobar CI del contrato completo. | Solicitud persistida, recargada y con numeración concurrente verificada. |
+| T-012 UI solicitudes | Capturar alta, listado, recarga y edición. | Pantalla conectada a la API sin depender del estado de sesión. |
 | T-013/T-014 cotizaciones | Calculo determinista, impuestos/descuentos marcados como pendientes de definicion real, plantilla prototipo. | Cotizacion calculada por API con PDF o vista prototipo marcada. |
 | T-016 QA recorrido 1 | E2E login -> solicitud -> cotizacion. | Evidencia con par exacto BE@sha + FE@sha. |
 | T-022 correo local | Adaptador local a archivos `.eml`, sin envio real. | Mensajes generados sin secretos ni tokens en logs. |
@@ -87,9 +89,9 @@ Pendiente tecnico inmediato: conservar las cuentas locales en `dotnet user-secre
 
 ## Reglas de avance
 
-- Integrar solo en `developer`, con commits Conventional Commits en espanol y trailer `Jira: GS-nn`.
+- Implementar y publicar directamente en `developer`; no crear ramas de tarea y no tocar `main` hasta la promoción final.
 - No mencionar proveedores de IA en commits, PR, Jira ni metadatos.
-- Quien implementa no aprueba su propia entrega; cada cambio relevante requiere revision independiente.
+- Quien implementa no aprueba su propia entrega; QA revisa el SHA exacto en un checkout temporal o detached.
 - No cerrar Jira por prototipos parciales: backend, frontend, pruebas, evidencia y criterios deben estar completos.
 - Angular permanece en version 20 hasta nueva decision humana documentada.
 - Los datos ficticios y plantillas provisionales deben estar separados de produccion y versionados para reemplazo posterior.

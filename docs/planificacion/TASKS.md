@@ -107,7 +107,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** estado de la solicitud a la empresa y lista de faltantes.
 
 ### T-001a — Solución backend base .NET 10
-- **Jira:** GS-52 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** LISTA · Complejidad: M · Riesgo: bajo
+- **Jira:** GS-52 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: M · Riesgo: bajo
 - **Resultado:** `Assaylab_Back` con solución .NET 10 compilable (`dotnet build`), proyectos de ARQUITECTURA §4, proyecto de pruebas unitarias con una prueba real, endpoint `/health/live`, OpenAPI en desarrollo, ProblemDetails global, logging JSON, `global.json`, `.editorconfig`, `.gitignore`, `README.md` con cómo compilar y probar.
 - **Requisitos / fuentes:** REQ-OPS-03; S03 §2 (Clean Architecture, .NET 10); D-02, D-24.
 - **Alcance:** esqueleto y convenciones. **Exclusiones:** base de datos (T-001b), autenticación (T-002), Docker.
@@ -124,10 +124,11 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** versión de SDK distinta entre computadoras → `global.json` con `rollForward: latestFeature`.
 - **Documentación:** README del BE; ESTADO_PROYECTO.
 - **Conflictos:** es la base de todo el BE; nadie más toca la raíz del BE mientras esté activa.
-- **Traspaso:** rama `feat/T-001a-solucion-base`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-006 — Gobierno y automatización del desarrollo
 - **Jira:** GS-72 (Tarea en GS-1, sin estimación). Recursos: GOBIERNO. No altera fechas ni estimaciones originales.
+- **Estado:** EN_QA. Gobierno directo en `developer` implementado y probado; faltan publicación, CI, sincronización documental y conciliación Jira.
 - **Resultado:** reglas permanentes, contribución en español, validación de commits sin reescritura silenciosa, automatización Jira idempotente y evidencia de Scrum/documentación.
 - **Alcance:** AGENTS, protocolo, CONTRIBUTING, hooks/CI de gobierno y herramientas con pruebas. No cambia código de producto ni Word; coordinación concentra escrituras Jira y reservas.
 - **Aceptación:** reglas coherentes en ambos repos, ejemplos válidos, hook y CI rechazan atribución/mensajes inválidos; sincronizador simula por defecto, limita GS, preserva campos protegidos, evita duplicados y exige evidencia para cerrar. Pruebas de errores/timeouts/cierre inválido y revisión independiente; verificar ejecución real del workflow y actualización Jira antes de cerrar.
@@ -141,7 +142,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Reapertura:** requiere nueva decisión humana, revisión de la documentación académica, compatibilidad de PrimeNG/Node/TypeScript y una tarea nueva o reactivación explícita de GS-73.
 
 ### T-001b — PostgreSQL, EF Core, migraciones y pruebas de integración
-- **Jira:** GS-53 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (depende de T-001a) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`
+- **Jira:** GS-53 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`, `SHARED-BE`
 - **Resultado:** `DbContext` con Npgsql, primera migración, `/health/ready` que verifica la base, proyecto `AssayLab.IntegrationTests` con Testcontainers que levanta PostgreSQL real y aplica migraciones, script/guía para PostgreSQL local de desarrollo.
 - **Requisitos / fuentes:** S03 (PostgreSQL + EF Core); REQ-RNF-04; ARQUITECTURA §5, §13.
 - **Alcance:** infraestructura de persistencia, convenciones (UUID v7, UTC, `xmin` como token de concurrencia, snake_case). **Exclusiones:** entidades de negocio (cada módulo las agrega).
@@ -158,10 +159,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos / reversión:** migración inicial se puede recrear mientras no haya datos compartidos.
 - **Documentación:** ARQUITECTURA §2 (versiones confirmadas), README.
 - **Conflictos:** `MIGRACIONES` exclusivo.
-- **Traspaso:** rama `feat/T-001b-persistencia`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-001c — CI del backend
-- **Jira:** GS-54 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001a) · Complejidad: S · Riesgo: bajo · Recursos: `CI:BE`
+- **Jira:** GS-54 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: S · Riesgo: bajo · Recursos: `CI:BE`
 - **Resultado:** workflow de GitHub Actions que en PR y push a `developer` ejecuta restore, build y `dotnet test` (incluidas integraciones con PostgreSQL de servicio o Testcontainers) y publica el reporte de pruebas como artefacto; ignora commits de solo documentación/reservas.
 - **Requisitos:** REQ-OPS-03; S03 §5.6.
 - **Alcance:** CI. **Exclusiones:** CD, imágenes Docker (fase final).
@@ -175,10 +176,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** repos privados con minutos limitados de Actions → registrar consumo.
 - **Documentación:** README (insignia/estado CI).
 - **Conflictos:** `CI` exclusivo.
-- **Traspaso:** rama `feat/T-001c-ci`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-004 — Auditoría transversal (captura)
-- **Jira:** GS-55 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001b) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-55 (subtarea de GS-3, sin estimación) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** tabla `auditoria_evento` append-only, servicio `IAuditoria` para acciones de negocio e interceptor de `SaveChanges` para entidades marcadas `[Auditable]` con antes/después; usuario de base sin `UPDATE/DELETE` sobre la tabla.
 - **Requisitos:** REQ-AUD-01, REQ-AUD-03, REQ-AUD-04, REQ-SOL-06, REQ-RES-03; C-13.
 - **Alcance:** captura. **Exclusiones:** pantalla de consulta (T-041).
@@ -194,10 +195,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** volumen de auditoría → índice por (entidad, id) y fecha.
 - **Documentación:** ARQUITECTURA §12 si cambia algo.
 - **Conflictos:** `SHARED-BE`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-004-auditoria`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-002 — Identidad, roles, permisos y gestión de usuarios (API)
-- **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** PENDIENTE (T-004) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
+- **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
 - **Resultado:** Identity con roles de §1 de requisitos y permisos de ARQUITECTURA §7 sembrados; endpoints: login, refresh (cookie HttpOnly), logout, `me`, cambio de clave, activación/recuperación con token de un uso. Antes de T-022, el proveedor local escribe archivos `.eml` privados fuera de Git con permisos restringidos; nunca imprime enlaces, contraseñas ni tokens en logs. Incluye CRUD de usuarios (crear, editar, deshabilitar; sin eliminar), asignación de roles, bloqueo por intentos, políticas por permiso y CORS por configuración.
 - **Requisitos:** REQ-ACC-01…06, REQ-ADM-01, REQ-OPS-04; D-08, D-17.
 - **Alcance:** API. **Exclusiones:** UI (T-003), cuentas de cliente automáticas (T-021).
@@ -214,10 +215,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos / reversión:** cambios de esquema de Identity son costosos → revisión de `SEGURIDAD_DATOS` antes de integrar.
 - **Documentación:** ARQUITECTURA §7 (si cambia la matriz), `contracts/openapi.v1.json`.
 - **Conflictos:** `CONTRATO:identidad` con T-003 (consumidor).
-- **Traspaso:** rama `feat/T-002-identidad`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-005 — Saneamiento del frontend y CI FE
-- **Jira:** GS-56 (subtarea de GS-4, sin estimación) · Sprint 1 · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`
+- **Jira:** GS-56 (subtarea de GS-4, sin estimación) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`
 - **Resultado:** FE sin restos del proyecto anterior ni registro público; sin `clientSecret`; prueba unitaria corregida; decisión D-07 aplicada (SSR desactivado si se aprueba); `engines`/`.nvmrc`; workflow de CI FE (build + test headless) sobre `developer`; `README` con el flujo de ramas `main`/`developer` (D-01) indicando que `develop` está en desuso.
 - **Requisitos:** C-08, DEF-02, DEF-05, DEF-06, REQ-OPS-03, D-07.
 - **Alcance:** limpieza y CI. **Exclusiones:** login real (T-003); rediseño visual.
@@ -231,10 +232,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** desactivar SSR cambia `angular.json`/`server.ts` → revertir es un solo commit.
 - **Documentación:** README FE.
 - **Conflictos:** `SHARED-FE` con T-003 (serializar: T-005 primero).
-- **Traspaso:** rama `feat/T-005-saneamiento-fe`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-003 — Login real, guardas y menú por rol (FE) + UI de usuarios
-- **Jira:** GS-4 (Tarea 1.1.2) + UI de GS-2 · Sprint 1 · **Estado:** PENDIENTE (T-005; contrato de T-002) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-FE`
+- **Jira:** GS-4 (Tarea 1.1.2) + UI de GS-2 · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-FE`
 - **Resultado:** login contra la API real; eliminación de `admin/admin` (DEF-01); token de acceso en memoria y refresh por cookie; interceptor de refresh; guardas por permiso en cada ruta (DEF-07); menú y dashboard inicial por rol; pantalla de cambio obligatorio de clave; pantallas de administración de usuarios (listar, crear, editar, deshabilitar, asignar roles).
 - **Requisitos:** REQ-ACC-01, 02, 05, 06; REQ-ADM-01.
 - **Alcance:** FE. **Exclusiones:** portal del cliente (T-021).
@@ -249,10 +250,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** cookies entre `localhost:4200` y `:5000` en desarrollo → proxy de desarrollo de Angular (`proxy.conf.json`) para mismo origen.
 - **Documentación:** README FE (proxy de desarrollo).
 - **Conflictos:** `SHARED-FE`.
-- **Traspaso:** rama `feat/T-003-auth-fe`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-010 — Catálogo: casos de estudio, análisis y precios versionados
-- **Jira:** GS-57 (subtarea de GS-9, sin estimación) · Sprint 1 · **Estado:** PENDIENTE (T-001b, T-002) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
+- **Jira:** GS-57 (subtarea de GS-9, sin estimación) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
 - **Resultado:** entidades `caso_estudio`, `analisis`, `caso_estudio_analisis`, `lista_precio`, `precio_analisis`; API de consulta (para secretaria) y administración (ADMIN/DIRECCION_TECNICA); UI mínima de administración de análisis y lista de precios (nueva versión, activar); semilla de datos **de prueba** y cargador desde `docs/insumos/catalogo_analisis.csv` cuando exista (T-000).
 - **Requisitos:** REQ-SOL-02, REQ-SOL-03, REQ-COT-02, REQ-ADM-02, REQ-ADM-03.
 - **Alcance:** catálogo y precios. **Exclusiones:** fórmulas (T-033), plantillas (T-023).
@@ -269,10 +270,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** estructura real del catálogo desconocida (D-05) → modelo revisable al llegar T-000.
 - **Documentación:** ARQUITECTURA §5 si cambia el modelo.
 - **Conflictos:** `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-010-catalogo`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-011 — Solicitud de análisis: dominio, API y número de orden
-- **Jira:** GS-6 (US 1.2) · Sprint 1 · **Estado:** PENDIENTE (T-002, T-004, T-010) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:solicitudes`
+- **Jira:** GS-6 (US 1.2) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:solicitudes`
 - **Resultado:** entidades `cliente`, `solicitud`, `muestra`, `solicitud_analisis`, `secuencia_orden`; asignación transaccional del número de orden (D-04, formato parametrizable); estados `BORRADOR/INCOMPLETA/COMPLETA`; validación de mínimos con lista de faltantes; edición con auditoría.
 - **Requisitos:** REQ-SOL-01, 04, 05, 06; DEF-04; D-04, D-29.
 - **Alcance:** API y dominio. **Exclusiones:** UI (T-012); cotización (T-013).
@@ -289,10 +290,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos / migración:** formato de número por confirmar → guardar número como texto + año + secuencia.
 - **Documentación:** matriz de trazabilidad.
 - **Conflictos:** `MIGRACIONES`; `CONTRATO:solicitudes` con T-012.
-- **Traspaso:** rama `feat/T-011-solicitud-api`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-012 — Solicitud de análisis: interfaz según formato real
-- **Jira:** GS-7 (Tarea 1.2.1) · Sprint 1 · **Estado:** PENDIENTE (T-003; contrato de T-011) · Complejidad: L · Riesgo: medio
+- **Jira:** GS-7 (Tarea 1.2.1) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio
 - **Resultado:** formulario por secciones que replica el formato S09 (rev. 01, 16/01/2024), con bloques condicionales, selector de caso de estudio y marcado de análisis, guardado como borrador, validación con faltantes resaltados, listado de solicitudes con filtros y edición.
 - **Requisitos:** REQ-SOL-01…04; DEF-03, DEF-04; C-09.
 - **Alcance:** FE. **Exclusiones:** cotización.
@@ -307,10 +308,10 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** formulario largo → secciones plegables y guardado de borrador.
 - **Documentación:** manual de usuario (insumo para T-054).
 - **Conflictos:** ninguno exclusivo.
-- **Traspaso:** rama `feat/T-012-solicitud-ui`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-015 — Motor de cálculo de la cotización
-- **Jira:** GS-9 (Tarea 1.3.1) · Sprint 1 · **Estado:** LISTA tras T-001a · Complejidad: S · Riesgo: medio
+- **Jira:** GS-9 (Tarea 1.3.1) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: S · Riesgo: medio
 - **Resultado:** servicio de dominio puro que calcula subtotal por línea, descuento, impuesto y total con `decimal` y redondeo definido; parametrizable según D-06.
 - **Requisitos:** REQ-COT-03; D-06.
 - **Alcance:** dominio. **Exclusiones:** persistencia.
@@ -325,7 +326,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** reglas tributarias sin confirmar → parámetros con valor por defecto 0 hasta D-06.
 - **Documentación:** DECISIONES D-06 si se confirma.
 - **Conflictos:** ninguno.
-- **Traspaso:** rama `feat/T-015-calculo-cotizacion`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-013 — Cotización: generación, emisión y estados (API)
 - **Jira:** GS-8 (US 1.3) · Sprint 1 · **Estado:** PENDIENTE (T-011, T-010, T-015) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
@@ -344,7 +345,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** snapshot incompleto → incluir en `cotizacion` los datos de cliente usados.
 - **Documentación:** OpenAPI.
 - **Conflictos:** `MIGRACIONES`; `CONTRATO:cotizaciones` con T-014, T-020.
-- **Traspaso:** rama `feat/T-013-cotizacion-api`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-014 — Cotización: interfaz de armado
 - **Jira:** GS-8 (US 1.3, parte UI) · Sprint 1 · **Estado:** PENDIENTE (contrato T-013, T-012) · Complejidad: M · Riesgo: medio
@@ -359,7 +360,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** UF, E (PR-COT-01).
 - **Evidencias:** par BE+FE.
 - **Conflictos:** ninguno exclusivo.
-- **Traspaso:** rama `feat/T-014-cotizacion-ui`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-016 — Calidad MVP 1
 - **Jira:** GS-10 (US 1.4) + GS-11 (Tarea 1.4.1) · Sprint 1 · **Estado:** PENDIENTE (T-003, T-012, T-014 integradas) · Complejidad: M · Riesgo: medio
@@ -391,7 +392,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos / migración:** agrega columnas a `cotizacion` → migración aditiva; reversión = migración `Down` sin datos de producción.
 - **Documentación:** OpenAPI; matriz.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:cotizaciones`.
-- **Traspaso:** rama `feat/T-020-versionamiento`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-022 — Bandeja de salida de correo y plantillas de correo
 - **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-001b, T-004) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
@@ -410,7 +411,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** envío de correos reales desde desarrollo → proveedor de desarrollo por defecto.
 - **Documentación:** ARQUITECTURA §11 si cambia.
 - **Conflictos:** `SHARED-BE`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-022-bandeja-correo`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-023 — Motor documental: plantillas versionadas, PDF y archivos (cotización)
 - **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-013; formato real de T-000) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
@@ -428,7 +429,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** motor pesado en contenedor → evaluar en el ADR el impacto en T-055a.
 - **Documentación:** `docs/adr/0001-motor-pdf.md`; ARQUITECTURA §8.
 - **Conflictos:** `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-023-motor-documental`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-028 — Manual guía del cliente v1
 - **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** LISTA · Complejidad: S · Riesgo: bajo
@@ -460,7 +461,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** envío de contraseñas por correo (D-17).
 - **Documentación:** manual del cliente (capturas), OpenAPI.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:portal`.
-- **Traspaso:** rama `feat/T-021-portal`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-024 — Procesos: búsqueda y reenvío de cotización
 - **Jira:** GS-61 (subtarea de GS-12, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-020, T-021) · Complejidad: M · Riesgo: medio
@@ -478,7 +479,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** consultas lentas → índices por identificación y número de orden.
 - **Documentación:** manual de usuario (insumo T-054).
 - **Conflictos:** ninguno exclusivo.
-- **Traspaso:** rama `feat/T-024-procesos`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-025 — Notificaciones internas (campana)
 - **Jira:** GS-62 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: M · Riesgo: bajo · Recursos: `MIGRACIONES`, `SHARED-FE` (encabezado)
@@ -496,7 +497,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** consultas periódicas frecuentes → intervalo configurable.
 - **Documentación:** D-26 si cambia la lista.
 - **Conflictos:** `SHARED-FE`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-025-notificaciones`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-026 — Confirmación administrativa del pago
 - **Jira:** GS-17 (US 2.3) + GS-18 (Tarea 2.3.1) · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: S · Riesgo: medio · Recursos: `MIGRACIONES`
@@ -514,7 +515,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** registro accidental → confirmación en UI y auditoría.
 - **Documentación:** manual de usuario.
 - **Conflictos:** `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-026-pago`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-027 — Calidad MVP 2
 - **Jira:** GS-19 (US 2.4) + GS-20 (Tarea 2.4.1) · Sprint 2 · **Estado:** PENDIENTE (T-016, T-020, T-021, T-024, T-025, T-026 integradas) · Complejidad: M · Riesgo: medio
@@ -540,7 +541,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** OT sin análisis por cotización vacía → bloqueado por regla de emisión (T-013).
 - **Documentación:** ARQUITECTURA §6.3.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:ot`.
-- **Traspaso:** rama `feat/T-030-ot`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-044 — Documento de orden de trabajo
 - **Jira:** GS-63 (subtarea de GS-22, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-030, T-023; formato X03) · Complejidad: S · Riesgo: medio · Recursos: `PLANTILLAS`
@@ -553,7 +554,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Criterios de aceptación:** PR-DOC-02 aprobada por la empresa.
 - **Pruebas / evidencias:** I, M; PDF con datos ficticios.
 - **Conflictos:** `PLANTILLAS`.
-- **Traspaso:** rama `feat/T-044-documento-ot`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-031 — Bandejas general y personal del analista
 - **Jira:** GS-24 (US 3.2) + GS-25 (Tarea 3.2.1) · Sprint 3 · **Estado:** PENDIENTE (T-030) · Complejidad: L · Riesgo: medio · Recursos: `CONTRATO:ot`
@@ -571,7 +572,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** confusión por múltiples analistas → mostrar quién tiene la OT en su bandeja.
 - **Documentación:** manual de analista.
 - **Conflictos:** `CONTRATO:ot`.
-- **Traspaso:** rama `feat/T-031-bandejas`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-033 — Motor de fórmulas versionadas
 - **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-010; datos de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
@@ -589,7 +590,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** fórmulas reales complejas (curvas, diluciones) → registrar casos no soportados como decisión.
 - **Documentación:** ADR 0002.
 - **Conflictos:** `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-033-formulas`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-032 — Registro de resultados (formulario dinámico)
 - **Jira:** GS-26 (US 3.3) + GS-27 (Tarea 3.3.1) · Sprint 3 · **Estado:** PENDIENTE (T-031, T-033) · Complejidad: XL · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:resultados`
@@ -607,7 +608,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** pérdida de datos por conflicto → nunca sobrescribir sin `If-Match`.
 - **Documentación:** manual de analista.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:resultados`.
-- **Traspaso:** rama `feat/T-032-resultados`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-034 — Calidad MVP 3
 - **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** PENDIENTE · Complejidad: M
@@ -628,7 +629,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** U, A, UF, E.
 - **Evidencias:** reporte.
 - **Conflictos:** `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-040-cierre-tecnico`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-041 — Consulta de auditoría
 - **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** PENDIENTE (T-004) · Complejidad: M · Riesgo: medio
@@ -642,7 +643,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** A, UF, E.
 - **Evidencias:** reporte.
 - **Conflictos:** ninguno exclusivo.
-- **Traspaso:** rama `feat/T-041-auditoria-consulta`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-042 — Vista previa del informe y revisión técnica
 - **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** PENDIENTE (T-040, T-023; formato X04) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
@@ -656,7 +657,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** I, A, M.
 - **Evidencias:** PDF de ejemplo con datos ficticios; evidencia de envío con proveedor de desarrollo.
 - **Conflictos:** `PLANTILLAS`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-042-vista-previa`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-056 — Dominio y Amazon SES listos para producción
 - **Jira:** GS-65 (subtarea de GS-43, sin estimación) · Sprint 5 en Jira (hereda el sprint de GS-43), pero debe empezarse en el Sprint 4 por RK-06 · **Estado:** BLOQUEADA (D-20, D-21; cuenta AWS) · Complejidad: M · Riesgo: alto · Recursos: `INFRA`
@@ -688,7 +689,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Riesgos:** firma expuesta → almacenamiento restringido y sin descarga para otros roles.
 - **Documentación:** ARQUITECTURA §8.
 - **Conflictos:** `PLANTILLAS`, `MIGRACIONES`.
-- **Traspaso:** rama `feat/T-050-informe-final`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-051 — Integración con Amazon SES
 - **Jira:** GS-42 (US 5.2) + GS-43 (Tarea 5.2.1) · Sprint 5 · **Estado:** PENDIENTE (T-022; envío real requiere T-056) · Complejidad: M · Riesgo: alto
@@ -701,7 +702,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** I, M.
 - **Evidencias:** reporte; cabeceras de un correo recibido (sin datos personales).
 - **Conflictos:** ninguno exclusivo.
-- **Traspaso:** rama `feat/T-051-ses`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-052 — Portal: informes finales, descarga segura y QR
 - **Jira:** GS-44 (US 5.3) + GS-45 (Tarea 5.3.1) · Sprint 5 · **Estado:** PENDIENTE (T-050, T-021) · Complejidad: M · Riesgo: alto
@@ -714,7 +715,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Criterios de aceptación:** PR-POR-05, PR-POR-06, PR-INF-04 aprobadas.
 - **Pruebas:** A, UF, E.
 - **Evidencias:** reporte.
-- **Traspaso:** rama `feat/T-052-portal-informes`.
+- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-053 — Pruebas finales MVP 5, regresión completa y aceptación
 - **Jira:** GS-46 (Tarea 5.3.2) · Sprint 5 · **Estado:** PENDIENTE · Complejidad: L

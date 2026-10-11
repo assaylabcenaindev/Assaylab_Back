@@ -1,6 +1,6 @@
 # Histórico de tareas y aportes
 
-Última conciliación: **2026-10-08** (America/Guayaquil).
+Última conciliación técnica: **2026-10-11** (America/Guayaquil). La conciliación Jira más reciente registrada sigue siendo la del 2026-10-08 hasta completar publicación y CI.
 
 Este documento conserva una vista verificable del trabajo integrado y de las contribuciones del equipo. Sus fuentes son `origin/developer` de ambos repositorios, `RESERVAS.json`, `ENTREGAS.md`, las evidencias versionadas y la lectura de Jira del 2026-10-08.
 
@@ -24,16 +24,16 @@ Este documento conserva una vista verificable del trabajo integrado y de las con
 | T-005 | GS-56 | Saneamiento frontend integrado en `dd878c3`; CI verificada | COMPLETADA |
 | T-015 | GS-9 | Motor de cálculo integrado en `e606c4b`; 26/26 pruebas | COMPLETADA |
 
-### Tareas con avance integrado y cierre pendiente
+### Tareas con cierre técnico local y puertas de publicación pendientes
 
-| Tarea | Jira | Avance comprobado | Estado técnico al 2026-10-08 |
+| Tarea | Jira | Avance comprobado | Estado técnico al 2026-10-11 |
 |---|---|---|---|
-| T-002 | GS-2 | Identidad integrada y validación local por roles | EN_QA |
-| T-003 | GS-4 | Guardas y autorización integradas en FE `20de079`; 16/16 pruebas | EN_QA |
-| T-006 | GS-72 | Gobierno y sincronizador Jira integrados; 20/20 pruebas | EN_QA |
-| T-010 | GS-57 | Catálogo BE/FE integrado; 30/30 integraciones y validación API | EN_QA |
-| T-011 | GS-6 | API de solicitudes integrada en BE `5e973c9` | EN_QA |
-| T-012 | GS-7 | Interfaz integrada en FE `b45425d`; 23/23 pruebas | EN_QA |
+| T-002 | GS-2 | Bloqueo, revocación, recuperación, CORS y OpenAPI corregidos en `ab57844`; regresión combinada verde | EN_QA: falta CI/capturas/Jira |
+| T-003 | GS-4 | Restauración, cambio obligatorio, guardas y menú por permiso; FE 34/34 | EN_QA: falta captura/Jira |
+| T-006 | GS-72 | Flujo directo en `developer`, QA por SHA y automatización actualizados; 8/8 + 20/20 pruebas | EN_QA: falta CI/copia/Jira |
+| T-010 | GS-57 | Permiso de precios, activación transaccional y auditoría en `10ebf87`/`c7a141f` | EN_QA: falta captura/Jira |
+| T-011 | GS-6 | Contrato completo, numeración atómica y concurrencia en `5ba84cd`; backend 42/42 integraciones | EN_QA: falta CI/Jira |
+| T-012 | GS-7 | Recarga y reconstrucción completa desde API en `4980ff1`; FE 34/34 | EN_QA: falta captura/Jira |
 | T-028 | GS-60 | Manual provisional integrado en `b74d243` | EN_REVISION |
 
 ## 3. Aportes comprobados de Jhoel Suárez
@@ -55,7 +55,7 @@ Al iniciar esta conciliación, `origin/developer` registraba **30 commits en bac
 
 Se confirmó la cuenta asignable activa `Jhoel Suárez`. Solo se modificaron responsable y comentarios de evidencia; se conservaron estados existentes, fechas, estimaciones y sprints.
 
-La política fue reemplazada más tarde el mismo 2026-10-08 por D-34: el backlog vuelve a quedar sin preasignación y los aportes se conservan en comentarios e histórico, no mediante una asignación permanente.
+La política fue reemplazada por D-34 y, finalmente, por D-35 el 2026-10-11. El flujo vigente trabaja directamente en `developer`, sin rotación semanal ni dependencia respecto de otra persona; los aportes se conservan en comentarios e histórico.
 
 | Jira | Estado Jira verificado en la conciliación inicial | Responsable inicial | Acción inicial |
 |---|---|---|---|
@@ -67,15 +67,14 @@ La política fue reemplazada más tarde el mismo 2026-10-08 por D-34: el backlog
 | GS-7 | Done | Jhoel Suárez | Asignada y comentada; el plan técnico sigue EN_QA |
 | GS-60 | In Progress | Jhoel Suárez | Asignada y comentada |
 
-Estado vigente tras D-34, el mismo 2026-10-08: `GS-2`, `GS-72`, `GS-4`, `GS-57`, `GS-6`, `GS-7` y `GS-60` quedan `In Progress`, sin responsable, con etiquetas `qa-automatico` y `cola-oportunista`. La atribución histórica permanece en este documento y en los comentarios de Jira.
+Última lectura Jira registrada, 2026-10-11: `GS-2`, `GS-72`, `GS-4`, `GS-57`, `GS-6` y `GS-7` permanecen `In Progress`. No se modificaron fechas, estimaciones ni sprints. La atribución histórica permanece en este documento y en los comentarios de Jira.
 
 ## 5. Pendientes de cierre
 
-- T-003: auditoría completa y menú por rol.
-- T-006: verificación final del workflow/CI y cierre técnico.
-- T-010: recorrido en navegador y prueba explícita de `PRECIOS_GESTIONAR`.
-- T-011: completar QA funcional del contrato de solicitudes.
-- T-012: contrato completo de cliente/tipo de servicio y recorrido HTTP/UI.
+- T-002/T-003: publicar, comprobar CI y capturar login, recuperación y permisos.
+- T-006: comprobar workflows publicados, sincronizar la copia frontend y liberar la reserva.
+- T-010: capturar el recorrido en navegador y la respuesta según `PRECIOS_GESTIONAR`.
+- T-011/T-012: capturar alta, recarga y edición de una solicitud persistida.
 - T-028: capturas, URL oficial y PDF final.
 
 Ante una discrepancia futura, prevalecen las reservas remotas y la evidencia integrada según `PROTOCOLO_MULTIAGENTE.md`.

@@ -19,9 +19,9 @@ Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara cor
 
 ## 2. Decisiones
 
-### Resolución aprobada el 2026-10-08
+### Resolución aprobada el 2026-10-11
 
-- D-34 APROBADA: una persona implementa por semana (Justin esta semana, Jhoel la siguiente y alternancia posterior), sin preasignación del backlog por equipo/persona. Un agente QA automático independiente prueba cada SHA y publica evidencia. Se puede adelantar trabajo sin modificar fechas, sprints ni estimaciones de Jira.
+- D-35 APROBADA: todo trabajo se realiza directamente en `developer`; no se crean ramas de tarea y `main` queda intocable hasta la promoción final. Un escritor por repositorio, backend y frontend en paralelo, QA independiente sobre el SHA exacto. D-34 queda sustituida: no existe rotación semanal ni dependencia respecto de otra persona. Las fechas, sprints y estimaciones de Jira permanecen intactas.
 
 ### Resoluciones aprobadas el 2026-09-30
 
@@ -69,7 +69,8 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | D-29 | Muestras por solicitud | PROPUESTA | S09 describe una muestra por formato; S02 no lo limita. | Modelo 1..n muestras por solicitud; la interfaz inicia con una y permite agregar. Confirmar con la empresa. | T-011, T-012, T-030. |
 | D-31 | Atribución de agentes de IA en Git | **APROBADA** por el usuario el 2026-09-29 | Los commits de planificación llevaban `Co-Authored-By: Claude` y GitHub mostraba "and claude". El usuario pidió que solo figuren JustinGomezcoello y JOURT1, desde ahora y para siempre en el proyecto. | Sin trailers de IA en commits ni PR (configuración `.claude/settings.json`, hook `.githooks/commit-msg`, regla en `AGENTS.md`). Excepción única autorizada al "sin force push": reescritura de mensajes de los commits de planificación del 2026-09-28/29 en `developer` de ambos repos, con `--force-with-lease`, contenido idéntico y respaldo local `backup/developer-antes-reescritura`. Hashes antiguos → nuevos (BE): `d0eabc2`→`746c5bb`, `26c280d`→`7e6f8f4`, `b315476`→`0e01d94`, `758ce98`→`f59c87c`, `6103341`→`5f0eab3`. | Todas. |
 | D-30 | Versión del frontend | APROBADA por el usuario el 2026-09-30 | R-FE y S03/S05 fijan Angular 20; el usuario confirmó expresamente que debe mantenerse para conservar coherencia documental. | Mantener Angular 20 y sus dependencias compatibles. Se revierte la prueba de migración y se cancela T-005b/GS-73. Una actualización futura exige decisión humana y actualización documental previa. | T-005, T-055a. |
-| D-34 | Rotación semanal y QA independiente | **APROBADA por el usuario el 2026-10-08** | Una persona implementadora por semana; Justin y Jhoel alternan. El backlog no se reparte por computadora/persona. | Cola oportunista sin preasignación; reserva justo al iniciar; workflows como agente QA automático; cierre solo con dictamen y criterios cubiertos. Fechas/estimaciones Jira intactas. | Todas. |
+| D-34 | Rotación semanal y QA independiente | **SUSTITUIDA por D-35 el 2026-10-11** | La rotación fue una organización temporal y no debe convertirse en dependencia ni quedar como requisito operativo. | Se conserva la revisión independiente; se elimina la rotación semanal y toda espera respecto de otra persona. | Todas. |
+| D-35 | Flujo Git directo en `developer` | **APROBADA por el usuario el 2026-10-11** | Ambos repositorios deben conservar solamente `main` y `developer`; `main` no se toca hasta la promoción final. | Implementar y publicar directamente en `developer`, sin ramas de tarea. Un escritor por repositorio; BE y FE pueden avanzar en paralelo. QA revisa el SHA exacto en checkout temporal o detached. Antes de cada push: actualizar, probar y comprobar que el remoto no avanzó. Nunca reescribir historia para corregir un fallo posterior. | Todas. |
 
 ## 3. Contradicciones registradas
 
