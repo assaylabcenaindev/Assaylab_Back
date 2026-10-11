@@ -10,7 +10,7 @@ public sealed class SolicitudTests
 
     [Fact]
     public void Solicitud_IncompletaLuegoCompleta()
-    { var cliente = new Cliente("0991234567001", "Cliente sintético"); var solicitud = new Solicitud(cliente); solicitud.Actualizar(null, [new MuestraEntrada("Agua")], []); Assert.False(solicitud.Validar()); Assert.Contains("analisis", solicitud.Faltantes()); solicitud.Actualizar(null, [new MuestraEntrada("Agua")], [Guid.NewGuid()]); Assert.True(solicitud.Validar()); Assert.Equal(EstadoSolicitud.Completa, solicitud.Estado); }
+    { var cliente = new Cliente("0991234567001", "Cliente sintético"); var solicitud = new Solicitud(cliente); solicitud.Actualizar(null, null, [new MuestraEntrada("Agua")], []); Assert.False(solicitud.Validar()); Assert.Contains("analisis", solicitud.Faltantes()); solicitud.Actualizar(null, null, [new MuestraEntrada("Agua")], [Guid.NewGuid()]); Assert.True(solicitud.Validar()); Assert.Equal(EstadoSolicitud.Completa, solicitud.Estado); }
 
     [Fact]
     public void NumeroNoPuedeCambiar()

@@ -403,6 +403,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("anio_orden");
 
+                    b.Property<Guid?>("CasoEstudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("caso_estudio_id");
+
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uuid")
                         .HasColumnName("cliente_id");
@@ -439,6 +443,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CasoEstudioId");
 
                     b.HasIndex("ClienteId");
 
@@ -933,6 +939,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Solicitud", b =>
                 {
+                    b.HasOne("AssayLab.Domain.Catalogo.CasoEstudio", null)
+                        .WithMany()
+                        .HasForeignKey("CasoEstudioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AssayLab.Domain.Solicitudes.Cliente", "Cliente")
                         .WithMany("Solicitudes")
                         .HasForeignKey("ClienteId")
