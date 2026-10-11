@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AssayLab.Api.Identidad;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -70,14 +71,61 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         var usuario = await CrearUsuarioAsync(fabrica.Services, "http-cambio-clave", "ADMIN");
 
         var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave });
+        var cookieInicial = ExtraerCookie(login);
         var sesion = await login.Content.ReadFromJsonAsync<SesionRespuesta>();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
 
         var cambio = await cliente.PostAsJsonAsync("/api/v1/auth/cambiar-clave", new { claveActual = Clave, nuevaClave = NuevaClave });
 
         Assert.Equal(HttpStatusCode.NoContent, cambio.StatusCode);
+        var refreshAnterior = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
+        refreshAnterior.Headers.Add("Cookie", cookieInicial);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.SendAsync(refreshAnterior)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = NuevaClave })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Recuperar_NoRevelaExistenciaNiToken()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "http-recuperacion", "SECRETARIA");
+
+        var existente = await cliente.PostAsJsonAsync("/api/v1/auth/recuperar", new { email = usuario.Email });
+        var inexistente = await cliente.PostAsJsonAsync("/api/v1/auth/recuperar", new { email = $"inexistente-{Guid.CreateVersion7()}@prueba.local" });
+
+        Assert.Equal(HttpStatusCode.Accepted, existente.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, inexistente.StatusCode);
+        using var jsonExistente = JsonDocument.Parse(await existente.Content.ReadAsStringAsync());
+        using var jsonInexistente = JsonDocument.Parse(await inexistente.Content.ReadAsStringAsync());
+        Assert.Equal(jsonExistente.RootElement.GetProperty("mensaje").GetString(), jsonInexistente.RootElement.GetProperty("mensaje").GetString());
+        Assert.False(jsonExistente.RootElement.TryGetProperty("token", out _));
+        Assert.False(jsonInexistente.RootElement.TryGetProperty("token", out _));
+    }
+
+    [Fact]
+    public async Task Cors_PermiteSpaLocalYRechazaOrigenAjeno()
+    {
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+
+        var permitida = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/login");
+        permitida.Headers.Add("Origin", "http://127.0.0.1:4600");
+        permitida.Headers.Add("Access-Control-Request-Method", "POST");
+        var respuestaPermitida = await cliente.SendAsync(permitida);
+
+        Assert.Equal(HttpStatusCode.NoContent, respuestaPermitida.StatusCode);
+        Assert.Equal("http://127.0.0.1:4600", respuestaPermitida.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Equal("true", respuestaPermitida.Headers.GetValues("Access-Control-Allow-Credentials").Single());
+
+        var rechazada = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/login");
+        rechazada.Headers.Add("Origin", "https://origen-no-autorizado.example");
+        rechazada.Headers.Add("Access-Control-Request-Method", "POST");
+        var respuestaRechazada = await cliente.SendAsync(rechazada);
+
+        Assert.False(respuestaRechazada.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
     [Fact]
@@ -120,6 +168,34 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         var sesionAdmin = await loginAdmin.Content.ReadFromJsonAsync<SesionRespuesta>();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesionAdmin!.AccessToken);
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/usuarios/")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ActualizarRoles_RevocaRefreshEmitidoAnteriormente()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var objetivo = await CrearUsuarioAsync(fabrica.Services, "http-rol-objetivo", "SECRETARIA");
+        var administrador = await CrearUsuarioAsync(fabrica.Services, "http-rol-admin", "ADMIN");
+
+        var loginObjetivo = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = objetivo.Email, clave = Clave });
+        var cookieAnterior = ExtraerCookie(loginObjetivo);
+        var loginAdmin = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = administrador.Email, clave = Clave });
+        var sesionAdmin = await loginAdmin.Content.ReadFromJsonAsync<SesionRespuesta>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesionAdmin!.AccessToken);
+
+        var actualizacion = await cliente.PutAsJsonAsync($"/api/v1/usuarios/{objetivo.Id}", new
+        {
+            nombre = objetivo.Nombre,
+            roles = new[] { "ANALISTA" },
+            activo = true,
+        });
+        Assert.Equal(HttpStatusCode.NoContent, actualizacion.StatusCode);
+
+        var refreshAnterior = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
+        refreshAnterior.Headers.Add("Cookie", cookieAnterior);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.SendAsync(refreshAnterior)).StatusCode);
     }
 
     private const string Clave = "ClaveLocalPrueba!2026";

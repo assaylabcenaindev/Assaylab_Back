@@ -1,5 +1,6 @@
 using AssayLab.Api.Identidad;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -44,9 +45,9 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         using (var alcance = servicios.CreateScope())
         {
             var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
-            var emitido = await recuperacion.SolicitarAsync(correo, CancellationToken.None);
-            Assert.NotNull(emitido);
-            token = emitido!;
+            await recuperacion.SolicitarAsync(correo, CancellationToken.None);
+            token = alcance.ServiceProvider.GetRequiredService<EntregaRecuperacionPrueba>().Token
+                ?? throw new InvalidOperationException("No se capturó el token de recuperación.");
         }
 
         using (var alcance = servicios.CreateScope())
@@ -63,13 +64,53 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         Assert.True(await gestor.CheckPasswordAsync(usuarioVerificado!, "NuevaClaveLocal!2026"));
     }
 
+    [Fact]
+    public async Task Restablecer_RechazaTokenExpiradoYConservaClave()
+    {
+        await using var migrador = fixture.CrearContexto();
+        await migrador.Database.MigrateAsync();
+        var correo = $"recuperacion-expirada-{Guid.CreateVersion7()}@prueba.local";
+        var usuario = new UsuarioAssayLab
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = correo,
+            Email = correo,
+            EmailConfirmed = true,
+            LockoutEnabled = true,
+            Nombre = "Prueba expirada",
+        };
+        await using var servicios = CrearServicios();
+        using (var alcance = servicios.CreateScope())
+        {
+            var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+            Assert.True((await usuarios.CreateAsync(usuario, "ClaveLocalPrueba!2026")).Succeeded);
+            var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
+            await recuperacion.SolicitarAsync(correo, CancellationToken.None);
+        }
+
+        var token = servicios.GetRequiredService<EntregaRecuperacionPrueba>().Token
+            ?? throw new InvalidOperationException("No se capturó el token.");
+        await using (var db = fixture.CrearContexto())
+        {
+            var expirada = DateTime.UtcNow.AddMinutes(-1);
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE assaylab.token_recuperacion_clave SET expira_en = {expirada} WHERE usuario_id = {usuario.Id}");
+        }
+
+        using var verificacion = servicios.CreateScope();
+        var servicio = verificacion.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
+        Assert.False(await servicio.RestablecerAsync(token, "NuevaClaveLocal!2026", CancellationToken.None));
+        var usuariosVerificacion = verificacion.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        var persistido = await usuariosVerificacion.FindByIdAsync(usuario.Id.ToString());
+        Assert.True(await usuariosVerificacion.CheckPasswordAsync(persistido!, "ClaveLocalPrueba!2026"));
+    }
+
     private ServiceProvider CrearServicios()
     {
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:AssayLab"] = fixture.Conexion,
             ["ASPNETCORE_ENVIRONMENT"] = "Development",
-            ["Identidad:Recuperacion:DevolverTokenEnDesarrollo"] = "true",
+            ["Identidad:Jwt:Clave"] = "clave-local-de-pruebas-con-longitud-suficiente-2026",
         }).Build();
         var servicios = new ServiceCollection();
         servicios.AddSingleton<IConfiguration>(configuracion);
@@ -79,7 +120,21 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         servicios.AgregarIdentidad();
         servicios.AddSingleton<IContextoAuditoria>(AssayLab.IntegrationTests.Auditoria.ContextoAuditoriaPrueba.Vacio);
         servicios.AddScoped<IAuditoria, AuditoriaEf>();
+        servicios.AddScoped<ServicioSesion>();
         servicios.AddScoped<ServicioRecuperacionClave>();
+        servicios.AddSingleton<EntregaRecuperacionPrueba>();
+        servicios.AddSingleton<IEntregaRecuperacionClave>(sp => sp.GetRequiredService<EntregaRecuperacionPrueba>());
         return servicios.BuildServiceProvider();
+    }
+
+    private sealed class EntregaRecuperacionPrueba : IEntregaRecuperacionClave
+    {
+        public string? Token { get; private set; }
+
+        public Task EntregarAsync(string email, string token, CancellationToken cancellationToken)
+        {
+            Token = token;
+            return Task.CompletedTask;
+        }
     }
 }

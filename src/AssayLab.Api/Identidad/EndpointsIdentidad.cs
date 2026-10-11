@@ -31,18 +31,21 @@ public static class EndpointsIdentidad
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
             return Results.Ok(sesion);
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .WithName("IniciarSesion").WithSummary("Autentica un usuario autorizado y emite sesión rotatoria.")
+            .Produces<SesionRespuesta>().ProducesProblem(StatusCodes.Status401Unauthorized);
         auth.MapPost("/refresh", async (HttpRequest solicitud, HttpResponse respuesta, ServicioSesion sesiones, CancellationToken ct) =>
         {
             var sesion = await sesiones.RotarAsync(solicitud.Cookies["assaylab_refresh"], respuesta, ct);
             return sesion is null ? Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Sesión no válida.") : Results.Ok(sesion);
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .WithName("RenovarSesion").Produces<SesionRespuesta>().ProducesProblem(StatusCodes.Status401Unauthorized);
         auth.MapPost("/logout", async (HttpRequest solicitud, HttpResponse respuesta, ServicioSesion sesiones, CancellationToken ct) =>
         {
             await sesiones.RevocarAsync(solicitud.Cookies["assaylab_refresh"], ct);
             respuesta.Cookies.Delete("assaylab_refresh", new CookieOptions { Path = "/api/v1/auth" });
             return Results.NoContent();
-        }).AllowAnonymous();
+        }).AllowAnonymous().WithName("CerrarSesion").Produces(StatusCodes.Status204NoContent);
         auth.MapGet("/me", async (ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>
         {
             var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
@@ -50,8 +53,8 @@ public static class EndpointsIdentidad
             if (usuario is null) return Results.Unauthorized();
             var roles = await usuarios.GetRolesAsync(usuario);
             return Results.Ok(new UsuarioRespuesta(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null));
-        }).RequireAuthorization();
-        auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        }).RequireAuthorization().WithName("ObtenerUsuarioActual").Produces<UsuarioRespuesta>().Produces(StatusCodes.Status401Unauthorized);
+        auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             var id = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier); var usuario = id is null ? null : await usuarios.FindByIdAsync(id);
@@ -71,20 +74,25 @@ public static class EndpointsIdentidad
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["clave"] = resultado.Errors.Select(x => x.Description).ToArray() });
             }
             usuario.RequiereCambioClave = false; await usuarios.UpdateAsync(usuario);
+            await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "CAMBIO_CLAVE", "OK"));
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireAuthorization().WithName("CambiarClave").Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status401Unauthorized);
         auth.MapPost("/recuperar", async (RecuperarClave entrada, ServicioRecuperacionClave recuperacion, CancellationToken ct) =>
         {
-            var token = await recuperacion.SolicitarAsync(entrada.Email, ct);
-            return Results.Accepted(value: token is null ? null : new { token });
-        }).AllowAnonymous();
+            await recuperacion.SolicitarAsync(entrada.Email, ct);
+            return Results.Accepted(value: new RecuperacionAceptada("Si la cuenta existe, se enviaron las instrucciones."));
+        }).AllowAnonymous().WithName("SolicitarRecuperacionClave")
+            .Produces<RecuperacionAceptada>(StatusCodes.Status202Accepted);
         auth.MapPost("/restablecer", async (RestablecerClave entrada, ServicioRecuperacionClave recuperacion, CancellationToken ct) =>
             await recuperacion.RestablecerAsync(entrada.Token, entrada.NuevaClave, ct)
                 ? Results.NoContent()
-                : Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["El token no es válido, expiró o ya fue utilizado."] })).AllowAnonymous();
+                : Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["El token no es válido, expiró o ya fue utilizado."] })).AllowAnonymous()
+            .WithName("RestablecerClave").Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
         var gestion = app.MapGroup("/api/v1/usuarios").WithTags("Usuarios").RequireAuthorization(Permisos.GestionarUsuarios);
         gestion.MapGet("/", async (UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>
@@ -111,20 +119,21 @@ public static class EndpointsIdentidad
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct);
             return Results.Created($"/api/v1/usuarios/{usuario.Id}", new { usuario.Id });
         });
-        gestion.MapPut("/{id:guid}", async (Guid id, EditarUsuario entrada, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        gestion.MapPut("/{id:guid}", async (Guid id, EditarUsuario entrada, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound();
             if (entrada.Roles.Count == 0 || entrada.Roles.Any(rol => !Permisos.Roles.ContainsKey(rol))) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
             usuario.Nombre = entrada.Nombre.Trim(); usuario.LockoutEnd = entrada.Activo ? null : DateTimeOffset.MaxValue;
             await usuarios.UpdateAsync(usuario); var actuales = await usuarios.GetRolesAsync(usuario); await usuarios.RemoveFromRolesAsync(usuario, actuales); await usuarios.AddToRolesAsync(usuario, entrada.Roles);
+            await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_ACTUALIZADO", "OK", JsonSerializer.Serialize(new { roles = actuales }), JsonSerializer.Serialize(new { activo = entrada.Activo, roles = entrada.Roles })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
         });
-        gestion.MapPost("/{id:guid}/deshabilitar", async (Guid id, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        gestion.MapPost("/{id:guid}/deshabilitar", async (Guid id, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-            var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound(); usuario.LockoutEnd = DateTimeOffset.MaxValue; await usuarios.UpdateAsync(usuario);
+            var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound(); usuario.LockoutEnd = DateTimeOffset.MaxValue; await usuarios.UpdateAsync(usuario); await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_DESHABILITADO", "OK", DespuesJson: "{\"activo\":false}"));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
         });

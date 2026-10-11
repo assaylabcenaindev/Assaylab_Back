@@ -5,8 +5,10 @@ using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
+using AssayLab.Api.OpenApi;
 using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Infrastructure.Catalogo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -28,7 +30,11 @@ builder.Logging.AddJsonConsole(options =>
     };
 });
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(opciones =>
+{
+    opciones.AddDocumentTransformer<SeguridadOpenApiTransformer>();
+    opciones.AddOperationTransformer<SeguridadOperacionOpenApiTransformer>();
+});
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
 var origenesSpa = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -39,6 +45,7 @@ builder.Services.AddCors(opciones => opciones.AddPolicy("Spa", politica =>
 }));
 builder.Services.AddScoped<ServicioSesion>();
 builder.Services.AddScoped<ServicioRecuperacionClave>();
+builder.Services.AddScoped<IEntregaRecuperacionClave, EntregaRecuperacionClaveArchivo>();
 builder.Services.AddScoped<IAuthorizationHandler, UsuarioVigenteHandler>();
 var claveJwt = builder.Configuration["Identidad:Jwt:Clave"];
 if (!string.IsNullOrWhiteSpace(claveJwt))
@@ -65,6 +72,10 @@ builder.Services.AddAuthorization(opciones =>
         opciones.AddPolicy(permiso, politica => politica
             .RequireAuthenticatedUser()
             .AddRequirements(new UsuarioVigenteRequirement(permiso)));
+    opciones.AddPolicy(Permisos.SolicitudConsultar, politica => politica
+        .RequireAuthenticatedUser()
+        .AddRequirements(new UsuarioVigenteRequirement(
+            permisosAlternativos: [Permisos.SolicitudRegistrar, Permisos.SolicitudEditar])));
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();

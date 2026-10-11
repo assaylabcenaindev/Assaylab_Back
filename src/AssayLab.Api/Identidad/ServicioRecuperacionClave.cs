@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -14,9 +15,11 @@ public sealed class ServicioRecuperacionClave(
     AssayLabDbContext db,
     TimeProvider reloj,
     IConfiguration configuracion,
-    IAuditoria auditoria)
+    IAuditoria auditoria,
+    IEntregaRecuperacionClave entrega,
+    ServicioSesion sesiones)
 {
-    public async Task<string?> SolicitarAsync(string email, CancellationToken ct)
+    public async Task SolicitarAsync(string email, CancellationToken ct)
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var usuario = await usuarios.FindByEmailAsync(email.Trim());
@@ -25,7 +28,7 @@ public sealed class ServicioRecuperacionClave(
             auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", "desconocido", "RECUPERACION_SOLICITADA", "RECHAZADO", DespuesJson: JsonSerializer.Serialize(new { motivo = usuario is null ? "usuario_no_encontrado" : "usuario_bloqueado" })));
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
-            return null;
+            return;
         }
 
         var token = await usuarios.GeneratePasswordResetTokenAsync(usuario);
@@ -38,11 +41,7 @@ public sealed class ServicioRecuperacionClave(
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "RECUPERACION_SOLICITADA", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
-
-        return configuracion.GetValue("Identidad:Recuperacion:DevolverTokenEnDesarrollo", false)
-            && string.Equals(configuracion["ASPNETCORE_ENVIRONMENT"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase)
-            ? token
-            : null;
+        await entrega.EntregarAsync(usuario.Email!, token, ct);
     }
 
     public async Task<bool> RestablecerAsync(string token, string nuevaClave, CancellationToken ct)
@@ -84,6 +83,7 @@ public sealed class ServicioRecuperacionClave(
         solicitud.Consumir(ahora);
         usuario.RequiereCambioClave = false;
         await usuarios.UpdateAsync(usuario);
+        await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "CLAVE_RESTABLECIDA", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);

@@ -77,7 +77,7 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         actual.Revocar(ahora);
         await db.SaveChangesAsync(ct);
         var usuario = await usuarios.FindByIdAsync(actual.UsuarioId.ToString());
-        var sesion = usuario is null || !usuario.LockoutEnabled || await usuarios.IsLockedOutAsync(usuario)
+        var sesion = usuario is null || await usuarios.IsLockedOutAsync(usuario)
             ? null
             : await CrearAsync(usuario, respuesta, ct, actual.Familia);
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", actual.UsuarioId.ToString(), "REFRESH_EXITOSO", sesion is null ? "RECHAZADO" : "OK", DespuesJson: JsonSerializer.Serialize(new { emitida = sesion is not null })));
@@ -107,6 +107,18 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", actual.UsuarioId.ToString(), "LOGOUT", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
+    }
+
+    public async Task RevocarUsuarioAsync(Guid usuarioId, CancellationToken ct)
+    {
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var activos = await db.TokensActualizacion
+            .Where(x => x.UsuarioId == usuarioId && x.RevocadoEn == null && x.ExpiraEn > ahora)
+            .ToListAsync(ct);
+        foreach (var token in activos)
+        {
+            token.Revocar(ahora);
+        }
     }
 
     public async Task<IReadOnlyCollection<string>> ObtenerPermisosAsync(IEnumerable<string> roles)
