@@ -49,7 +49,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-011 | GS-6 | EN_QA | Contrato S09 completo en `efdaa16`, migración aplicada, 27/27 unitarias y 52/52 integraciones PostgreSQL en CI; Jira conciliada, pendiente validación de negocio de mínimos/per-muestra. |
 | T-012 | GS-7 | EN_QA | Angular 20 `f722512`, 42/42 pruebas, CI verde y recorrido E2E real con recarga, dos muestras y estado COMPLETA; Jira conciliada, pendiente aceptación de negocio. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
-| T-013 | GS-8 | PENDIENTE | T-011, T-010, T-015 |
+| T-013 | GS-8 | EN_PROGRESO | Dependencias técnicas satisfechas; implementación API de cotización base iniciada sobre `developer`. |
 | T-014 | GS-8 | PENDIENTE | T-013, T-012 |
 | T-016 | GS-10, GS-11 | PENDIENTE | R1 |
 | T-020 | GS-12, GS-13 | PENDIENTE | T-013 |

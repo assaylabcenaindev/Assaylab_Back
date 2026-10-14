@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-013",
+      "jira": "GS-8",
+      "estado": "ACTIVA",
+      "agente": "implementacion-cotizaciones-api",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261014T2150Z-cotizaciones",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Cotización base desde solicitud completa: persistencia, precios congelados, edición de borrador, emisión idempotente y consultas",
+      "repos": ["BE"],
+      "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-14T21:50:00Z",
+      "ultima_actividad_utc": "2026-10-14T21:50:00Z",
+      "cerrada_utc": null,
+      "nota": "Inicio directo autorizado en developer tras CI verde de T-011/T-012; datos y reglas tributarias continúan como prototipo sintético."
+    },
+    {
       "tarea": "T-006",
       "jira": "GS-72",
       "estado": "ACTIVA",
