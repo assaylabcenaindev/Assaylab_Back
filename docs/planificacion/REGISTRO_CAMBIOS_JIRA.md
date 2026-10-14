@@ -4,6 +4,14 @@
 
 Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).
 
+## Actualización 2026-10-14 — T-011/T-012
+
+- GS-6/T-011: simulación propuso únicamente `comentario`; después de aplicar, una nueva simulación devolvió cero operaciones pendientes.
+- GS-7/T-012: simulación propuso únicamente `comentario`; después de aplicar, una nueva simulación devolvió cero operaciones pendientes.
+- Ambos comentarios registran los SHAs exactos, pruebas, recorrido integrado y límites de aceptación de negocio.
+- Las incidencias conservan EN_QA/En curso: el incremento técnico está verificado, pero no se inventó la aceptación del laboratorio.
+- No se modificaron fechas, estimaciones, sprints, descripciones humanas, responsables ni etiquetas ajenas.
+
 ## 1. Restricciones
 
 - No modificar: estimación original, fechas de vencimiento, sprint, fechas de sprint (D-18). No modificar workflow, permisos ni otros proyectos. No eliminar incidencias. No cerrar sin evidencia.

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-012",
+  "jira": "GS-7",
+  "estado": "EN_QA",
+  "sha": "f7225121404e13d7ff8815aa3c770867109ecfca",
+  "resumen": "Formulario S09 completo en Angular 20. CI: 42 pruebas, build y seguridad aprobados. E2E real con dos muestras, bloques condicionales, recarga y estado COMPLETA; ocho capturas sanitizadas. Pendiente aceptación de negocio del formato prototipo.",
+  "evidencia": {}
+}

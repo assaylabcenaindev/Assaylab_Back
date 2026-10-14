@@ -175,12 +175,12 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-ACC-05 | T-002, T-003, T-021 | GS-2, GS-4, GS-14 | — | PR-ACC-05 | — |
 | REQ-ACC-06 | T-003 | GS-4 | — | PR-ACC-06 | — |
 | REQ-ACC-07 | T-021, T-052 | GS-14, GS-45 | — | PR-POR-05 | — |
-| REQ-SOL-01 | T-011, T-012 | GS-6, GS-7 | — | PR-SOL-01 | — |
-| REQ-SOL-02 | T-010, T-012 | GS-9 (subtarea), GS-7 | — | PR-SOL-02 | — |
+| REQ-SOL-01 | T-011, T-012 | GS-6, GS-7 | `BE@efdaa16`, `FE@f722512`; contrato S09, migración e interfaz por secciones | PR-SOL-01: persistencia, recarga y comparación E2E | `docs/evidencias/T-011`, `docs/evidencias/T-012` |
+| REQ-SOL-02 | T-010, T-012 | GS-9 (subtarea), GS-7 | Caso y análisis asociados, agrupados en Angular 20 | PR-SOL-02: selección, guardado y recarga E2E | `docs/evidencias/T-012/capturas/evidencia-analisis-limpia.png` |
 | REQ-SOL-03 | T-010, T-032, T-042 | GS-9, GS-27, GS-36 | — | PR-RES-03 | — |
-| REQ-SOL-04 | T-011, T-012 | GS-6, GS-7 | — | PR-SOL-03 | — |
-| REQ-SOL-05 | T-011 | GS-6 | — | PR-SOL-04 | — |
-| REQ-SOL-06 | T-004, T-011 | GS-3 (subtarea), GS-6 | — | PR-AUD-01 | — |
+| REQ-SOL-04 | T-011, T-012 | GS-6, GS-7 | Validación de mínimos y estados INCOMPLETA/COMPLETA | PR-SOL-03: guardar, validar, editar y revalidar | `docs/evidencias/T-012/cierre-tecnico-20261011.md` |
+| REQ-SOL-05 | T-011 | GS-6 | Numeración atómica PostgreSQL y UUID estables | PR-SOL-04: 50 altas concurrentes y recorrido `2026-00001` | `docs/evidencias/T-011/cierre-tecnico-20261011.md` |
+| REQ-SOL-06 | T-004, T-011 | GS-3 (subtarea), GS-6 | Auditoría transversal y control optimista por versión/ETag | PR-AUD-01 y pruebas HTTP de concurrencia | `docs/evidencias/T-004`, `docs/evidencias/T-011` |
 | REQ-COT-01 | T-013, T-014 | GS-8, GS-9 | — | PR-COT-01 | — |
 | REQ-COT-02 | T-010, T-013 | GS-9 | — | PR-COT-02 | — |
 | REQ-COT-03 | T-015 | GS-9 | — | PR-COT-03 | — |

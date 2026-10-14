@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-14 — T-011/T-012 — FORMATO S09 IMPLEMENTADO Y RECORRIDO
+
+- Sesión / equipo / rol: `EQUIPO-01-20261011T0039Z-coordinacion` / EQUIPO-01 / coordinación, implementación y QA de navegador.
+- Reserva: T-006 continúa activa únicamente hasta conciliar la evidencia publicada con Jira y la copia documental del frontend.
+- Resultado: backend S09 completo y aditivo; frontend Angular 20 por secciones; datos de informe independientes; dos muestras; bloques condicionales; análisis; entrega; validación y recarga persistente.
+- Código probado: `BE@efdaa165a9f5c7b02092c1f8a6cdbd47ae7fda05 + FE@f7225121404e13d7ff8815aa3c770867109ecfca`.
+- Pruebas: backend formato/build aprobados, 27/27 unitarias y 52/52 integraciones PostgreSQL en CI; frontend 42/42, build, seguridad y CI verde. Recorrido Playwright con 0 errores y 0 advertencias de consola.
+- Evidencia: `docs/evidencias/T-011/cierre-tecnico-20261011.md` y `docs/evidencias/T-012/cierre-tecnico-20261011.md`, incluidas ocho capturas sanitizadas.
+- Defectos encontrados y corregidos: falsa concurrencia 412 después de validar; respuesta 500 para enum ordinal inválido; respuestas tardías del catálogo que podían sobrescribir selección vigente; pérdida de campos S09 en actualización parcial.
+- Límites: mínimos de negocio y asignación de análisis por muestra pendientes de confirmación; catálogo y valores sintéticos; documento prototipo no válido para emisión.
+- Jira: GS-6 y GS-7 conciliadas en EN_QA mediante simulación, aplicación y verificación idempotente. Solo se añadieron comentarios de evidencia; fechas, estimaciones y sprints no se modificaron.
+- Siguiente paso: conciliar GS-6/GS-7 sin ocultar límites e iniciar T-013/T-014 para completar R1 con cotización.
+
 ## 2026-10-11 — T-002/T-003/T-006/T-010/T-011/T-012 — CIERRE TÉCNICO LOCAL
 
 - Sesión / equipo / rol: `EQUIPO-01-20261011T0039Z-coordinacion` / EQUIPO-01 / coordinación, implementación y QA automatizada.

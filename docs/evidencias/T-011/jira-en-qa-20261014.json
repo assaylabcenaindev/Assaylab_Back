@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-011",
+  "jira": "GS-6",
+  "estado": "EN_QA",
+  "sha": "efdaa165a9f5c7b02092c1f8a6cdbd47ae7fda05",
+  "resumen": "Contrato S09 persistente publicado. CI: 27 unitarias y 52 integraciones PostgreSQL aprobadas. Recorrido Angular/API con guardado, validación, recarga y reapertura aprobado. Pendiente validación del laboratorio sobre mínimos de negocio y asignación de análisis por muestra.",
+  "evidencia": {}
+}

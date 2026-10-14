@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-11T00:39:45Z",
-      "ultima_actividad_utc": "2026-10-11T00:39:45Z",
+      "ultima_actividad_utc": "2026-10-14T21:45:00Z",
       "cerrada_utc": null,
-      "nota": "Trabajo continuo autorizado por el usuario. No modifica fechas, estimaciones ni sprints de Jira."
+      "nota": "T-011/T-012 publicadas, CI verde, recorridas y conciliadas en Jira con evidencia S09. Quedan copia documental y conciliación de T-002/T-003/T-010/T-006. No modifica fechas, estimaciones ni sprints."
     },
     {
       "tarea": "T-010", "jira": "GS-57", "estado": "LIBERADA",
