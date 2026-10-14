@@ -292,6 +292,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("Celular")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("celular");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -347,14 +352,64 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<bool>("AplicaInformacionSanitariaNutricional")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aplica_informacion_sanitaria_nutricional");
+
+                    b.Property<bool>("AplicaSuperficie")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aplica_superficie");
+
+                    b.Property<bool>("AplicaValidacionDesinfectante")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aplica_validacion_desinfectante");
+
                     b.Property<string>("Cantidad")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("cantidad");
 
+                    b.Property<string>("Conservacion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("conservacion");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DescripcionSuperficie")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("descripcion_superficie");
+
+                    b.Property<string>("Diluciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("diluciones");
+
+                    b.Property<string>("DimensionAreaMuestreada")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("dimension_area_muestreada");
+
+                    b.Property<DateOnly?>("FechaElaboracion")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_elaboracion");
+
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
+
+                    b.Property<string>("Lote")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("lote");
+
+                    b.Property<string>("Marca")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("marca");
 
                     b.Property<string>("Matriz")
                         .HasMaxLength(250)
@@ -375,6 +430,36 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SolicitudId")
                         .HasColumnType("uuid")
                         .HasColumnName("solicitud_id");
+
+                    b.Property<string>("TamanoPorcion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tamano_porcion");
+
+                    b.Property<string>("TamanosPresentacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("tamanos_presentacion");
+
+                    b.Property<string>("TiempoVidaUtil")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tiempo_vida_util");
+
+                    b.Property<string>("TiemposAccion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("tiempos_accion");
+
+                    b.Property<string>("TipoEmpaque")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tipo_empaque");
+
+                    b.Property<string>("TipoSuperficie")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo_superficie");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -415,17 +500,105 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("EntregadoPor")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("entregado_por");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado");
 
+                    b.Property<string>("FacturacionCelular")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("facturacion_celular");
+
+                    b.Property<string>("FacturacionDireccion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("facturacion_direccion");
+
+                    b.Property<string>("FacturacionEmail")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("facturacion_email");
+
+                    b.Property<string>("FacturacionIdentificacion")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("facturacion_identificacion");
+
+                    b.Property<string>("FacturacionRazonSocial")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("facturacion_razon_social");
+
+                    b.Property<string>("FacturacionTelefono")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("facturacion_telefono");
+
+                    b.Property<DateOnly?>("FechaEnvio")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_envio");
+
+                    b.Property<DateOnly?>("FechaRecepcion")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_recepcion");
+
+                    b.Property<string>("FormaEntregaInforme")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("forma_entrega_informe");
+
+                    b.Property<string>("InformeDestinatario")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("informe_destinatario");
+
+                    b.Property<string>("InformeDireccion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("informe_direccion");
+
+                    b.Property<string>("InformeEmail")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("informe_email");
+
+                    b.Property<string>("InformeIdentificacion")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("informe_identificacion");
+
+                    b.Property<string>("InformeRazonSocial")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("informe_razon_social");
+
+                    b.Property<string>("InformeTelefono")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("informe_telefono");
+
+                    b.Property<string>("NumeroOfertaServicios")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("numero_oferta_servicios");
+
                     b.Property<string>("NumeroOrden")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("numero_orden");
+
+                    b.Property<string>("RecibidoPor")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("recibido_por");
 
                     b.Property<int>("SecuenciaOrden")
                         .HasColumnType("integer")

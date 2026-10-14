@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AssayLab.Api.Auditoria;
 using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
@@ -35,6 +36,8 @@ builder.Services.AddOpenApi(opciones =>
     opciones.AddDocumentTransformer<SeguridadOpenApiTransformer>();
     opciones.AddOperationTransformer<SeguridadOperacionOpenApiTransformer>();
 });
+builder.Services.ConfigureHttpJsonOptions(opciones =>
+    opciones.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
 var origenesSpa = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];

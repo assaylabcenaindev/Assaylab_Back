@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5087/"
+      "url": "http://127.0.0.1:5087/"
     }
   ],
   "paths": {
@@ -1245,6 +1245,32 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "datosInforme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosInformeEntrada"
+              }
+            ]
+          },
+          "entrega": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntregaSolicitudEntrada"
+              }
+            ]
+          },
+          "numeroOfertaServicios": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1372,6 +1398,12 @@
               "null",
               "string"
             ]
+          },
+          "celular": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1382,7 +1414,8 @@
           "razonSocial",
           "email",
           "telefono",
-          "direccion"
+          "direccion",
+          "celular"
         ],
         "type": "object",
         "properties": {
@@ -1413,8 +1446,22 @@
               "null",
               "string"
             ]
+          },
+          "celular": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "ConservacionMuestra": {
+        "enum": [
+          "ambiente",
+          "refrigeracion",
+          "congelacion",
+          null
+        ]
       },
       "CrearAnalisisRequest": {
         "required": [
@@ -1518,6 +1565,32 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "datosInforme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosInformeEntrada"
+              }
+            ]
+          },
+          "entrega": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntregaSolicitudEntrada"
+              }
+            ]
+          },
+          "numeroOfertaServicios": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1562,6 +1635,104 @@
           }
         }
       },
+      "DatosInformeEntrada": {
+        "required": [
+          "razonSocial",
+          "direccion",
+          "destinatario",
+          "identificacion",
+          "telefono",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "direccion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "destinatario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telefono": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DatosInformeRespuesta": {
+        "required": [
+          "razonSocial",
+          "direccion",
+          "destinatario",
+          "identificacion",
+          "telefono",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "direccion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "destinatario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telefono": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EditarUsuario": {
         "required": [
           "nombre",
@@ -1583,6 +1754,110 @@
             "type": "boolean"
           }
         }
+      },
+      "EntregaSolicitudEntrada": {
+        "required": [
+          "formaInforme",
+          "entregadoPor",
+          "recibidoPor",
+          "fechaEnvio",
+          "fechaRecepcion"
+        ],
+        "type": "object",
+        "properties": {
+          "formaInforme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaEntregaInforme"
+              }
+            ]
+          },
+          "entregadoPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recibidoPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "EntregaSolicitudRespuesta": {
+        "required": [
+          "formaInforme",
+          "entregadoPor",
+          "recibidoPor",
+          "fechaEnvio",
+          "fechaRecepcion"
+        ],
+        "type": "object",
+        "properties": {
+          "formaInforme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaEntregaInforme"
+              }
+            ]
+          },
+          "entregadoPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recibidoPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "FormaEntregaInforme": {
+        "enum": [
+          "fisico",
+          "digital",
+          "fisicoYDigital",
+          null
+        ]
       },
       "HealthResponse": {
         "required": [
@@ -1639,6 +1914,78 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "InformacionSanitariaNutricionalEntrada": {
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean",
+            "default": false
+          },
+          "tipoEmpaque": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanosPresentacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tiempoVidaUtil": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanoPorcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InformacionSanitariaNutricionalRespuesta": {
+        "required": [
+          "aplica",
+          "tipoEmpaque",
+          "tamanosPresentacion",
+          "tiempoVidaUtil",
+          "tamanoPorcion"
+        ],
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean"
+          },
+          "tipoEmpaque": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanosPresentacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tiempoVidaUtil": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanoPorcion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1717,6 +2064,72 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "marca": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "conservacion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConservacionMuestra"
+              }
+            ]
+          },
+          "informacionSanitariaNutricional": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InformacionSanitariaNutricionalEntrada"
+              }
+            ]
+          },
+          "superficie": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SuperficieEntrada"
+              }
+            ]
+          },
+          "validacionDesinfectante": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidacionDesinfectanteEntrada"
+              }
+            ]
           }
         }
       },
@@ -1726,7 +2139,15 @@
           "nombre",
           "matriz",
           "cantidad",
-          "observaciones"
+          "observaciones",
+          "marca",
+          "lote",
+          "fechaElaboracion",
+          "fechaVencimiento",
+          "conservacion",
+          "informacionSanitariaNutricional",
+          "superficie",
+          "validacionDesinfectante"
         ],
         "type": "object",
         "properties": {
@@ -1754,6 +2175,51 @@
               "null",
               "string"
             ]
+          },
+          "marca": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "conservacion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConservacionMuestra"
+              }
+            ]
+          },
+          "informacionSanitariaNutricional": {
+            "$ref": "#/components/schemas/InformacionSanitariaNutricionalRespuesta"
+          },
+          "superficie": {
+            "$ref": "#/components/schemas/SuperficieRespuesta"
+          },
+          "validacionDesinfectante": {
+            "$ref": "#/components/schemas/ValidacionDesinfectanteRespuesta"
           }
         }
       },
@@ -1937,6 +2403,9 @@
           "estado",
           "clienteId",
           "cliente",
+          "datosInforme",
+          "entrega",
+          "numeroOfertaServicios",
           "tipoServicio",
           "casoEstudioId",
           "muestras",
@@ -1961,6 +2430,18 @@
           },
           "cliente": {
             "$ref": "#/components/schemas/ClienteRespuesta"
+          },
+          "datosInforme": {
+            "$ref": "#/components/schemas/DatosInformeRespuesta"
+          },
+          "entrega": {
+            "$ref": "#/components/schemas/EntregaSolicitudRespuesta"
+          },
+          "numeroOfertaServicios": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "tipoServicio": {
             "type": [
@@ -1998,8 +2479,98 @@
           }
         }
       },
+      "SuperficieEntrada": {
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean",
+            "default": false
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoSuperficie"
+              }
+            ]
+          },
+          "dimensionAreaMuestreada": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "diluciones": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SuperficieRespuesta": {
+        "required": [
+          "aplica",
+          "descripcion",
+          "tipo",
+          "dimensionAreaMuestreada",
+          "diluciones"
+        ],
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean"
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoSuperficie"
+              }
+            ]
+          },
+          "dimensionAreaMuestreada": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "diluciones": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TipoAnalisis": {
-        "type": "integer"
+        "enum": [
+          "fisicoquimico",
+          "microbiologico"
+        ]
+      },
+      "TipoSuperficie": {
+        "enum": [
+          "viva",
+          "inerte",
+          null
+        ]
       },
       "UsuarioCreadoRespuesta": {
         "required": [
@@ -2055,10 +2626,44 @@
           }
         }
       },
+      "ValidacionDesinfectanteEntrada": {
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean",
+            "default": false
+          },
+          "tiemposAccion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ValidacionDesinfectanteRespuesta": {
+        "required": [
+          "aplica",
+          "tiemposAccion"
+        ],
+        "type": "object",
+        "properties": {
+          "aplica": {
+            "type": "boolean"
+          },
+          "tiemposAccion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ValidacionRespuesta": {
         "required": [
           "completa",
-          "faltantes"
+          "faltantes",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -2070,6 +2675,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       }

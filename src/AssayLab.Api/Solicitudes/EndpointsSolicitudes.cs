@@ -18,7 +18,7 @@ public static class EndpointsSolicitudes
         {
             if (identificacion is not null && (identificacion.Trim().Replace("-", "", StringComparison.Ordinal).Length is < 10 or > 13 || !identificacion.Trim().Replace("-", "", StringComparison.Ordinal).All(char.IsDigit))) return Results.UnprocessableEntity(new { title = "La identificación debe contener entre 10 y 13 dígitos." });
             var normalizada = identificacion is null ? null : Cliente.Normalizar(identificacion);
-            return Results.Ok(await db.Clientes.AsNoTracking().Where(x => normalizada == null || x.Identificacion == normalizada).Select(x => new ClienteRespuesta(x.Id, x.Identificacion, x.RazonSocial, x.Email, x.Telefono, x.Direccion)).ToListAsync(ct));
+            return Results.Ok(await db.Clientes.AsNoTracking().Where(x => normalizada == null || x.Identificacion == normalizada).Select(x => new ClienteRespuesta(x.Id, x.Identificacion, x.RazonSocial, x.Email, x.Telefono, x.Direccion, x.Celular)).ToListAsync(ct));
         }).WithName("ListarClientes")
             .WithSummary("Consulta clientes por identificación.")
             .Produces<IReadOnlyList<ClienteRespuesta>>(StatusCodes.Status200OK)
@@ -49,11 +49,30 @@ public static class EndpointsSolicitudes
         if (req.Cliente is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["cliente"] = ["El cliente es obligatorio."] }, statusCode: 422);
         if (!await CasoYAnalisisValidosAsync(req.CasoEstudioId, req.AnalisisIds, db, ct)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["casoEstudioId"] = ["El caso de estudio no existe o los análisis no pertenecen al caso seleccionado."] }, statusCode: 422);
         Cliente cliente;
-        try { cliente = await db.Clientes.FirstOrDefaultAsync(x => x.Identificacion == Cliente.Normalizar(req.Cliente.Identificacion), ct) ?? new Cliente(req.Cliente.Identificacion, req.Cliente.RazonSocial ?? "", req.Cliente.Email, req.Cliente.Telefono, req.Cliente.Direccion); }
-        catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["cliente.identificacion"] = [ex.Message] }, statusCode: 422); }
-        if (cliente.Id == Guid.Empty || db.Entry(cliente).State == EntityState.Detached) db.Clientes.Add(cliente);
-        var solicitud = new Solicitud(cliente, req.TipoServicio, req.CasoEstudioId);
-        solicitud.Actualizar(req.TipoServicio, req.CasoEstudioId, req.Muestras ?? [], req.AnalisisIds ?? []);
+        Solicitud solicitud;
+        try
+        {
+            var identificacion = Cliente.Normalizar(req.Cliente.Identificacion);
+            cliente = await db.Clientes.FirstOrDefaultAsync(x => x.Identificacion == identificacion, ct)
+                ?? new Cliente(identificacion, req.Cliente.RazonSocial ?? "", req.Cliente.Email, req.Cliente.Telefono, req.Cliente.Direccion, req.Cliente.Celular);
+            if (db.Entry(cliente).State != EntityState.Detached)
+                cliente.Actualizar(req.Cliente.RazonSocial ?? cliente.RazonSocial, req.Cliente.Email ?? cliente.Email, req.Cliente.Telefono ?? cliente.Telefono, req.Cliente.Direccion ?? cliente.Direccion, req.Cliente.Celular ?? cliente.Celular);
+            else db.Clientes.Add(cliente);
+            solicitud = new Solicitud(cliente, req.TipoServicio, req.CasoEstudioId);
+            solicitud.Actualizar(
+                req.TipoServicio,
+                req.CasoEstudioId,
+                req.Muestras ?? [],
+                req.AnalisisIds ?? [],
+                Facturacion(req.Cliente, cliente),
+                req.DatosInforme,
+                req.Entrega,
+                req.NumeroOfertaServicios);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = [ex.Message] }, statusCode: 422);
+        }
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var anio = DateTime.UtcNow.Year;
         var numero = await SiguienteNumeroAsync(db, anio, ct);
@@ -122,33 +141,99 @@ public static class EndpointsSolicitudes
         if (req is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = ["El cuerpo es obligatorio."] });
         var casoEstudioId = req.CasoEstudioId ?? x.CasoEstudioId;
         if (!await CasoYAnalisisValidosAsync(casoEstudioId, req.AnalisisIds, db, ct)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["casoEstudioId"] = ["El caso de estudio no existe o los análisis no pertenecen al caso seleccionado."] }, statusCode: 422);
-        try { if (req.Cliente is not null) x.Cliente.Actualizar(req.Cliente.RazonSocial ?? x.Cliente.RazonSocial, req.Cliente.Email ?? x.Cliente.Email, req.Cliente.Telefono ?? x.Cliente.Telefono, req.Cliente.Direccion ?? x.Cliente.Direccion); x.Actualizar(req.TipoServicio, casoEstudioId, req.Muestras, req.AnalisisIds); await db.SaveChangesAsync(ct); }
+        try
+        {
+            DatosFacturacionEntrada? facturacion = null;
+            if (req.Cliente is not null)
+            {
+                if (Cliente.Normalizar(req.Cliente.Identificacion) != x.Cliente.Identificacion)
+                    throw new ArgumentException("La identificación del cliente de una solicitud existente no puede cambiar.", nameof(req.Cliente));
+                x.Cliente.Actualizar(req.Cliente.RazonSocial ?? x.Cliente.RazonSocial, req.Cliente.Email ?? x.Cliente.Email, req.Cliente.Telefono ?? x.Cliente.Telefono, req.Cliente.Direccion ?? x.Cliente.Direccion, req.Cliente.Celular ?? x.Cliente.Celular);
+                facturacion = Facturacion(req.Cliente, x.Cliente);
+            }
+            x.Actualizar(req.TipoServicio, casoEstudioId, req.Muestras, req.AnalisisIds, facturacion, req.DatosInforme, req.Entrega, req.NumeroOfertaServicios);
+            await db.SaveChangesAsync(ct);
+        }
         catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = [ex.Message] }, statusCode: 422); }
         http.HttpContext.Response.Headers.ETag = Etag(x.Version);
         return Results.Ok(Respuesta(x));
     }
 
-    private static async Task<IResult> Validar(Guid id, AssayLabDbContext db, CancellationToken ct)
-    { var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).FirstOrDefaultAsync(x => x.Id == id, ct); if (x is null) return Results.NotFound(); var completa = x.Validar(); await db.SaveChangesAsync(ct); return Results.Ok(new ValidacionRespuesta(completa, x.Faltantes())); }
+    private static async Task<IResult> Validar(Guid id, HttpResponse response, AssayLabDbContext db, CancellationToken ct)
+    {
+        var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (x is null) return Results.NotFound();
+        var completa = x.Validar();
+        await db.SaveChangesAsync(ct);
+        response.Headers.ETag = Etag(x.Version);
+        return Results.Ok(new ValidacionRespuesta(completa, x.Faltantes(), x.Version));
+    }
 
     private static bool TryIfMatch(HttpRequest request, uint version, out IResult? error)
     { error = null; var raw = request.Headers.IfMatch.ToString().Trim(); raw = raw.StartsWith("W/", StringComparison.OrdinalIgnoreCase) ? raw[2..] : raw; raw = raw.Trim('"'); if (!uint.TryParse(raw, out var recibido) || recibido != version) { error = Results.StatusCode(StatusCodes.Status412PreconditionFailed); return false; } return true; }
     private static string Etag(uint version) => $"\"{version}\"";
     private static async Task<bool> CasoYAnalisisValidosAsync(Guid? casoEstudioId, IReadOnlyList<Guid>? analisisIds, AssayLabDbContext db, CancellationToken ct)
     {
-        if (casoEstudioId is null) return true;
-        if (!await db.CasosEstudio.AnyAsync(x => x.Id == casoEstudioId && x.Activo, ct)) return false;
         var ids = analisisIds?.Distinct().ToArray() ?? [];
+        if (casoEstudioId is null)
+            return ids.Length == 0 || await db.Analisis.CountAsync(x => ids.Contains(x.Id) && x.Activo, ct) == ids.Length;
+        if (!await db.CasosEstudio.AnyAsync(x => x.Id == casoEstudioId && x.Activo, ct)) return false;
         if (ids.Length == 0) return true;
         return await db.CasoEstudioAnalisis.CountAsync(x => x.CasoEstudioId == casoEstudioId && ids.Contains(x.AnalisisId), ct) == ids.Length;
     }
-    private static SolicitudRespuesta Respuesta(Solicitud x) => new(x.Id, x.NumeroOrden, x.Estado.ToString().ToUpperInvariant(), x.ClienteId, new ClienteRespuesta(x.Cliente.Id, x.Cliente.Identificacion, x.Cliente.RazonSocial, x.Cliente.Email, x.Cliente.Telefono, x.Cliente.Direccion), x.TipoServicio, x.CasoEstudioId, x.Muestras.Select(m => new MuestraRespuesta(m.Id, m.Nombre, m.Matriz, m.Cantidad, m.Observaciones)).ToList(), x.AnalisisSolicitados.Select(a => a.AnalisisId).ToList(), x.Version);
-    public sealed record ClienteEntrada(string Identificacion, string? RazonSocial, string? Email = null, string? Telefono = null, string? Direccion = null);
-    public sealed record CrearSolicitudRequest(ClienteEntrada Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds);
-    public sealed record ActualizarSolicitudRequest(ClienteEntrada? Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds);
-    public sealed record ClienteRespuesta(Guid Id, string Identificacion, string RazonSocial, string? Email, string? Telefono, string? Direccion);
-    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones);
-    public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version);
+    private static DatosFacturacionEntrada Facturacion(ClienteEntrada entrada, Cliente cliente) => new(
+        entrada.RazonSocial ?? cliente.RazonSocial,
+        entrada.Direccion ?? cliente.Direccion,
+        cliente.Identificacion,
+        entrada.Telefono ?? cliente.Telefono,
+        entrada.Celular ?? cliente.Celular,
+        entrada.Email ?? cliente.Email);
+
+    private static SolicitudRespuesta Respuesta(Solicitud x) => new(
+        x.Id,
+        x.NumeroOrden,
+        x.Estado.ToString().ToUpperInvariant(),
+        x.ClienteId,
+        new ClienteRespuesta(
+            x.Cliente.Id,
+            x.FacturacionIdentificacion ?? x.Cliente.Identificacion,
+            x.FacturacionRazonSocial ?? x.Cliente.RazonSocial,
+            x.FacturacionEmail ?? x.Cliente.Email,
+            x.FacturacionTelefono ?? x.Cliente.Telefono,
+            x.FacturacionDireccion ?? x.Cliente.Direccion,
+            x.FacturacionCelular ?? x.Cliente.Celular),
+        new DatosInformeRespuesta(x.InformeRazonSocial, x.InformeDireccion, x.InformeDestinatario, x.InformeIdentificacion, x.InformeTelefono, x.InformeEmail),
+        new EntregaSolicitudRespuesta(x.FormaEntregaInforme, x.EntregadoPor, x.RecibidoPor, x.FechaEnvio, x.FechaRecepcion),
+        x.NumeroOfertaServicios,
+        x.TipoServicio,
+        x.CasoEstudioId,
+        x.Muestras.Select(m => new MuestraRespuesta(
+            m.Id,
+            m.Nombre,
+            m.Matriz,
+            m.Cantidad,
+            m.Observaciones,
+            m.Marca,
+            m.Lote,
+            m.FechaElaboracion,
+            m.FechaVencimiento,
+            m.Conservacion,
+            new InformacionSanitariaNutricionalRespuesta(m.AplicaInformacionSanitariaNutricional, m.TipoEmpaque, m.TamanosPresentacion, m.TiempoVidaUtil, m.TamanoPorcion),
+            new SuperficieRespuesta(m.AplicaSuperficie, m.DescripcionSuperficie, m.TipoSuperficie, m.DimensionAreaMuestreada, m.Diluciones),
+            new ValidacionDesinfectanteRespuesta(m.AplicaValidacionDesinfectante, m.TiemposAccion))).ToList(),
+        x.AnalisisSolicitados.Select(a => a.AnalisisId).ToList(),
+        x.Version);
+    public sealed record ClienteEntrada(string Identificacion, string? RazonSocial, string? Email = null, string? Telefono = null, string? Direccion = null, string? Celular = null);
+    public sealed record CrearSolicitudRequest(ClienteEntrada Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds, DatosInformeEntrada? DatosInforme = null, EntregaSolicitudEntrada? Entrega = null, string? NumeroOfertaServicios = null);
+    public sealed record ActualizarSolicitudRequest(ClienteEntrada? Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds, DatosInformeEntrada? DatosInforme = null, EntregaSolicitudEntrada? Entrega = null, string? NumeroOfertaServicios = null);
+    public sealed record ClienteRespuesta(Guid Id, string Identificacion, string RazonSocial, string? Email, string? Telefono, string? Direccion, string? Celular);
+    public sealed record DatosInformeRespuesta(string? RazonSocial, string? Direccion, string? Destinatario, string? Identificacion, string? Telefono, string? Email);
+    public sealed record EntregaSolicitudRespuesta(FormaEntregaInforme? FormaInforme, string? EntregadoPor, string? RecibidoPor, DateOnly? FechaEnvio, DateOnly? FechaRecepcion);
+    public sealed record InformacionSanitariaNutricionalRespuesta(bool Aplica, string? TipoEmpaque, string? TamanosPresentacion, string? TiempoVidaUtil, string? TamanoPorcion);
+    public sealed record SuperficieRespuesta(bool Aplica, string? Descripcion, TipoSuperficie? Tipo, string? DimensionAreaMuestreada, string? Diluciones);
+    public sealed record ValidacionDesinfectanteRespuesta(bool Aplica, string? TiemposAccion);
+    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante);
+    public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, DatosInformeRespuesta DatosInforme, EntregaSolicitudRespuesta Entrega, string? NumeroOfertaServicios, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version);
     public sealed record PaginaSolicitudesRespuesta(IReadOnlyList<SolicitudRespuesta> Items, int Pagina, int Tamano, int Total);
-    public sealed record ValidacionRespuesta(bool Completa, IReadOnlyList<string> Faltantes);
+    public sealed record ValidacionRespuesta(bool Completa, IReadOnlyList<string> Faltantes, uint Version);
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Infrastructure.Auditoria;
@@ -129,6 +130,137 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal(creada.Muestras[0].Id, actualizada!.Muestras[0].Id);
         Assert.Equal("Actualizada", actualizada.Muestras[0].Nombre);
+    }
+
+    [Fact]
+    public async Task Solicitud_FormatoS09_PersisteRecargaYPreservaSnapshotYBloquesOmitidos()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var clienteHttp = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "solicitud-s09", "SECRETARIA");
+        await AutenticarAsync(clienteHttp, usuario.Email!);
+        Guid casoEstudioId;
+        Guid analisisId;
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var relacion = await db.CasoEstudioAnalisis.AsNoTracking().FirstAsync();
+            casoEstudioId = relacion.CasoEstudioId;
+            analisisId = relacion.AnalisisId;
+        }
+        var identificacion = $"09{Random.Shared.Next(10000000, 99999999)}";
+        var crear = await clienteHttp.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new
+            {
+                identificacion,
+                razonSocial = "Facturación sintética",
+                direccion = "Dirección de prueba 1",
+                telefono = "022000001",
+                celular = "0990000001",
+                email = "facturacion@prueba.local",
+            },
+            datosInforme = new
+            {
+                razonSocial = "Informe sintético",
+                direccion = "Dirección de prueba 2",
+                destinatario = "Responsable de calidad",
+                identificacion = "0999999999001",
+                telefono = "022000002",
+                email = "informe@prueba.local",
+            },
+            tipoServicio = "MICROBIOLOGIA",
+            numeroOfertaServicios = "OFERTA-PROTOTIPO-001",
+            casoEstudioId,
+            muestras = new[]
+            {
+                new
+                {
+                    nombre = "Muestra S09",
+                    matriz = "Alimento",
+                    cantidad = "250 g",
+                    observaciones = "Dato sintético",
+                    marca = "Marca sintética",
+                    lote = "LOTE-001",
+                    fechaElaboracion = "2026-01-10",
+                    fechaVencimiento = "2026-12-10",
+                    conservacion = "refrigeracion",
+                    informacionSanitariaNutricional = new { aplica = true, tipoEmpaque = "Frasco", tamanosPresentacion = "250 g", tiempoVidaUtil = "11 meses", tamanoPorcion = "25 g" },
+                    superficie = new { aplica = true, descripcion = "Mesa de proceso", tipo = "inerte", dimensionAreaMuestreada = "100 cm2", diluciones = "1:10" },
+                    validacionDesinfectante = new { aplica = true, tiemposAccion = "5 min" },
+                },
+            },
+            analisisIds = new[] { analisisId },
+            entrega = new { formaInforme = "fisicoYDigital", entregadoPor = "Secretaría", recibidoPor = "Cliente", fechaEnvio = "2026-02-01", fechaRecepcion = "2026-02-02" },
+        });
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+        var creada = JsonNode.Parse(await crear.Content.ReadAsStringAsync())!.AsObject();
+        var solicitudId = Guid.Parse(creada["id"]!.GetValue<string>());
+        var muestraId = Guid.Parse(creada["muestras"]![0]!["id"]!.GetValue<string>());
+        Assert.Equal("fisicoYDigital", creada["entrega"]!["formaInforme"]!.GetValue<string>());
+        Assert.Equal("refrigeracion", creada["muestras"]![0]!["conservacion"]!.GetValue<string>());
+        Assert.Equal("inerte", creada["muestras"]![0]!["superficie"]!["tipo"]!.GetValue<string>());
+
+        var consultar = await clienteHttp.GetAsync($"/api/v1/solicitudes/{solicitudId}");
+        var consultada = JsonNode.Parse(await consultar.Content.ReadAsStringAsync());
+        Assert.True(JsonNode.DeepEquals(creada, consultada));
+
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var maestro = await db.Clientes.SingleAsync(x => x.Identificacion == identificacion);
+            maestro.Actualizar("Maestro modificado", "otro@prueba.local", "000", "Otra dirección", "111");
+            await db.SaveChangesAsync();
+        }
+        var snapshot = await clienteHttp.GetFromJsonAsync<JsonNode>($"/api/v1/solicitudes/{solicitudId}");
+        Assert.Equal("Facturación sintética", snapshot!["cliente"]!["razonSocial"]!.GetValue<string>());
+        Assert.Equal("0990000001", snapshot["cliente"]!["celular"]!.GetValue<string>());
+
+        var validar = await clienteHttp.PostAsync($"/api/v1/solicitudes/{solicitudId}/validar", null);
+        Assert.Equal(HttpStatusCode.OK, validar.StatusCode);
+        var validacion = JsonNode.Parse(await validar.Content.ReadAsStringAsync())!;
+        Assert.True(validacion["completa"]!.GetValue<bool>());
+        var versionValidada = validacion["version"]!.GetValue<uint>();
+        Assert.Equal($"\"{versionValidada}\"", validar.Headers.ETag!.Tag);
+
+        var editar = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/solicitudes/{solicitudId}")
+        {
+            Content = JsonContent.Create(new { muestras = new[] { new { id = muestraId, nombre = "Muestra S09 editada" } } }),
+        };
+        editar.Headers.TryAddWithoutValidation("If-Match", $"\"{versionValidada}\"");
+        var editadaHttp = await clienteHttp.SendAsync(editar);
+        Assert.Equal(HttpStatusCode.OK, editadaHttp.StatusCode);
+        var editada = JsonNode.Parse(await editadaHttp.Content.ReadAsStringAsync())!;
+        Assert.Equal("Informe sintético", editada["datosInforme"]!["razonSocial"]!.GetValue<string>());
+        Assert.Equal("Marca sintética", editada["muestras"]![0]!["marca"]!.GetValue<string>());
+        Assert.True(editada["muestras"]![0]!["informacionSanitariaNutricional"]!["aplica"]!.GetValue<bool>());
+        Assert.Equal("Frasco", editada["muestras"]![0]!["informacionSanitariaNutricional"]!["tipoEmpaque"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Solicitud_FormatoS09_RechazaEnumOrdinalYFechasInconsistentes()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "solicitud-s09-validacion", "SECRETARIA");
+        await AutenticarAsync(cliente, usuario.Email!);
+        var identificacion = $"09{Random.Shared.Next(10000000, 99999999)}";
+
+        var enumOrdinal = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new { identificacion, razonSocial = "Cliente enum" },
+            muestras = new[] { new { nombre = "Muestra", conservacion = 1 } },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, enumOrdinal.StatusCode);
+
+        var fechas = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new { identificacion, razonSocial = "Cliente fechas" },
+            muestras = new[] { new { nombre = "Muestra", fechaElaboracion = "2026-12-01", fechaVencimiento = "2026-01-01" } },
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, fechas.StatusCode);
     }
 
     [Fact]

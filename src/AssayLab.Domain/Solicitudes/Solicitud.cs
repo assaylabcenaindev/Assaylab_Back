@@ -3,29 +3,42 @@ using AssayLab.Domain.Common;
 namespace AssayLab.Domain.Solicitudes;
 
 public enum EstadoSolicitud { Borrador, Incompleta, Completa, Cotizada, Aprobada, Pagada, EnAnalisis, EnInforme, Finalizada, CerradaRechazada }
+public enum FormaEntregaInforme { Fisico, Digital, FisicoYDigital }
+public enum ConservacionMuestra { Ambiente, Refrigeracion, Congelacion }
+public enum TipoSuperficie { Viva, Inerte }
 
 [Auditable]
 public sealed class Cliente : Entidad
 {
     private Cliente() { }
-    public Cliente(string identificacion, string razonSocial, string? email = null, string? telefono = null, string? direccion = null)
-    { Identificacion = Normalizar(identificacion); RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = email?.Trim(); Telefono = telefono?.Trim(); Direccion = direccion?.Trim(); }
+    public Cliente(string identificacion, string razonSocial, string? email = null, string? telefono = null, string? direccion = null, string? celular = null)
+    { Identificacion = Normalizar(identificacion); RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = Limpiar(email); Telefono = Limpiar(telefono); Direccion = Limpiar(direccion); Celular = Limpiar(celular); }
     public string Identificacion { get; private set; } = null!;
     public string RazonSocial { get; private set; } = null!;
     public string? Email { get; private set; }
     public string? Telefono { get; private set; }
     public string? Direccion { get; private set; }
+    public string? Celular { get; private set; }
     public ICollection<Solicitud> Solicitudes { get; } = [];
-    public void Actualizar(string razonSocial, string? email, string? telefono, string? direccion) { RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = email?.Trim(); Telefono = telefono?.Trim(); Direccion = direccion?.Trim(); }
+    public void Actualizar(string razonSocial, string? email, string? telefono, string? direccion, string? celular = null) { RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = Limpiar(email); Telefono = Limpiar(telefono); Direccion = Limpiar(direccion); Celular = Limpiar(celular); }
     public static string Normalizar(string valor) { var v = valor?.Trim().Replace("-", "", StringComparison.Ordinal) ?? ""; if (v.Length is < 10 or > 13 || !v.All(char.IsDigit)) throw new ArgumentException("La identificación debe contener entre 10 y 13 dígitos.", nameof(valor)); return v; }
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }
 
 [Auditable]
 public sealed class Solicitud : Entidad
 {
     private Solicitud() { }
-    public Solicitud(Cliente cliente, string? tipoServicio = null, Guid? casoEstudioId = null) { Cliente = cliente; ClienteId = cliente.Id; TipoServicio = tipoServicio?.Trim(); CasoEstudioId = casoEstudioId; Estado = EstadoSolicitud.Borrador; }
+    public Solicitud(Cliente cliente, string? tipoServicio = null, Guid? casoEstudioId = null)
+    {
+        Cliente = cliente;
+        ClienteId = cliente.Id;
+        TipoServicio = Limpiar(tipoServicio);
+        CasoEstudioId = casoEstudioId;
+        Estado = EstadoSolicitud.Borrador;
+        AplicarFacturacion(new DatosFacturacionEntrada(cliente.RazonSocial, cliente.Direccion, cliente.Identificacion, cliente.Telefono, cliente.Celular, cliente.Email));
+    }
     public Guid ClienteId { get; private set; }
     public Cliente Cliente { get; private set; } = null!;
     public string NumeroOrden { get; private set; } = null!;
@@ -34,13 +47,43 @@ public sealed class Solicitud : Entidad
     public EstadoSolicitud Estado { get; private set; }
     public string? TipoServicio { get; private set; }
     public Guid? CasoEstudioId { get; private set; }
+    public string? FacturacionRazonSocial { get; private set; }
+    public string? FacturacionDireccion { get; private set; }
+    public string? FacturacionIdentificacion { get; private set; }
+    public string? FacturacionTelefono { get; private set; }
+    public string? FacturacionCelular { get; private set; }
+    public string? FacturacionEmail { get; private set; }
+    public string? InformeRazonSocial { get; private set; }
+    public string? InformeDireccion { get; private set; }
+    public string? InformeDestinatario { get; private set; }
+    public string? InformeIdentificacion { get; private set; }
+    public string? InformeTelefono { get; private set; }
+    public string? InformeEmail { get; private set; }
+    public string? NumeroOfertaServicios { get; private set; }
+    public FormaEntregaInforme? FormaEntregaInforme { get; private set; }
+    public string? EntregadoPor { get; private set; }
+    public string? RecibidoPor { get; private set; }
+    public DateOnly? FechaEnvio { get; private set; }
+    public DateOnly? FechaRecepcion { get; private set; }
     public ICollection<Muestra> Muestras { get; } = [];
     public ICollection<SolicitudAnalisis> AnalisisSolicitados { get; } = [];
     public void AsignarNumero(int anio, int secuencia, string numero) { if (!string.IsNullOrWhiteSpace(NumeroOrden)) throw new InvalidOperationException("El número de orden es inmutable."); AnioOrden = anio; SecuenciaOrden = secuencia; NumeroOrden = numero; }
-    public void Actualizar(string? tipoServicio, Guid? casoEstudioId, IEnumerable<MuestraEntrada>? muestras, IEnumerable<Guid>? analisis)
+    public void Actualizar(
+        string? tipoServicio,
+        Guid? casoEstudioId,
+        IEnumerable<MuestraEntrada>? muestras,
+        IEnumerable<Guid>? analisis,
+        DatosFacturacionEntrada? facturacion = null,
+        DatosInformeEntrada? datosInforme = null,
+        EntregaSolicitudEntrada? entrega = null,
+        string? numeroOfertaServicios = null)
     {
-        if (tipoServicio is not null) TipoServicio = tipoServicio.Trim();
+        if (tipoServicio is not null) TipoServicio = Limpiar(tipoServicio);
         CasoEstudioId = casoEstudioId;
+        if (facturacion is not null) AplicarFacturacion(facturacion);
+        if (datosInforme is not null) AplicarDatosInforme(datosInforme);
+        if (entrega is not null) AplicarEntrega(entrega);
+        if (numeroOfertaServicios is not null) NumeroOfertaServicios = Limpiar(numeroOfertaServicios);
         if (muestras is not null)
         {
             var entradas = muestras.ToList();
@@ -52,33 +95,170 @@ public sealed class Solicitud : Entidad
                 {
                     var existente = Muestras.SingleOrDefault(x => x.Id == id)
                         ?? throw new ArgumentException("La muestra indicada no pertenece a la solicitud.", nameof(muestras));
-                    existente.Actualizar(entrada.Nombre, entrada.Matriz, entrada.Cantidad, entrada.Observaciones);
+                    existente.Actualizar(entrada);
                 }
-                else Muestras.Add(new Muestra(Id, entrada.Nombre, entrada.Matriz, entrada.Cantidad, entrada.Observaciones));
+                else Muestras.Add(new Muestra(Id, entrada));
             }
         }
         if (analisis is not null) { AnalisisSolicitados.Clear(); foreach (var id in analisis.Distinct()) AnalisisSolicitados.Add(new SolicitudAnalisis(Id, id)); }
         Estado = EstadoSolicitud.Incompleta;
     }
-    public IReadOnlyList<string> Faltantes() { var faltantes = new List<string>(); if (Cliente is null || string.IsNullOrWhiteSpace(Cliente.RazonSocial)) faltantes.Add("cliente.razonSocial"); if (Muestras.Count == 0) faltantes.Add("muestras"); else if (Muestras.Any(x => string.IsNullOrWhiteSpace(x.Nombre))) faltantes.Add("muestras.nombre"); if (AnalisisSolicitados.Count == 0) faltantes.Add("analisis"); return faltantes; }
+    public IReadOnlyList<string> Faltantes()
+    {
+        var faltantes = new List<string>();
+        if (string.IsNullOrWhiteSpace(FacturacionRazonSocial)) faltantes.Add("cliente.razonSocial");
+        if (Muestras.Count == 0) faltantes.Add("muestras");
+        foreach (var muestra in Muestras)
+        {
+            var prefijo = $"muestras.{muestra.Id}";
+            if (string.IsNullOrWhiteSpace(muestra.Nombre)) faltantes.Add($"{prefijo}.nombre");
+            if (muestra.AplicaInformacionSanitariaNutricional)
+            {
+                if (string.IsNullOrWhiteSpace(muestra.TipoEmpaque)) faltantes.Add($"{prefijo}.informacionSanitariaNutricional.tipoEmpaque");
+                if (string.IsNullOrWhiteSpace(muestra.TamanosPresentacion)) faltantes.Add($"{prefijo}.informacionSanitariaNutricional.tamanosPresentacion");
+                if (string.IsNullOrWhiteSpace(muestra.TiempoVidaUtil)) faltantes.Add($"{prefijo}.informacionSanitariaNutricional.tiempoVidaUtil");
+                if (string.IsNullOrWhiteSpace(muestra.TamanoPorcion)) faltantes.Add($"{prefijo}.informacionSanitariaNutricional.tamanoPorcion");
+            }
+            if (muestra.AplicaSuperficie)
+            {
+                if (string.IsNullOrWhiteSpace(muestra.DescripcionSuperficie)) faltantes.Add($"{prefijo}.superficie.descripcion");
+                if (muestra.TipoSuperficie is null) faltantes.Add($"{prefijo}.superficie.tipo");
+                if (string.IsNullOrWhiteSpace(muestra.DimensionAreaMuestreada)) faltantes.Add($"{prefijo}.superficie.dimensionAreaMuestreada");
+                if (string.IsNullOrWhiteSpace(muestra.Diluciones)) faltantes.Add($"{prefijo}.superficie.diluciones");
+            }
+            if (muestra.AplicaValidacionDesinfectante && string.IsNullOrWhiteSpace(muestra.TiemposAccion))
+                faltantes.Add($"{prefijo}.validacionDesinfectante.tiemposAccion");
+        }
+        if (AnalisisSolicitados.Count == 0) faltantes.Add("analisis");
+        return faltantes;
+    }
     public bool Validar() { var f = Faltantes(); Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta; return f.Count == 0; }
+
+    private void AplicarFacturacion(DatosFacturacionEntrada datos)
+    {
+        FacturacionRazonSocial = Limpiar(datos.RazonSocial);
+        FacturacionDireccion = Limpiar(datos.Direccion);
+        FacturacionIdentificacion = Limpiar(datos.Identificacion);
+        FacturacionTelefono = Limpiar(datos.Telefono);
+        FacturacionCelular = Limpiar(datos.Celular);
+        FacturacionEmail = Limpiar(datos.Email);
+    }
+
+    private void AplicarDatosInforme(DatosInformeEntrada datos)
+    {
+        InformeRazonSocial = Limpiar(datos.RazonSocial);
+        InformeDireccion = Limpiar(datos.Direccion);
+        InformeDestinatario = Limpiar(datos.Destinatario);
+        InformeIdentificacion = Limpiar(datos.Identificacion);
+        InformeTelefono = Limpiar(datos.Telefono);
+        InformeEmail = Limpiar(datos.Email);
+    }
+
+    private void AplicarEntrega(EntregaSolicitudEntrada datos)
+    {
+        FormaEntregaInforme = datos.FormaInforme;
+        EntregadoPor = Limpiar(datos.EntregadoPor);
+        RecibidoPor = Limpiar(datos.RecibidoPor);
+        FechaEnvio = datos.FechaEnvio;
+        FechaRecepcion = datos.FechaRecepcion;
+    }
+
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }
 
-public sealed record MuestraEntrada(string Nombre, string? Matriz = null, string? Cantidad = null, string? Observaciones = null, Guid? Id = null);
+public sealed record DatosFacturacionEntrada(string? RazonSocial, string? Direccion, string? Identificacion, string? Telefono, string? Celular, string? Email);
+public sealed record DatosInformeEntrada(string? RazonSocial, string? Direccion, string? Destinatario, string? Identificacion, string? Telefono, string? Email);
+public sealed record EntregaSolicitudEntrada(FormaEntregaInforme? FormaInforme, string? EntregadoPor, string? RecibidoPor, DateOnly? FechaEnvio, DateOnly? FechaRecepcion);
+public sealed record InformacionSanitariaNutricionalEntrada(bool Aplica = false, string? TipoEmpaque = null, string? TamanosPresentacion = null, string? TiempoVidaUtil = null, string? TamanoPorcion = null);
+public sealed record SuperficieEntrada(bool Aplica = false, string? Descripcion = null, TipoSuperficie? Tipo = null, string? DimensionAreaMuestreada = null, string? Diluciones = null);
+public sealed record ValidacionDesinfectanteEntrada(bool Aplica = false, string? TiemposAccion = null);
+public sealed record MuestraEntrada(
+    string Nombre,
+    string? Matriz = null,
+    string? Cantidad = null,
+    string? Observaciones = null,
+    Guid? Id = null,
+    string? Marca = null,
+    string? Lote = null,
+    DateOnly? FechaElaboracion = null,
+    DateOnly? FechaVencimiento = null,
+    ConservacionMuestra? Conservacion = null,
+    InformacionSanitariaNutricionalEntrada? InformacionSanitariaNutricional = null,
+    SuperficieEntrada? Superficie = null,
+    ValidacionDesinfectanteEntrada? ValidacionDesinfectante = null);
 
 [Auditable]
 public sealed class Muestra : Entidad
 {
     private Muestra() { }
-    public Muestra(Guid solicitudId, string nombre, string? matriz, string? cantidad, string? observaciones) { SolicitudId = solicitudId; Nombre = nombre?.Trim() ?? ""; Matriz = matriz?.Trim(); Cantidad = cantidad?.Trim(); Observaciones = observaciones?.Trim(); }
+    public Muestra(Guid solicitudId, MuestraEntrada entrada) { SolicitudId = solicitudId; Aplicar(entrada, preservarOmitidos: false); }
     public Guid SolicitudId { get; private set; }
     public string Nombre { get; private set; } = null!;
     public string? Matriz { get; private set; }
     public string? Cantidad { get; private set; }
     public string? Observaciones { get; private set; }
+    public string? Marca { get; private set; }
+    public string? Lote { get; private set; }
+    public DateOnly? FechaElaboracion { get; private set; }
+    public DateOnly? FechaVencimiento { get; private set; }
+    public ConservacionMuestra? Conservacion { get; private set; }
+    public bool AplicaInformacionSanitariaNutricional { get; private set; }
+    public string? TipoEmpaque { get; private set; }
+    public string? TamanosPresentacion { get; private set; }
+    public string? TiempoVidaUtil { get; private set; }
+    public string? TamanoPorcion { get; private set; }
+    public bool AplicaSuperficie { get; private set; }
+    public string? DescripcionSuperficie { get; private set; }
+    public TipoSuperficie? TipoSuperficie { get; private set; }
+    public string? DimensionAreaMuestreada { get; private set; }
+    public string? Diluciones { get; private set; }
+    public bool AplicaValidacionDesinfectante { get; private set; }
+    public string? TiemposAccion { get; private set; }
     public Solicitud Solicitud { get; private set; } = null!;
-    public void Actualizar(string nombre, string? matriz, string? cantidad, string? observaciones)
-    { Nombre = nombre?.Trim() ?? ""; Matriz = matriz?.Trim(); Cantidad = cantidad?.Trim(); Observaciones = observaciones?.Trim(); }
+    public void Actualizar(MuestraEntrada entrada) => Aplicar(entrada, preservarOmitidos: true);
+
+    private void Aplicar(MuestraEntrada entrada, bool preservarOmitidos)
+    {
+        var fechaElaboracion = preservarOmitidos && entrada.FechaElaboracion is null ? FechaElaboracion : entrada.FechaElaboracion;
+        var fechaVencimiento = preservarOmitidos && entrada.FechaVencimiento is null ? FechaVencimiento : entrada.FechaVencimiento;
+        if (fechaElaboracion is not null && fechaVencimiento is not null && fechaElaboracion > fechaVencimiento)
+            throw new ArgumentException("La fecha de elaboración no puede ser posterior al vencimiento.", nameof(entrada));
+        Nombre = entrada.Nombre?.Trim() ?? "";
+        Matriz = Limpiar(entrada.Matriz);
+        Cantidad = Limpiar(entrada.Cantidad);
+        Observaciones = Limpiar(entrada.Observaciones);
+        if (!preservarOmitidos || entrada.Marca is not null) Marca = Limpiar(entrada.Marca);
+        if (!preservarOmitidos || entrada.Lote is not null) Lote = Limpiar(entrada.Lote);
+        if (!preservarOmitidos || entrada.FechaElaboracion is not null) FechaElaboracion = entrada.FechaElaboracion;
+        if (!preservarOmitidos || entrada.FechaVencimiento is not null) FechaVencimiento = entrada.FechaVencimiento;
+        if (!preservarOmitidos || entrada.Conservacion is not null) Conservacion = entrada.Conservacion;
+        var sanitaria = entrada.InformacionSanitariaNutricional;
+        if (sanitaria is not null)
+        {
+            AplicaInformacionSanitariaNutricional = sanitaria.Aplica;
+            if (!preservarOmitidos || sanitaria.TipoEmpaque is not null) TipoEmpaque = Limpiar(sanitaria.TipoEmpaque);
+            if (!preservarOmitidos || sanitaria.TamanosPresentacion is not null) TamanosPresentacion = Limpiar(sanitaria.TamanosPresentacion);
+            if (!preservarOmitidos || sanitaria.TiempoVidaUtil is not null) TiempoVidaUtil = Limpiar(sanitaria.TiempoVidaUtil);
+            if (!preservarOmitidos || sanitaria.TamanoPorcion is not null) TamanoPorcion = Limpiar(sanitaria.TamanoPorcion);
+        }
+        var superficie = entrada.Superficie;
+        if (superficie is not null)
+        {
+            AplicaSuperficie = superficie.Aplica;
+            if (!preservarOmitidos || superficie.Descripcion is not null) DescripcionSuperficie = Limpiar(superficie.Descripcion);
+            if (!preservarOmitidos || superficie.Tipo is not null) TipoSuperficie = superficie.Tipo;
+            if (!preservarOmitidos || superficie.DimensionAreaMuestreada is not null) DimensionAreaMuestreada = Limpiar(superficie.DimensionAreaMuestreada);
+            if (!preservarOmitidos || superficie.Diluciones is not null) Diluciones = Limpiar(superficie.Diluciones);
+        }
+        var desinfectante = entrada.ValidacionDesinfectante;
+        if (desinfectante is not null)
+        {
+            AplicaValidacionDesinfectante = desinfectante.Aplica;
+            if (!preservarOmitidos || desinfectante.TiemposAccion is not null) TiemposAccion = Limpiar(desinfectante.TiemposAccion);
+        }
+    }
+
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }
 
 [Auditable]
