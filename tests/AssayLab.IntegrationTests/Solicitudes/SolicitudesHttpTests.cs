@@ -254,6 +254,10 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
             muestras = new[] { new { nombre = "Muestra", conservacion = 1 } },
         });
         Assert.Equal(HttpStatusCode.BadRequest, enumOrdinal.StatusCode);
+        Assert.Equal("application/problem+json", enumOrdinal.Content.Headers.ContentType?.MediaType);
+        var problemaEnum = JsonNode.Parse(await enumOrdinal.Content.ReadAsStringAsync())!;
+        Assert.Equal(400, problemaEnum["status"]!.GetValue<int>());
+        Assert.False(string.IsNullOrWhiteSpace(problemaEnum["correlationId"]!.GetValue<string>()));
 
         var fechas = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
         {

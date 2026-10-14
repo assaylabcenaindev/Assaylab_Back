@@ -82,6 +82,7 @@ builder.Services.AddAuthorization(opciones =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();
+builder.Services.AddExceptionHandler<EntradaInvalidaExceptionHandler>();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
