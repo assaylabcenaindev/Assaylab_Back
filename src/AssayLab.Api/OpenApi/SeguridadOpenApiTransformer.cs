@@ -49,7 +49,7 @@ public sealed class SeguridadOperacionOpenApiTransformer : IOpenApiOperationTran
     {
         var metadatos = context.Description.ActionDescriptor.EndpointMetadata;
         var ruta = context.Description.RelativePath?.TrimEnd('/');
-        var usaCookie = ruta is "api/v1/auth/refresh" or "api/v1/auth/logout";
+        var usaCookie = ruta is "api/v1/auth/refresh";
         var protegido = metadatos.OfType<IAuthorizeData>().Any()
             && !metadatos.OfType<IAllowAnonymous>().Any();
 
@@ -69,7 +69,7 @@ public sealed class SeguridadOperacionOpenApiTransformer : IOpenApiOperationTran
         if (protegido)
         {
             operation.Responses ??= new OpenApiResponses();
-            operation.Responses.TryAdd("403", new OpenApiResponse { Description = "El usuario no posee el permiso requerido." });
+            operation.Responses.TryAdd("403", new OpenApiResponse { Description = "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente." });
         }
 
         return Task.CompletedTask;

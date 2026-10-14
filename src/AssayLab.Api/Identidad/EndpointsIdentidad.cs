@@ -101,7 +101,7 @@ public static class EndpointsIdentidad
             var resultado = new List<UsuarioRespuesta>();
             foreach (var usuario in lista) { var roles = await usuarios.GetRolesAsync(usuario); resultado.Add(new(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null)); }
             return Results.Ok(resultado);
-        });
+        }).Produces<IReadOnlyCollection<UsuarioRespuesta>>(StatusCodes.Status200OK);
         gestion.MapPost("/", async (CrearUsuario entrada, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
@@ -117,8 +117,9 @@ public static class EndpointsIdentidad
             await usuarios.AddToRolesAsync(usuario, entrada.Roles);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { usuario.Nombre, roles = entrada.Roles })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct);
-            return Results.Created($"/api/v1/usuarios/{usuario.Id}", new { usuario.Id });
-        });
+            return Results.Created($"/api/v1/usuarios/{usuario.Id}", new UsuarioCreadoRespuesta(usuario.Id));
+        }).Produces<UsuarioCreadoRespuesta>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
         gestion.MapPut("/{id:guid}", async (Guid id, EditarUsuario entrada, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
@@ -129,14 +130,17 @@ public static class EndpointsIdentidad
             await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_ACTUALIZADO", "OK", JsonSerializer.Serialize(new { roles = actuales }), JsonSerializer.Serialize(new { activo = entrada.Activo, roles = entrada.Roles })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
         gestion.MapPost("/{id:guid}/deshabilitar", async (Guid id, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound(); usuario.LockoutEnd = DateTimeOffset.MaxValue; await usuarios.UpdateAsync(usuario); await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_DESHABILITADO", "OK", DespuesJson: "{\"activo\":false}"));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
         return app;
     }
 }

@@ -170,6 +170,117 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/usuarios/")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("ADMIN", true)]
+    [InlineData("DIRECCION_TECNICA", true)]
+    [InlineData("SECRETARIA", false)]
+    [InlineData("ANALISTA", false)]
+    [InlineData("AUDITOR", false)]
+    [InlineData("CLIENTE", false)]
+    public async Task GestionUsuarios_CubreMatrizCompletaPorRol(string rol, bool permitido)
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, $"matriz-{rol.ToLowerInvariant()}", rol);
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave });
+        var sesion = await login.Content.ReadFromJsonAsync<SesionRespuesta>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
+
+        var listado = await cliente.GetAsync("/api/v1/usuarios/");
+        var creacion = await cliente.PostAsJsonAsync("/api/v1/usuarios/", new
+        {
+            nombre = "Inválido para comprobar autorización",
+            email = $"matriz-alta-{Guid.CreateVersion7()}@prueba.local",
+            roles = Array.Empty<string>(),
+            claveInicial = Clave,
+        });
+        var inexistente = Guid.CreateVersion7();
+        var edicion = await cliente.PutAsJsonAsync($"/api/v1/usuarios/{inexistente}", new
+        {
+            nombre = "No existe",
+            roles = new[] { "SECRETARIA" },
+            activo = true,
+        });
+        var deshabilitar = await cliente.PostAsync($"/api/v1/usuarios/{inexistente}/deshabilitar", null);
+
+        if (permitido)
+        {
+            Assert.Equal(HttpStatusCode.OK, listado.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, creacion.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, edicion.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, deshabilitar.StatusCode);
+        }
+        else
+        {
+            Assert.All(new[] { listado, creacion, edicion, deshabilitar }, respuesta =>
+                Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode));
+        }
+    }
+
+    [Fact]
+    public async Task GestionUsuarios_SinSesionRechazaTodosLosEndpoints()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var id = Guid.CreateVersion7();
+
+        var respuestas = new[]
+        {
+            await cliente.GetAsync("/api/v1/usuarios/"),
+            await cliente.PostAsJsonAsync("/api/v1/usuarios/", new { }),
+            await cliente.PutAsJsonAsync($"/api/v1/usuarios/{id}", new { }),
+            await cliente.PostAsync($"/api/v1/usuarios/{id}/deshabilitar", null),
+        };
+
+        Assert.All(respuestas, respuesta => Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode));
+    }
+
+    [Fact]
+    public async Task Identidad_PersisteAuditoriaCorrelacionadaSinCredenciales()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "auditoria-identidad", "ADMIN");
+        var correlacionFallida = $"prueba-{Guid.CreateVersion7():N}";
+        var correlacionExitosa = $"prueba-{Guid.CreateVersion7():N}";
+
+        using var loginFallido = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
+        {
+            Content = JsonContent.Create(new { email = usuario.Email, clave = "ClaveIncorrecta!2026" }),
+        };
+        loginFallido.Headers.Add("X-Correlation-ID", correlacionFallida);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.SendAsync(loginFallido)).StatusCode);
+
+        using var loginExitoso = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
+        {
+            Content = JsonContent.Create(new { email = usuario.Email, clave = Clave }),
+        };
+        loginExitoso.Headers.Add("X-Correlation-ID", correlacionExitosa);
+        var respuestaExitosa = await cliente.SendAsync(loginExitoso);
+        Assert.Equal(HttpStatusCode.OK, respuestaExitosa.StatusCode);
+
+        using var alcance = fabrica.Services.CreateScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        var eventos = await contexto.AuditoriaEventos.AsNoTracking()
+            .Where(x => x.IdCorrelacion == correlacionFallida || x.IdCorrelacion == correlacionExitosa)
+            .OrderBy(x => x.OcurridoEn)
+            .ToListAsync();
+
+        Assert.Contains(eventos, x => x.IdCorrelacion == correlacionFallida && x.Accion == "LOGIN_FALLIDO" && x.Resultado == "RECHAZADO");
+        Assert.Contains(eventos, x => x.IdCorrelacion == correlacionExitosa && x.Accion == "LOGIN_EXITOSO" && x.Resultado == "OK");
+        foreach (var evento in eventos)
+        {
+            var detalle = $"{evento.AntesJson} {evento.DespuesJson}";
+            Assert.DoesNotContain(Clave, detalle, StringComparison.Ordinal);
+            Assert.DoesNotContain("ClaveIncorrecta", detalle, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("accessToken", detalle, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("assaylab_refresh", detalle, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     [Fact]
     public async Task ActualizarRoles_RevocaRefreshEmitidoAnteriormente()
     {

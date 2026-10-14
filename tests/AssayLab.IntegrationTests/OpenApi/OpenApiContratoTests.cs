@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AssayLab.IntegrationTests.Persistencia;
 
 namespace AssayLab.IntegrationTests.OpenApi;
@@ -15,12 +16,21 @@ public sealed class OpenApiContratoTests
         var respuesta = await cliente.GetAsync("/openapi/v1.json");
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        using var publicado = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var textoPublicado = await respuesta.Content.ReadAsStringAsync();
+        using var publicado = JsonDocument.Parse(textoPublicado);
         var rutaContrato = Path.GetFullPath(Path.Combine(
             AppContext.BaseDirectory,
             "..", "..", "..", "..", "..",
             "contracts", "openapi.v1.json"));
-        using var versionado = JsonDocument.Parse(await File.ReadAllTextAsync(rutaContrato));
+        var textoVersionado = await File.ReadAllTextAsync(rutaContrato);
+        using var versionado = JsonDocument.Parse(textoVersionado);
+
+        var contratoPublicado = JsonNode.Parse(textoPublicado)!.AsObject();
+        var contratoVersionado = JsonNode.Parse(textoVersionado)!.AsObject();
+        contratoPublicado.Remove("servers");
+        contratoVersionado.Remove("servers");
+        Assert.True(JsonNode.DeepEquals(contratoVersionado, contratoPublicado),
+            "El contrato versionado difiere del documento publicado fuera de la URL del servidor.");
 
         var rutasPublicadas = publicado.RootElement.GetProperty("paths").EnumerateObject().Select(x => x.Name).Order().ToArray();
         var rutasVersionadas = versionado.RootElement.GetProperty("paths").EnumerateObject().Select(x => x.Name).Order().ToArray();
@@ -41,5 +51,55 @@ public sealed class OpenApiContratoTests
 
         var recuperar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/auth/recuperar").GetProperty("post");
         Assert.False(recuperar.TryGetProperty("security", out _));
+
+        var refresh = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/auth/refresh").GetProperty("post");
+        Assert.True(refresh.GetProperty("security")[0].TryGetProperty("refreshCookie", out _));
+        Assert.True(refresh.GetProperty("responses").TryGetProperty("401", out _));
+
+        var logout = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/auth/logout").GetProperty("post");
+        Assert.False(logout.TryGetProperty("security", out _));
+        Assert.True(logout.GetProperty("responses").TryGetProperty("204", out _));
+        Assert.False(logout.GetProperty("responses").TryGetProperty("401", out _));
+
+        var usuarios = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/usuarios");
+        Assert.True(usuarios.GetProperty("get").GetProperty("responses").TryGetProperty("200", out _));
+        var crear = usuarios.GetProperty("post").GetProperty("responses");
+        Assert.True(crear.TryGetProperty("201", out _));
+        Assert.True(crear.TryGetProperty("400", out _));
+        Assert.True(crear.TryGetProperty("401", out _));
+        Assert.True(crear.TryGetProperty("403", out _));
+
+        var editar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/usuarios/{id}").GetProperty("put").GetProperty("responses");
+        Assert.True(editar.TryGetProperty("204", out _));
+        Assert.True(editar.TryGetProperty("400", out _));
+        Assert.True(editar.TryGetProperty("404", out _));
+
+        var deshabilitar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/usuarios/{id}/deshabilitar").GetProperty("post").GetProperty("responses");
+        Assert.True(deshabilitar.TryGetProperty("204", out _));
+        Assert.True(deshabilitar.TryGetProperty("404", out _));
+
+        var analisis = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/catalogo/analisis");
+        Assert.True(analisis.GetProperty("get").GetProperty("responses").TryGetProperty("200", out _));
+        var crearAnalisis = analisis.GetProperty("post").GetProperty("responses");
+        Assert.True(crearAnalisis.TryGetProperty("201", out _));
+        Assert.True(crearAnalisis.TryGetProperty("400", out _));
+        Assert.True(crearAnalisis.TryGetProperty("409", out _));
+
+        var editarAnalisis = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/catalogo/analisis/{id}").GetProperty("put").GetProperty("responses");
+        Assert.True(editarAnalisis.TryGetProperty("204", out _));
+        Assert.True(editarAnalisis.TryGetProperty("400", out _));
+        Assert.True(editarAnalisis.TryGetProperty("404", out _));
+
+        var listas = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/catalogo/listas-precio");
+        Assert.True(listas.GetProperty("get").GetProperty("responses").TryGetProperty("200", out _));
+        var crearLista = listas.GetProperty("post").GetProperty("responses");
+        Assert.True(crearLista.TryGetProperty("201", out _));
+        Assert.True(crearLista.TryGetProperty("400", out _));
+
+        var activar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/catalogo/listas-precio/{id}/activar").GetProperty("post").GetProperty("responses");
+        foreach (var estado in new[] { "204", "404", "409", "422" })
+        {
+            Assert.True(activar.TryGetProperty(estado, out _), $"Falta documentar {estado} al activar una lista.");
+        }
     }
 }

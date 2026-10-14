@@ -149,16 +149,8 @@
         "responses": {
           "204": {
             "description": "No Content"
-          },
-          "401": {
-            "description": "No autenticado o sesión no válida."
           }
-        },
-        "security": [
-          {
-            "refreshCookie": [ ]
-          }
-        ]
+        }
       }
     },
     "/api/v1/auth/me": {
@@ -182,7 +174,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -226,7 +218,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -306,13 +298,23 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioRespuesta"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -336,14 +338,31 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioCreadoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -380,14 +399,27 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -414,14 +446,17 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -438,13 +473,23 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CasoResumen"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -480,13 +525,23 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalisisRespuesta"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -503,13 +558,23 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalisisRespuesta"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -539,14 +604,34 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoCreadoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -589,14 +674,27 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -613,13 +711,23 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListaRespuesta"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -649,14 +757,31 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoCreadoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -683,14 +808,23 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -744,7 +878,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -819,7 +953,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -885,7 +1019,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -930,7 +1064,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -1002,7 +1136,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -1047,7 +1181,7 @@
             "description": "No autenticado o sesión no válida."
           },
           "403": {
-            "description": "El usuario no posee el permiso requerido."
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -1114,6 +1248,62 @@
           }
         }
       },
+      "AnalisisRespuesta": {
+        "required": [
+          "id",
+          "codigo",
+          "nombre",
+          "tipo",
+          "metodoNorma",
+          "unidad",
+          "referencia",
+          "tieneFormula",
+          "nota"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "metodoNorma": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "tieneFormula": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "precioVigente": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "CambioClave": {
         "required": [
           "claveActual",
@@ -1125,6 +1315,26 @@
             "type": "string"
           },
           "nuevaClave": {
+            "type": "string"
+          }
+        }
+      },
+      "CasoResumen": {
+        "required": [
+          "id",
+          "codigo",
+          "nombre"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
             "type": "string"
           }
         }
@@ -1432,6 +1642,48 @@
           }
         }
       },
+      "ListaRespuesta": {
+        "required": [
+          "id",
+          "nombre",
+          "vigenteDesde",
+          "vigenteHasta",
+          "activa",
+          "cantidadPrecios"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "vigenteDesde": {
+            "type": "string",
+            "format": "date"
+          },
+          "vigenteHasta": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "activa": {
+            "type": "boolean"
+          },
+          "cantidadPrecios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "MuestraEntrada": {
         "required": [
           "nombre"
@@ -1627,6 +1879,18 @@
           }
         }
       },
+      "RecursoCreadoRespuesta": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "RestablecerClave": {
         "required": [
           "token",
@@ -1736,6 +2000,18 @@
       },
       "TipoAnalisis": {
         "type": "integer"
+      },
+      "UsuarioCreadoRespuesta": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "UsuarioRespuesta": {
         "required": [

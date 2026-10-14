@@ -6,6 +6,7 @@ public sealed record RecuperarClave(string Email);
 public sealed record RestablecerClave(string Token, string NuevaClave);
 public sealed record RecuperacionAceptada(string Mensaje);
 public sealed record CrearUsuario(string Nombre, string Email, IReadOnlyCollection<string> Roles, string ClaveInicial);
+public sealed record UsuarioCreadoRespuesta(Guid Id);
 public sealed record EditarUsuario(string Nombre, IReadOnlyCollection<string> Roles, bool Activo);
 public sealed record UsuarioRespuesta(Guid Id, string Nombre, string Email, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Permisos, bool RequiereCambioClave, bool Activo);
 public sealed record SesionRespuesta(string AccessToken, int ExpiresIn, UsuarioRespuesta Usuario);
