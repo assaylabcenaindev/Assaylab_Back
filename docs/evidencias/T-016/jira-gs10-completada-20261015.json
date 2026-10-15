@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-016",
+  "jira": "GS-10",
+  "estado": "COMPLETADA",
+  "sha": "2356c2d52498be190c23dc56407d7dd824d02cf1",
+  "resumen": "MVP 1 verificado de extremo a extremo: inicio de sesión, solicitud persistida, cotización, guardado, emisión, recarga e inmutabilidad. CI backend/frontend verde y cero defectos críticos o altos.",
+  "evidencia": {
+    "implementador": "implementacion-cotizaciones-api-ui",
+    "revisor": "qa-r1-cotizaciones",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-016/revision-independiente-20261015.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "recorrido Playwright R1",
+        "reporte": "docs/evidencias/T-016/cierre-r1-20261015.md",
+        "repo": "BE",
+        "sha": "2356c2d52498be190c23dc56407d7dd824d02cf1",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run test:ci",
+        "reporte": "docs/evidencias/T-016/cierre-r1-20261015.md",
+        "repo": "FE",
+        "sha": "9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "2356c2d52498be190c23dc56407d7dd824d02cf1",
+      "FE": "9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

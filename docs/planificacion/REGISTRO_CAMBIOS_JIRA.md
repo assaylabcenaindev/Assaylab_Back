@@ -4,6 +4,14 @@
 
 Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).
 
+## Actualización 2026-10-15 — T-013/T-014/T-016
+
+- GS-8/T-013-T-014: simulación y aplicación propusieron únicamente un comentario idempotente de cierre; la incidencia ya estaba finalizada y no se reabrió.
+- GS-10 y GS-11/T-016: simulación y aplicación propusieron únicamente comentarios idempotentes con el par exacto, CI, recorrido de navegador, capturas y dictamen independiente.
+- Las tres escrituras fueron verificadas por la herramienta después de aplicarlas.
+- No se modificaron fechas, estimaciones, sprints, descripciones humanas, responsables ni etiquetas ajenas.
+- Los límites de datos sintéticos y las cuatro observaciones técnicas no bloqueantes quedaron visibles; Jira no se usó para inventar aceptación del laboratorio.
+
 ## Actualización 2026-10-14 — T-011/T-012
 
 - GS-6/T-011: simulación propuso únicamente `comentario`; después de aplicar, una nueva simulación devolvió cero operaciones pendientes.
