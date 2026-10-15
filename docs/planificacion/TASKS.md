@@ -395,7 +395,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-022 — Bandeja de salida de correo y plantillas de correo
-- **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-001b, T-004) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** EN_QA (`0f78805`; CI y PostgreSQL detached pendientes de confirmar) · Complejidad: M · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** tabla `correo_salida`, puerto `IProveedorCorreo` con implementación de desarrollo (escribe `.eml` en una carpeta privada fuera de Git y registra solo metadatos no sensibles), worker `BackgroundService` con reintentos exponenciales y `FOR UPDATE SKIP LOCKED`, clave de idempotencia única, plantillas versionadas (activación, cotización, recotización, vista previa, informe final y recuperación), reintento manual y notificación ante `FALLIDO`.
 - **Requisitos:** REQ-NOT-02, REQ-POR-02 (mecanismo); C-11; D-03.
 - **Alcance:** mecanismo. **Exclusiones:** Amazon SES real (T-051).

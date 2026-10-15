@@ -8,7 +8,7 @@
 |---|---|
 | Fase | R1 cerrado técnicamente; T-020 completada técnicamente; Sprint 2 continúa con correo local T-022. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 sobre `78eef26`: formato aprobado, 33/33 unitarias, 57/57 integraciones PostgreSQL y CI de calidad/gobierno verde. |
+| Backend | .NET 10 sobre `0f78805`: T-022 publicada con compilación, formato, migración y pruebas focalizadas aprobadas; CI y repetición detached PostgreSQL pendientes de confirmar. |
 | Frontend | Angular 20 sobre `fbaa720`: seguridad, auditoría de dependencias, build, 57/57 pruebas y CI verde. |
 | Jira | La evidencia R1 se concilia sin cambiar fechas, estimaciones ni sprints. GS-8 ya estaba Finalizada antes del cierre técnico y no se reabre automáticamente. |
 | Reservas activas | T-006 y T-020 cerradas; T-022 ocupa el bloque de correo local. |
@@ -54,7 +54,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
-| T-022 | GS-58 (sub. de GS-14) | PENDIENTE | T-001b, T-004 |
+| T-022 | GS-58 (sub. de GS-14) | EN_QA | Código `0f78805` publicado; formato, build, migración y controles focalizados aprobados. Falta confirmar CI e integración PostgreSQL detached. |
 | T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
 | T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |
 | T-021 | GS-14, GS-15 | PENDIENTE | T-013, T-022, T-023, T-028; D-17 |
