@@ -167,9 +167,17 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Total).HasPrecision(18, 2);
             e.Property(x => x.Observaciones).HasMaxLength(2000);
             e.Property(x => x.ClaveIdempotenciaEmision).HasMaxLength(128);
+            e.Property(x => x.MotivoVersion).HasMaxLength(1000);
+            e.Property(x => x.ClaveIdempotenciaNuevaVersion).HasMaxLength(128);
             e.HasIndex(x => new { x.SolicitudId, x.NumeroVersion }).IsUnique();
             e.HasIndex(x => x.ClaveIdempotenciaEmision).IsUnique().HasFilter("clave_idempotencia_emision IS NOT NULL");
+            e.HasIndex(x => new { x.CotizacionOrigenId, x.ClaveIdempotenciaNuevaVersion })
+                .IsUnique()
+                .HasFilter("cotizacion_origen_id IS NOT NULL AND clave_idempotencia_nueva_version IS NOT NULL");
+            e.HasIndex(x => x.SolicitudId, "IX_cotizacion_solicitud_borrador_vigente").IsUnique().HasFilter("estado = 'Borrador'");
+            e.HasIndex(x => x.SolicitudId, "IX_cotizacion_solicitud_emitida_vigente").IsUnique().HasFilter("estado = 'Emitida'");
             e.HasOne<Solicitud>().WithMany().HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionOrigenId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Lineas).WithOne(x => x.Cotizacion).HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<CotizacionLinea>(e =>

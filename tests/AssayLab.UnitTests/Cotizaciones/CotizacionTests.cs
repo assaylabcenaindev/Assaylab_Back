@@ -55,6 +55,53 @@ public sealed class CotizacionTests
             null));
     }
 
+    [Fact]
+    public void CrearNuevaVersion_CopiaSnapshotImportesYLineasSinMutarOrigen()
+    {
+        var origen = CrearCotizacion(Guid.NewGuid(), cantidad: 2m, precio: 10.125m, descuento: 1m, impuesto: 12m);
+        origen.Emitir("emitir-v1", Guid.NewGuid(), DateTime.UtcNow);
+
+        var nueva = Cotizacion.CrearNuevaVersion(origen, 2, "Ajuste interno solicitado", "version-v2");
+
+        Assert.Equal(EstadoCotizacion.Emitida, origen.Estado);
+        Assert.Equal(EstadoCotizacion.Borrador, nueva.Estado);
+        Assert.Equal(origen.Id, nueva.CotizacionOrigenId);
+        Assert.Equal("Ajuste interno solicitado", nueva.MotivoVersion);
+        Assert.Equal(2, nueva.NumeroVersion);
+        Assert.Equal(origen.ClienteIdentificacion, nueva.ClienteIdentificacion);
+        Assert.Equal(origen.Subtotal, nueva.Subtotal);
+        Assert.Equal(origen.Descuento, nueva.Descuento);
+        Assert.Equal(origen.Impuesto, nueva.Impuesto);
+        Assert.Equal(origen.Total, nueva.Total);
+        Assert.Equal(origen.Lineas.Single().PrecioUnitario, nueva.Lineas.Single().PrecioUnitario);
+        Assert.NotEqual(origen.Lineas.Single().Id, nueva.Lineas.Single().Id);
+    }
+
+    [Fact]
+    public void CrearNuevaVersion_ExigeOrigenEmitidoMotivoYVersionPosterior()
+    {
+        var borrador = CrearCotizacion(Guid.NewGuid());
+        Assert.Throws<InvalidOperationException>(() => Cotizacion.CrearNuevaVersion(borrador, 2, "Motivo", "version-v2"));
+
+        borrador.Emitir("emitir-v1", Guid.NewGuid(), DateTime.UtcNow);
+        Assert.Throws<ArgumentException>(() => Cotizacion.CrearNuevaVersion(borrador, 2, " ", "version-v2"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Cotizacion.CrearNuevaVersion(borrador, 1, "Motivo", "version-v2"));
+    }
+
+    [Fact]
+    public void Reemplazar_SoloPermiteTransicionDesdeEmitida()
+    {
+        var cotizacion = CrearCotizacion(Guid.NewGuid());
+        Assert.Throws<InvalidOperationException>(cotizacion.MarcarReemplazada);
+
+        cotizacion.Emitir("emitir-v1", Guid.NewGuid(), DateTime.UtcNow);
+        cotizacion.MarcarReemplazada();
+
+        Assert.Equal(EstadoCotizacion.Reemplazada, cotizacion.Estado);
+        cotizacion.MarcarReemplazada();
+        Assert.Throws<InvalidOperationException>(() => cotizacion.Emitir("emitir-otra", Guid.NewGuid(), DateTime.UtcNow));
+    }
+
     private static Cotizacion CrearCotizacion(
         Guid analisisId,
         decimal cantidad = 1m,

@@ -1503,6 +1503,88 @@
           }
         ]
       }
+    },
+    "/api/v1/cotizaciones/{id}/nueva-version": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Crea un borrador Vn+1 desde una cotización emitida sin modificar su snapshot.",
+        "operationId": "CrearNuevaVersionCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NuevaVersionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotizacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1882,6 +1964,8 @@
           "observaciones",
           "emitidaEn",
           "emitidaPor",
+          "cotizacionOrigenId",
+          "motivoVersion",
           "version"
         ],
         "type": "object",
@@ -1983,6 +2067,19 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "cotizacionOrigenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "motivoVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -2421,7 +2518,8 @@
       "EstadoCotizacion": {
         "enum": [
           "borrador",
-          "emitida"
+          "emitida",
+          "reemplazada"
         ]
       },
       "FormaEntregaInforme": {
@@ -2880,6 +2978,17 @@
           },
           "validacionDesinfectante": {
             "$ref": "#/components/schemas/ValidacionDesinfectanteRespuesta"
+          }
+        }
+      },
+      "NuevaVersionRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
           }
         }
       },

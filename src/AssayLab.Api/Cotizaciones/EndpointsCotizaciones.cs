@@ -7,6 +7,7 @@ using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace AssayLab.Api.Cotizaciones;
 
@@ -43,6 +44,15 @@ public static class EndpointsCotizaciones
             .WithName("EmitirCotizacion")
             .WithSummary("Emite una cotización una sola vez por Idempotency-Key y congela su versión.")
             .Produces<CotizacionRespuesta>()
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status412PreconditionFailed);
+        cotizaciones.MapPost("/{id:guid}/nueva-version", CrearNuevaVersion)
+            .RequireAuthorization(Permisos.CotizacionEmitir)
+            .WithName("CrearNuevaVersionCotizacion")
+            .WithSummary("Crea un borrador Vn+1 desde una cotización emitida sin modificar su snapshot.")
+            .Accepts<NuevaVersionRequest>("application/json")
+            .Produces<CotizacionRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status412PreconditionFailed);
@@ -193,6 +203,81 @@ public static class EndpointsCotizaciones
         return Results.Ok(Respuesta(cotizacion));
     }
 
+    private static async Task<IResult> CrearNuevaVersion(
+        Guid id,
+        NuevaVersionRequest? request,
+        HttpRequest http,
+        HttpResponse response,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.Motivo))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["motivo"] = ["El motivo es obligatorio."] }, statusCode: 422);
+        var motivo = request.Motivo.Trim();
+        if (motivo.Length > 1000)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["motivo"] = ["El motivo admite hasta 1000 caracteres."] }, statusCode: 422);
+
+        var clave = http.Headers["Idempotency-Key"].ToString().Trim();
+        if (string.IsNullOrWhiteSpace(clave) || clave.Length > 128)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["Idempotency-Key"] = ["La cabecera es obligatoria y admite hasta 128 caracteres."] }, statusCode: 422);
+
+        var existente = await ConsultaCompleta(db).AsNoTracking()
+            .FirstOrDefaultAsync(x => x.CotizacionOrigenId == id && x.ClaveIdempotenciaNuevaVersion == clave, ct);
+        if (existente is not null)
+        {
+            if (!string.Equals(existente.MotivoVersion, motivo, StringComparison.Ordinal))
+                return Results.Conflict(new { title = "La clave de idempotencia ya fue utilizada con otra solicitud de versión." });
+            response.Headers.ETag = Etag(existente.Version);
+            return Results.Ok(Respuesta(existente));
+        }
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var origen = await ConsultaCompleta(db).FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (origen is null) return Results.NotFound();
+            if (origen.Estado != EstadoCotizacion.Emitida)
+                return Results.Conflict(new { title = "Solo una cotización emitida vigente puede originar una nueva versión." });
+            if (!TryIfMatch(http, origen.Version, out var error))
+            {
+                response.Headers.ETag = Etag(origen.Version);
+                return error!;
+            }
+            if (await db.Cotizaciones.AnyAsync(x => x.SolicitudId == origen.SolicitudId && x.Estado == EstadoCotizacion.Borrador, ct))
+                return Results.Conflict(new { title = "Ya existe una nueva versión en borrador para este proceso." });
+
+            var numeroVersion = await db.Cotizaciones
+                .Where(x => x.SolicitudId == origen.SolicitudId)
+                .MaxAsync(x => x.NumeroVersion, ct) + 1;
+            var nueva = Cotizacion.CrearNuevaVersion(origen, numeroVersion, motivo, clave);
+            db.Cotizaciones.Add(nueva);
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "Cotizacion",
+                nueva.Id.ToString(),
+                "COTIZACION_NUEVA_VERSION_CREADA",
+                "OK",
+                DespuesJson: JsonSerializer.Serialize(new { nueva.NumeroOrden, nueva.NumeroVersion, nueva.CotizacionOrigenId, nueva.MotivoVersion })));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            response.Headers.ETag = Etag(nueva.Version);
+            return Results.Created($"/api/v1/cotizaciones/{nueva.Id}", Respuesta(nueva));
+        }
+        catch (Exception ex) when (EsConflictoPersistencia(ex))
+        {
+            await transaccion.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var repetida = await ConsultaCompleta(db).AsNoTracking()
+                .FirstOrDefaultAsync(x => x.CotizacionOrigenId == id && x.ClaveIdempotenciaNuevaVersion == clave, ct);
+            if (repetida is not null && string.Equals(repetida.MotivoVersion, motivo, StringComparison.Ordinal))
+            {
+                response.Headers.ETag = Etag(repetida.Version);
+                return Results.Ok(Respuesta(repetida));
+            }
+            return Results.Conflict(new { title = "Otra operación creó primero la nueva versión de esta cotización." });
+        }
+    }
+
     private static async Task<IResult> Emitir(
         Guid id,
         HttpRequest http,
@@ -218,6 +303,8 @@ public static class EndpointsCotizaciones
             response.Headers.ETag = Etag(cotizacion.Version);
             return Results.Ok(Respuesta(cotizacion));
         }
+        if (cotizacion.Estado == EstadoCotizacion.Reemplazada)
+            return Results.Conflict(new { title = "Una cotización reemplazada es inmutable y no puede volver a emitirse." });
         if (!TryIfMatch(http, cotizacion.Version, out var error))
         {
             response.Headers.ETag = Etag(cotizacion.Version);
@@ -227,6 +314,19 @@ public static class EndpointsCotizaciones
         var solicitud = await db.Solicitudes.FirstAsync(x => x.Id == cotizacion.SolicitudId, ct);
         try
         {
+            var anteriorVigente = await db.Cotizaciones
+                .FirstOrDefaultAsync(x => x.SolicitudId == cotizacion.SolicitudId && x.Id != cotizacion.Id && x.Estado == EstadoCotizacion.Emitida, ct);
+            if (anteriorVigente is not null)
+            {
+                anteriorVigente.MarcarReemplazada();
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "Cotizacion",
+                    anteriorVigente.Id.ToString(),
+                    "COTIZACION_REEMPLAZADA",
+                    "OK",
+                    DespuesJson: JsonSerializer.Serialize(new { anteriorVigente.NumeroOrden, anteriorVigente.NumeroVersion, ReemplazadaPorId = cotizacion.Id })));
+                await db.SaveChangesAsync(ct);
+            }
             cotizacion.Emitir(clave, usuarioId, DateTime.UtcNow);
             solicitud.MarcarCotizada();
             auditoria.Registrar(new EventoAuditoriaNegocio(
@@ -247,6 +347,11 @@ public static class EndpointsCotizaciones
         {
             await transaccion.RollbackAsync(ct);
             return Results.StatusCode(StatusCodes.Status412PreconditionFailed);
+        }
+        catch (Exception ex) when (EsConflictoPersistencia(ex))
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.Conflict(new { title = "Otra operación modificó la versión vigente de esta cotización." });
         }
 
         response.Headers.ETag = Etag(cotizacion.Version);
@@ -352,12 +457,22 @@ public static class EndpointsCotizaciones
         x.Observaciones,
         x.EmitidaEn,
         x.EmitidaPor,
+        x.CotizacionOrigenId,
+        x.MotivoVersion,
         x.Version);
+
+    private static bool EsConflictoPersistencia(Exception ex)
+    {
+        if (ex is PostgresException postgres && postgres.SqlState is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure)
+            return true;
+        return ex.InnerException is not null && EsConflictoPersistencia(ex.InnerException);
+    }
 
     public sealed record CrearCotizacionRequest(decimal Descuento = 0m, decimal PorcentajeImpuesto = 0m, DateOnly? VigenteHasta = null, string? Observaciones = null);
     public sealed record LineaRequest(Guid AnalisisId, decimal Cantidad);
     public sealed record ActualizarCotizacionRequest(IReadOnlyList<LineaRequest> Lineas, decimal Descuento = 0m, decimal PorcentajeImpuesto = 0m, DateOnly? VigenteHasta = null, string? Observaciones = null);
+    public sealed record NuevaVersionRequest(string Motivo);
     public sealed record ClienteCotizacionRespuesta(string Identificacion, string RazonSocial, string? Direccion, string? Telefono, string? Celular, string? Email);
     public sealed record LineaCotizacionRespuesta(Guid Id, Guid AnalisisId, string Codigo, string Descripcion, string? MetodoNorma, string? Unidad, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
-    public sealed record CotizacionRespuesta(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, EstadoCotizacion Estado, ClienteCotizacionRespuesta Cliente, IReadOnlyList<LineaCotizacionRespuesta> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, uint Version);
+    public sealed record CotizacionRespuesta(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, EstadoCotizacion Estado, ClienteCotizacionRespuesta Cliente, IReadOnlyList<LineaCotizacionRespuesta> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, uint Version);
 }

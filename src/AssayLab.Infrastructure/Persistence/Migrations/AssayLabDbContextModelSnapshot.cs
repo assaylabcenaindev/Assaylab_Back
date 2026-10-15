@@ -282,6 +282,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("clave_idempotencia_emision");
 
+                    b.Property<string>("ClaveIdempotenciaNuevaVersion")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("clave_idempotencia_nueva_version");
+
                     b.Property<string>("ClienteCelular")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -314,6 +319,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("cliente_telefono");
 
+                    b.Property<Guid?>("CotizacionOrigenId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cotizacion_origen_id");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -341,6 +350,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("impuesto");
+
+                    b.Property<string>("MotivoVersion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("motivo_version");
 
                     b.Property<string>("NumeroOrden")
                         .IsRequired()
@@ -392,8 +406,20 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("clave_idempotencia_emision IS NOT NULL");
 
+                    b.HasIndex("CotizacionOrigenId", "ClaveIdempotenciaNuevaVersion")
+                        .IsUnique()
+                        .HasFilter("cotizacion_origen_id IS NOT NULL AND clave_idempotencia_nueva_version IS NOT NULL");
+
                     b.HasIndex("SolicitudId", "NumeroVersion")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "SolicitudId" }, "IX_cotizacion_solicitud_borrador_vigente")
+                        .IsUnique()
+                        .HasFilter("estado = 'Borrador'");
+
+                    b.HasIndex(new[] { "SolicitudId" }, "IX_cotizacion_solicitud_emitida_vigente")
+                        .IsUnique()
+                        .HasFilter("estado = 'Emitida'");
 
                     b.ToTable("cotizacion", "assaylab");
                 });
@@ -1307,6 +1333,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AssayLab.Domain.Cotizaciones.Cotizacion", b =>
                 {
+                    b.HasOne("AssayLab.Domain.Cotizaciones.Cotizacion", null)
+                        .WithMany()
+                        .HasForeignKey("CotizacionOrigenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
                         .WithMany()
                         .HasForeignKey("SolicitudId")

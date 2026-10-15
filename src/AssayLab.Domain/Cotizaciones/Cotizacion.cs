@@ -6,6 +6,7 @@ public enum EstadoCotizacion
 {
     Borrador,
     Emitida,
+    Reemplazada,
 }
 
 public sealed record DatosClienteCotizacion(
@@ -77,7 +78,59 @@ public sealed class Cotizacion : Entidad
     public DateTime? EmitidaEn { get; private set; }
     public Guid? EmitidaPor { get; private set; }
     public string? ClaveIdempotenciaEmision { get; private set; }
+    public Guid? CotizacionOrigenId { get; private set; }
+    public string? MotivoVersion { get; private set; }
+    public string? ClaveIdempotenciaNuevaVersion { get; private set; }
     public ICollection<CotizacionLinea> Lineas { get; } = [];
+
+    public static Cotizacion CrearNuevaVersion(
+        Cotizacion origen,
+        int numeroVersion,
+        string motivo,
+        string claveIdempotencia)
+    {
+        ArgumentNullException.ThrowIfNull(origen);
+        if (origen.Estado != EstadoCotizacion.Emitida)
+            throw new InvalidOperationException("Solo una cotización emitida puede originar una nueva versión.");
+        if (numeroVersion <= origen.NumeroVersion)
+            throw new ArgumentOutOfRangeException(nameof(numeroVersion), "La nueva versión debe ser posterior a la cotización de origen.");
+
+        motivo = Requerido(motivo, nameof(motivo));
+        if (motivo.Length > 1000)
+            throw new ArgumentException("El motivo admite hasta 1000 caracteres.", nameof(motivo));
+        claveIdempotencia = ValidarClaveIdempotencia(claveIdempotencia, nameof(claveIdempotencia));
+
+        var nueva = new Cotizacion(
+            origen.SolicitudId,
+            origen.NumeroOrden,
+            numeroVersion,
+            new DatosClienteCotizacion(
+                origen.ClienteIdentificacion,
+                origen.ClienteRazonSocial,
+                origen.ClienteDireccion,
+                origen.ClienteTelefono,
+                origen.ClienteCelular,
+                origen.ClienteEmail),
+            origen.Lineas.Select(x => new LineaCotizacionEntrada(
+                x.AnalisisId,
+                x.Codigo,
+                x.Descripcion,
+                x.MetodoNorma,
+                x.Unidad,
+                x.Cantidad,
+                x.PrecioUnitario)),
+            origen.Descuento,
+            origen.PorcentajeImpuesto,
+            origen.VigenteHasta,
+            origen.Observaciones)
+        {
+            CotizacionOrigenId = origen.Id,
+            MotivoVersion = motivo,
+            ClaveIdempotenciaNuevaVersion = claveIdempotencia,
+        };
+
+        return nueva;
+    }
 
     public void Actualizar(
         IEnumerable<LineaCotizacionEntrada> lineas,
@@ -126,9 +179,7 @@ public sealed class Cotizacion : Entidad
 
     public bool Emitir(string claveIdempotencia, Guid emitidaPor, DateTime emitidaEnUtc)
     {
-        claveIdempotencia = Requerido(claveIdempotencia, nameof(claveIdempotencia));
-        if (claveIdempotencia.Length > 128)
-            throw new ArgumentException("La clave de idempotencia admite hasta 128 caracteres.", nameof(claveIdempotencia));
+        claveIdempotencia = ValidarClaveIdempotencia(claveIdempotencia, nameof(claveIdempotencia));
         if (emitidaPor == Guid.Empty) throw new ArgumentException("El usuario emisor es obligatorio.", nameof(emitidaPor));
 
         if (Estado == EstadoCotizacion.Emitida)
@@ -136,6 +187,9 @@ public sealed class Cotizacion : Entidad
             if (string.Equals(ClaveIdempotenciaEmision, claveIdempotencia, StringComparison.Ordinal)) return false;
             throw new InvalidOperationException("La cotización ya fue emitida con otra clave de idempotencia.");
         }
+
+        if (Estado != EstadoCotizacion.Borrador)
+            throw new InvalidOperationException("Solo una cotización en borrador puede emitirse.");
 
         if (Lineas.Count == 0) throw new InvalidOperationException("No se puede emitir una cotización sin líneas.");
         Estado = EstadoCotizacion.Emitida;
@@ -145,8 +199,24 @@ public sealed class Cotizacion : Entidad
         return true;
     }
 
+    public void MarcarReemplazada()
+    {
+        if (Estado == EstadoCotizacion.Reemplazada) return;
+        if (Estado != EstadoCotizacion.Emitida)
+            throw new InvalidOperationException("Solo una cotización emitida puede marcarse como reemplazada.");
+        Estado = EstadoCotizacion.Reemplazada;
+    }
+
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
+
+    private static string ValidarClaveIdempotencia(string? valor, string nombre)
+    {
+        var clave = Requerido(valor, nombre);
+        if (clave.Length > 128)
+            throw new ArgumentException("La clave de idempotencia admite hasta 128 caracteres.", nombre);
+        return clave;
+    }
 
     private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }
