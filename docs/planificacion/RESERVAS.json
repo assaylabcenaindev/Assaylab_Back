@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-023",
+      "jira": "GS-59",
+      "estado": "ACTIVA",
+      "agente": "implementacion-documentos-pdf",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261015T1619Z-documentos-pdf",
+      "rol": "IMPLEMENTACION",
+      "alcance": "ADR del motor PDF, plantillas versionadas, archivos con SHA-256, PDF prototipo de cotización, descarga autorizada y administración de plantillas",
+      "repos": ["BE", "FE"],
+      "recursos": ["PLANTILLAS", "SHARED-BE", "MIGRACIONES", "CONTRATO:documentos", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-15T16:19:00Z",
+      "ultima_actividad_utc": "2026-10-15T16:19:00Z",
+      "cerrada_utc": null,
+      "nota": "Inicia después del cierre verificado de T-022. Se usa una plantilla sintética marcada PROTOTIPO — NO VÁLIDO PARA EMISIÓN; el formato oficial sigue trazado en T-000."
+    },
+    {
       "tarea": "T-022",
       "jira": "GS-58",
       "estado": "COMPLETADA",
