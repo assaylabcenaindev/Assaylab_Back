@@ -11,7 +11,7 @@
 | Backend | .NET 10 sobre `78eef26`: formato aprobado, 33/33 unitarias, 57/57 integraciones PostgreSQL y CI de calidad/gobierno verde. |
 | Frontend | Angular 20 sobre `fbaa720`: seguridad, auditoría de dependencias, build, 57/57 pruebas y CI verde. |
 | Jira | La evidencia R1 se concilia sin cambiar fechas, estimaciones ni sprints. GS-8 ya estaba Finalizada antes del cierre técnico y no se reabre automáticamente. |
-| Reservas activas | T-006 permanece como coordinación; T-020 se cierra y libera migraciones para T-022. |
+| Reservas activas | T-006 y T-020 cerradas; T-022 ocupa el bloque de correo local. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
-| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación | Sincronizar documentación, verificar CI y liberar reserva |
+| 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Completada | CI backend y frontend verde; Jira verificado sin operaciones pendientes |
 | 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Completada técnicamente | Lectura, administración y rechazo sin permiso comprobados |
 | 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; validación institucional se concentra en T-000 |
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
@@ -44,7 +44,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-002 | GS-2 | COMPLETADA_TECNICAMENTE | Brechas corregidas, CI publicado y evidencia real por cinco roles en `docs/evidencias/Sprint-1/`. |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
-| T-006 | GS-72 (tarea de GS-1) | EN_QA | Flujo directo en `developer` documentado en `18abf3c`/`3017c2f`; 8/8 pruebas de gobierno y 20/20 de planificación; cierre pendiente de CI, copia y Jira. |
+| T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788212`/`38748041632` y conciliación Jira idempotente aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
 | T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
 | T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales quedan en T-000. |

@@ -128,7 +128,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-006 — Gobierno y automatización del desarrollo
 - **Jira:** GS-72 (Tarea en GS-1, sin estimación). Recursos: GOBIERNO. No altera fechas ni estimaciones originales.
-- **Estado:** EN_QA. Gobierno directo en `developer` implementado y probado; faltan publicación, CI, sincronización documental y conciliación Jira.
+- **Estado:** COMPLETADA. Gobierno directo en `developer` publicado, probado y conciliado en Jira; la verificación posterior fue idempotente.
 - **Resultado:** reglas permanentes, contribución en español, validación de commits sin reescritura silenciosa, automatización Jira idempotente y evidencia de Scrum/documentación.
 - **Alcance:** AGENTS, protocolo, CONTRIBUTING, hooks/CI de gobierno y herramientas con pruebas. No cambia código de producto ni Word; coordinación concentra escrituras Jira y reservas.
 - **Aceptación:** reglas coherentes en ambos repos, ejemplos válidos, hook y CI rechazan atribución/mensajes inválidos; sincronizador simula por defecto, limita GS, preserva campos protegidos, evita duplicados y exige evidencia para cerrar. Pruebas de errores/timeouts/cierre inválido y revisión independiente; verificar ejecución real del workflow y actualización Jira antes de cerrar.

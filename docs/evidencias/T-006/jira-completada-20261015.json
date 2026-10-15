@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tarea": "T-006",
+  "jira": "GS-72",
+  "estado": "COMPLETADA",
+  "sha": "ba4192b446805d835d1e1473b22f5998c078905f",
+  "resumen": "Gobierno y automatización completados: trabajo directo en developer, validación de commits, sincronización Jira idempotente, reservas, evidencia, revisión independiente, CI y copia autoritativa frontend actualizada. Main permanece intacta.",
+  "evidencia": {
+    "implementador": "coordinacion-gobierno-desarrollo",
+    "revisor": "revision-independiente-gobierno",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-006/revision-independiente-20260930.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {"comando": "python -B -m unittest discover -s herramientas -p test_*.py -v", "reporte": "docs/evidencias/T-006/cierre-tecnico-20261011.md", "repo": "BE", "sha": "ba4192b446805d835d1e1473b22f5998c078905f", "resultado": "APROBADA"},
+      {"comando": "npm run test:ci", "reporte": "docs/evidencias/Sprint-1/auditoria-cierre-20261015.md", "repo": "FE", "sha": "c34f1986f2d293127a03272bc3f61dca8dc4c1ea", "resultado": "APROBADA"}
+    ],
+    "integracion": {"BE": "ba4192b446805d835d1e1473b22f5998c078905f", "FE": "c34f1986f2d293127a03272bc3f61dca8dc4c1ea"},
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}
