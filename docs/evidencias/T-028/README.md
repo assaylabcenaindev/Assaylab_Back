@@ -8,6 +8,9 @@
 - Fuente: [`docs/manuales/manual-cliente-v1.md`](../../manuales/manual-cliente-v1.md)
 - Entregable: [`docs/manuales/manual-cliente-v1-prototipo.pdf`](../../manuales/manual-cliente-v1-prototipo.pdf)
 - SHA-256: `e1a7bbf32af473ebd7443ae07fb4e804024e0ed3623bf5994cc82814fe0f7c4a`
+- Código verificado: `BE@fd6442822c9088ce8df6a83ac02b9c7b0e861d84`
+- CI: [QA backend 38778726690](https://github.com/JOURT1/Assaylab_Back/actions/runs/38778726690) y [gobierno 38778726642](https://github.com/JOURT1/Assaylab_Back/actions/runs/38778726642), aprobadas.
+- Jira: GS-60 quedó `Finalizada`; la verificación posterior devolvió cero operaciones.
 
 ## Alcance entregado
 

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tarea": "T-028",
+  "jira": "GS-60",
+  "estado": "COMPLETADA",
+  "sha": "fd6442822c9088ce8df6a83ac02b9c7b0e861d84",
+  "resumen": "Manual guía del cliente v1 completado como prototipo: fuente, generador reproducible, PDF de cuatro páginas, revisión independiente, SHA-256 y control de datos sensibles. URL, soporte y capturas definitivas se actualizarán al integrar T-021.",
+  "evidencia": {
+    "implementador": "documentacion-manual-cliente",
+    "revisor": "revision-documental-independiente",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-028/README.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "python docs/manuales/generar_manual_cliente.py",
+        "reporte": "docs/evidencias/T-028/README.md",
+        "repo": "BE",
+        "sha": "fd6442822c9088ce8df6a83ac02b9c7b0e861d84",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "fd6442822c9088ce8df6a83ac02b9c7b0e861d84"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

@@ -6,7 +6,8 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T1730Z-manual-v1` / EQUIPO-01 / documentación y revisión independiente.
 - Resultado: fuente Markdown corregida, generador reproducible y PDF de cuatro páginas marcado como prototipo; incluye activación, acceso, cambio de clave, cotización, decisiones y seguridad.
-- Pruebas: mismo SHA-256 en dos generaciones; 4/4 páginas renderizadas e inspeccionadas; texto extraíble; sin cifrado, datos reales, URL, IP, correo, secretos ni tokens.
+- Código y CI: `BE@fd6442822c9088ce8df6a83ac02b9c7b0e861d84`; QA backend 38778726690 y gobierno 38778726642 aprobadas.
+- Pruebas: mismo SHA-256 en dos generaciones; 4/4 páginas renderizadas e inspeccionadas; texto extraíble; sin cifrado, datos reales, URL, IP, correo, secretos ni tokens. GS-60 Finalizada y verificada sin operaciones pendientes.
 - Evidencia: `docs/evidencias/T-028/README.md`, capturas sanitizadas y `docs/manuales/manual-cliente-v1-prototipo.pdf`.
 - Límites: URL, soporte, capturas reales, aprobación del laboratorio y carga/adjunto quedan vinculados a T-021 y decisiones externas.
 - Siguiente paso: reservar e implementar T-021 sobre T-013/T-022/T-023/T-028 ya disponibles.

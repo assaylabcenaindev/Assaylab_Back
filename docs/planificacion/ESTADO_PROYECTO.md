@@ -10,7 +10,7 @@
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
 | Backend | .NET 10 sobre `c45f4f8`: T-023 aprobada con formato, build, migración, 33/33 unitarias, 62/62 integraciones PostgreSQL y gobierno verde. |
 | Frontend | Angular 20 sobre `8f700b2`: plantillas y descarga PDF, seguridad, build, 66/66 pruebas y CI verde. |
-| Jira | GS-58 y GS-59 quedaron Finalizadas con evidencia T-022/T-023 y verificación idempotente; fechas, estimaciones y sprints permanecen intactos. |
+| Jira | GS-58, GS-59 y GS-60 quedaron Finalizadas con evidencia T-022/T-023/T-028 y verificación idempotente; fechas, estimaciones y sprints permanecen intactos. |
 | Reservas activas | T-023 cerrada; migraciones, plantillas y contratos documentales liberados para el portal y documentos posteriores. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
@@ -57,7 +57,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
 | T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
 | T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; X02 oficial sigue en T-000. |
-| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | Manual v1, generador, PDF de 4 páginas, hash, revisión independiente y control de datos sensibles aprobados. Actualización final ligada a T-021. |
+| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual v1, generador, PDF de 4 páginas, hash, revisión independiente y CI aprobados. GS-60 Finalizada; actualización final ligada a T-021. |
 | T-021 | GS-14, GS-15 | LISTA | T-013, T-022, T-023 y prototipo T-028 completados; D-17 confirmada. |
 | T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
 | T-025 | GS-62 (sub. de GS-14) | PENDIENTE | T-021 |
