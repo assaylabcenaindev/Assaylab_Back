@@ -6,10 +6,10 @@ Documento operativo para clonar, preparar, ejecutar, probar y continuar el proye
 
 | Repositorio | Rama | Referencia de código | Estado |
 | --- | --- | --- | --- |
-| `Assaylab_Back` | `developer` | `78eef26` | API .NET 10 con identidad, catálogo, solicitudes, cotizaciones V1…Vn y contrato OpenAPI verificado. |
-| `Assaylab_Front` | `developer` | `fbaa720` | SPA Angular 20 con guardas por permiso, solicitudes, cotizaciones e historial de versiones. |
+| `Assaylab_Back` | `developer` | `c45f4f8` | API .NET 10 con cotizaciones V1…Vn, correo local, motor PDF, plantillas, SHA-256 y OpenAPI verificado. |
+| `Assaylab_Front` | `developer` | `8f700b2` | SPA Angular 20 con cotizaciones, descarga PDF y administración de plantillas por permiso. |
 
-La validación local más reciente comprobó `BE@78eef26db31cbbeea7d2d877e32b7a81d289892f + FE@fbaa720251079114687b3378e2dd1fd1d2bbe3e5`: backend 33/33 unitarias y 57/57 integraciones PostgreSQL; frontend 57/57 pruebas, build Angular 20, control preventivo y auditoría de dependencias de ejecución correctos.
+La validación más reciente comprobó `BE@c45f4f8f374640dce14aff6c29d036f61e865fe8 + FE@8f700b2c364544f33df739f4d9ff2c74aaaaf15a`: backend 33/33 unitarias y 62/62 integraciones PostgreSQL; frontend 66/66 pruebas, build Angular 20, control preventivo y 0 vulnerabilidades de producción. Las migraciones locales aplicaron T-022/T-023 y readiness respondió `200 Healthy`.
 
 ## 2. Requisitos de una computadora nueva
 
@@ -175,6 +175,9 @@ Con API y Angular levantados:
 6. Emitir V2: V2 queda `EMITIDA` y V1 `REEMPLAZADA`; recargar y reabrir para demostrar persistencia.
 7. Cerrar sesión e ingresar con ADMIN, ANALISTA, DIRECCION_TECNICA y AUDITOR para mostrar que cada menú y ruta cambia según permisos.
 8. Con SECRETARIA o ANALISTA intentar `/administracion/catalogo`: la SPA redirige y la API de administración responde `403`. Con ADMIN o DIRECCION_TECNICA la pantalla se abre.
+9. Emitir una cotización y comprobar que aparece **Descargar PDF**. Abrir el archivo y verificar el aviso **PROTOTIPO — NO VÁLIDO PARA EMISIÓN**.
+10. Ingresar como ADMIN o DIRECCION_TECNICA y abrir `/administracion/plantillas`: crear Vn+1, activarla y emitir otra cotización.
+11. Descargar la versión anterior y comprobar que conserva su diseño y hash; la versión nueva debe registrar la plantilla Vn+1.
 
 Evidencia reproducible: `docs/evidencias/Sprint-1/auditoria-cierre-20261015.md`, `docs/evidencias/T-016/` y `docs/evidencias/T-020/`.
 
@@ -188,7 +191,7 @@ Evidencia reproducible: `docs/evidencias/Sprint-1/auditoria-cierre-20261015.md`,
 | Solicitudes | T-011, T-012 | Contrato S09, UI recargable y E2E completados. | Aceptación institucional y datos oficiales en T-000. |
 | Cotización MVP 1 | T-013, T-014, T-015 | Motor y UI persistentes completados. | Reglas comerciales oficiales siguen parametrizadas. |
 | Calidad MVP 1 | T-016 | E2E login → solicitud → cotización aprobado. | Mantener regresión al integrar Sprint 2. |
-| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | T-020 completada técnicamente; las demás continúan pendientes. | Correo local, PDF, portal, procesos, notificaciones, pago y manual. |
+| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | T-020, T-022 y T-023 completadas técnicamente. | Portal, procesos, notificaciones, pago y cierre del manual. |
 | Calidad MVP 2 | T-027 | Pendiente. | Regresión del flujo comercial y autorización de QA. |
 | Laboratorio | T-030, T-031, T-032, T-033, T-044 | Pendiente. | OT, bandejas, fórmulas versionadas, resultados y documento de OT. |
 | Calidad MVP 3 | T-034 | Pendiente. | Concurrencia, trazabilidad y recorrido técnico completo. |

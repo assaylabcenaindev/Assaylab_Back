@@ -414,7 +414,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-023 — Motor documental: plantillas versionadas, PDF y archivos (cotización)
-- **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-013; formato real de T-000) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (formato real de T-000 pendiente) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** ADR del motor PDF (D-23) con prueba de concepto; `plantilla_documento` versionada; `archivo` con almacenamiento en volumen y SHA-256; renderizado del PDF de cotización al emitir (asociado a `cotizacion.documento_id`); descarga autenticada; UI de administración para cargar y activar versiones de plantilla (`PLANTILLAS_GESTIONAR`).
 - **Requisitos:** REQ-COT-05, REQ-ADM-02, REQ-INF-06; D-13, D-23.
 - **Alcance:** motor + plantilla de cotización. **Exclusiones:** plantillas de OT (T-044) e informes (T-042, T-050).
@@ -427,7 +427,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** I, A, M.
 - **Evidencias:** ADR, reporte, PDF de ejemplo con datos ficticios.
 - **Riesgos:** motor pesado en contenedor → evaluar en el ADR el impacto en T-055a.
-- **Documentación:** `docs/adr/0001-motor-pdf.md`; ARQUITECTURA §8.
+- **Documentación:** `docs/adr/0001-motor-pdf-cotizaciones.md`; `docs/evidencias/T-023/cierre-tecnico-20261015.md`; ARQUITECTURA §8.
 - **Conflictos:** `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 

@@ -85,6 +85,20 @@ dotnet user-secrets set "Correo:Desarrollo:DestinatariosPermitidos:0" "admin@ass
 
 El directorio predeterminado es privado y queda fuera de Git. Si se necesita una ubicación temporal distinta, definir `Correo:Desarrollo:DirectorioSalida` también en `user-secrets`. Fuera de `Development` y `Testing`, el proveedor local se niega a escribir; Amazon SES continúa pendiente de T-051.
 
+## Documentos PDF de cotización
+
+T-023 genera el PDF al emitir una cotización, conserva el archivo exacto y verifica su SHA-256 antes de descargarlo. La plantilla incluida es sintética y muestra **“PROTOTIPO — NO VÁLIDO PARA EMISIÓN”**; no representa el formato oficial del laboratorio.
+
+En desarrollo, los archivos se guardan por defecto fuera del repositorio en `%LOCALAPPDATA%\AssayLab\archivos`. Para usar otra ubicación, configura una ruta absoluta externa al checkout:
+
+```powershell
+dotnet user-secrets set "Documentos:Directorio" "D:\datos-locales\assaylab\archivos" --project src/AssayLab.Api
+```
+
+La carpeta debe permanecer privada y persistente. No se debe publicar directamente con Nginx ni incluir en Git; las descargas pasan por `GET /api/v1/cotizaciones/{id}/documento`, que exige autenticación y `COTIZACION_EMITIR`. ADMIN y DIRECCION_TECNICA gestionan versiones en `/api/v1/plantillas-documento` mediante `PLANTILLAS_GESTIONAR`. El acceso propio del cliente corresponde a T-021.
+
+Antes de cambiar el motor o usarlo comercialmente, revisar [`docs/adr/0001-motor-pdf-cotizaciones.md`](docs/adr/0001-motor-pdf-cotizaciones.md), la licencia vigente y la estrategia de respaldo conjunto de PostgreSQL + volumen.
+
 ## PostgreSQL de desarrollo y migraciones
 
 Docker Desktop debe tener activo el motor Linux. `docker version` debe mostrar una versión de servidor, no solamente el cliente. Las pruebas crean una instancia efímera `postgres:17.9-alpine`, puerto aleatorio y contraseña aleatoria; Testcontainers la elimina al terminar. No usan una base compartida ni requieren una contraseña fija.

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-023",
+  "jira": "GS-59",
+  "estado": "COMPLETADA",
+  "sha": "c45f4f8f374640dce14aff6c29d036f61e865fe8",
+  "resumen": "Motor documental de cotizaciones completado: plantillas versionadas, PDF prototipo inmutable, almacenamiento privado, SHA-256 verificado, descarga autorizada y administración Angular 20. El formato oficial X02 permanece trazado en T-000.",
+  "evidencia": {
+    "implementador": "implementacion-documentos-pdf",
+    "revisor": "qa-independiente-y-ci-integrada",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-023/cierre-tecnico-20261015.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test",
+        "reporte": "docs/evidencias/T-023/cierre-tecnico-20261015.md",
+        "repo": "BE",
+        "sha": "c45f4f8f374640dce14aff6c29d036f61e865fe8",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run test:ci",
+        "reporte": "docs/evidencias/T-023/cierre-tecnico-20261015.md",
+        "repo": "FE",
+        "sha": "8f700b2c364544f33df739f4d9ff2c74aaaaf15a",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "c45f4f8f374640dce14aff6c29d036f61e865fe8",
+      "FE": "8f700b2c364544f33df739f4d9ff2c74aaaaf15a"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

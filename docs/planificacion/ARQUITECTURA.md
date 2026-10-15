@@ -25,7 +25,7 @@ Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10
 | Identidad | ASP.NET Core Identity + JWT Bearer | .NET 10 | S03, S05 | — |
 | Base de datos | PostgreSQL | Propuesta: 17 (a confirmar) | S01, S03 | Confirmar versión soportada por Npgsql 10 y disponible en la imagen oficial; registrar en T-001b. |
 | Pruebas BE | xUnit + Testcontainers (PostgreSQL real) | — | Propuesta | T-001a/T-001b. |
-| PDF | Plantillas HTML versionadas + motor de renderizado (D-23) | — | Propuesta | ADR en T-023. |
+| PDF | QuestPDF + configuración JSON versionada | 2026.9.1 | ADR-0001 / D-23 | Prototipo T-023; formato oficial pendiente de la empresa. |
 | QR | Biblioteca QR para .NET | — | S03 GS-40 | Elegir en T-050. |
 | Correo | Amazon SES (API v2 o SMTP) | — | S01, S04 diap.14 | Región y modo (API/SMTP) en T-051. |
 | Proxy | Nginx | — | S03 §2, S05 | Fase final. |

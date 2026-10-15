@@ -5,7 +5,7 @@
     {
       "tarea": "T-023",
       "jira": "GS-59",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-documentos-pdf",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261015T1619Z-documentos-pdf",
@@ -15,9 +15,9 @@
       "recursos": ["PLANTILLAS", "SHARED-BE", "MIGRACIONES", "CONTRATO:documentos", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-15T16:19:00Z",
-      "ultima_actividad_utc": "2026-10-15T16:19:00Z",
-      "cerrada_utc": null,
-      "nota": "Inicia después del cierre verificado de T-022. Se usa una plantilla sintética marcada PROTOTIPO — NO VÁLIDO PARA EMISIÓN; el formato oficial sigue trazado en T-000."
+      "ultima_actividad_utc": "2026-10-15T17:24:00Z",
+      "cerrada_utc": "2026-10-15T17:24:00Z",
+      "nota": "Código publicado en BE c45f4f8 y FE 8f700b2. CI backend 38775701846 aprobó 33 unitarias y 62 integraciones PostgreSQL; gobierno 38775701752 y CI frontend 38775219641 aprobaron. PDF prototipo renderizado, SHA-256 e inmutabilidad verificados. X02 oficial sigue trazado en T-000."
     },
     {
       "tarea": "T-022",
@@ -90,7 +90,7 @@
     {
       "tarea": "T-006",
       "jira": "GS-72",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "coordinacion-integral",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261011T0039Z-coordinacion",

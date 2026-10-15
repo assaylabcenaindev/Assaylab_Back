@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-15 — T-023 — MOTOR DOCUMENTAL CERRADO TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T1619Z-documentos-pdf` / EQUIPO-01 / implementación, revisión y coordinación.
+- Resultado: QuestPDF integrado; plantillas JSON versionadas; PDF de cotización generado al emitir; archivo inmutable fuera del repositorio; metadatos y SHA-256 en PostgreSQL; descarga autorizada; UI Angular 20 para plantillas y descarga.
+- Código probado: `BE@c45f4f8f374640dce14aff6c29d036f61e865fe8 + FE@8f700b2c364544f33df739f4d9ff2c74aaaaf15a`.
+- Pruebas: CI backend 38775701846 con 33/33 unitarias y 62/62 integraciones PostgreSQL; CI frontend 38775219641 con 66/66; build, formato, seguridad, migraciones, readiness y revisión visual del PDF aprobados.
+- Evidencia: `docs/evidencias/T-023/cierre-tecnico-20261015.md`, PDF ficticio, captura renderizada y `docs/adr/0001-motor-pdf-cotizaciones.md`.
+- Defectos corregidos: validación hexadecimal, activación atómica, configuración de prueba, contrato de auditoría, recuperación de emisiones previas y rutas físicas únicas.
+- Límites: X02 oficial y aceptación de la empresa, portal del cliente, respaldo/restauración del volumen y revisión de licencia comercial siguen trazados en T-000/T-021/T-055.
+- Siguiente paso: cerrar T-028 y comenzar T-021 sobre el motor documental ya publicado.
+
 ## 2026-10-15 — T-022 — CORREO LOCAL CERRADO TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T1410Z-correo-local` / EQUIPO-01 / implementación y coordinación.
