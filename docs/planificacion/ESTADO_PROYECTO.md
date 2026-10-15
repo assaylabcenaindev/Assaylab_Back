@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. Sprint 2 comenzó con T-020. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. T-020 quedó verificada; Sprint 2 continúa con T-022. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; Sprint 2 en implementación desde T-020. |
+| Fase | R1 cerrado técnicamente; T-020 completada técnicamente; Sprint 2 continúa con correo local T-022. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 sobre `2356c2d`: formato/build aprobados, 30/30 unitarias, 54/54 integraciones PostgreSQL y CI de calidad/gobierno verde. |
-| Frontend | Angular 20 sobre `9e8a5cf`: seguridad, auditoría de dependencias, build, 52/52 pruebas y CI verde. |
+| Backend | .NET 10 sobre `78eef26`: formato aprobado, 33/33 unitarias, 57/57 integraciones PostgreSQL y CI de calidad/gobierno verde. |
+| Frontend | Angular 20 sobre `fbaa720`: seguridad, auditoría de dependencias, build, 57/57 pruebas y CI verde. |
 | Jira | La evidencia R1 se concilia sin cambiar fechas, estimaciones ni sprints. GS-8 ya estaba Finalizada antes del cierre técnico y no se reabre automáticamente. |
-| Reservas activas | T-020 para versionamiento y recotización; T-006 permanece como coordinación hasta conciliar los pendientes de gobierno e identidad/catálogo. |
+| Reservas activas | T-006 permanece como coordinación; T-020 se cierra y libera migraciones para T-022. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -19,14 +19,14 @@
 
 | Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
-| 1 | T-002 (GS-2) Identidad | BE/FE | Coordinación | Publicar, comprobar CI y recorrer login/recuperación/permisos |
-| 1 | T-003 (GS-4) Login, guardas y menú | FE | Coordinación | Capturar recorrido de navegador por rol y permiso |
+| 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
+| 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Coordinación | Sincronizar documentación, verificar CI y liberar reserva |
-| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Coordinación | Recorrido de navegador con lectura y rechazo de mutación sin permiso |
-| 1 | T-011 (GS-6) API de solicitudes | BE | Coordinación | Verificar CI final y conciliar Jira con la evidencia S09 |
-| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Coordinación | Conciliar Jira con el recorrido UI persistente ya aprobado |
-| 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | En ejecución | Integrar Vn+1, reemplazo, historial, concurrencia y UI Angular 20 |
-| 2 | T-022/T-023/T-028 | BE/FE/docs | Siguiente bloque | Correo local, PDF prototipo versionado y manual del cliente |
+| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Completada técnicamente | Lectura, administración y rechazo sin permiso comprobados |
+| 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; validación institucional se concentra en T-000 |
+| 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
+| 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | Completada técnicamente | Vn+1, reemplazo, historial, concurrencia, OpenAPI y UI Angular 20 aprobados |
+| 2 | T-022/T-023/T-028 | BE/FE/docs | Bloque actual | Correo local, PDF prototipo versionado y manual del cliente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
@@ -41,19 +41,19 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
 | T-004 | GS-55 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`766a74a`), revisión independiente y 30/30 pruebas correctas; privilegios operativos pendientes por entorno |
-| T-002 | GS-2 | EN_QA | Brechas de bloqueo, revocación, recuperación, CORS y OpenAPI corregidas en `ab57844`; regresión local completa aprobada; falta CI publicado y evidencia de navegador. |
+| T-002 | GS-2 | COMPLETADA_TECNICAMENTE | Brechas corregidas, CI publicado y evidencia real por cinco roles en `docs/evidencias/Sprint-1/`. |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | EN_QA | Flujo directo en `developer` documentado en `18abf3c`/`3017c2f`; 8/8 pruebas de gobierno y 20/20 de planificación; cierre pendiente de CI, copia y Jira. |
-| T-003 | GS-4 | EN_QA | Restauración, cambio obligatorio, guardas y menú por permisos completados; Angular 20 build y 34/34 pruebas aprobados; falta evidencia del recorrido en navegador. |
-| T-010 | GS-57 (sub. de GS-9) | EN_QA | Permiso `PRECIOS_GESTIONAR`, activación transaccional y auditoría cubiertos en `10ebf87`/`c7a141f`; pruebas HTTP aprobadas; falta captura de navegador. |
-| T-011 | GS-6 | EN_QA | Contrato S09 completo en `efdaa16`, migración aplicada, 27/27 unitarias y 52/52 integraciones PostgreSQL en CI; Jira conciliada, pendiente validación de negocio de mínimos/per-muestra. |
-| T-012 | GS-7 | EN_QA | Angular 20 `f722512`, 42/42 pruebas, CI verde y recorrido E2E real con recarga, dos muestras y estado COMPLETA; Jira conciliada, pendiente aceptación de negocio. |
+| T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
+| T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
+| T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales quedan en T-000. |
+| T-012 | GS-7 | COMPLETADA_TECNICAMENTE | Angular 20, CI y E2E real con recarga, dos muestras y estado COMPLETA; aceptación institucional queda en T-000. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | COMPLETADA | Backend `2356c2d`, CI verde, PostgreSQL y revisión independiente aprobados. |
 | T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
-| T-020 | GS-12, GS-13 | EN_PROGRESO | Reserva publicada; implementación BE/FE directa en `developer`. |
+| T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
 | T-022 | GS-58 (sub. de GS-14) | PENDIENTE | T-001b, T-004 |
 | T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
 | T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |

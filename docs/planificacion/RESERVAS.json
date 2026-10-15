@@ -5,7 +5,7 @@
     {
       "tarea": "T-020",
       "jira": "GS-12, GS-13",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-versionamiento-cotizaciones",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261015T0616Z-versionamiento",
@@ -15,9 +15,9 @@
       "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-15T06:16:00Z",
-      "ultima_actividad_utc": "2026-10-15T06:20:00Z",
-      "cerrada_utc": null,
-      "nota": "Trabajo directo en developer después del cierre técnico de T-013/T-014/T-016. La reserva se publica antes del primer commit de producto; QA revisará los SHA exactos desde un checkout separado."
+      "ultima_actividad_utc": "2026-10-15T14:00:00Z",
+      "cerrada_utc": "2026-10-15T14:00:00Z",
+      "nota": "Completada técnicamente en BE c678e21 y FE fbaa720; corrección OpenAPI 78eef26. CI, QA independiente y E2E V1 a V2 aprobados. Decisiones del cliente quedan en T-021 y hash PDF en T-023."
     },
     {
       "tarea": "T-016",

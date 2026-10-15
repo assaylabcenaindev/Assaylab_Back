@@ -6,10 +6,10 @@ Documento operativo para clonar, preparar, ejecutar, probar y continuar el proye
 
 | Repositorio | Rama | Referencia de código | Estado |
 | --- | --- | --- | --- |
-| `Assaylab_Back` | `developer` | `5ba84cd` | API .NET 10 con identidad endurecida, catálogo auditado y solicitudes persistentes/recargables. |
-| `Assaylab_Front` | `developer` | `4980ff1` | SPA Angular 20 con recuperación, guardas/menú por permiso, catálogo y solicitudes conectadas. |
+| `Assaylab_Back` | `developer` | `78eef26` | API .NET 10 con identidad, catálogo, solicitudes, cotizaciones V1…Vn y contrato OpenAPI verificado. |
+| `Assaylab_Front` | `developer` | `fbaa720` | SPA Angular 20 con guardas por permiso, solicitudes, cotizaciones e historial de versiones. |
 
-La validación local más reciente comprobó el par `BE@5ba84cd69063332138173f081d275d71970bdf3e + FE@4980ff19f7a904690a713ddb50c039a6cc4fa1b6`: backend 24/24 unitarias y 42/42 integraciones PostgreSQL; frontend 34/34 pruebas, build Angular 20, control preventivo y auditoría de dependencias de ejecución correctos.
+La validación local más reciente comprobó `BE@78eef26db31cbbeea7d2d877e32b7a81d289892f + FE@fbaa720251079114687b3378e2dd1fd1d2bbe3e5`: backend 33/33 unitarias y 57/57 integraciones PostgreSQL; frontend 57/57 pruebas, build Angular 20, control preventivo y auditoría de dependencias de ejecución correctos.
 
 ## 2. Requisitos de una computadora nueva
 
@@ -44,7 +44,7 @@ git -C Assaylab_Back config core.hooksPath .githooks
 git -C Assaylab_Front config core.hooksPath .githooks
 ```
 
-No se trabaja en `main` ni en `develop`. Antes de editar, leer `AGENTS.md`, `CONTRIBUTING.md` y `docs/planificacion/README.md`. Las fuentes privadas del laboratorio y el documento Word no se suben a GitHub.
+Se trabaja únicamente en `developer`; `main` no se toca hasta la promoción final y `develop` está en desuso. Antes de editar, leer `AGENTS.md`, `CONTRIBUTING.md` y `docs/planificacion/README.md`. Las fuentes privadas del laboratorio y el documento Word no se suben a GitHub.
 
 ## 4. PostgreSQL local
 
@@ -89,6 +89,18 @@ dotnet user-secrets list --project src/AssayLab.Api | Select-String "Identidad:U
 ```
 
 Nunca copiar esas claves a Git, capturas, Jira, tickets o mensajes. Los clientes no reciben contraseñas: su acceso futuro será mediante enlace de activación de un solo uso.
+
+Las cuentas locales sintéticas son:
+
+| Rol | Correo local | Uso para demostración |
+| --- | --- | --- |
+| ADMIN | `admin@assaylab.local` | Usuarios, catálogo y operación completa |
+| SECRETARIA | `secretaria@assaylab.local` | Solicitudes, cotizaciones y pago |
+| ANALISTA | `analista@assaylab.local` | Órdenes y resultados |
+| DIRECCION_TECNICA | `direccion.tecnica@assaylab.local` | Catálogo, autorización y auditoría |
+| AUDITOR | `auditor@assaylab.local` | Consulta de auditoría |
+
+La contraseña es la que cada desarrollador configuró mediante el script. Si no se conoce, se vuelve a ejecutar el script y se reinicia la API; no se inventa ni se publica una contraseña compartida.
 
 ## 6. Ejecutar el backend
 
@@ -151,17 +163,32 @@ npm run test:ci
 
 No declarar una tarea terminada por un mock o por una prueba aislada. Registrar el par exacto `BE@sha + FE@sha`, el comando y la limitación observada.
 
+### Demostración del Sprint 1 y avance del Sprint 2
+
+Con API y Angular levantados:
+
+1. Abrir `http://127.0.0.1:4600/login` e ingresar como `SECRETARIA` con la clave local de `user-secrets`.
+2. En **Solicitud**, abrir o registrar el formato S09, incluir muestras y análisis, guardar y recargar para demostrar persistencia.
+3. En **Cotización**, seleccionar la solicitud completa, crear/abrir V1, guardar y emitir. Los importes confirmados deben venir del servidor.
+4. Crear una nueva versión con motivo. Mientras V2 sea borrador, V1 debe seguir `EMITIDA`.
+5. Cambiar una cantidad, guardar V2 y comprobar el total recalculado por la API.
+6. Emitir V2: V2 queda `EMITIDA` y V1 `REEMPLAZADA`; recargar y reabrir para demostrar persistencia.
+7. Cerrar sesión e ingresar con ADMIN, ANALISTA, DIRECCION_TECNICA y AUDITOR para mostrar que cada menú y ruta cambia según permisos.
+8. Con SECRETARIA o ANALISTA intentar `/administracion/catalogo`: la SPA redirige y la API de administración responde `403`. Con ADMIN o DIRECCION_TECNICA la pantalla se abre.
+
+Evidencia reproducible: `docs/evidencias/Sprint-1/auditoria-cierre-20261015.md`, `docs/evidencias/T-016/` y `docs/evidencias/T-020/`.
+
 ## 9. Mapa de módulos y pendientes
 
 | Grupo | Tareas | Estado actual | Siguiente trabajo |
 | --- | --- | --- | --- |
 | Fundación | T-001a, T-001b, T-001c, T-004, T-005, T-006, T-015 | Base integrada y verificaciones disponibles. | Mantener CI, auditoría, contratos y evidencias. |
-| Identidad | T-002, T-003 | Brechas técnicas corregidas y regresión local aprobada. | CI publicado, capturas por rol/permiso y conciliación Jira. |
-| Catálogo | T-010 | Persistencia, permisos, auditoría y UI integrados con datos sintéticos. | Capturar el recorrido de navegador y conciliar Jira. |
-| Solicitudes | T-011, T-012 | Contrato persistente y UI recargable integrados. | Capturar alta/recarga/edición y conciliar Jira. |
-| Cotización MVP 1 | T-013, T-014, T-015 | Motor base disponible; flujo comercial pendiente. | Cotización API/UI, impuestos configurables y plantilla marcada como prototipo. |
-| Calidad MVP 1 | T-016 | Pendiente. | E2E login → solicitud → cotización con evidencia reproducible. |
-| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | Pendiente. | Versiones, activación por enlace, correo local `.eml`, documentos, portal, procesos, notificaciones, pago y manual. |
+| Identidad | T-002, T-003 | Alcance técnico completo; cinco roles, menús y rutas comprobados. | Conciliar Jira; la activación del cliente pertenece a T-021. |
+| Catálogo | T-010 | Persistencia, permisos, auditoría y UI comprobados con datos sintéticos. | Sustituir datos cuando llegue T-000. |
+| Solicitudes | T-011, T-012 | Contrato S09, UI recargable y E2E completados. | Aceptación institucional y datos oficiales en T-000. |
+| Cotización MVP 1 | T-013, T-014, T-015 | Motor y UI persistentes completados. | Reglas comerciales oficiales siguen parametrizadas. |
+| Calidad MVP 1 | T-016 | E2E login → solicitud → cotización aprobado. | Mantener regresión al integrar Sprint 2. |
+| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | T-020 completada técnicamente; las demás continúan pendientes. | Correo local, PDF, portal, procesos, notificaciones, pago y manual. |
 | Calidad MVP 2 | T-027 | Pendiente. | Regresión del flujo comercial y autorización de QA. |
 | Laboratorio | T-030, T-031, T-032, T-033, T-044 | Pendiente. | OT, bandejas, fórmulas versionadas, resultados y documento de OT. |
 | Calidad MVP 3 | T-034 | Pendiente. | Concurrencia, trazabilidad y recorrido técnico completo. |

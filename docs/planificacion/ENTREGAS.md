@@ -2,6 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-15 — T-020 — VERSIONAMIENTO CERRADO TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T0616Z-versionamiento` / EQUIPO-01 / implementación, QA independiente y coordinación.
+- Resultado: Vn+1 persistida, snapshot congelado, motivo, concurrencia, idempotencia, historial Angular 20 y reemplazo únicamente al emitir la nueva versión.
+- Código probado: `BE@c678e2165bc4784e97a48a5818d6343900391a83 + FE@fbaa720251079114687b3378e2dd1fd1d2bbe3e5`; contrato corregido en `BE@78eef26db31cbbeea7d2d877e32b7a81d289892f`.
+- Pruebas: 33/33 unitarias BE, 57/57 integraciones PostgreSQL, 57/57 FE, CI verde, OpenAPI contractual y recorrido real V1 → V2 → recarga con consola limpia.
+- Evidencia: `docs/evidencias/T-020/cierre-tecnico-20261015.md` y cuatro capturas sanitizadas.
+- Límites: decisiones de aprobación/recotización pertenecen a T-021; documento y hash pertenecen a T-023.
+- Siguiente paso: T-022, después T-023/T-028 y T-021.
+
 ## 2026-10-15 — T-013/T-014/T-016 — R1 CERRADO TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T0600Z-qa-r1` / EQUIPO-01 / implementación, QA independiente y coordinación.

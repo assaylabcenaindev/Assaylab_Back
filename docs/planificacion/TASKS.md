@@ -198,7 +198,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-002 — Identidad, roles, permisos y gestión de usuarios (API)
-- **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
+- **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-15; pruebas API y recorrido por cinco roles) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
 - **Resultado:** Identity con roles de §1 de requisitos y permisos de ARQUITECTURA §7 sembrados; endpoints: login, refresh (cookie HttpOnly), logout, `me`, cambio de clave, activación/recuperación con token de un uso. Antes de T-022, el proveedor local escribe archivos `.eml` privados fuera de Git con permisos restringidos; nunca imprime enlaces, contraseñas ni tokens en logs. Incluye CRUD de usuarios (crear, editar, deshabilitar; sin eliminar), asignación de roles, bloqueo por intentos, políticas por permiso y CORS por configuración.
 - **Requisitos:** REQ-ACC-01…06, REQ-ADM-01, REQ-OPS-04; D-08, D-17.
 - **Alcance:** API. **Exclusiones:** UI (T-003), cuentas de cliente automáticas (T-021).
@@ -235,7 +235,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-003 — Login real, guardas y menú por rol (FE) + UI de usuarios
-- **Jira:** GS-4 (Tarea 1.1.2) + UI de GS-2 · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-FE`
+- **Jira:** GS-4 (Tarea 1.1.2) + UI de GS-2 · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-15; guardas, menús y URL directa por rol) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-FE`
 - **Resultado:** login contra la API real; eliminación de `admin/admin` (DEF-01); token de acceso en memoria y refresh por cookie; interceptor de refresh; guardas por permiso en cada ruta (DEF-07); menú y dashboard inicial por rol; pantalla de cambio obligatorio de clave; pantallas de administración de usuarios (listar, crear, editar, deshabilitar, asignar roles).
 - **Requisitos:** REQ-ACC-01, 02, 05, 06; REQ-ADM-01.
 - **Alcance:** FE. **Exclusiones:** portal del cliente (T-021).
@@ -253,7 +253,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-010 — Catálogo: casos de estudio, análisis y precios versionados
-- **Jira:** GS-57 (subtarea de GS-9, sin estimación) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
+- **Jira:** GS-57 (subtarea de GS-9, sin estimación) · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-15; permisos positivos/negativos y UI comprobados) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:catalogo`
 - **Resultado:** entidades `caso_estudio`, `analisis`, `caso_estudio_analisis`, `lista_precio`, `precio_analisis`; API de consulta (para secretaria) y administración (ADMIN/DIRECCION_TECNICA); UI mínima de administración de análisis y lista de precios (nueva versión, activar); semilla de datos **de prueba** y cargador desde `docs/insumos/catalogo_analisis.csv` cuando exista (T-000).
 - **Requisitos:** REQ-SOL-02, REQ-SOL-03, REQ-COT-02, REQ-ADM-02, REQ-ADM-03.
 - **Alcance:** catálogo y precios. **Exclusiones:** fórmulas (T-033), plantillas (T-023).
@@ -273,7 +273,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-011 — Solicitud de análisis: dominio, API y número de orden
-- **Jira:** GS-6 (US 1.2) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:solicitudes`
+- **Jira:** GS-6 (US 1.2) · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (formato S09 y reglas sintéticas; validación institucional queda en T-000) · Complejidad: L · Riesgo: medio · Recursos: `MIGRACIONES`, `CONTRATO:solicitudes`
 - **Resultado:** entidades `cliente`, `solicitud`, `muestra`, `solicitud_analisis`, `secuencia_orden`; asignación transaccional del número de orden (D-04, formato parametrizable); estados `BORRADOR/INCOMPLETA/COMPLETA`; validación de mínimos con lista de faltantes; edición con auditoría.
 - **Requisitos:** REQ-SOL-01, 04, 05, 06; DEF-04; D-04, D-29.
 - **Alcance:** API y dominio. **Exclusiones:** UI (T-012); cotización (T-013).
@@ -293,7 +293,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-012 — Solicitud de análisis: interfaz según formato real
-- **Jira:** GS-7 (Tarea 1.2.1) · Sprint 1 · **Estado:** EN_QA · Complejidad: L · Riesgo: medio
+- **Jira:** GS-7 (Tarea 1.2.1) · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (recorrido S09 persistente y capturas; aceptación institucional queda en T-000) · Complejidad: L · Riesgo: medio
 - **Resultado:** formulario por secciones que replica el formato S09 (rev. 01, 16/01/2024), con bloques condicionales, selector de caso de estudio y marcado de análisis, guardado como borrador, validación con faltantes resaltados, listado de solicitudes con filtros y edición.
 - **Requisitos:** REQ-SOL-01…04; DEF-03, DEF-04; C-09.
 - **Alcance:** FE. **Exclusiones:** cotización.
@@ -376,7 +376,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** reporte parcial en `ENTREGAS.md`.
 
 ### T-020 — Versionamiento y recotización
-- **Jira:** GS-12 (US 2.1) + GS-13 (Tarea 2.1.1) · Sprint 2 · **Estado:** EN_PROGRESO (reserva publicada; implementación BE/FE en curso) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
+- **Jira:** GS-12 (US 2.1) + GS-13 (Tarea 2.1.1) · Sprint 2 · **Estado:** COMPLETADA TÉCNICAMENTE (`c678e21`, `fbaa720`, corrección contractual `78eef26`, CI, QA y E2E aprobados) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
 - **Resultado:** crear versión `Vn+1` desde una versión `RECOTIZACION_SOLICITADA` (o por decisión interna), copiando líneas editables; al emitir la nueva, la anterior pasa a `REEMPLAZADA`; historial de versiones con motivo; una sola vigente por número de orden.
 - **Requisitos:** REQ-COT-04, 06, 07; REQ-INF-06 (principio de inmutabilidad).
 - **Alcance:** API + UI de historial (la maqueta `versiones-cotizacion` como referencia). **Exclusiones:** envío del correo (T-021/T-022).
