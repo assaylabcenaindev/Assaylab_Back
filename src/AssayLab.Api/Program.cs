@@ -36,6 +36,7 @@ builder.Services.AddOpenApi(opciones =>
 {
     opciones.AddDocumentTransformer<SeguridadOpenApiTransformer>();
     opciones.AddOperationTransformer<SeguridadOperacionOpenApiTransformer>();
+    opciones.AddOperationTransformer<CotizacionesOpenApiTransformer>();
 });
 builder.Services.ConfigureHttpJsonOptions(opciones =>
     opciones.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));

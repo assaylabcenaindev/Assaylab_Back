@@ -9,6 +9,35 @@ namespace AssayLab.IntegrationTests.OpenApi;
 public sealed class OpenApiContratoTests
 {
     [Fact]
+    public async Task NuevaVersionDeclaraCabecerasObligatoriasYReintentoIdempotente()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var operacion = documento.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/cotizaciones/{id}/nueva-version")
+            .GetProperty("post");
+
+        var parametros = operacion.GetProperty("parameters").EnumerateArray().ToArray();
+        foreach (var nombre in new[] { "If-Match", "Idempotency-Key" })
+        {
+            var cabecera = Assert.Single(parametros, parametro =>
+                parametro.GetProperty("in").GetString() == "header"
+                && parametro.GetProperty("name").GetString() == nombre);
+            Assert.True(cabecera.GetProperty("required").GetBoolean(), $"La cabecera {nombre} debe ser obligatoria.");
+            Assert.Equal("string", cabecera.GetProperty("schema").GetProperty("type").GetString());
+        }
+
+        var respuestas = operacion.GetProperty("responses");
+        Assert.True(respuestas.TryGetProperty("200", out _), "Falta documentar el reintento idempotente exitoso.");
+        Assert.True(respuestas.TryGetProperty("201", out _), "Falta documentar la creación inicial.");
+    }
+
+    [Fact]
     public async Task DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad()
     {
         using var fabrica = new FabricaApi(null, "Development");

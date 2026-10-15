@@ -1520,6 +1520,25 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "ETag de la cotización emitida que origina la nueva versión.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 128 caracteres para reintentar la creación sin duplicarla.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -1539,6 +1558,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotizacionRespuesta"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Created",
             "content": {

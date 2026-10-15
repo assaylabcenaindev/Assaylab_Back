@@ -52,6 +52,7 @@ public static class EndpointsCotizaciones
             .WithName("CrearNuevaVersionCotizacion")
             .WithSummary("Crea un borrador Vn+1 desde una cotización emitida sin modificar su snapshot.")
             .Accepts<NuevaVersionRequest>("application/json")
+            .Produces<CotizacionRespuesta>(StatusCodes.Status200OK)
             .Produces<CotizacionRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict)

@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
+namespace AssayLab.Api.OpenApi;
+
+public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransformer
+{
+    public Task TransformAsync(
+        OpenApiOperation operation,
+        OpenApiOperationTransformerContext context,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(operation.OperationId, "CrearNuevaVersionCotizacion", StringComparison.Ordinal)
+            || !string.Equals(context.Description.HttpMethod, HttpMethods.Post, StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.CompletedTask;
+        }
+
+        operation.Parameters ??= new List<IOpenApiParameter>();
+        AgregarCabeceraObligatoria(
+            operation,
+            "If-Match",
+            "ETag de la cotización emitida que origina la nueva versión.");
+        AgregarCabeceraObligatoria(
+            operation,
+            "Idempotency-Key",
+            "Clave única de hasta 128 caracteres para reintentar la creación sin duplicarla.",
+            128);
+
+        return Task.CompletedTask;
+    }
+
+    private static void AgregarCabeceraObligatoria(
+        OpenApiOperation operation,
+        string nombre,
+        string descripcion,
+        int? longitudMaxima = null)
+    {
+        var parametros = operation.Parameters!;
+        if (parametros.Any(parametro =>
+                parametro.In == ParameterLocation.Header
+                && string.Equals(parametro.Name, nombre, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        parametros.Add(new OpenApiParameter
+        {
+            Name = nombre,
+            In = ParameterLocation.Header,
+            Required = true,
+            Description = descripcion,
+            Schema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                MaxLength = longitudMaxima,
+            },
+        });
+    }
+}
