@@ -5,7 +5,7 @@
     {
       "tarea": "T-022",
       "jira": "GS-58",
-      "estado": "EN_QA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-correo-local",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261015T1410Z-correo-local",
@@ -15,9 +15,9 @@
       "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:correo", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-15T14:10:00Z",
-      "ultima_actividad_utc": "2026-10-15T16:01:02Z",
-      "cerrada_utc": null,
-      "nota": "Implementación local terminada y en revisión: outbox PostgreSQL, plantillas prototipo versionadas, proveedor .eml restringido, allowlist, lease, reintentos, recuperación atómica y endpoint autorizado. Falta commit publicado, CI y dictamen independiente. SES continúa fuera de alcance hasta T-051."
+      "ultima_actividad_utc": "2026-10-15T16:15:49Z",
+      "cerrada_utc": "2026-10-15T16:15:49Z",
+      "nota": "Implementación publicada en 0f78805. CI 38765809034 aprobó formato, build, 33 unitarias y 61 integraciones PostgreSQL; gobierno 38765809267 aprobado. Outbox, plantillas prototipo, proveedor .eml restringido, allowlist, lease, reintentos, recuperación atómica y endpoint autorizado verificados. SES continúa fuera de alcance hasta T-051."
     },
     {
       "tarea": "T-020",

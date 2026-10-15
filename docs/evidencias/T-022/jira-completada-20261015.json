@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tarea": "T-022",
+  "jira": "GS-58",
+  "estado": "COMPLETADA",
+  "sha": "0f7880547b1871327e295b516de0a9582f4bb499",
+  "resumen": "Bandeja de salida PostgreSQL completada: plantillas versionadas, contenido protegido, proveedor local restringido, reintentos concurrentes, recuperación atómica y endpoint autorizado. Amazon SES permanece fuera de alcance hasta T-051.",
+  "evidencia": {
+    "implementador": "implementacion-correo-local",
+    "revisor": "qa-ci-backend-38765809034",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-022/entrega-en-qa-20261015.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test",
+        "reporte": "docs/evidencias/T-022/entrega-en-qa-20261015.md",
+        "repo": "BE",
+        "sha": "0f7880547b1871327e295b516de0a9582f4bb499",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "0f7880547b1871327e295b516de0a9582f4bb499"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

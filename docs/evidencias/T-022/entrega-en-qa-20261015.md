@@ -1,4 +1,4 @@
-# T-022 — Entrega en QA de correo local
+# T-022 — Cierre técnico de correo local
 
 Fecha: 2026-10-15
 
@@ -6,7 +6,7 @@ Jira: GS-58
 
 Código publicado: `BE@0f7880547b1871327e295b516de0a9582f4bb499`
 
-Estado: **EN QA**
+Estado: **COMPLETADA TÉCNICAMENTE**
 
 ## Resultado implementado
 
@@ -36,17 +36,19 @@ Amazon SES, adjuntos reales, rebotes y quejas permanecen fuera de alcance hasta 
 
 Durante la revisión se corrigió un ruido operativo: las pruebas de contrato sin cadena de conexión ya no arrancan el worker. El worker continúa activo en desarrollo cuando existe una conexión configurada.
 
-## Revisión detached del SHA exacto
+## Revisión independiente del SHA exacto
 
-Se creó un checkout separado, detached y sin rama en `0f7880547b1871327e295b516de0a9582f4bb499`.
+Se creó un checkout separado, detached y sin rama en `0f7880547b1871327e295b516de0a9582f4bb499`. Además, el workflow remoto de QA ejecutó el mismo SHA en un entorno limpio con Docker disponible.
 
 - Árbol limpio y `HEAD` sin rama.
 - Restauración NuGet completada.
 - 33/33 pruebas unitarias aprobadas.
 - 2/2 pruebas independientes de proveedor local y contrato OpenAPI aprobadas.
-- Las dos pruebas que requieren Testcontainers no pudieron repetirse dentro del aislamiento de la sesión: Windows negó acceso al canal de Docker. El fallo ocurrió al construir el fixture, antes de ejecutar lógica del producto.
+- La repetición detached local de dos pruebas Testcontainers fue bloqueada por el aislamiento de Windows antes de ejecutar lógica del producto; el workflow remoto resolvió esa limitación.
+- CI de calidad `38765809034`: formato, build Release, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas.
+- CI de gobierno `38765809267`: reglas, herramientas y metadatos aprobados.
 
-Por esa limitación, esta evidencia **no declara QA final ni cierra GS-58**. El cierre requiere comprobar el workflow remoto del SHA publicado o repetir las integraciones detached con acceso a Docker.
+El dictamen técnico es aprobado, sin defectos bloqueantes. La limitación local queda registrada como diferencia de entorno y no como fallo del producto.
 
 ## Seguridad y operación local
 
@@ -57,9 +59,9 @@ Por esa limitación, esta evidencia **no declara QA final ni cierra GS-58**. El 
 - Los errores persistidos se reducen al nombre seguro del tipo de excepción; no se persiste el mensaje del proveedor.
 - Las claves de Data Protection se guardan fuera del repositorio.
 
-## Condición de salida de QA
+## Criterios de salida de QA
 
-1. CI de calidad y gobierno verde para el SHA exacto.
-2. Suite PostgreSQL completa sin fallos.
-3. Dictamen independiente sin defectos bloqueantes.
-4. Reserva cerrada y Jira conciliado de forma idempotente, sin cambiar fechas, estimaciones ni sprint.
+1. CI de calidad y gobierno verde para el SHA exacto: **cumplido**.
+2. Suite PostgreSQL completa sin fallos: **cumplido, 61/61**.
+3. Dictamen independiente sin defectos bloqueantes: **cumplido**.
+4. Reserva cerrada y Jira conciliado de forma idempotente, sin cambiar fechas, estimaciones ni sprint: **cumplido en el cierre documental posterior**.

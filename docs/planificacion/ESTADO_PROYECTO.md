@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. T-020 quedó verificada; Sprint 2 continúa con T-022. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. T-020 y T-022 quedaron verificadas; Sprint 2 continúa con T-023 y T-028. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-020 completada técnicamente; Sprint 2 continúa con correo local T-022. |
+| Fase | R1 cerrado técnicamente; T-020 y T-022 completadas técnicamente; Sprint 2 continúa con documentos prototipo y manual. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 sobre `0f78805`: T-022 publicada con compilación, formato, migración y pruebas focalizadas aprobadas; CI y repetición detached PostgreSQL pendientes de confirmar. |
+| Backend | .NET 10 sobre `0f78805`: T-022 aprobada con formato, build, migración, 33/33 unitarias, 61/61 integraciones PostgreSQL y gobierno verde. |
 | Frontend | Angular 20 sobre `fbaa720`: seguridad, auditoría de dependencias, build, 57/57 pruebas y CI verde. |
-| Jira | La evidencia R1 se concilia sin cambiar fechas, estimaciones ni sprints. GS-8 ya estaba Finalizada antes del cierre técnico y no se reabre automáticamente. |
-| Reservas activas | T-006 y T-020 cerradas; T-022 ocupa el bloque de correo local. |
+| Jira | GS-58 quedó Finalizada con evidencia T-022 y verificación idempotente; fechas, estimaciones y sprints permanecen intactos. |
+| Reservas activas | T-006, T-020 y T-022 cerradas; migraciones y plantillas quedan disponibles para T-023. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -26,7 +26,8 @@
 | 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; validación institucional se concentra en T-000 |
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
 | 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | Completada técnicamente | Vn+1, reemplazo, historial, concurrencia, OpenAPI y UI Angular 20 aprobados |
-| 2 | T-022/T-023/T-028 | BE/FE/docs | Bloque actual | Correo local, PDF prototipo versionado y manual del cliente |
+| 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
+| 2 | T-023/T-028 | BE/FE/docs | Bloque actual | PDF prototipo versionado y manual del cliente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
@@ -54,7 +55,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
-| T-022 | GS-58 (sub. de GS-14) | EN_QA | Código `0f78805` publicado; formato, build, migración y controles focalizados aprobados. Falta confirmar CI e integración PostgreSQL detached. |
+| T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
 | T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
 | T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |
 | T-021 | GS-14, GS-15 | PENDIENTE | T-013, T-022, T-023, T-028; D-17 |
