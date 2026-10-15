@@ -329,7 +329,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-013 — Cotización: generación, emisión y estados (API)
-- **Jira:** GS-8 (US 1.3) · Sprint 1 · **Estado:** PENDIENTE (T-011, T-010, T-015) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
+- **Jira:** GS-8 (US 1.3) · Sprint 1 · **Estado:** COMPLETADA (`2356c2d`, QA y CI aprobados) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
 - **Resultado:** `cotizacion` y `cotizacion_linea` con precio congelado; crear borrador desde solicitud `COMPLETA` precargando análisis marcados; agregar/quitar ítems; emitir (congela, versión `V1`, estado `EMITIDA`, solicitud `COTIZADA`); consulta por número de orden.
 - **Requisitos:** REQ-COT-01, 02, 06; REQ-OT-01 (regla base).
 - **Alcance:** API. **Exclusiones:** PDF (T-023), envío de correo y portal (T-021), recotización (T-020).
@@ -348,7 +348,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-014 — Cotización: interfaz de armado
-- **Jira:** GS-8 (US 1.3, parte UI) · Sprint 1 · **Estado:** PENDIENTE (contrato T-013, T-012) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-8 (US 1.3, parte UI) · Sprint 1 · **Estado:** COMPLETADA (`9e8a5cf`, QA, CI y navegador aprobados) · Complejidad: M · Riesgo: medio
 - **Resultado:** pantalla para armar la cotización "haciendo clic y agregando" ítems del catálogo con costos, ver totales en vivo, guardar borrador y emitir; reutiliza la maqueta `cotizacion` como referencia visual.
 - **Requisitos:** REQ-COT-01, 03.
 - **Repos:** FE `modules/cotizacion` (nuevo; retira la pantalla estática correspondiente de `flujo-laboratorio`).
@@ -363,7 +363,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-016 — Calidad MVP 1
-- **Jira:** GS-10 (US 1.4) + GS-11 (Tarea 1.4.1) · Sprint 1 · **Estado:** PENDIENTE (T-003, T-012, T-014 integradas) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-10 (US 1.4) + GS-11 (Tarea 1.4.1) · Sprint 1 · **Estado:** COMPLETADA (reporte R1 y dictamen independiente publicados) · Complejidad: M · Riesgo: medio
 - **Resultado:** release R1 verificado: suites U/I/A/UF completas, E de login por rol → solicitud → cotización emitida, checklist de release (S03 Tabla 32), defectos registrados; configuración de Playwright para E2E.
 - **Requisitos:** R1 de S03 Tabla 25; PR-ACC-*, PR-SOL-*, PR-COT-01…03, 05.
 - **Alcance:** pruebas y reporte. **Exclusiones:** corregir defectos (se crean tareas `fix`).
@@ -376,7 +376,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** reporte parcial en `ENTREGAS.md`.
 
 ### T-020 — Versionamiento y recotización
-- **Jira:** GS-12 (US 2.1) + GS-13 (Tarea 2.1.1) · Sprint 2 · **Estado:** PENDIENTE (T-013) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
+- **Jira:** GS-12 (US 2.1) + GS-13 (Tarea 2.1.1) · Sprint 2 · **Estado:** EN_PROGRESO (reserva publicada; implementación BE/FE en curso) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:cotizaciones`
 - **Resultado:** crear versión `Vn+1` desde una versión `RECOTIZACION_SOLICITADA` (o por decisión interna), copiando líneas editables; al emitir la nueva, la anterior pasa a `REEMPLAZADA`; historial de versiones con motivo; una sola vigente por número de orden.
 - **Requisitos:** REQ-COT-04, 06, 07; REQ-INF-06 (principio de inmutabilidad).
 - **Alcance:** API + UI de historial (la maqueta `versiones-cotizacion` como referencia). **Exclusiones:** envío del correo (T-021/T-022).

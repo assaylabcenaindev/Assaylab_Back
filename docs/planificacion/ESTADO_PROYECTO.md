@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-14.** La base publicada conserva Angular 20 e incorpora el formulario S09 completo. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. Sprint 2 comenzó con T-020. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | Sprint 1 en cierre técnico: T-011/T-012 implementadas y recorridas en navegador; quedan conciliación Jira, QA pendiente de identidad/catálogo y el inicio de T-013/T-014. |
-| Sprint en curso (Jira) | Sprint 1: 21 sep–9 oct 2026. Comprobar el tablero antes de cambiar estado o sprint. |
-| Backend | .NET 10 sobre `efdaa16`: 27/27 unitarias, 52/52 integraciones PostgreSQL en CI, build Release sin advertencias, migración S09 aplicada y ProblemDetails 400 para JSON inválido. |
-| Frontend | Angular 20 preservado sobre `f722512`: 42/42 pruebas, build de producción, control de seguridad, auditoría de ejecución y recorrido real aprobados. |
-| Jira | GS-6 y GS-7 conciliadas el 2026-10-14 con comentarios idempotentes de evidencia y estado técnico EN_QA. Sin cambios de fechas, estimaciones ni sprints. GS-2, GS-4, GS-57 y GS-72 aún requieren conciliación de su evidencia específica. |
-| Reservas activas | T-006 reservada por coordinación para la reconciliación integral; se libera al terminar publicación, CI, copia documental y Jira. |
+| Fase | R1 cerrado técnicamente; Sprint 2 en implementación desde T-020. |
+| Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
+| Backend | .NET 10 sobre `2356c2d`: formato/build aprobados, 30/30 unitarias, 54/54 integraciones PostgreSQL y CI de calidad/gobierno verde. |
+| Frontend | Angular 20 sobre `9e8a5cf`: seguridad, auditoría de dependencias, build, 52/52 pruebas y CI verde. |
+| Jira | La evidencia R1 se concilia sin cambiar fechas, estimaciones ni sprints. GS-8 ya estaba Finalizada antes del cierre técnico y no se reabre automáticamente. |
+| Reservas activas | T-020 para versionamiento y recotización; T-006 permanece como coordinación hasta conciliar los pendientes de gobierno e identidad/catálogo. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -25,7 +25,8 @@
 | 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Coordinación | Recorrido de navegador con lectura y rechazo de mutación sin permiso |
 | 1 | T-011 (GS-6) API de solicitudes | BE | Coordinación | Verificar CI final y conciliar Jira con la evidencia S09 |
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Coordinación | Conciliar Jira con el recorrido UI persistente ya aprobado |
-| 2 | T-013/T-014 (GS-8) Cotización | BE/FE | Siguiente implementación | Publicar contrato versionado, implementar API/UI y preparar T-016 |
+| 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | En ejecución | Integrar Vn+1, reemplazo, historial, concurrencia y UI Angular 20 |
+| 2 | T-022/T-023/T-028 | BE/FE/docs | Siguiente bloque | Correo local, PDF prototipo versionado y manual del cliente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
@@ -49,10 +50,10 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-011 | GS-6 | EN_QA | Contrato S09 completo en `efdaa16`, migración aplicada, 27/27 unitarias y 52/52 integraciones PostgreSQL en CI; Jira conciliada, pendiente validación de negocio de mínimos/per-muestra. |
 | T-012 | GS-7 | EN_QA | Angular 20 `f722512`, 42/42 pruebas, CI verde y recorrido E2E real con recarga, dos muestras y estado COMPLETA; Jira conciliada, pendiente aceptación de negocio. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
-| T-013 | GS-8 | EN_PROGRESO | Dependencias técnicas satisfechas; implementación API de cotización base iniciada sobre `developer`. |
-| T-014 | GS-8 | PENDIENTE | T-013, T-012 |
-| T-016 | GS-10, GS-11 | PENDIENTE | R1 |
-| T-020 | GS-12, GS-13 | PENDIENTE | T-013 |
+| T-013 | GS-8 | COMPLETADA | Backend `2356c2d`, CI verde, PostgreSQL y revisión independiente aprobados. |
+| T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
+| T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
+| T-020 | GS-12, GS-13 | EN_PROGRESO | Reserva publicada; implementación BE/FE directa en `developer`. |
 | T-022 | GS-58 (sub. de GS-14) | PENDIENTE | T-001b, T-004 |
 | T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
 | T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |
@@ -88,7 +89,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Release | Par probado (BE@sha + FE@sha) | Pruebas ejecutadas | % aprobadas | Defectos (crít/alto/medio/bajo) | Corregidos y re-probados |
 |---|---|---|---|---|---|
-| R1 parcial (solicitud; cotización pendiente) | `BE@efdaa165a9f5c7b02092c1f8a6cdbd47ae7fda05 + FE@f7225121404e13d7ff8815aa3c770867109ecfca` | 27 unitarias BE, 52 integraciones PostgreSQL, 42 FE y recorrido Playwright S09 | 100 % en controles ejecutados | 0/0/0/0 abiertos del recorrido S09; cotización fuera de este corte | JSON inválido 500→400 y falso 412 corregidos y reprobados |
+| R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
 | R2 | — | — | — | — | — |
 | R3 | — | — | — | — | — |
 | R4 | — | — | — | — | — |

@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-15 — T-013/T-014/T-016 — R1 CERRADO TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T0600Z-qa-r1` / EQUIPO-01 / implementación, QA independiente y coordinación.
+- Resultado: cotización persistente V1, precios congelados, edición concurrente, emisión idempotente, interfaz Angular 20, recuperación tras recarga y cierre de R1.
+- Código probado: `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c`.
+- Pruebas: 30/30 unitarias BE, 54/54 integraciones PostgreSQL, 52/52 FE, builds y controles de seguridad, tres workflows remotos verdes y recorrido Playwright completo con consola limpia.
+- Evidencia: `docs/evidencias/T-013/cierre-tecnico-20261015.md`, `T-014/cierre-tecnico-20261015.md`, `T-016/cierre-r1-20261015.md`, dictamen independiente y cuatro capturas sanitizadas.
+- Defecto corregido: la UI no reconstruía de forma confiable un borrador o emisión existente al volver a la solicitud; ahora consulta el historial del proceso y recupera la última versión.
+- Observaciones no bloqueantes: documentar cabeceras en OpenAPI, uniformar ProblemDetails, acotar idempotencia por cotización y facilitar recarga directa tras 412.
+- Límites: precios, impuesto y datos sintéticos; PDF, correo, portal, notificaciones y pago pertenecen a Sprint 2.
+- Siguiente paso: T-020 reservada y en implementación; después se avanza T-022/T-023/T-028 y el portal T-021.
+
 ## 2026-10-14 — T-011/T-012 — FORMATO S09 IMPLEMENTADO Y RECORRIDO
 
 - Sesión / equipo / rol: `EQUIPO-01-20261011T0039Z-coordinacion` / EQUIPO-01 / coordinación, implementación y QA de navegador.

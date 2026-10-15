@@ -3,9 +3,43 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-020",
+      "jira": "GS-12, GS-13",
+      "estado": "ACTIVA",
+      "agente": "implementacion-versionamiento-cotizaciones",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261015T0616Z-versionamiento",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Versionamiento y recotización: Vn+1, historial, motivo, reemplazo de versión emitida, concurrencia e interfaz Angular 20",
+      "repos": ["BE", "FE"],
+      "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-15T06:16:00Z",
+      "ultima_actividad_utc": "2026-10-15T06:20:00Z",
+      "cerrada_utc": null,
+      "nota": "Trabajo directo en developer después del cierre técnico de T-013/T-014/T-016. La reserva se publica antes del primer commit de producto; QA revisará los SHA exactos desde un checkout separado."
+    },
+    {
+      "tarea": "T-016",
+      "jira": "GS-10, GS-11",
+      "estado": "COMPLETADA",
+      "agente": "qa-r1-cotizaciones",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261015T0600Z-qa-r1",
+      "rol": "QA",
+      "alcance": "Regresión y recorrido integrado R1 sobre cotización base, interfaz, PostgreSQL, CI y navegador",
+      "repos": ["BE", "FE"],
+      "recursos": [],
+      "rama": "developer",
+      "creada_utc": "2026-10-15T06:00:00Z",
+      "ultima_actividad_utc": "2026-10-15T06:20:00Z",
+      "cerrada_utc": "2026-10-15T06:20:00Z",
+      "nota": "Aprobada por revisión independiente sobre BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c. CI remoto verde, E2E aprobado y cero defectos críticos o altos."
+    },
+    {
       "tarea": "T-013",
       "jira": "GS-8",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-cotizaciones-api",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261014T2150Z-cotizaciones",
@@ -15,9 +49,9 @@
       "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-14T21:50:00Z",
-      "ultima_actividad_utc": "2026-10-14T21:50:00Z",
-      "cerrada_utc": null,
-      "nota": "Inicio directo autorizado en developer tras CI verde de T-011/T-012; datos y reglas tributarias continúan como prototipo sintético."
+      "ultima_actividad_utc": "2026-10-15T06:20:00Z",
+      "cerrada_utc": "2026-10-15T06:20:00Z",
+      "nota": "Integrada en backend developer 2356c2d, revisada independientemente con T-014 sobre FE 9e8a5cf y recorrida en T-016. Datos, precios y reglas tributarias continúan como prototipo sintético."
     },
     {
       "tarea": "T-006",
