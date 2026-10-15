@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-022",
+      "jira": "GS-58",
+      "estado": "ACTIVA",
+      "agente": "implementacion-correo-local",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261015T1410Z-correo-local",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Bandeja de salida PostgreSQL, plantillas versionadas, proveedor local .eml, allowlist, reintentos, worker e integración atómica de recuperación",
+      "repos": ["BE"],
+      "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:correo", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-15T14:10:00Z",
+      "ultima_actividad_utc": "2026-10-15T14:10:00Z",
+      "cerrada_utc": null,
+      "nota": "Inicia después de cerrar T-020 y liberar MIGRACIONES. Proveedor local restringido; SES continúa fuera de alcance hasta T-051."
+    },
+    {
       "tarea": "T-020",
       "jira": "GS-12, GS-13",
       "estado": "COMPLETADA",
