@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tarea": "T-010",
+  "jira": "GS-57",
+  "estado": "COMPLETADA",
+  "sha": "78eef26db31cbbeea7d2d877e32b7a81d289892f",
+  "resumen": "Catálogo y precios versionados completados con datos sintéticos: consulta para operación, administración con PRECIOS_GESTIONAR, activación transaccional y rechazo 403 para roles sin permiso. Los datos oficiales se sustituirán mediante T-000.",
+  "evidencia": {
+    "implementador": "implementacion-catalogo-precios",
+    "revisor": "qa-roles-sprint1-20261015",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/Sprint-1/auditoria-cierre-20261015.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {"comando": "dotnet test", "reporte": "docs/evidencias/T-010/cierre-tecnico-20261011.md", "repo": "BE", "sha": "78eef26db31cbbeea7d2d877e32b7a81d289892f", "resultado": "APROBADA"},
+      {"comando": "npm run test:ci", "reporte": "docs/evidencias/Sprint-1/auditoria-cierre-20261015.md", "repo": "FE", "sha": "fbaa720251079114687b3378e2dd1fd1d2bbe3e5", "resultado": "APROBADA"}
+    ],
+    "integracion": {"BE": "78eef26db31cbbeea7d2d877e32b7a81d289892f", "FE": "fbaa720251079114687b3378e2dd1fd1d2bbe3e5"},
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}
