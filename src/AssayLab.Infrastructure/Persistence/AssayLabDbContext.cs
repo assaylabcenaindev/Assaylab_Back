@@ -1,4 +1,5 @@
 using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
@@ -28,6 +29,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<Muestra> Muestras => Set<Muestra>();
     public DbSet<SolicitudAnalisis> SolicitudesAnalisis => Set<SolicitudAnalisis>();
     public DbSet<SecuenciaOrden> SecuenciasOrden => Set<SecuenciaOrden>();
+    public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
+    public DbSet<CotizacionLinea> CotizacionesLineas => Set<CotizacionLinea>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -146,6 +149,42 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         });
         modelBuilder.Entity<SolicitudAnalisis>(e => { e.ToTable("solicitud_analisis"); e.HasIndex(x => new { x.SolicitudId, x.MuestraId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.Solicitud).WithMany(x => x.AnalisisSolicitados).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict); e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict); });
         modelBuilder.Entity<SecuenciaOrden>(e => { e.ToTable("secuencia_orden"); e.HasKey(x => x.Anio); e.Property(x => x.Anio).ValueGeneratedNever(); });
+        modelBuilder.Entity<Cotizacion>(e =>
+        {
+            e.ToTable("cotizacion");
+            e.Property(x => x.NumeroOrden).HasMaxLength(32);
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.ClienteIdentificacion).HasMaxLength(13);
+            e.Property(x => x.ClienteRazonSocial).HasMaxLength(250);
+            e.Property(x => x.ClienteDireccion).HasMaxLength(500);
+            e.Property(x => x.ClienteTelefono).HasMaxLength(50);
+            e.Property(x => x.ClienteCelular).HasMaxLength(50);
+            e.Property(x => x.ClienteEmail).HasMaxLength(250);
+            e.Property(x => x.Subtotal).HasPrecision(18, 2);
+            e.Property(x => x.Descuento).HasPrecision(18, 2);
+            e.Property(x => x.PorcentajeImpuesto).HasPrecision(9, 4);
+            e.Property(x => x.Impuesto).HasPrecision(18, 2);
+            e.Property(x => x.Total).HasPrecision(18, 2);
+            e.Property(x => x.Observaciones).HasMaxLength(2000);
+            e.Property(x => x.ClaveIdempotenciaEmision).HasMaxLength(128);
+            e.HasIndex(x => new { x.SolicitudId, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => x.ClaveIdempotenciaEmision).IsUnique().HasFilter("clave_idempotencia_emision IS NOT NULL");
+            e.HasOne<Solicitud>().WithMany().HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Lineas).WithOne(x => x.Cotizacion).HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<CotizacionLinea>(e =>
+        {
+            e.ToTable("cotizacion_linea");
+            e.Property(x => x.Codigo).HasMaxLength(50);
+            e.Property(x => x.Descripcion).HasMaxLength(250);
+            e.Property(x => x.MetodoNorma).HasMaxLength(200);
+            e.Property(x => x.Unidad).HasMaxLength(50);
+            e.Property(x => x.Cantidad).HasPrecision(18, 4);
+            e.Property(x => x.PrecioUnitario).HasPrecision(18, 4);
+            e.Property(x => x.Subtotal).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.CotizacionId, x.AnalisisId }).IsUnique();
+            e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.AplicarConvencionesAssayLab();
     }
 }

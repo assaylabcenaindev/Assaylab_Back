@@ -101,5 +101,24 @@ public sealed class OpenApiContratoTests
         {
             Assert.True(activar.TryGetProperty(estado, out _), $"Falta documentar {estado} al activar una lista.");
         }
+
+        var crearCotizacion = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/solicitudes/{id}/cotizaciones").GetProperty("post");
+        Assert.True(crearCotizacion.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        foreach (var estado in new[] { "201", "409", "422" })
+        {
+            Assert.True(crearCotizacion.GetProperty("responses").TryGetProperty(estado, out _), $"Falta documentar {estado} al crear una cotización.");
+        }
+
+        var actualizarCotizacion = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/cotizaciones/{id}").GetProperty("put");
+        foreach (var estado in new[] { "200", "409", "412", "422" })
+        {
+            Assert.True(actualizarCotizacion.GetProperty("responses").TryGetProperty(estado, out _), $"Falta documentar {estado} al actualizar una cotización.");
+        }
+
+        var emitirCotizacion = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/cotizaciones/{id}/emitir").GetProperty("post");
+        foreach (var estado in new[] { "200", "409", "412", "422" })
+        {
+            Assert.True(emitirCotizacion.GetProperty("responses").TryGetProperty(estado, out _), $"Falta documentar {estado} al emitir una cotización.");
+        }
     }
 }

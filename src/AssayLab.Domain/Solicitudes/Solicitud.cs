@@ -133,6 +133,13 @@ public sealed class Solicitud : Entidad
         return faltantes;
     }
     public bool Validar() { var f = Faltantes(); Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta; return f.Count == 0; }
+    public void MarcarCotizada()
+    {
+        if (Estado == EstadoSolicitud.Cotizada) return;
+        if (Estado != EstadoSolicitud.Completa)
+            throw new InvalidOperationException("Solo una solicitud completa puede marcarse como cotizada.");
+        Estado = EstadoSolicitud.Cotizada;
+    }
 
     private void AplicarFacturacion(DatosFacturacionEntrada datos)
     {

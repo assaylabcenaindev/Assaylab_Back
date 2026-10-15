@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-013",
+  "jira": "GS-8",
+  "estado": "EN_PROGRESO",
+  "sha": "69054ea50b634b5319826d3696092c5c93903be8",
+  "resumen": "Inicio efectivo de la API de cotización base sobre developer. Dependencias T-010, T-011 y T-015 disponibles; reserva exclusiva publicada para migraciones y contrato. Precios, impuesto y descuento permanecen sintéticos o parametrizados hasta validación del laboratorio.",
+  "evidencia": {}
+}

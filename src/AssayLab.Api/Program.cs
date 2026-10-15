@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using AssayLab.Api.Auditoria;
 using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
+using AssayLab.Api.Cotizaciones;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Api.OpenApi;
@@ -123,6 +124,7 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
 app.MapearIdentidad();
 app.MapearCatalogo();
 app.MapearSolicitudes();
+app.MapearCotizaciones();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
