@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-15 — T-028 — MANUAL V1 COMPLETADO COMO PROTOTIPO
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T1730Z-manual-v1` / EQUIPO-01 / documentación y revisión independiente.
+- Resultado: fuente Markdown corregida, generador reproducible y PDF de cuatro páginas marcado como prototipo; incluye activación, acceso, cambio de clave, cotización, decisiones y seguridad.
+- Pruebas: mismo SHA-256 en dos generaciones; 4/4 páginas renderizadas e inspeccionadas; texto extraíble; sin cifrado, datos reales, URL, IP, correo, secretos ni tokens.
+- Evidencia: `docs/evidencias/T-028/README.md`, capturas sanitizadas y `docs/manuales/manual-cliente-v1-prototipo.pdf`.
+- Límites: URL, soporte, capturas reales, aprobación del laboratorio y carga/adjunto quedan vinculados a T-021 y decisiones externas.
+- Siguiente paso: reservar e implementar T-021 sobre T-013/T-022/T-023/T-028 ya disponibles.
+
 ## 2026-10-15 — T-023 — MOTOR DOCUMENTAL CERRADO TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T1619Z-documentos-pdf` / EQUIPO-01 / implementación, revisión y coordinación.

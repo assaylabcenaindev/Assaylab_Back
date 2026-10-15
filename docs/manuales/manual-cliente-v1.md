@@ -1,136 +1,136 @@
-# Manual guia del cliente v1
+# Manual guía del cliente
 
-Sistema AssayLab
-Versión: 0.1 provisional
-Estado: borrador para revisión del equipo
-Fecha: 2026-10-01
+Sistema AssayLab · Versión: 1.0-prototipo · Fecha: 2026-10-15
 
-> Documento provisional. No contiene datos reales de clientes, precios, informes ni resultados. Las capturas se agregarán cuando el portal del cliente esté integrado.
+> **PROTOTIPO — NO VÁLIDO PARA ENTREGA FINAL.** Este documento usa únicamente instrucciones generales y no contiene URL, datos personales, precios, resultados, credenciales ni canales de soporte reales. Se actualizará con capturas sanitizadas cuando el portal del cliente esté integrado y probado.
 
-## 1. Proposito
+## 1. Propósito y alcance
 
-Este manual explica al cliente externo como acceder al portal de AssayLab, activar su cuenta, revisar cotizaciones, responderlas y consultar el estado de sus procesos e informes.
+Esta guía explica el recorrido previsto para que un cliente externo active su cuenta, ingrese al portal, proteja su clave, revise una cotización y registre su decisión.
 
-El manual se adjuntara en los correos relacionados con cotizaciones cuando el flujo de portal y correo local este integrado.
+La versión 1.0-prototipo permite validar el contenido y la estructura del manual antes de incorporar las pantallas definitivas. No acredita que el portal, los informes o el código QR estén disponibles en producción.
 
-## 2. Antes de empezar
+## 2. Disponibilidad de funciones
 
-Para usar el portal, el cliente necesita:
-
-- Correo electronico registrado por el laboratorio.
-- Enlace de activacion vigente recibido por correo.
-- Navegador actualizado.
-- Acceso a internet.
-
-El laboratorio nunca enviará una contraseña por correo. El cliente define su propia contraseña desde el enlace de activación.
-
-## 3. Activar la cuenta
-
-1. Abra el correo de activacion enviado por AssayLab.
-2. Seleccione el enlace de activacion.
-3. Escriba una contrasena nueva.
-4. Confirme la contrasena.
-5. Guarde el cambio.
-
-El enlace de activacion vence y solo puede usarse una vez. Si el enlace vencio o ya fue usado, solicite al laboratorio un nuevo enlace.
-
-## 4. Ingresar al portal
-
-1. Abra la direccion del portal indicada por el laboratorio.
-2. Escriba su correo electronico.
-3. Escriba su contrasena.
-4. Seleccione **Ingresar**.
-
-Si no recuerda su contrasena, use la opcion de recuperacion cuando este disponible. Si la opcion aun no aparece, contacte al laboratorio.
-
-## 5. Revisar procesos
-
-Al ingresar, el portal mostrara los procesos asociados a su cuenta. Cada proceso puede incluir:
-
-- Numero de orden.
-- Estado actual.
-- Cotizaciones disponibles.
-- Historial de respuestas.
-- Informes finales emitidos, cuando existan.
-
-Un cliente solo puede ver sus propios procesos y documentos.
-
-## 6. Revisar una cotizacion
-
-1. Entre al proceso correspondiente.
-2. Abra la cotizacion vigente.
-3. Revise los analisis, cantidades, valores y observaciones.
-4. Descargue el documento si necesita conservar una copia.
-
-Los valores del manual son solo explicativos. Los precios reales dependen de la cotizacion emitida por el laboratorio.
-
-## 7. Responder una cotizacion
-
-Cuando revise una cotizacion, el portal ofrecera las acciones disponibles:
-
-| Accion | Cuando usarla | Resultado |
-| --- | --- | --- |
-| Aprobar | Esta de acuerdo con la cotizacion. | El laboratorio continua con el proceso administrativo y tecnico. |
-| Rechazar | No desea continuar con el proceso. | El proceso se cierra segun la decision registrada. |
-| Solicitar recotizacion | Necesita cambios o aclaraciones. | Debe escribir un comentario; el laboratorio revisa y puede emitir una nueva version. |
-
-Toda solicitud de recotizacion debe incluir un comentario claro. Ejemplos: cambio de alcance, agregar muestras, retirar un analisis o corregir datos del cliente.
-
-## 8. Consultar informes
-
-Cuando el laboratorio emita un informe final, el portal permitira consultarlo si el usuario tiene permisos y el documento pertenece a su cuenta.
-
-Para descargarlo:
-
-1. Abra el proceso.
-2. Ingrese a la seccion de informes.
-3. Seleccione el informe disponible.
-4. Descargue el documento.
-
-El sistema registrara la descarga para trazabilidad.
-
-## 9. Escanear el QR del informe
-
-Algunos informes finales incluiran un codigo QR. Al escanearlo:
-
-1. Se abrira una ruta del sistema AssayLab.
-2. Si no ha iniciado sesion, debera ingresar al portal.
-3. El sistema lo llevara al proceso o documento relacionado, siempre que pertenezca a su cuenta.
-
-No comparta documentos ni codigos QR con personas no autorizadas.
-
-## 10. Buenas practicas de seguridad
-
-- No comparta su contrasena.
-- No use el mismo password de otros servicios.
-- Cierre sesion al terminar, especialmente en equipos compartidos.
-- No reenvie enlaces de activacion.
-- Avise al laboratorio si cree que su correo fue comprometido.
-
-## 11. Problemas frecuentes
-
-| Problema | Que hacer |
+| Función | Estado al emitir este prototipo |
 | --- | --- |
-| El enlace de activacion vencio. | Solicite un nuevo enlace al laboratorio. |
-| El enlace dice que ya fue usado. | Ingrese con su correo y contrasena. Si no puede, solicite ayuda. |
-| No ve un proceso esperado. | Verifique que ingreso con el correo correcto y contacte al laboratorio. |
-| La cotizacion no coincide con lo solicitado. | Use la opcion de recotizacion y explique el cambio requerido. |
-| No puede descargar un documento. | Verifique su sesion; si continua, contacte al laboratorio. |
+| Contenido de activación, acceso y seguridad | Documentado en T-028 |
+| Activación y portal del cliente | Previsto para T-021 |
+| Descarga del PDF de cotización desde el portal | Prevista para T-021 |
+| Informes finales en el portal | Previstos para T-052 |
+| Código QR del informe | Previsto para T-050/T-053 |
+| URL, soporte y capturas definitivas | Pendientes de confirmación |
 
-## 12. Canales de soporte
+## 3. Antes de empezar
 
-Los canales reales de soporte se completaran cuando el laboratorio confirme los datos oficiales.
+Cuando el portal esté habilitado, el cliente necesitará:
 
-Por ahora, este manual reserva los siguientes campos:
+- correo electrónico registrado por el laboratorio;
+- enlace de activación vigente recibido por correo;
+- navegador actualizado; y
+- conexión segura a Internet.
 
-- Correo de soporte: pendiente de definicion.
-- Telefono: pendiente de definicion.
-- Horario de atencion: pendiente de definicion.
+Antes de escribir una clave, compruebe que la dirección use HTTPS y corresponda al dominio oficial comunicado por el laboratorio. El sistema no enviará contraseñas por correo: cada cliente definirá la suya mediante un enlace temporal y de un solo uso.
 
-## 13. Pendientes de actualizacion
+## 4. Activar la cuenta
 
-- Capturas reales del portal.
-- URL oficial del portal.
-- Correo y telefono oficiales de soporte.
-- Texto legal o comercial aprobado por el laboratorio.
-- Validacion final con la Dra. Vivien o persona responsable del laboratorio.
+1. Abra el mensaje de activación enviado por AssayLab.
+2. Seleccione el enlace de activación sin copiarlo ni reenviarlo.
+3. Escriba una clave nueva que cumpla las reglas mostradas en pantalla.
+4. Repita la clave para confirmarla.
+5. Seleccione **Activar cuenta**.
+
+El enlace tendrá vencimiento y solo podrá consumirse una vez. Si está vencido o ya fue utilizado, el portal mostrará un mensaje general y deberá solicitarse un nuevo enlace al laboratorio. El enlace y su token nunca deben incluirse en una captura o solicitud de soporte.
+
+## 5. Ingresar y cerrar sesión
+
+1. Abra la dirección oficial comunicada por el laboratorio.
+2. Compruebe el dominio y la conexión HTTPS.
+3. Escriba su correo electrónico y su clave.
+4. Seleccione **Ingresar**.
+5. Al terminar, abra el menú de usuario y seleccione **Cerrar sesión**.
+
+En un equipo compartido, no permita que el navegador guarde la clave y cierre también la ventana al finalizar.
+
+## 6. Cambiar la clave y recuperar el acceso
+
+Para cambiar la clave con una sesión iniciada:
+
+1. Abra el menú de usuario.
+2. Seleccione **Seguridad** y luego **Cambiar clave**.
+3. Escriba la clave actual.
+4. Ingrese y confirme la nueva clave.
+5. Guarde el cambio y vuelva a iniciar sesión si el portal lo solicita.
+
+Si olvidó la clave, utilice **Recuperar acceso** cuando esta opción esté habilitada. El mensaje de recuperación no revelará si una dirección pertenece a una cuenta. Su enlace también vencerá y será de un solo uso. Si la opción aún no está disponible, deberá usarse el canal de soporte que el laboratorio confirme.
+
+## 7. Revisar procesos
+
+Al integrar T-021, la página principal mostrará únicamente los procesos asociados a la cuenta autenticada. Un proceso podrá incluir:
+
+- número de orden;
+- estado actual;
+- cotización vigente e historial de versiones; y
+- línea de tiempo de decisiones.
+
+Un cliente no deberá ver procesos ni documentos de otra cuenta. Si observa información que no reconoce, cierre sesión y notifíquelo por el canal oficial sin compartir capturas con datos sensibles.
+
+## 8. Revisar una cotización
+
+Cuando el portal esté integrado:
+
+1. Abra el proceso correspondiente.
+2. Seleccione la cotización vigente.
+3. Revise análisis, cantidades, valores, observaciones y versión.
+4. Descargue el PDF si necesita conservar una copia.
+5. Verifique que el PDF descargado corresponda a la misma versión mostrada.
+
+Una versión reemplazada se conservará para consulta histórica, pero no admitirá una nueva decisión.
+
+## 9. Responder una cotización
+
+| Acción | Cuándo usarla | Resultado previsto |
+| --- | --- | --- |
+| Aprobar | Está de acuerdo con la versión vigente. | Registra la aprobación y permite continuar el flujo administrativo. |
+| Rechazar | No desea continuar con el proceso. | Registra el rechazo definitivo según las reglas aprobadas. |
+| Solicitar recotización | Necesita cambios o aclaraciones. | Exige un comentario y envía la solicitud de revisión al laboratorio. |
+
+Antes de confirmar, compruebe la versión y lea el resumen de la acción. La solicitud de recotización deberá explicar el cambio requerido, por ejemplo: ajustar el alcance, agregar una muestra, retirar un análisis o corregir un dato. No escriba contraseñas, tokens ni información sensible en el comentario.
+
+## 10. Informes y código QR
+
+La consulta de informes finales pertenece a T-052 y el código QR a T-050/T-053. Cuando estén implementados y probados, esta sección se actualizará con el recorrido real.
+
+Como regla de seguridad, un QR no sustituirá la autorización: el portal deberá exigir sesión y comprobar que el documento pertenece a la cuenta. No comparta informes ni códigos QR con personas no autorizadas.
+
+## 11. Buenas prácticas de seguridad
+
+- No comparta su clave ni la reutilice en otros servicios.
+- No reenvíe enlaces de activación o recuperación.
+- Compruebe dominio y HTTPS antes de iniciar sesión.
+- Cierre sesión en equipos compartidos.
+- No publique cotizaciones, informes ni códigos QR.
+- Reporte mensajes sospechosos mediante el canal oficial confirmado por el laboratorio.
+
+## 12. Problemas frecuentes
+
+| Situación | Acción recomendada |
+| --- | --- |
+| El enlace venció o ya fue usado. | Solicite un nuevo enlace al laboratorio. |
+| No puede ingresar. | Revise correo y clave; use recuperación cuando esté disponible. |
+| No aparece un proceso esperado. | Compruebe la cuenta utilizada y contacte al laboratorio. |
+| La cotización requiere cambios. | Use **Solicitar recotización** y explique el cambio sin incluir datos sensibles. |
+| La descarga no inicia o indica integridad inválida. | No use el archivo; vuelva a intentar y reporte el incidente. |
+| Aparece información que no reconoce. | Cierre sesión y comuníquelo inmediatamente por el canal oficial. |
+
+## 13. Soporte pendiente de confirmación
+
+La URL del portal, el correo, el teléfono y el horario de atención serán incorporados únicamente cuando el laboratorio los confirme. Este prototipo no publica direcciones ni contactos ficticios.
+
+## 14. Control de versión
+
+| Versión | Fecha | Estado | Cambios |
+| --- | --- | --- | --- |
+| 1.0-prototipo | 2026-10-15 | Revisión técnica | Estructura v1, activación, acceso, cambio de clave, cotización, decisión y seguridad. |
+
+Pendientes para la edición final: capturas sanitizadas del portal, URL y soporte oficiales, validación del laboratorio, y comprobación de los recorridos T-021/T-052/T-053. Las capturas futuras usarán datos sintéticos y excluirán barra de dirección, parámetros, tokens y datos personales.

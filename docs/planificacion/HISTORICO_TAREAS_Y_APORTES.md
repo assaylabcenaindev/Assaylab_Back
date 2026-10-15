@@ -69,7 +69,9 @@ La política fue reemplazada por D-34 y, finalmente, por D-35 el 2026-10-11. El 
 
 Última lectura Jira registrada, 2026-10-11: `GS-2`, `GS-72`, `GS-4`, `GS-57`, `GS-6` y `GS-7` permanecen `In Progress`. No se modificaron fechas, estimaciones ni sprints. La atribución histórica permanece en este documento y en los comentarios de Jira.
 
-## 5. Pendientes de cierre
+## 5. Pendientes de cierre registrados al 2026-10-11
+
+Esta sección conserva la instantánea usada en la conciliación del 2026-10-11. El estado vigente se consulta en `ESTADO_PROYECTO.md`; T-002/T-003/T-006/T-010/T-011/T-012 se cerraron técnicamente el 2026-10-15 y T-028 quedó completada como prototipo con PDF y revisión independiente.
 
 - T-002/T-003: publicar, comprobar CI y capturar login, recuperación y permisos.
 - T-006: comprobar workflows publicados, sincronizar la copia frontend y liberar la reserva.

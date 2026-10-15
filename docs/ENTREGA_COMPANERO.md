@@ -63,7 +63,7 @@ Antes de reportar un resultado, comprueba el estado HTTP de salud, el inicio de 
 - T-002: integrado en `developer` mediante `5839dea`; suite de identidad PostgreSQL 17/17, formato y compilación Release correctos. El API integrado fue comprobado con `/health/live` y `/health/ready` en 200 contra la base limpia `assaylab_integrated`. Falta recorrido funcional de negocio y aceptación.
 - T-002: corrección adicional publicada en `aead8d6`; el cambio de clave usa correctamente la identidad del JWT y la suite de identidad queda en 17/17. Las cinco cuentas locales ya fueron configuradas en secretos de usuario y sus logins fueron comprobados sin publicar sus claves.
 - T-003: integrado en `Assaylab_Front/developer` en `0fbd97b`; Angular 20, `test:ci` 12/12, build y control preventivo correctos. La SPA, el proxy, login ADMIN y `/auth/me` responden; falta recorrido funcional completo desde la UI.
-- T-028: manual cliente provisional publicado en `c47522e`; pendiente revisión y capturas del portal real.
+- T-028: manual v1 completado como prototipo en `developer`, con fuente, generador, PDF, revisión independiente y hash; capturas del portal real se incorporan con T-021.
 - PostgreSQL Docker: servicio de desarrollo activo cuando se entrega esta guía; verificar siempre con `docker ps`.
 
 No cierres Jira solo porque exista una rama. La Definition of Done exige revisión distinta del implementador, pruebas, integración en `developer`, evidencia y reconciliación de documentación/reserva. Usa commits Conventional Commits en español con `Jira: GS-nn` y nunca incluyas secretos ni atribuciones de proveedores.

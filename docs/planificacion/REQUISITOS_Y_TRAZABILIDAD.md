@@ -189,7 +189,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-COT-06 | T-013, T-020 | GS-8, GS-13 | — | PR-COT-05 | — |
 | REQ-COT-07 | T-020, T-024 | GS-12 | — | PR-COT-06 | — |
 | REQ-POR-01 | T-021 | GS-14, GS-15 | — | PR-POR-01 | — |
-| REQ-POR-02 | T-021, T-022, T-028 | GS-14 | — | PR-POR-02, PR-MAIL-01 | — |
+| REQ-POR-02 | T-021, T-022, T-028 | GS-14 | Manual v1 de prototipo generado y revisado; correo/portal aún pendientes | Revisión de contenido, render, hash y ausencia de datos sensibles; adjunto se prueba en T-021 | `docs/evidencias/T-028/README.md` |
 | REQ-POR-03 | T-021 | GS-14, GS-15 | — | PR-POR-03 | — |
 | REQ-POR-04 | T-021, T-025 | GS-14 | — | PR-POR-04 | — |
 | REQ-POR-05 | T-021, T-052 | GS-15, GS-45 | — | PR-POR-05 | — |

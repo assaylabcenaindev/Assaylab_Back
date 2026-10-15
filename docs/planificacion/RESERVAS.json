@@ -147,11 +147,11 @@
       "creada_utc": "2026-10-02T20:14:05Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Gobierno integrado. Reserva fija liberada por D-34; cierre pendiente del dictamen del agente QA automático."
     },
     {
-      "tarea": "T-028", "jira": "GS-60", "estado": "LIBERADA",
-      "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1730Z-manual-cliente", "rol": "DOCUMENTACION",
-      "alcance": "Manual guia del cliente v1 con contenido provisional sin capturas reales ni datos reales",
-      "repos": ["BE"], "recursos": [], "rama": "docs/T-028-manual-cliente",
-      "creada_utc": "2026-10-01T17:30:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Manual provisional integrado. Reserva fija liberada por D-34; vuelve a la cola sin preasignación hasta disponer de capturas, URL y PDF final."
+      "tarea": "T-028", "jira": "GS-60", "estado": "COMPLETADA",
+      "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261015T1730Z-manual-v1", "rol": "DOCUMENTACION",
+      "alcance": "Manual guía del cliente v1 de prototipo, generador PDF, revisión visual y control de datos sensibles",
+      "repos": ["BE"], "recursos": [], "rama": "developer",
+      "creada_utc": "2026-10-01T17:30:00Z", "ultima_actividad_utc": "2026-10-15T17:42:00Z", "cerrada_utc": "2026-10-15T17:42:00Z", "nota": "Versión 1.0-prototipo completada con fuente, generador, PDF de cuatro páginas, SHA-256 reproducible y revisión independiente. URL, soporte, capturas definitivas, aprobación del laboratorio y carga en correo permanecen vinculados a T-021."
     },
     {
       "tarea": "T-002", "jira": "GS-2", "estado": "LIBERADA",

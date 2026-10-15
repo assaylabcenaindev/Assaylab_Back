@@ -432,7 +432,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-028 — Manual guía del cliente v1
-- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** LISTA · Complejidad: S · Riesgo: bajo
+- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_COMO_PROTOTIPO · Complejidad: S · Riesgo: bajo
 - **Resultado:** PDF breve para el cliente: cómo ingresar al portal, cambiar la clave, revisar, aprobar, rechazar o pedir recotización, consultar estado e informes; se adjunta en los correos de cotización (C-12).
 - **Requisitos:** REQ-POR-02.
 - **Alcance:** contenido v1. **Exclusiones:** manuales internos (T-054).
@@ -440,12 +440,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Dependencias:** ninguna (las capturas se actualizan cuando exista el portal).
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 - **Criterios de aceptación:** revisado por el equipo; versión identificada; sin datos reales.
-- **Pruebas / evidencias:** revisión registrada en la entrega.
+- **Pruebas / evidencias:** `docs/evidencias/T-028/README.md`; PDF reproducible de 4 páginas, SHA-256, extracción de texto, revisión visual y control de datos sensibles.
 - **Conflictos:** ninguno.
-- **Traspaso:** borrador en rama `docs/T-028-manual-cliente`.
+- **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
-- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** PENDIENTE (T-013, T-022, T-023, T-028) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
+- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** LISTA (T-013, T-022, T-023 y prototipo T-028 completados) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
 - **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).

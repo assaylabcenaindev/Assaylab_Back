@@ -191,7 +191,7 @@ Evidencia reproducible: `docs/evidencias/Sprint-1/auditoria-cierre-20261015.md`,
 | Solicitudes | T-011, T-012 | Contrato S09, UI recargable y E2E completados. | Aceptación institucional y datos oficiales en T-000. |
 | Cotización MVP 1 | T-013, T-014, T-015 | Motor y UI persistentes completados. | Reglas comerciales oficiales siguen parametrizadas. |
 | Calidad MVP 1 | T-016 | E2E login → solicitud → cotización aprobado. | Mantener regresión al integrar Sprint 2. |
-| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | T-020, T-022 y T-023 completadas técnicamente. | Portal, procesos, notificaciones, pago y cierre del manual. |
+| Comercial | T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-028 | T-020, T-022 y T-023 completadas técnicamente; T-028 completada como prototipo. | Portal, procesos, notificaciones, pago y actualización final del manual. |
 | Calidad MVP 2 | T-027 | Pendiente. | Regresión del flujo comercial y autorización de QA. |
 | Laboratorio | T-030, T-031, T-032, T-033, T-044 | Pendiente. | OT, bandejas, fórmulas versionadas, resultados y documento de OT. |
 | Calidad MVP 3 | T-034 | Pendiente. | Concurrencia, trazabilidad y recorrido técnico completo. |
