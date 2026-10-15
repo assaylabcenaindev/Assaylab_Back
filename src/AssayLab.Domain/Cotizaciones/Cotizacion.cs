@@ -81,6 +81,7 @@ public sealed class Cotizacion : Entidad
     public Guid? CotizacionOrigenId { get; private set; }
     public string? MotivoVersion { get; private set; }
     public string? ClaveIdempotenciaNuevaVersion { get; private set; }
+    public Guid? DocumentoId { get; private set; }
     public ICollection<CotizacionLinea> Lineas { get; } = [];
 
     public static Cotizacion CrearNuevaVersion(
@@ -205,6 +206,17 @@ public sealed class Cotizacion : Entidad
         if (Estado != EstadoCotizacion.Emitida)
             throw new InvalidOperationException("Solo una cotización emitida puede marcarse como reemplazada.");
         Estado = EstadoCotizacion.Reemplazada;
+    }
+
+    public void AsociarDocumento(Guid documentoId)
+    {
+        if (Estado != EstadoCotizacion.Emitida)
+            throw new InvalidOperationException("El documento solo puede asociarse a una cotización emitida.");
+        if (documentoId == Guid.Empty)
+            throw new ArgumentException("El documento es obligatorio.", nameof(documentoId));
+        if (DocumentoId is not null && DocumentoId != documentoId)
+            throw new InvalidOperationException("El documento emitido de la cotización es inmutable.");
+        DocumentoId = documentoId;
     }
 
     private static string Requerido(string? valor, string nombre) =>

@@ -12,11 +12,12 @@ public static class Permisos
     public const string SolicitudConsultar = "SOLICITUD_CONSULTAR";
     public const string CotizacionEmitir = "COTIZACION_EMITIR";
     public const string CorreosReintentar = "CORREOS_REINTENTAR";
+    public const string PlantillasGestionar = "PLANTILLAS_GESTIONAR";
 
     public static readonly string[] Todos =
     [
         GestionarUsuarios, CatalogoGestionar, PreciosGestionar, "FORMULAS_GESTIONAR",
-        "PLANTILLAS_GESTIONAR", SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
+        PlantillasGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
         "COTIZACION_REENVIAR", "PROCESOS_CONSULTAR", "PAGO_REGISTRAR", "OT_BANDEJA", "OT_TOMAR",
         "RESULTADO_REGISTRAR", "RESULTADO_CORREGIR", "OT_CERRAR", "INFORME_REVISAR",
         "INFORME_AUTORIZAR", "INFORME_FIRMAR", "VISTA_PREVIA_ENVIAR", ConsultarAuditoria,

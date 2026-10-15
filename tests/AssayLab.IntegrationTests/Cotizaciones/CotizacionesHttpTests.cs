@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -229,6 +231,104 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         Assert.Equal(2, await db.Cotizaciones.CountAsync(x => x.SolicitudId == solicitud.Id));
     }
 
+    [Fact]
+    public async Task DocumentoCotizacion_GeneraPdfInmutable_VerificaIntegridadYVersionaPlantilla()
+    {
+        await PrepararBaseAsync();
+        var directorio = Path.Combine(Path.GetTempPath(), "assaylab-documentos-http", Guid.CreateVersion7().ToString("N"));
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development", directorio);
+        using var cliente = fabrica.CreateClient();
+        var secretaria = await CrearUsuarioAsync(fabrica.Services, "documento-secretaria", "SECRETARIA");
+        var direccion = await CrearUsuarioAsync(fabrica.Services, "documento-direccion", "DIRECCION_TECNICA");
+
+        await AutenticarAsync(cliente, secretaria.Email!);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync("/api/v1/plantillas-documento")).StatusCode);
+        var primera = await CrearYEmitirCotizacionAsync(cliente, fabrica.Services, "documento-pdf-v1");
+        Assert.NotNull(primera.DocumentoId);
+
+        var descarga = await cliente.GetAsync($"/api/v1/cotizaciones/{primera.Id}/documento");
+        Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
+        Assert.Equal("application/pdf", descarga.Content.Headers.ContentType?.MediaType);
+        var pdfInicial = await descarga.Content.ReadAsByteArrayAsync();
+        Assert.True(pdfInicial.Length > 1_000);
+        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdfInicial, 0, 5));
+
+        ArchivoDocumento archivoInicial;
+        await using (var db = fixture.CrearContexto())
+        {
+            archivoInicial = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == primera.DocumentoId);
+            Assert.Equal(CategoriaDocumento.Cotizacion, archivoInicial.Categoria);
+            Assert.Equal(nameof(Cotizacion), archivoInicial.EntidadTipo);
+            Assert.Equal(primera.Id, archivoInicial.EntidadId);
+            Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(pdfInicial)), archivoInicial.Sha256);
+            Assert.Equal(pdfInicial.LongLength, archivoInicial.TamanoBytes);
+        }
+
+        var salidaMuestra = Environment.GetEnvironmentVariable("ASSAYLAB_PDF_SAMPLE_OUTPUT");
+        if (!string.IsNullOrWhiteSpace(salidaMuestra))
+        {
+            var rutaMuestra = Path.GetFullPath(salidaMuestra);
+            Directory.CreateDirectory(Path.GetDirectoryName(rutaMuestra)!);
+            await File.WriteAllBytesAsync(rutaMuestra, pdfInicial);
+        }
+
+        await AutenticarAsync(cliente, direccion.Email!);
+        var plantillas = (await cliente.GetFromJsonAsync<IReadOnlyList<JsonPlantilla>>("/api/v1/plantillas-documento"))!;
+        var plantillaInicial = Assert.Single(plantillas);
+        Assert.True(plantillaInicial.Activa);
+
+        var invalida = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new
+        {
+            nombre = "Plantilla inválida sintética",
+            configuracionJson = "{\"organizacion\":\"AssayLab\",\"titulo\":\"Cotización\",\"aviso\":\"PROTOTIPO\",\"colorPrimario\":\"#ZZZZZZ\",\"piePagina\":\"Prueba\"}",
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalida.StatusCode);
+
+        var crearPlantilla = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new
+        {
+            nombre = "Cotización prototipo azul v2",
+            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Cotización de servicios\",\"aviso\":\"PROTOTIPO - NO VÁLIDO PARA EMISIÓN\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla sintética v2 para pruebas.\"}",
+        });
+        Assert.Equal(HttpStatusCode.Created, crearPlantilla.StatusCode);
+        var plantillaV2 = (await crearPlantilla.Content.ReadFromJsonAsync<JsonPlantilla>())!;
+        Assert.Equal(2, plantillaV2.NumeroVersion);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/v1/plantillas-documento/{plantillaV2.Id}/activar", null)).StatusCode);
+
+        await AutenticarAsync(cliente, secretaria.Email!);
+        var segunda = await CrearYEmitirCotizacionAsync(cliente, fabrica.Services, "documento-pdf-v2");
+        Assert.NotNull(segunda.DocumentoId);
+        await using (var db = fixture.CrearContexto())
+        {
+            var primeroPersistido = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == primera.DocumentoId);
+            var segundoPersistido = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == segunda.DocumentoId);
+            Assert.Equal(plantillaInicial.Id, primeroPersistido.PlantillaDocumentoId);
+            Assert.Equal(plantillaV2.Id, segundoPersistido.PlantillaDocumentoId);
+            Assert.Equal(archivoInicial.Sha256, primeroPersistido.Sha256);
+
+            var rastreado = await db.ArchivosDocumento.SingleAsync(x => x.Id == primera.DocumentoId);
+            db.Entry(rastreado).Property(x => x.Nombre).CurrentValue = "intento-modificacion.pdf";
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        }
+
+        var rutaFisica = Path.Combine(directorio, archivoInicial.RutaRelativa.Replace('/', Path.DirectorySeparatorChar));
+        await File.WriteAllBytesAsync(rutaFisica, "archivo alterado"u8.ToArray());
+        var alterado = await cliente.GetAsync($"/api/v1/cotizaciones/{primera.Id}/documento");
+        Assert.Equal(HttpStatusCode.Conflict, alterado.StatusCode);
+        await using var comprobacion = fixture.CrearContexto();
+        Assert.True(await comprobacion.AuditoriaEventos.AnyAsync(x => x.EntidadId == primera.Id.ToString() && x.Accion == "INTEGRIDAD_DOCUMENTO_FALLIDA"));
+    }
+
+    private static async Task<JsonCotizacion> CrearYEmitirCotizacionAsync(HttpClient cliente, IServiceProvider servicios, string clave)
+    {
+        var solicitud = await CrearSolicitudAsync(cliente, servicios, completa: true);
+        var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+        var borrador = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        var emitir = await cliente.SendAsync(CrearEmision(borrador.Id, borrador.Version, clave));
+        Assert.Equal(HttpStatusCode.OK, emitir.StatusCode);
+        return (await emitir.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+    }
+
     private static HttpRequestMessage CrearEmision(Guid id, uint version, string clave)
     {
         var mensaje = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/cotizaciones/{id}/emitir");
@@ -329,5 +429,6 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
     private sealed record JsonValidacion(bool Completa, uint Version);
     private sealed record JsonCliente(string Identificacion, string RazonSocial);
     private sealed record JsonLinea(Guid Id, Guid AnalisisId, string Codigo, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
-    private sealed record JsonCotizacion(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, string Estado, JsonCliente Cliente, IReadOnlyList<JsonLinea> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, uint Version);
+    private sealed record JsonCotizacion(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, string Estado, JsonCliente Cliente, IReadOnlyList<JsonLinea> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, Guid? DocumentoId, uint Version);
+    private sealed record JsonPlantilla(Guid Id, string Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version);
 }

@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5087/"
+      "url": "http://127.0.0.1:5199/"
     }
   ],
   "paths": {
@@ -90,6 +90,54 @@
                   "items": {
                     "$ref": "#/components/schemas/CotizacionRespuesta"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cotizaciones/{id}/documento": {
+      "get": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "DescargarDocumentoCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1684,6 +1732,160 @@
           }
         ]
       }
+    },
+    "/api/v1/plantillas-documento": {
+      "get": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "ListarPlantillasDocumento",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlantillaDocumentoRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "CrearPlantillaDocumento",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CrearPlantillaDocumentoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantillaDocumentoRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/plantillas-documento/{id}/activar": {
+      "post": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "ActivarPlantillaDocumento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantillaDocumentoRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2065,6 +2267,7 @@
           "emitidaPor",
           "cotizacionOrigenId",
           "motivoVersion",
+          "documentoId",
           "version"
         ],
         "type": "object",
@@ -2180,6 +2383,13 @@
               "string"
             ]
           },
+          "documentoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -2281,6 +2491,21 @@
             "items": {
               "$ref": "#/components/schemas/PrecioRequest"
             }
+          }
+        }
+      },
+      "CrearPlantillaDocumentoRequest": {
+        "required": [
+          "nombre",
+          "configuracionJson"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "configuracionJson": {
+            "type": "string"
           }
         }
       },
@@ -3141,6 +3366,48 @@
           }
         }
       },
+      "PlantillaDocumentoRespuesta": {
+        "required": [
+          "id",
+          "tipo",
+          "numeroVersion",
+          "nombre",
+          "activa",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoPlantillaDocumento"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "activa": {
+            "type": "boolean"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "PrecioRequest": {
         "required": [
           "analisisId",
@@ -3458,6 +3725,11 @@
           "microbiologico"
         ]
       },
+      "TipoPlantillaDocumento": {
+        "enum": [
+          "cotizacion"
+        ]
+      },
       "TipoSuperficie": {
         "enum": [
           "viva",
@@ -3601,6 +3873,9 @@
     },
     {
       "name": "Cotizaciones"
+    },
+    {
+      "name": "Documentos"
     },
     {
       "name": "Identidad"

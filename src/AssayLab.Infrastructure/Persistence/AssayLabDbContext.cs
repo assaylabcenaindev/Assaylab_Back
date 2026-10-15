@@ -1,5 +1,6 @@
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
@@ -35,6 +36,20 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<PlantillaCorreo> PlantillasCorreo => Set<PlantillaCorreo>();
     public DbSet<CorreoSalida> CorreosSalida => Set<CorreoSalida>();
     public DbSet<NotificacionCorreoFallido> NotificacionesCorreoFallido => Set<NotificacionCorreoFallido>();
+    public DbSet<PlantillaDocumento> PlantillasDocumento => Set<PlantillaDocumento>();
+    public DbSet<ArchivoDocumento> ArchivosDocumento => Set<ArchivoDocumento>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ProtegerDocumentosInmutables();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ProtegerDocumentosInmutables();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -180,8 +195,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .HasFilter("cotizacion_origen_id IS NOT NULL AND clave_idempotencia_nueva_version IS NOT NULL");
             e.HasIndex(x => x.SolicitudId, "IX_cotizacion_solicitud_borrador_vigente").IsUnique().HasFilter("estado = 'Borrador'");
             e.HasIndex(x => x.SolicitudId, "IX_cotizacion_solicitud_emitida_vigente").IsUnique().HasFilter("estado = 'Emitida'");
+            e.HasIndex(x => x.DocumentoId).IsUnique().HasFilter("documento_id IS NOT NULL");
             e.HasOne<Solicitud>().WithMany().HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionOrigenId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.DocumentoId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Lineas).WithOne(x => x.Cotizacion).HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<CotizacionLinea>(e =>
@@ -226,6 +243,47 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.CorreoSalidaId).IsUnique();
             e.HasOne<CorreoSalida>().WithMany().HasForeignKey(x => x.CorreoSalidaId).OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<PlantillaDocumento>(e =>
+        {
+            e.ToTable("plantilla_documento");
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(50);
+            e.Property(x => x.Nombre).HasMaxLength(200);
+            e.Property(x => x.ConfiguracionJson).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.Tipo, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => x.Tipo).IsUnique().HasFilter("activa = true");
+        });
+        modelBuilder.Entity<ArchivoDocumento>(e =>
+        {
+            e.ToTable("archivo_documento");
+            e.Property(x => x.Categoria).HasConversion<string>().HasMaxLength(50);
+            e.Property(x => x.EntidadTipo).HasMaxLength(100);
+            e.Property(x => x.Nombre).HasMaxLength(255);
+            e.Property(x => x.TipoContenido).HasMaxLength(100);
+            e.Property(x => x.RutaRelativa).HasMaxLength(500);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.HasIndex(x => x.RutaRelativa).IsUnique();
+            e.HasIndex(x => x.Sha256);
+            e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria }).IsUnique();
+            e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.AplicarConvencionesAssayLab();
+    }
+
+    private void ProtegerDocumentosInmutables()
+    {
+        if (ChangeTracker.Entries<ArchivoDocumento>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Los documentos emitidos son inmutables y no se pueden modificar ni eliminar.");
+
+        foreach (var entrada in ChangeTracker.Entries<PlantillaDocumento>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            if (entrada.State == EntityState.Deleted)
+                throw new InvalidOperationException("Las versiones de plantilla no se pueden eliminar.");
+            var cambiosNoPermitidos = entrada.Properties
+                .Where(x => x.IsModified && x.Metadata.Name != nameof(PlantillaDocumento.Activa))
+                .Select(x => x.Metadata.Name)
+                .ToArray();
+            if (cambiosNoPermitidos.Length > 0)
+                throw new InvalidOperationException("Una versión de plantilla solo puede cambiar su estado activo.");
+        }
     }
 }

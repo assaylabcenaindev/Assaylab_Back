@@ -30,12 +30,16 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         .AddInterceptors(new FechasUtcInterceptor(TimeProvider.System)).Options);
 }
 
-public sealed class FabricaApi(string? conexion, string entorno = "Testing") : WebApplicationFactory<Program>
+public sealed class FabricaApi(string? conexion, string entorno = "Testing", string? directorioDocumentos = null) : WebApplicationFactory<Program>
 {
+    private readonly string directorioDocumentosPrueba = directorioDocumentos
+        ?? Path.Combine(Path.GetTempPath(), "assaylab-documentos-prueba", Guid.CreateVersion7().ToString("N"));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(entorno);
         builder.UseSetting("Identidad:Jwt:Clave", "clave-local-de-pruebas-con-longitud-suficiente-2026");
+        builder.UseSetting("Documentos:Directorio", directorioDocumentosPrueba);
         builder.ConfigureAppConfiguration((_, configuracion) => configuracion.AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -45,7 +49,15 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing") : W
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4600",
                 ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:4600",
                 ["Correo:Worker:Habilitado"] = "false",
+                ["Documentos:Directorio"] = directorioDocumentosPrueba,
             }));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(directorioDocumentosPrueba))
+            Directory.Delete(directorioDocumentosPrueba, recursive: true);
     }
 }
 

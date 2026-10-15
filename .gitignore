@@ -32,4 +32,6 @@ secrets.json
 
 ## Operating system files
 .DS_Store
+output/
+tmp/
 Thumbs.db

@@ -1,0 +1,105 @@
+using AssayLab.Domain.Common;
+
+namespace AssayLab.Domain.Documentos;
+
+public enum TipoPlantillaDocumento
+{
+    Cotizacion,
+}
+
+public enum CategoriaDocumento
+{
+    Cotizacion,
+}
+
+public sealed class PlantillaDocumento : Entidad
+{
+    private PlantillaDocumento() { }
+
+    public PlantillaDocumento(
+        TipoPlantillaDocumento tipo,
+        int numeroVersion,
+        string nombre,
+        string configuracionJson,
+        bool activa = false)
+    {
+        if (numeroVersion <= 0) throw new ArgumentOutOfRangeException(nameof(numeroVersion));
+        Tipo = tipo;
+        NumeroVersion = numeroVersion;
+        Nombre = Requerido(nombre, nameof(nombre), 200);
+        ConfiguracionJson = Requerido(configuracionJson, nameof(configuracionJson), 20000);
+        Activa = activa;
+    }
+
+    public TipoPlantillaDocumento Tipo { get; private set; }
+    public int NumeroVersion { get; private set; }
+    public string Nombre { get; private set; } = null!;
+    public string ConfiguracionJson { get; private set; } = null!;
+    public bool Activa { get; private set; }
+
+    public void Activar() => Activa = true;
+    public void Desactivar() => Activa = false;
+
+    private static string Requerido(string? valor, string nombre, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+}
+
+public sealed class ArchivoDocumento : Entidad
+{
+    private ArchivoDocumento() { }
+
+    public ArchivoDocumento(
+        CategoriaDocumento categoria,
+        string entidadTipo,
+        Guid entidadId,
+        Guid creadoPor,
+        Guid plantillaDocumentoId,
+        string nombre,
+        string tipoContenido,
+        string rutaRelativa,
+        string sha256,
+        long tamanoBytes)
+    {
+        if (entidadId == Guid.Empty) throw new ArgumentException("La entidad propietaria es obligatoria.", nameof(entidadId));
+        if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
+        if (plantillaDocumentoId == Guid.Empty) throw new ArgumentException("La plantilla es obligatoria.", nameof(plantillaDocumentoId));
+        if (tamanoBytes <= 0) throw new ArgumentOutOfRangeException(nameof(tamanoBytes));
+        if (sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
+            throw new ArgumentException("La huella SHA-256 debe contener exactamente 64 caracteres hexadecimales.", nameof(sha256));
+        Categoria = categoria;
+        EntidadTipo = Requerido(entidadTipo, nameof(entidadTipo), 100);
+        EntidadId = entidadId;
+        CreadoPor = creadoPor;
+        PlantillaDocumentoId = plantillaDocumentoId;
+        Nombre = Requerido(nombre, nameof(nombre), 255);
+        TipoContenido = Requerido(tipoContenido, nameof(tipoContenido), 100);
+        RutaRelativa = Requerido(rutaRelativa, nameof(rutaRelativa), 500);
+        Sha256 = Requerido(sha256, nameof(sha256), 64).ToLowerInvariant();
+        TamanoBytes = tamanoBytes;
+    }
+
+    public CategoriaDocumento Categoria { get; private set; }
+    public string EntidadTipo { get; private set; } = null!;
+    public Guid EntidadId { get; private set; }
+    public Guid CreadoPor { get; private set; }
+    public Guid PlantillaDocumentoId { get; private set; }
+    public PlantillaDocumento Plantilla { get; private set; } = null!;
+    public string Nombre { get; private set; } = null!;
+    public string TipoContenido { get; private set; } = null!;
+    public string RutaRelativa { get; private set; } = null!;
+    public string Sha256 { get; private set; } = null!;
+    public long TamanoBytes { get; private set; }
+
+    private static string Requerido(string? valor, string nombre, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+}

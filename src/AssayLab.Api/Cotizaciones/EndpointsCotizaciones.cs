@@ -1,8 +1,10 @@
 using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
+using AssayLab.Api.Documentos;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -286,6 +288,7 @@ public static class EndpointsCotizaciones
         ClaimsPrincipal principal,
         AssayLabDbContext db,
         IAuditoria auditoria,
+        ServicioDocumentosCotizacion documentos,
         CancellationToken ct)
     {
         var clave = http.Headers["Idempotency-Key"].ToString().Trim();
@@ -297,24 +300,46 @@ public static class EndpointsCotizaciones
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var cotizacion = await ConsultaCompleta(db).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (cotizacion is null) return Results.NotFound();
+        var recuperarDocumentoFaltante = false;
         if (cotizacion.Estado == EstadoCotizacion.Emitida)
         {
             if (!string.Equals(cotizacion.ClaveIdempotenciaEmision, clave, StringComparison.Ordinal))
                 return Results.Conflict(new { title = "La cotización ya fue emitida con otra clave de idempotencia." });
-            response.Headers.ETag = Etag(cotizacion.Version);
-            return Results.Ok(Respuesta(cotizacion));
+            if (cotizacion.DocumentoId is not null)
+            {
+                response.Headers.ETag = Etag(cotizacion.Version);
+                return Results.Ok(Respuesta(cotizacion));
+            }
+            recuperarDocumentoFaltante = true;
         }
         if (cotizacion.Estado == EstadoCotizacion.Reemplazada)
             return Results.Conflict(new { title = "Una cotización reemplazada es inmutable y no puede volver a emitirse." });
-        if (!TryIfMatch(http, cotizacion.Version, out var error))
+        if (!recuperarDocumentoFaltante && !TryIfMatch(http, cotizacion.Version, out var error))
         {
             response.Headers.ETag = Etag(cotizacion.Version);
             return error!;
         }
 
         var solicitud = await db.Solicitudes.FirstAsync(x => x.Id == cotizacion.SolicitudId, ct);
+        ArchivoDocumento? documentoGuardado = null;
+        var confirmado = false;
         try
         {
+            if (recuperarDocumentoFaltante)
+            {
+                documentoGuardado = await documentos.GenerarYGuardarAsync(cotizacion, ct);
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "Cotizacion",
+                    cotizacion.Id.ToString(),
+                    "DOCUMENTO_COTIZACION_RECUPERADO",
+                    "OK"));
+                await db.SaveChangesAsync(ct);
+                await transaccion.CommitAsync(ct);
+                confirmado = true;
+                response.Headers.ETag = Etag(cotizacion.Version);
+                return Results.Ok(Respuesta(cotizacion));
+            }
+
             var anteriorVigente = await db.Cotizaciones
                 .FirstOrDefaultAsync(x => x.SolicitudId == cotizacion.SolicitudId && x.Id != cotizacion.Id && x.Estado == EstadoCotizacion.Emitida, ct);
             if (anteriorVigente is not null)
@@ -329,6 +354,7 @@ public static class EndpointsCotizaciones
                 await db.SaveChangesAsync(ct);
             }
             cotizacion.Emitir(clave, usuarioId, DateTime.UtcNow);
+            documentoGuardado = await documentos.GenerarYGuardarAsync(cotizacion, ct);
             solicitud.MarcarCotizada();
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "Cotizacion",
@@ -338,6 +364,7 @@ public static class EndpointsCotizaciones
                 DespuesJson: JsonSerializer.Serialize(new { cotizacion.NumeroOrden, cotizacion.NumeroVersion, cotizacion.Total })));
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
+            confirmado = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -353,6 +380,11 @@ public static class EndpointsCotizaciones
         {
             await transaccion.RollbackAsync(ct);
             return Results.Conflict(new { title = "Otra operación modificó la versión vigente de esta cotización." });
+        }
+        finally
+        {
+            if (!confirmado && documentoGuardado is not null)
+                await documentos.EliminarSiExisteAsync(documentoGuardado, CancellationToken.None);
         }
 
         response.Headers.ETag = Etag(cotizacion.Version);
@@ -460,6 +492,7 @@ public static class EndpointsCotizaciones
         x.EmitidaPor,
         x.CotizacionOrigenId,
         x.MotivoVersion,
+        x.DocumentoId,
         x.Version);
 
     private static bool EsConflictoPersistencia(Exception ex)
@@ -475,5 +508,5 @@ public static class EndpointsCotizaciones
     public sealed record NuevaVersionRequest(string Motivo);
     public sealed record ClienteCotizacionRespuesta(string Identificacion, string RazonSocial, string? Direccion, string? Telefono, string? Celular, string? Email);
     public sealed record LineaCotizacionRespuesta(Guid Id, Guid AnalisisId, string Codigo, string Descripcion, string? MetodoNorma, string? Unidad, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
-    public sealed record CotizacionRespuesta(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, EstadoCotizacion Estado, ClienteCotizacionRespuesta Cliente, IReadOnlyList<LineaCotizacionRespuesta> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, uint Version);
+    public sealed record CotizacionRespuesta(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, EstadoCotizacion Estado, ClienteCotizacionRespuesta Cliente, IReadOnlyList<LineaCotizacionRespuesta> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, Guid? DocumentoId, uint Version);
 }
