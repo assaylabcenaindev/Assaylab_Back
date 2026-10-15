@@ -1,6 +1,6 @@
+using AssayLab.Api.Correo;
 using AssayLab.Api.Identidad;
 using AssayLab.Application.Abstractions.Auditoria;
-using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -46,8 +46,7 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         {
             var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
             await recuperacion.SolicitarAsync(correo, CancellationToken.None);
-            token = alcance.ServiceProvider.GetRequiredService<EntregaRecuperacionPrueba>().Token
-                ?? throw new InvalidOperationException("No se capturó el token de recuperación.");
+            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider);
         }
 
         using (var alcance = servicios.CreateScope())
@@ -88,8 +87,9 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
             await recuperacion.SolicitarAsync(correo, CancellationToken.None);
         }
 
-        var token = servicios.GetRequiredService<EntregaRecuperacionPrueba>().Token
-            ?? throw new InvalidOperationException("No se capturó el token.");
+        string token;
+        using (var alcance = servicios.CreateScope())
+            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider);
         await using (var db = fixture.CrearContexto())
         {
             var expirada = DateTime.UtcNow.AddMinutes(-1);
@@ -122,19 +122,21 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         servicios.AddScoped<IAuditoria, AuditoriaEf>();
         servicios.AddScoped<ServicioSesion>();
         servicios.AddScoped<ServicioRecuperacionClave>();
-        servicios.AddSingleton<EntregaRecuperacionPrueba>();
-        servicios.AddSingleton<IEntregaRecuperacionClave>(sp => sp.GetRequiredService<EntregaRecuperacionPrueba>());
+        servicios.AddScoped<ServicioBandejaCorreo>();
         return servicios.BuildServiceProvider();
     }
 
-    private sealed class EntregaRecuperacionPrueba : IEntregaRecuperacionClave
+    private static async Task<string> ObtenerTokenEncoladoAsync(IServiceProvider servicios)
     {
-        public string? Token { get; private set; }
-
-        public Task EntregarAsync(string email, string token, CancellationToken cancellationToken)
-        {
-            Token = token;
-            return Task.CompletedTask;
-        }
+        var db = servicios.GetRequiredService<AssayLabDbContext>();
+        var correo = await db.CorreosSalida.OrderByDescending(x => x.CreadoEn).FirstAsync();
+        var contenido = servicios.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correo).CuerpoTexto;
+        const string marcador = "token=";
+        var inicio = contenido.IndexOf(marcador, StringComparison.Ordinal);
+        Assert.True(inicio >= 0, "El correo protegido no contiene el enlace de recuperación.");
+        var valor = contenido[(inicio + marcador.Length)..]
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0]
+            .TrimEnd('.', ',', ';');
+        return Uri.UnescapeDataString(valor);
     }
 }

@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AssayLab.Api.Correo;
 using AssayLab.Application.Abstractions.Auditoria;
-using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +16,7 @@ public sealed class ServicioRecuperacionClave(
     TimeProvider reloj,
     IConfiguration configuracion,
     IAuditoria auditoria,
-    IEntregaRecuperacionClave entrega,
+    ServicioBandejaCorreo bandejaCorreo,
     ServicioSesion sesiones)
 {
     public async Task SolicitarAsync(string email, CancellationToken ct)
@@ -37,11 +37,12 @@ public sealed class ServicioRecuperacionClave(
             .Where(x => x.UsuarioId == usuario.Id && x.ConsumidoEn == null)
             .ToListAsync(ct);
         foreach (var anterior in anteriores) anterior.Consumir(ahora);
-        db.TokensRecuperacionClave.Add(new TokenRecuperacionClave(usuario.Id, Hash(token), ahora.AddMinutes(configuracion.GetValue("Identidad:Recuperacion:MinutosVigencia", 30))));
+        var solicitud = new TokenRecuperacionClave(usuario.Id, Hash(token), ahora.AddMinutes(configuracion.GetValue("Identidad:Recuperacion:MinutosVigencia", 30)));
+        db.TokensRecuperacionClave.Add(solicitud);
+        await bandejaCorreo.EncolarRecuperacionAsync(usuario.Email!, token, solicitud.Id, ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "RECUPERACION_SOLICITADA", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
-        await entrega.EntregarAsync(usuario.Email!, token, ct);
     }
 
     public async Task<bool> RestablecerAsync(string token, string nuevaClave, CancellationToken ct)

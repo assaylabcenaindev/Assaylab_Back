@@ -1614,6 +1614,76 @@
           }
         ]
       }
+    },
+    "/api/v1/correos/{id}/reintentar": {
+      "post": {
+        "tags": [
+          "Correo"
+        ],
+        "summary": "Reencola manualmente un correo que agotó sus intentos.",
+        "operationId": "ReintentarCorreo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReintentoCorreoAceptado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2544,6 +2614,15 @@
           }
         }
       },
+      "EstadoCorreoSalida": {
+        "enum": [
+          "pendiente",
+          "procesando",
+          "reintento",
+          "enviado",
+          "fallido"
+        ]
+      },
       "EstadoCotizacion": {
         "enum": [
           "borrador",
@@ -3155,6 +3234,22 @@
           }
         }
       },
+      "ReintentoCorreoAceptado": {
+        "required": [
+          "id",
+          "estado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCorreoSalida"
+          }
+        }
+      },
       "RestablecerClave": {
         "required": [
           "token",
@@ -3521,6 +3616,9 @@
     },
     {
       "name": "Solicitudes"
+    },
+    {
+      "name": "Correo"
     }
   ]
 }

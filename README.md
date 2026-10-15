@@ -71,7 +71,19 @@ dotnet user-secrets set "Identidad:AdminInicial:Clave" (Read-Host 'Clave del adm
 
 En `Development`, el primer inicio crea los roles `ADMIN`, `SECRETARIA`, `ANALISTA`, `DIRECCION_TECNICA`, `AUDITOR` y `CLIENTE`, y crea el administrador únicamente si se proporcionaron las cuatro claves de configuración. El administrador puede crear las demás cuentas mediante `POST /api/v1/usuarios`; las contraseñas no aparecen en respuestas, auditoría ni registros. Fuera de desarrollo, la semilla de administrador no se ejecuta.
 
-`POST /api/v1/auth/recuperar` y `POST /api/v1/auth/restablecer` mantienen por ahora una respuesta genérica de aceptación para no filtrar cuentas. La emisión segura del enlace de un solo uso, su persistencia mediante hash y el proveedor local de correo se implementarán conjuntamente en **T-020**; por tanto, esta rama no afirma recuperación funcional ni activación de clientes. La activación del portal permanece en T-021.
+`POST /api/v1/auth/recuperar` y `POST /api/v1/auth/restablecer` mantienen una respuesta genérica de aceptación para no filtrar cuentas. La recuperación genera un enlace de un solo uso, guarda únicamente su hash y encola el mensaje de forma transaccional. La activación del portal permanece en T-021.
+
+## Correo local de desarrollo
+
+El mecanismo de salida está disponible para desarrollo, pero no envía mensajes reales. El worker guarda archivos `.eml` fuera del repositorio en `%LOCALAPPDATA%\AssayLab\correo-salida` y solo acepta direcciones configuradas explícitamente en una lista permitida. No registrar direcciones personales, enlaces ni tokens en Git, Jira o capturas.
+
+Para habilitar una cuenta sintética de demostración, configurar únicamente en `user-secrets`:
+
+```powershell
+dotnet user-secrets set "Correo:Desarrollo:DestinatariosPermitidos:0" "admin@assaylab.local" --project src/AssayLab.Api
+```
+
+El directorio predeterminado es privado y queda fuera de Git. Si se necesita una ubicación temporal distinta, definir `Correo:Desarrollo:DirectorioSalida` también en `user-secrets`. Fuera de `Development` y `Testing`, el proveedor local se niega a escribir; Amazon SES continúa pendiente de T-051.
 
 ## PostgreSQL de desarrollo y migraciones
 

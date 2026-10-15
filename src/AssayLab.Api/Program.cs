@@ -4,18 +4,20 @@ using System.Text.Json.Serialization;
 using AssayLab.Api.Auditoria;
 using AssayLab.Api.Catalogo;
 using AssayLab.Api.Contracts.Health;
+using AssayLab.Api.Correo;
 using AssayLab.Api.Cotizaciones;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Api.OpenApi;
 using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
-using AssayLab.Application.Abstractions.Identidad;
+using AssayLab.Application.Abstractions.Correo;
 using AssayLab.Infrastructure.Catalogo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +44,12 @@ builder.Services.ConfigureHttpJsonOptions(opciones =>
     opciones.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
+var directorioClaves = builder.Configuration["Correo:Proteccion:DirectorioClaves"];
+if (string.IsNullOrWhiteSpace(directorioClaves))
+    directorioClaves = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "claves-proteccion");
+builder.Services.AddDataProtection()
+    .SetApplicationName("AssayLab")
+    .PersistKeysToFileSystem(new DirectoryInfo(directorioClaves));
 var origenesSpa = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(opciones => opciones.AddPolicy("Spa", politica =>
 {
@@ -50,7 +58,12 @@ builder.Services.AddCors(opciones => opciones.AddPolicy("Spa", politica =>
 }));
 builder.Services.AddScoped<ServicioSesion>();
 builder.Services.AddScoped<ServicioRecuperacionClave>();
-builder.Services.AddScoped<IEntregaRecuperacionClave, EntregaRecuperacionClaveArchivo>();
+builder.Services.AddScoped<ServicioBandejaCorreo>();
+builder.Services.AddScoped<ProcesadorCorreo>();
+builder.Services.AddSingleton<IProveedorCorreo, ProveedorCorreoArchivoLocal>();
+if (builder.Configuration.GetValue("Correo:Worker:Habilitado", true)
+    && !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AssayLab")))
+    builder.Services.AddHostedService<WorkerCorreo>();
 builder.Services.AddScoped<IAuthorizationHandler, UsuarioVigenteHandler>();
 var claveJwt = builder.Configuration["Identidad:Jwt:Clave"];
 if (!string.IsNullOrWhiteSpace(claveJwt))
@@ -126,6 +139,7 @@ app.MapearIdentidad();
 app.MapearCatalogo();
 app.MapearSolicitudes();
 app.MapearCotizaciones();
+app.MapearCorreo();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

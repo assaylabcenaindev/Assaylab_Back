@@ -971,6 +971,199 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("auditoria_evento", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Infrastructure.Correo.CorreoSalida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime?>("BloqueadoHasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bloqueado_hasta");
+
+                    b.Property<string>("ClaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("clave_idempotencia");
+
+                    b.Property<string>("ContenidoProtegido")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("contenido_protegido");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<DateTime?>("EnviadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_en");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<Guid?>("IdBloqueo")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id_bloqueo");
+
+                    b.Property<string>("IdProveedor")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("id_proveedor");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<int>("MaximoIntentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("maximo_intentos");
+
+                    b.Property<Guid>("PlantillaCorreoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plantilla_correo_id");
+
+                    b.Property<DateTime>("ProximoIntentoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proximo_intento_en");
+
+                    b.Property<string>("UltimoError")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ultimo_error");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveIdempotencia")
+                        .IsUnique();
+
+                    b.HasIndex("PlantillaCorreoId");
+
+                    b.HasIndex("Estado", "ProximoIntentoEn", "BloqueadoHasta");
+
+                    b.ToTable("correo_salida", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Infrastructure.Correo.NotificacionCorreoFallido", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("CorreoSalidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("correo_salida_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Leida")
+                        .HasColumnType("boolean")
+                        .HasColumnName("leida");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("titulo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorreoSalidaId")
+                        .IsUnique();
+
+                    b.ToTable("notificacion_correo_fallido", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Infrastructure.Correo.PlantillaCorreo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activa");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("asunto");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CuerpoTexto")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("cuerpo_texto");
+
+                    b.Property<int>("NumeroVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_version");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo")
+                        .IsUnique()
+                        .HasFilter("activa = true");
+
+                    b.HasIndex("Tipo", "NumeroVersion")
+                        .IsUnique();
+
+                    b.ToTable("plantilla_correo", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.RolAssayLab", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1409,6 +1602,26 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Solicitud");
+                });
+
+            modelBuilder.Entity("AssayLab.Infrastructure.Correo.CorreoSalida", b =>
+                {
+                    b.HasOne("AssayLab.Infrastructure.Correo.PlantillaCorreo", "Plantilla")
+                        .WithMany()
+                        .HasForeignKey("PlantillaCorreoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plantilla");
+                });
+
+            modelBuilder.Entity("AssayLab.Infrastructure.Correo.NotificacionCorreoFallido", b =>
+                {
+                    b.HasOne("AssayLab.Infrastructure.Correo.CorreoSalida", null)
+                        .WithMany()
+                        .HasForeignKey("CorreoSalidaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.TokenActualizacion", b =>

@@ -3,6 +3,7 @@ using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
+using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -31,6 +32,9 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<SecuenciaOrden> SecuenciasOrden => Set<SecuenciaOrden>();
     public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
     public DbSet<CotizacionLinea> CotizacionesLineas => Set<CotizacionLinea>();
+    public DbSet<PlantillaCorreo> PlantillasCorreo => Set<PlantillaCorreo>();
+    public DbSet<CorreoSalida> CorreosSalida => Set<CorreoSalida>();
+    public DbSet<NotificacionCorreoFallido> NotificacionesCorreoFallido => Set<NotificacionCorreoFallido>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -192,6 +196,35 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Subtotal).HasPrecision(18, 2);
             e.HasIndex(x => new { x.CotizacionId, x.AnalisisId }).IsUnique();
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<PlantillaCorreo>(e =>
+        {
+            e.ToTable("plantilla_correo");
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(50);
+            e.Property(x => x.Asunto).HasMaxLength(300);
+            e.Property(x => x.CuerpoTexto).HasMaxLength(10000);
+            e.HasIndex(x => new { x.Tipo, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => x.Tipo).IsUnique().HasFilter("activa = true");
+        });
+        modelBuilder.Entity<CorreoSalida>(e =>
+        {
+            e.ToTable("correo_salida");
+            e.Property(x => x.Destinatario).HasMaxLength(320);
+            e.Property(x => x.ContenidoProtegido).HasColumnType("text");
+            e.Property(x => x.ClaveIdempotencia).HasMaxLength(200);
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.IdProveedor).HasMaxLength(200);
+            e.Property(x => x.UltimoError).HasMaxLength(200);
+            e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
+            e.HasIndex(x => new { x.Estado, x.ProximoIntentoEn, x.BloqueadoHasta });
+            e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaCorreoId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<NotificacionCorreoFallido>(e =>
+        {
+            e.ToTable("notificacion_correo_fallido");
+            e.Property(x => x.Titulo).HasMaxLength(300);
+            e.HasIndex(x => x.CorreoSalidaId).IsUnique();
+            e.HasOne<CorreoSalida>().WithMany().HasForeignKey(x => x.CorreoSalidaId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.AplicarConvencionesAssayLab();
     }

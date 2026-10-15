@@ -1,4 +1,3 @@
-using AssayLab.Application.Abstractions.Identidad;
 using AssayLab.Domain.Common;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace AssayLab.IntegrationTests.Persistencia;
@@ -46,19 +44,9 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing") : W
                 ["Identidad:Jwt:MinutosAcceso"] = "15",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4600",
                 ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:4600",
+                ["Correo:Worker:Habilitado"] = "false",
             }));
-        builder.ConfigureServices(servicios =>
-        {
-            servicios.RemoveAll<IEntregaRecuperacionClave>();
-            servicios.AddSingleton<IEntregaRecuperacionClave, EntregaRecuperacionPruebaSilenciosa>();
-        });
     }
-}
-
-public sealed class EntregaRecuperacionPruebaSilenciosa : IEntregaRecuperacionClave
-{
-    public Task EntregarAsync(string email, string token, CancellationToken cancellationToken)
-        => Task.CompletedTask;
 }
 
 // Exclusiva del ensamblado de pruebas: no se agrega una entidad de negocio ficticia al producto.
