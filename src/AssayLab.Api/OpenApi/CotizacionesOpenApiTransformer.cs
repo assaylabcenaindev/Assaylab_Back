@@ -10,22 +10,34 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
-        if (!string.Equals(operation.OperationId, "CrearNuevaVersionCotizacion", StringComparison.Ordinal)
-            || !string.Equals(context.Description.HttpMethod, HttpMethods.Post, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(context.Description.HttpMethod, HttpMethods.Post, StringComparison.OrdinalIgnoreCase))
         {
             return Task.CompletedTask;
         }
 
-        operation.Parameters ??= new List<IOpenApiParameter>();
-        AgregarCabeceraObligatoria(
-            operation,
-            "If-Match",
-            "ETag de la cotización emitida que origina la nueva versión.");
-        AgregarCabeceraObligatoria(
-            operation,
-            "Idempotency-Key",
-            "Clave única de hasta 128 caracteres para reintentar la creación sin duplicarla.",
-            128);
+        if (string.Equals(operation.OperationId, "CrearNuevaVersionCotizacion", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(
+                operation,
+                "If-Match",
+                "ETag de la cotización emitida que origina la nueva versión.");
+            AgregarCabeceraObligatoria(
+                operation,
+                "Idempotency-Key",
+                "Clave única de hasta 128 caracteres para reintentar la creación sin duplicarla.",
+                128);
+        }
+
+        if (string.Equals(operation.OperationId, "ResponderCotizacionPortal", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(
+                operation,
+                "Idempotency-Key",
+                "Clave única de hasta 128 caracteres para reintentar la decisión sin duplicarla.",
+                128);
+        }
 
         return Task.CompletedTask;
     }

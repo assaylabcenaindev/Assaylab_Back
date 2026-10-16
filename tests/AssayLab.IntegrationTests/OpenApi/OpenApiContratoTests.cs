@@ -9,6 +9,31 @@ namespace AssayLab.IntegrationTests.OpenApi;
 public sealed class OpenApiContratoTests
 {
     [Fact]
+    public async Task PortalPublicaActivacionAnonimaYDecisionIdempotenteSegura()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var rutas = documento.RootElement.GetProperty("paths");
+        var activar = rutas.GetProperty("/api/v1/portal/activar").GetProperty("post");
+        Assert.False(activar.TryGetProperty("security", out _));
+
+        var listar = rutas.GetProperty("/api/v1/portal/procesos").GetProperty("get");
+        Assert.True(listar.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+
+        var decision = rutas.GetProperty("/api/v1/portal/cotizaciones/{id}/respuesta").GetProperty("post");
+        var cabecera = Assert.Single(decision.GetProperty("parameters").EnumerateArray(), parametro =>
+            parametro.GetProperty("in").GetString() == "header"
+            && parametro.GetProperty("name").GetString() == "Idempotency-Key");
+        Assert.True(cabecera.GetProperty("required").GetBoolean());
+        foreach (var estado in new[] { "200", "401", "403", "404", "409", "422" })
+            Assert.True(decision.GetProperty("responses").TryGetProperty(estado, out _), $"Falta documentar {estado} en la decisión del portal.");
+    }
+
+    [Fact]
     public async Task NuevaVersionDeclaraCabecerasObligatoriasYReintentoIdempotente()
     {
         using var fabrica = new FabricaApi(null, "Development");

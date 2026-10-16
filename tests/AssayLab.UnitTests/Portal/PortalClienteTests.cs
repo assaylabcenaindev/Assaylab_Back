@@ -1,0 +1,63 @@
+using AssayLab.Domain.Portal;
+using AssayLab.Domain.Solicitudes;
+
+namespace AssayLab.UnitTests.Portal;
+
+public sealed class PortalClienteTests
+{
+    [Fact]
+    public void TokenActivacion_ExpiraYSeConsumeUnaSolaVez()
+    {
+        var ahora = DateTime.UtcNow;
+        var token = new TokenActivacionPortal(Guid.CreateVersion7(), new string('a', 64), ahora.AddHours(1));
+
+        Assert.True(token.EstaActivo(ahora));
+        token.Consumir(ahora.AddMinutes(1));
+        Assert.False(token.EstaActivo(ahora.AddMinutes(2)));
+        Assert.False(new TokenActivacionPortal(Guid.CreateVersion7(), new string('b', 64), ahora).EstaActivo(ahora));
+    }
+
+    [Fact]
+    public void Respuesta_RecotizarExigeComentarioYClaveIdempotenteValida()
+    {
+        Assert.Throws<ArgumentException>(() => new RespuestaCotizacionCliente(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DecisionCotizacionCliente.Recotizar,
+            " ",
+            "respuesta-1",
+            DateTime.UtcNow));
+
+        var respuesta = new RespuestaCotizacionCliente(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DecisionCotizacionCliente.Recotizar,
+            "Agregar el alcance faltante",
+            "respuesta-2",
+            DateTime.UtcNow);
+
+        Assert.Equal("Agregar el alcance faltante", respuesta.Comentario);
+        Assert.Equal(DecisionCotizacionCliente.Recotizar, respuesta.Decision);
+    }
+
+    [Fact]
+    public void SolicitudCotizada_PuedeAprobarseORechazarse()
+    {
+        var aprobada = CrearCotizada();
+        aprobada.AprobarCotizacion();
+        Assert.Equal(EstadoSolicitud.Aprobada, aprobada.Estado);
+
+        var rechazada = CrearCotizada();
+        rechazada.RechazarCotizacion();
+        Assert.Equal(EstadoSolicitud.CerradaRechazada, rechazada.Estado);
+    }
+
+    private static Solicitud CrearCotizada()
+    {
+        var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
+        solicitud.Actualizar("FISICOQUIMICO", Guid.CreateVersion7(), [new MuestraEntrada("Muestra")], [Guid.CreateVersion7()]);
+        Assert.True(solicitud.Validar());
+        solicitud.MarcarCotizada();
+        return solicitud;
+    }
+}

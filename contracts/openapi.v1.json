@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5199/"
+      "url": "http://127.0.0.1:5099/"
     }
   ],
   "paths": {
@@ -154,6 +154,71 @@
             "bearerAuth": [ ]
           }
         ]
+      }
+    },
+    "/api/v1/portal/activar": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ActivarCuentaPortal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ActivarCuentaPortalRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/manual-cliente": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "DescargarManualCliente",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
       }
     },
     "/api/v1/auth/login": {
@@ -1886,10 +1951,242 @@
           }
         ]
       }
+    },
+    "/api/v1/portal/procesos": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ListarProcesosPortal",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalProcesoResumen"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/procesos/{numeroOrden}": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ObtenerProcesoPortal",
+        "parameters": [
+          {
+            "name": "numeroOrden",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalProcesoDetalle"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/cotizaciones/{id}/documento": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "DescargarCotizacionPortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/cotizaciones/{id}/respuesta": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ResponderCotizacionPortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 128 caracteres para reintentar la decisión sin duplicarla.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ResponderCotizacionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaCotizacionPortal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivarCuentaPortalRequest": {
+        "required": [
+          "token",
+          "nuevaClave"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "nuevaClave": {
+            "type": "string"
+          }
+        }
+      },
       "ActualizarCotizacionRequest": {
         "required": [
           "lineas"
@@ -3408,6 +3705,354 @@
           }
         }
       },
+      "PortalCotizacionDetalle": {
+        "required": [
+          "id",
+          "numeroVersion",
+          "estado",
+          "subtotal",
+          "descuento",
+          "porcentajeImpuesto",
+          "impuesto",
+          "total",
+          "vigenteHasta",
+          "observaciones",
+          "emitidaEn",
+          "documentoDisponible",
+          "lineas",
+          "decision",
+          "comentarioRespuesta",
+          "respondidaEn",
+          "puedeResponder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "subtotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "descuento": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "porcentajeImpuesto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "impuesto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "vigenteHasta": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "observaciones": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emitidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "documentoDisponible": {
+            "type": "boolean"
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalLineaCotizacion"
+            }
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comentarioRespuesta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "puedeResponder": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PortalCotizacionResumen": {
+        "required": [
+          "id",
+          "numeroVersion",
+          "estado",
+          "total",
+          "emitidaEn",
+          "decision",
+          "respondidaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "emitidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PortalHito": {
+        "required": [
+          "fecha",
+          "titulo",
+          "descripcion"
+        ],
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PortalLineaCotizacion": {
+        "required": [
+          "codigo",
+          "descripcion",
+          "metodoNorma",
+          "unidad",
+          "cantidad",
+          "precioUnitario",
+          "subtotal"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidad": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cantidad": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precioUnitario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "subtotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "PortalProcesoDetalle": {
+        "required": [
+          "numeroOrden",
+          "estado",
+          "tipoServicio",
+          "creadoEn",
+          "actualizadoEn",
+          "cotizaciones",
+          "lineaTiempo"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroOrden": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "tipoServicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cotizaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalCotizacionDetalle"
+            }
+          },
+          "lineaTiempo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalHito"
+            }
+          }
+        }
+      },
+      "PortalProcesoResumen": {
+        "required": [
+          "numeroOrden",
+          "estado",
+          "creadoEn",
+          "actualizadoEn",
+          "cotizacionVigente"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroOrden": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cotizacionVigente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PortalCotizacionResumen"
+              }
+            ]
+          }
+        }
+      },
       "PrecioRequest": {
         "required": [
           "analisisId",
@@ -3514,6 +4159,57 @@
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoCorreoSalida"
+          }
+        }
+      },
+      "ResponderCotizacionRequest": {
+        "required": [
+          "decision",
+          "comentario"
+        ],
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RespuestaCotizacionPortal": {
+        "required": [
+          "id",
+          "cotizacionId",
+          "decision",
+          "comentario",
+          "respondidaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cotizacionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "respondidaEn": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -3876,6 +4572,9 @@
     },
     {
       "name": "Documentos"
+    },
+    {
+      "name": "Portal"
     },
     {
       "name": "Identidad"

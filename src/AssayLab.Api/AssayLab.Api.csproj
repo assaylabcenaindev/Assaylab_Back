@@ -19,4 +19,8 @@
     <ProjectReference Include="..\AssayLab.Infrastructure\AssayLab.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\docs\manuales\manual-cliente-v1-prototipo.pdf" Link="manuales\manual-cliente-v1-prototipo.pdf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

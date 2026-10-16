@@ -10,6 +10,7 @@ using AssayLab.Api.Documentos;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Api.OpenApi;
+using AssayLab.Api.Portal;
 using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
@@ -64,6 +65,7 @@ if (string.IsNullOrWhiteSpace(directorioDocumentos))
     directorioDocumentos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "archivos");
 builder.Services.AddSingleton<IAlmacenamientoArchivos>(new AlmacenamientoArchivosLocal(directorioDocumentos));
 builder.Services.AddScoped<ServicioDocumentosCotizacion>();
+builder.Services.AddScoped<ServicioPortalCliente>();
 if (builder.Configuration.GetValue("Correo:Worker:Habilitado", true)
     && !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AssayLab")))
     builder.Services.AddHostedService<WorkerCorreo>();
@@ -144,6 +146,7 @@ app.MapearSolicitudes();
 app.MapearCotizaciones();
 app.MapearCorreo();
 app.MapearDocumentos();
+app.MapearPortal();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

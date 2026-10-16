@@ -141,6 +141,20 @@ public sealed class Solicitud : Entidad
         Estado = EstadoSolicitud.Cotizada;
     }
 
+    public void AprobarCotizacion()
+    {
+        if (Estado != EstadoSolicitud.Cotizada)
+            throw new InvalidOperationException("Solo una solicitud cotizada puede aprobarse.");
+        Estado = EstadoSolicitud.Aprobada;
+    }
+
+    public void RechazarCotizacion()
+    {
+        if (Estado != EstadoSolicitud.Cotizada)
+            throw new InvalidOperationException("Solo una solicitud cotizada puede rechazarse.");
+        Estado = EstadoSolicitud.CerradaRechazada;
+    }
+
     private void AplicarFacturacion(DatosFacturacionEntrada datos)
     {
         FacturacionRazonSocial = Limpiar(datos.RazonSocial);

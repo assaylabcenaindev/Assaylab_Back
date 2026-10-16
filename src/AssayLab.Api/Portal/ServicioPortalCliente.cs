@@ -1,0 +1,200 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AssayLab.Api.Correo;
+using AssayLab.Api.Identidad;
+using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Portal;
+using AssayLab.Infrastructure.Correo;
+using AssayLab.Infrastructure.Identidad;
+using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+
+namespace AssayLab.Api.Portal;
+
+public sealed class ConflictoCuentaPortalException(string mensaje) : InvalidOperationException(mensaje);
+
+public sealed record ResultadoActivacionPortal(bool Exitosa, bool TokenInvalido, IReadOnlyList<string> Errores)
+{
+    public static ResultadoActivacionPortal TokenNoValido() => new(false, true, []);
+    public static ResultadoActivacionPortal ClaveNoValida(IEnumerable<string> errores) => new(false, false, errores.ToArray());
+    public static ResultadoActivacionPortal Correcto() => new(true, false, []);
+}
+
+public sealed class ServicioPortalCliente(
+    UserManager<UsuarioAssayLab> usuarios,
+    AssayLabDbContext db,
+    ServicioBandejaCorreo bandejaCorreo,
+    ServicioSesion sesiones,
+    IAuditoria auditoria,
+    TimeProvider reloj,
+    IConfiguration configuracion)
+{
+    public async Task PrepararEmisionAsync(Cotizacion cotizacion, Guid clienteId, CancellationToken ct)
+    {
+        var email = cotizacion.ClienteEmail?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "Cotizacion", cotizacion.Id.ToString(), "CUENTA_PORTAL_PREPARADA", "RECHAZADO",
+                DespuesJson: "{\"motivo\":\"correo_ausente\"}"));
+            throw new ConflictoCuentaPortalException("La cotización debe incluir un correo de cliente para habilitar el portal.");
+        }
+
+        var usuario = await usuarios.FindByEmailAsync(email);
+        CuentaPortal cuenta;
+        var cuentaNueva = false;
+        if (usuario is null)
+        {
+            usuario = new UsuarioAssayLab
+            {
+                Id = Guid.CreateVersion7(),
+                Nombre = cotizacion.ClienteRazonSocial,
+                Email = email,
+                UserName = email,
+                EmailConfirmed = false,
+                RequiereCambioClave = false,
+                LockoutEnabled = true,
+                LockoutEnd = DateTimeOffset.MaxValue,
+            };
+            var creacion = await usuarios.CreateAsync(usuario);
+            if (!creacion.Succeeded)
+                throw new ConflictoCuentaPortalException("No fue posible crear la cuenta del portal para el correo indicado.");
+            var asignacion = await usuarios.AddToRoleAsync(usuario, "CLIENTE");
+            if (!asignacion.Succeeded)
+                throw new InvalidOperationException("No fue posible asignar el acceso de cliente.");
+
+            cuenta = new CuentaPortal(usuario.Id);
+            db.CuentasPortal.Add(cuenta);
+            cuentaNueva = true;
+        }
+        else
+        {
+            var roles = await usuarios.GetRolesAsync(usuario);
+            if (!roles.Contains("CLIENTE", StringComparer.Ordinal) || roles.Any(x => !string.Equals(x, "CLIENTE", StringComparison.Ordinal)))
+            {
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "Cotizacion", cotizacion.Id.ToString(), "CUENTA_PORTAL_PREPARADA", "RECHAZADO",
+                    DespuesJson: "{\"motivo\":\"correo_usuario_interno\"}"));
+                throw new ConflictoCuentaPortalException("El correo del cliente ya pertenece a un usuario interno y no puede usarse en el portal.");
+            }
+            cuenta = await db.CuentasPortal.SingleOrDefaultAsync(x => x.UsuarioId == usuario.Id, ct)
+                ?? throw new ConflictoCuentaPortalException("El correo corresponde a una cuenta de cliente incompleta; requiere revisión administrativa.");
+        }
+
+        var enlaceExistente = await db.CuentasPortalClientes
+            .SingleOrDefaultAsync(x => x.ClienteId == clienteId, ct);
+        if (enlaceExistente is not null && enlaceExistente.CuentaPortalId != cuenta.Id)
+            throw new ConflictoCuentaPortalException("El cliente ya está vinculado a otra cuenta del portal.");
+        if (enlaceExistente is null)
+            db.CuentasPortalClientes.Add(new CuentaPortalCliente(cuenta.Id, clienteId));
+
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:4600").TrimEnd('/');
+        var variablesComunes = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
+            ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+        };
+
+        if (cuentaNueva)
+        {
+            var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            var tokenPersistido = new TokenActivacionPortal(
+                cuenta.Id,
+                Hash(token),
+                ahora.AddHours(Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168)));
+            db.TokensActivacionPortal.Add(tokenPersistido);
+            var variablesActivacion = new Dictionary<string, string>(variablesComunes, StringComparer.Ordinal)
+            {
+                ["enlace"] = $"{baseUrl}/activar-cuenta?token={Uri.EscapeDataString(token)}",
+            };
+            await bandejaCorreo.EncolarAsync(
+                TipoPlantillaCorreo.Activacion,
+                email,
+                variablesActivacion,
+                $"portal-activacion:{tokenPersistido.Id:N}",
+                ct);
+        }
+
+        await bandejaCorreo.EncolarAsync(
+            cotizacion.NumeroVersion == 1 ? TipoPlantillaCorreo.Cotizacion : TipoPlantillaCorreo.Recotizacion,
+            email,
+            variablesComunes,
+            $"portal-cotizacion:{cotizacion.Id:N}",
+            ct);
+        auditoria.Registrar(new EventoAuditoriaNegocio(
+            "CuentaPortal", cuenta.Id.ToString(), "CUENTA_PORTAL_PREPARADA", "OK",
+            DespuesJson: JsonSerializer.Serialize(new { clienteId, cuentaNueva, cotizacionId = cotizacion.Id })));
+    }
+
+    public async Task<ResultadoActivacionPortal> ActivarAsync(string? token, string? nuevaClave, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(nuevaClave))
+            return ResultadoActivacionPortal.TokenNoValido();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var tokenPersistido = await db.TokensActivacionPortal
+            .FromSqlInterpolated($"SELECT * FROM assaylab.token_activacion_portal WHERE hash = {Hash(token)} FOR UPDATE")
+            .SingleOrDefaultAsync(ct);
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        if (tokenPersistido is null || !tokenPersistido.EstaActivo(ahora))
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "CuentaPortal", "desconocida", "CUENTA_PORTAL_ACTIVADA", "RECHAZADO",
+                DespuesJson: "{\"motivo\":\"token_invalido\"}"));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return ResultadoActivacionPortal.TokenNoValido();
+        }
+
+        var cuenta = await db.CuentasPortal.SingleAsync(x => x.Id == tokenPersistido.CuentaPortalId, ct);
+        var usuario = await usuarios.FindByIdAsync(cuenta.UsuarioId.ToString());
+        if (usuario is null || cuenta.ActivadaEn is not null)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "CuentaPortal", cuenta.Id.ToString(), "CUENTA_PORTAL_ACTIVADA", "RECHAZADO",
+                DespuesJson: "{\"motivo\":\"cuenta_invalida\"}"));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return ResultadoActivacionPortal.TokenNoValido();
+        }
+
+        var resultadoClave = await usuarios.AddPasswordAsync(usuario, nuevaClave);
+        if (!resultadoClave.Succeeded)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "CuentaPortal", cuenta.Id.ToString(), "CUENTA_PORTAL_ACTIVADA", "RECHAZADO",
+                DespuesJson: "{\"motivo\":\"clave_no_valida\"}"));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return ResultadoActivacionPortal.ClaveNoValida(resultadoClave.Errors.Select(x => x.Description));
+        }
+
+        usuario.EmailConfirmed = true;
+        usuario.LockoutEnd = null;
+        usuario.AccessFailedCount = 0;
+        var actualizacion = await usuarios.UpdateAsync(usuario);
+        if (!actualizacion.Succeeded)
+            throw new InvalidOperationException("No fue posible activar la cuenta del portal.");
+
+        tokenPersistido.Consumir(ahora);
+        cuenta.Activar(ahora);
+        await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
+        auditoria.Registrar(new EventoAuditoriaNegocio(
+            "CuentaPortal", cuenta.Id.ToString(), "CUENTA_PORTAL_ACTIVADA", "OK"));
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+        return ResultadoActivacionPortal.Correcto();
+    }
+
+    public async Task<CuentaPortal?> ObtenerCuentaActivaAsync(Guid usuarioId, CancellationToken ct) =>
+        await db.CuentasPortal.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.ActivadaEn != null, ct);
+
+    private static string Hash(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+}

@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Api.Documentos;
+using AssayLab.Api.Portal;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
@@ -242,6 +243,9 @@ public static class EndpointsCotizaciones
             if (origen is null) return Results.NotFound();
             if (origen.Estado != EstadoCotizacion.Emitida)
                 return Results.Conflict(new { title = "Solo una cotización emitida vigente puede originar una nueva versión." });
+            var solicitud = await db.Solicitudes.AsNoTracking().SingleAsync(x => x.Id == origen.SolicitudId, ct);
+            if (solicitud.Estado != EstadoSolicitud.Cotizada)
+                return Results.Conflict(new { title = "El proceso ya fue aprobado o rechazado y no admite una nueva versión." });
             if (!TryIfMatch(http, origen.Version, out var error))
             {
                 response.Headers.ETag = Etag(origen.Version);
@@ -289,6 +293,7 @@ public static class EndpointsCotizaciones
         AssayLabDbContext db,
         IAuditoria auditoria,
         ServicioDocumentosCotizacion documentos,
+        ServicioPortalCliente portal,
         CancellationToken ct)
     {
         var clave = http.Headers["Idempotency-Key"].ToString().Trim();
@@ -300,6 +305,7 @@ public static class EndpointsCotizaciones
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var cotizacion = await ConsultaCompleta(db).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (cotizacion is null) return Results.NotFound();
+        var solicitud = await db.Solicitudes.FirstAsync(x => x.Id == cotizacion.SolicitudId, ct);
         var recuperarDocumentoFaltante = false;
         if (cotizacion.Estado == EstadoCotizacion.Emitida)
         {
@@ -307,8 +313,20 @@ public static class EndpointsCotizaciones
                 return Results.Conflict(new { title = "La cotización ya fue emitida con otra clave de idempotencia." });
             if (cotizacion.DocumentoId is not null)
             {
-                response.Headers.ETag = Etag(cotizacion.Version);
-                return Results.Ok(Respuesta(cotizacion));
+                try
+                {
+                    await portal.PrepararEmisionAsync(cotizacion, solicitud.ClienteId, ct);
+                    await db.SaveChangesAsync(ct);
+                    await transaccion.CommitAsync(ct);
+                    response.Headers.ETag = Etag(cotizacion.Version);
+                    return Results.Ok(Respuesta(cotizacion));
+                }
+                catch (ConflictoCuentaPortalException ex)
+                {
+                    await transaccion.RollbackAsync(ct);
+                    await RegistrarConflictoPortalAsync(db, auditoria, cotizacion.Id, ct);
+                    return Results.Conflict(new { title = ex.Message });
+                }
             }
             recuperarDocumentoFaltante = true;
         }
@@ -319,12 +337,11 @@ public static class EndpointsCotizaciones
             response.Headers.ETag = Etag(cotizacion.Version);
             return error!;
         }
-
-        var solicitud = await db.Solicitudes.FirstAsync(x => x.Id == cotizacion.SolicitudId, ct);
         ArchivoDocumento? documentoGuardado = null;
         var confirmado = false;
         try
         {
+            await portal.PrepararEmisionAsync(cotizacion, solicitud.ClienteId, ct);
             if (recuperarDocumentoFaltante)
             {
                 documentoGuardado = await documentos.GenerarYGuardarAsync(cotizacion, ct);
@@ -366,6 +383,12 @@ public static class EndpointsCotizaciones
             await transaccion.CommitAsync(ct);
             confirmado = true;
         }
+        catch (ConflictoCuentaPortalException ex)
+        {
+            await transaccion.RollbackAsync(ct);
+            await RegistrarConflictoPortalAsync(db, auditoria, cotizacion.Id, ct);
+            return Results.Conflict(new { title = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             await transaccion.RollbackAsync(ct);
@@ -389,6 +412,22 @@ public static class EndpointsCotizaciones
 
         response.Headers.ETag = Etag(cotizacion.Version);
         return Results.Ok(Respuesta(cotizacion));
+    }
+
+    private static async Task RegistrarConflictoPortalAsync(
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        Guid cotizacionId,
+        CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
+        auditoria.Registrar(new EventoAuditoriaNegocio(
+            "Cotizacion",
+            cotizacionId.ToString(),
+            "CUENTA_PORTAL_PREPARADA",
+            "RECHAZADO",
+            DespuesJson: "{\"motivo\":\"conflicto_cuenta\"}"));
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task<(IReadOnlyList<LineaCotizacionEntrada>? Lineas, IResult? Error)> CrearLineasConPrecioVigente(

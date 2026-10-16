@@ -666,6 +666,178 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("secuencia_orden", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ActivadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("activada_en");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("cuenta_portal", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortalCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CuentaPortalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cuenta_portal_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId")
+                        .IsUnique();
+
+                    b.HasIndex("CuentaPortalId", "ClienteId")
+                        .IsUnique();
+
+                    b.ToTable("cuenta_portal_cliente", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.RespuestaCotizacionCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("ClaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("clave_idempotencia");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("comentario");
+
+                    b.Property<Guid>("CotizacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cotizacion_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CuentaPortalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cuenta_portal_id");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("decision");
+
+                    b.Property<DateTime>("RespondidaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("respondida_en");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveIdempotencia")
+                        .IsUnique();
+
+                    b.HasIndex("CotizacionId")
+                        .IsUnique();
+
+                    b.HasIndex("CuentaPortalId");
+
+                    b.ToTable("respuesta_cotizacion_cliente", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.TokenActivacionPortal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ConsumidoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumido_en");
+
+                    b.Property<Guid>("CuentaPortalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cuenta_portal_id");
+
+                    b.Property<DateTime>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hash")
+                        .IsUnique();
+
+                    b.HasIndex("CuentaPortalId", "ExpiraEn");
+
+                    b.ToTable("token_activacion_portal", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1744,6 +1916,60 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Plantilla");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortal", b =>
+                {
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithOne()
+                        .HasForeignKey("AssayLab.Domain.Portal.CuentaPortal", "UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortalCliente", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Solicitudes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Portal.CuentaPortal", "CuentaPortal")
+                        .WithMany()
+                        .HasForeignKey("CuentaPortalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CuentaPortal");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.RespuestaCotizacionCliente", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Cotizaciones.Cotizacion", null)
+                        .WithMany()
+                        .HasForeignKey("CotizacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Portal.CuentaPortal", "CuentaPortal")
+                        .WithMany()
+                        .HasForeignKey("CuentaPortalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CuentaPortal");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Portal.TokenActivacionPortal", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Portal.CuentaPortal", "CuentaPortal")
+                        .WithMany()
+                        .HasForeignKey("CuentaPortalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CuentaPortal");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Muestra", b =>

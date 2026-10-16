@@ -2,6 +2,7 @@ using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Numeracion;
+using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Correo;
@@ -39,6 +40,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<NotificacionCorreoFallido> NotificacionesCorreoFallido => Set<NotificacionCorreoFallido>();
     public DbSet<PlantillaDocumento> PlantillasDocumento => Set<PlantillaDocumento>();
     public DbSet<ArchivoDocumento> ArchivosDocumento => Set<ArchivoDocumento>();
+    public DbSet<CuentaPortal> CuentasPortal => Set<CuentaPortal>();
+    public DbSet<CuentaPortalCliente> CuentasPortalClientes => Set<CuentaPortalCliente>();
+    public DbSet<TokenActivacionPortal> TokensActivacionPortal => Set<TokenActivacionPortal>();
+    public DbSet<RespuestaCotizacionCliente> RespuestasCotizacionCliente => Set<RespuestaCotizacionCliente>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -267,6 +272,40 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.Sha256);
             e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria }).IsUnique();
             e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CuentaPortal>(e =>
+        {
+            e.ToTable("cuenta_portal");
+            e.HasIndex(x => x.UsuarioId).IsUnique();
+            e.HasOne<UsuarioAssayLab>().WithOne().HasForeignKey<CuentaPortal>(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CuentaPortalCliente>(e =>
+        {
+            e.ToTable("cuenta_portal_cliente");
+            e.HasIndex(x => new { x.CuentaPortalId, x.ClienteId }).IsUnique();
+            e.HasIndex(x => x.ClienteId).IsUnique();
+            e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TokenActivacionPortal>(e =>
+        {
+            e.ToTable("token_activacion_portal");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Hash).HasMaxLength(64);
+            e.HasIndex(x => x.Hash).IsUnique();
+            e.HasIndex(x => new { x.CuentaPortalId, x.ExpiraEn });
+            e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<RespuestaCotizacionCliente>(e =>
+        {
+            e.ToTable("respuesta_cotizacion_cliente");
+            e.Property(x => x.Decision).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Comentario).HasMaxLength(2000);
+            e.Property(x => x.ClaveIdempotencia).HasMaxLength(128);
+            e.HasIndex(x => x.CotizacionId).IsUnique();
+            e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
+            e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {
