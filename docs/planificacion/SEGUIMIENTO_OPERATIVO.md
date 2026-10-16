@@ -50,7 +50,7 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
 | 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
-| 2 | Implementar T-021 | Activación del cliente, portal, revisión y decisión de cotización sobre T-013/T-022/T-023/T-028. |
+| 2 | Implementar T-021 — en curso | Activación del cliente, portal, revisión y decisión de cotización sobre T-013/T-022/T-023/T-028. |
 | 3 | Implementar T-024/T-025/T-026 | Procesos, notificaciones, pago administrativo y OT mínima después de T-021. |
 | 4 | Ejecutar T-027 | E2E y regresión del recorrido comercial completo. |
 

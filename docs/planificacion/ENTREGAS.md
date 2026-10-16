@@ -2,6 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-16 — T-021 — INICIO DEL PORTAL DEL CLIENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261016T1415Z-portal-cliente` / EQUIPO-01 / implementación.
+- Base: T-013 cotización, T-022 correo local, T-023 documentos y T-028 manual disponibles; Angular permanece en 20.
+- Alcance reservado: enlace de activación de un solo uso, cuenta CLIENTE persistente, aislamiento, procesos propios, documento vigente y respuesta aprobar/rechazar/recotizar.
+- Recursos: BE, FE, migraciones y contrato del portal. T-007 liberó esos recursos sin ocultar su validación Supabase pendiente.
+- Estado Jira previsto: GS-14/GS-15 pasan a En curso al verificar la reserva publicada; no se alteran fechas, sprint ni estimaciones.
+
 ## 2026-10-16 — T-007/T-008 — PUBLICADAS Y EN QA
 
 - Sesión / equipo / rol: `EQUIPO-01-20261016T0605Z-fundacion-portable` / EQUIPO-01 / implementación y coordinación.

@@ -468,7 +468,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
-- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** LISTA (T-013, T-022, T-023 y prototipo T-028 completados) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
+- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** EN_PROGRESO (reserva `EQUIPO-01-20261016T1415Z-portal-cliente`) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
 - **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).

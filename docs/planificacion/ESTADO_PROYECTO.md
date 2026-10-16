@@ -6,12 +6,12 @@
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-008 completada y T-007 en QA por Supabase; Sprint 2 continúa con el portal comercial. |
+| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y T-021 en implementación para continuar Sprint 2. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
 | Backend | .NET 10 sobre `3e66aed`: PostgreSQL portable, identidad persistente, 33/33 unitarias y 65/65 integraciones aprobadas. |
 | Frontend | Angular 20 sobre `d8acfac`: UX saneada, build, seguridad, 70/70 pruebas y recorrido integrado aprobados. |
 | Jira | GS-75/T-007 permanece En curso; GS-76/T-008 finalizada después de QA independiente. GS-14/15/17/18/19/20 fueron conciliadas a Tareas por hacer; fechas, estimaciones y sprints no se cambiaron. |
-| Reservas activas | Solo T-007 en BE bajo la sesión `EQUIPO-01-20261016T0605Z-fundacion-portable`; T-008 fue cerrada. |
+| Reservas activas | T-021 en BE/FE bajo `EQUIPO-01-20261016T1415Z-portal-cliente`; T-007 liberó recursos y conserva su pendiente externo en Jira. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
@@ -62,7 +62,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
 | T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; X02 oficial sigue en T-000. |
 | T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual v1, generador, PDF de 4 páginas, hash, revisión independiente y CI aprobados. GS-60 Finalizada; actualización final ligada a T-021. |
-| T-021 | GS-14, GS-15 | LISTA | T-013, T-022, T-023 y prototipo T-028 completados; D-17 confirmada. |
+| T-021 | GS-14, GS-15 | EN_PROGRESO | Reserva publicada; T-013, T-022, T-023 y prototipo T-028 completados; D-17 confirmada. |
 | T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
 | T-025 | GS-62 (sub. de GS-14) | PENDIENTE | T-021 |
 | T-026 | GS-17, GS-18 | PENDIENTE | T-021 |

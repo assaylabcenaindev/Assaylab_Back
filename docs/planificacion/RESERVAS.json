@@ -3,9 +3,26 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-021",
+      "jira": "GS-14, GS-15",
+      "estado": "ACTIVA",
+      "agente": "implementacion-portal-cliente",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Activacion de cliente de un solo uso, aislamiento por cliente, procesos y cotizacion vigente, decision aprobar/rechazar/recotizar, correo inicial y portal Angular 20",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:portal", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-16T14:15:48Z",
+      "ultima_actividad_utc": "2026-10-16T14:15:48Z",
+      "cerrada_utc": null,
+      "nota": "T-013, T-022, T-023 y T-028 estan disponibles. La implementacion inicia sin esperar formatos oficiales y conserva datos/plantillas sinteticos claramente identificados."
+    },
+    {
       "tarea": "T-007",
       "jira": "GS-75",
-      "estado": "ACTIVA",
+      "estado": "LIBERADA",
       "agente": "implementacion-postgresql-compartido",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261016T0605Z-fundacion-portable",
@@ -15,9 +32,9 @@
       "recursos": ["REPO:BE", "SHARED-BE", "MIGRACIONES", "CONTRATO:identidad", "INFRA", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-16T06:05:00Z",
-      "ultima_actividad_utc": "2026-10-16T14:04:23Z",
-      "cerrada_utc": null,
-      "nota": "BE 3e66aed publicado en developer. QA independiente 38910649081 y gobierno 38910649145 aprobados; formato, build, 33 unitarias, 65 integraciones PostgreSQL, Docker, aprovisionamiento, respaldo y restauracion locales aprobados. Falta rotar la credencial Supabase expuesta y validar la base compartida antes de cerrar."
+      "ultima_actividad_utc": "2026-10-16T14:15:48Z",
+      "cerrada_utc": "2026-10-16T14:15:48Z",
+      "nota": "Recursos liberados despues de publicar BE 3e66aed y aprobar QA independiente 38910649081/gobierno 38910649145. GS-75 permanece En curso/en-qa hasta rotar la credencial Supabase y validar la base compartida; no requiere mantener bloqueados REPO:BE ni MIGRACIONES."
     },
     {
       "tarea": "T-008",
