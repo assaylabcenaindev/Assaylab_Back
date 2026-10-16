@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tarea": "T-008",
+  "jira": "GS-76",
+  "estado": "COMPLETADA",
+  "sha": "d8acfac46247ee186e2383e0d9aee857386e78e0",
+  "resumen": "Saneamiento UX de Angular 20 completado. Se retiraron lenguaje técnico, métricas ficticias y navegación a módulos no implementados; QA independiente, build, seguridad, 70 pruebas y recorrido integrado aprobaron.",
+  "evidencia": {
+    "implementador": "EQUIPO-01-20261016T0605Z-fundacion-portable",
+    "revisor": "agente-qa-github-38910643835",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-008/validacion-ux-20261016.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "npm ci && npm run check:security && npm audit --omit=dev --audit-level=high && npm run build && npm run test:ci",
+        "reporte": "https://github.com/JOURT1/Assaylab_Front/actions/runs/38910643835",
+        "repo": "FE",
+        "sha": "d8acfac46247ee186e2383e0d9aee857386e78e0",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "FE": "d8acfac46247ee186e2383e0d9aee857386e78e0"
+    },
+    "repos_afectados": ["FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

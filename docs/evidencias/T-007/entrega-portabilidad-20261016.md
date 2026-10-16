@@ -1,6 +1,6 @@
 # Evidencia T-007 — portabilidad PostgreSQL e identidad
 
-Fecha: 2026-10-16. Estado de la implementación: lista para revisión independiente; validación de Supabase real pendiente de contraseña rotada.
+Fecha: 2026-10-16. Código publicado: `BE@3e66aed6dba2ba8b47da198a90d6aa3b796b8b02`. Estado: QA local e independiente aprobadas; validación de Supabase real pendiente.
 
 ## Alcance comprobado
 
@@ -26,12 +26,18 @@ Fecha: 2026-10-16. Estado de la implementación: lista para revisión independie
 | respaldo/restauración | 15 migraciones recuperadas en PostgreSQL 17 limpio |
 | Docker desde volumen vacío | roles y migrador exit 0; API/PostgreSQL saludables |
 | aprovisionamiento | ADMIN creado una vez; login HTTP 200; token y cookie emitidos |
+| suite backend | 33/33 unitarias y 65/65 integraciones PostgreSQL aprobadas |
+| checkout separado | SHA exacto en worktree detached, sin reutilizar cambios no versionados |
+| QA independiente | GitHub run `38910649081`, formato, Release y suite completa aprobados |
+| gobierno | GitHub run `38910649145`, reglas Git, herramientas y metadatos aprobados |
 
 El recorrido Docker usó el proyecto temporal aislado `assaylab-validation`, puertos `15080/18088` y secretos efímeros generados en memoria. El volumen temporal se elimina al terminar la QA.
 
 ## Limitación externa
 
 No se usó la contraseña de Supabase expuesta en la conversación. Debe rotarse en el panel; después se repite roles → migración → aprovisionamiento → salud sobre el proyecto compartido. Hasta entonces GS-75 no debe declararse completamente finalizada.
+
+GS-75 permanece En curso exclusivamente porque la comprobación contra la base compartida aún no puede ejecutarse de forma segura.
 
 ## Reversión
 

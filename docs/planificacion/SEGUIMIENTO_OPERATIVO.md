@@ -1,105 +1,74 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-11 por EQUIPO-01. Este archivo resume el estado ejecutable y los siguientes pasos sin reemplazar `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-10-16 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
 | Frente | Estado | Evidencia o siguiente control |
 | --- | --- | --- |
-| Backend base, PostgreSQL, CI, auditoria y calculo | Integrado en `developer`. | Commits ya publicados en backend; CI remoto previamente verde para backend. |
-| Docker local | Activo para desarrollo. | Contenedor `assaylab-postgres-dev`, `127.0.0.1:54329`; la base de validación integrada es `assaylab_integrated`. La base histórica `assaylab` conserva una discrepancia de migraciones y no se modificó. La clave esta fuera del repositorio. |
-| API local persistente | Validada en esta ronda. | `http://localhost:5087`: `/health/live` y `/health/ready` devuelven 200 contra `assaylab_integrated`. |
-| Frontend base | Integrado en `developer` y permanece en Angular 20. | Mantener Angular 20 salvo nueva decision humana documentada. |
-| T-002 identidad API | **Brechas técnicas corregidas; cierre publicado pendiente**. | `ab57844`; bloqueo, revocación, recuperación de un solo uso, CORS y OpenAPI cubiertos. Regresión combinada backend: 24/24 unitarias y 42/42 integraciones PostgreSQL. |
-| T-003 autenticacion frontend | **Brechas técnicas corregidas; evidencia de navegador pendiente**. | `Assaylab_Front@4980ff1`; Angular 20, `test:ci` 34/34, build, `check:security` y auditoría de ejecución correctos. |
-| T-010 catálogo | **Código y permisos corregidos; evidencia de navegador pendiente**. | `BE@10ebf87 + FE@c7a141f`; `PRECIOS_GESTIONAR`, activación transaccional y auditoría verificadas. |
-| T-011/T-012 solicitudes | **Contrato persistente y recargable completado**. | `BE@5ba84cd + FE@4980ff1`; cliente, servicio, caso, muestras y análisis sobreviven recarga; numeración concurrente probada. |
-| Jira | Parcialmente sincronizado. | No cerrar historias hasta que backend, frontend, pruebas y criterios completos pasen. |
-| Word academico | No modificar todavia. | Alimentar evidencias reales para capitulos, pruebas, resultados y anexos. |
+| Sprint 1 / R1 | Cerrado técnicamente. | Login, permisos, catálogo, solicitud y cotización comprobados. Los insumos institucionales continúan en T-000. |
+| T-007 PostgreSQL portable | Publicada y en QA. | `BE@3e66aed`; 33 unitarias, 65 integraciones, Docker, roles, migración, aprovisionamiento, restauración y QA independiente aprobados. Falta Supabase con clave rotada. |
+| T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
+| Sprint 2 | Parcial. | T-020, T-022, T-023 y T-028 completas; T-021, T-024, T-025, T-026 y T-027 pendientes. |
+| Jira | Conciliado el 2026-10-16. | No se eliminaron tareas. GS-14/15/17/18/19/20 volvieron a Tareas por hacer; GS-75/76 siguen En curso. Fechas, sprints y estimaciones intactos. |
+| Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
-## Ejecucion local
+## Ejecución local recomendada
 
-PostgreSQL de desarrollo ya puede quedar corriendo en Docker:
+La ruta reproducible es Docker Compose:
 
 ```powershell
-docker start assaylab-postgres-dev
-docker ps --filter "name=assaylab-postgres-dev"
+cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Back"
+Copy-Item deploy/.env.example deploy/.env
+notepad deploy/.env
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
+docker compose --env-file deploy/.env -f deploy/compose.local.yml ps
 ```
 
-La cadena `ConnectionStrings:AssayLab` debe estar en secretos de usuario de .NET o en la variable `ConnectionStrings__AssayLab`. No escribir ni capturar la contrasena. Para aplicar migraciones:
+Crear una sola vez el primer administrador persistente:
 
 ```powershell
-dotnet tool restore
-dotnet ef database update --project src/AssayLab.Infrastructure
+$env:ASSAYLAB_ADMIN_PASSWORD = Read-Host "Clave inicial segura del ADMIN" -MaskInput
+docker compose --env-file deploy/.env -f deploy/compose.local.yml run --rm -e ASSAYLAB_ADMIN_PASSWORD provisioning admin-crear --email admin@assaylab.com --nombre "Administrador AssayLab"
+Remove-Item Env:ASSAYLAB_ADMIN_PASSWORD
 ```
 
-Para iniciar la API en una terminal del usuario:
+Abrir `http://127.0.0.1:8088/login`. La cuenta y su hash permanecen en PostgreSQL; no cambian al reiniciar. No existen contraseñas predeterminadas ni cuentas sembradas repetitivamente.
 
-```powershell
-dotnet run --project src/AssayLab.Api --launch-profile http
-```
+Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md` y `../operaciones/POSTGRESQL_PORTABLE.md`.
 
-Cuando el frontend este integrado con T-003:
+## Identidades y auditoría
 
-```powershell
-npm ci
-npm start
-```
+- `admin@assaylab.com` se aprovisiona una vez con una clave ingresada de forma privada y cambio obligatorio en el primer acceso.
+- ADMIN crea cuentas individuales de SECRETARIA, ANALISTA, DIRECCION_TECNICA y AUDITOR desde Usuarios.
+- El cliente obtiene un enlace de activación de un solo uso; nunca se le envía una contraseña.
+- Dos computadoras comparten las mismas cuentas únicamente cuando se conectan a la misma base PostgreSQL.
+- Deshabilitar una cuenta conserva trazabilidad; no reutilizar cuentas compartidas para trabajo real.
 
-El recorrido mínimo de prueba es: login interno, lectura de `/api/v1/auth/me`, navegación protegida, catálogo según permiso, alta/recarga de solicitud y cierre de sesión. La cotización se incorpora al recorrido cuando terminen T-013/T-014.
+## Trabajo inmediato
 
-## Usuarios locales por rol
-
-No se permite un `admin/admin` ni contrasenas fijas dentro del codigo, Git o Jira. Para desarrollo se prepararan cuentas sembradas solo en entorno local, con claves ingresadas por secretos o generadas fuera del repositorio.
-
-| Usuario propuesto | Rol | Uso |
+| Orden | Tarea | Condición de salida |
 | --- | --- | --- |
-| `admin@assaylab.local` | `ADMIN` | Configuracion, usuarios, catalogos y verificacion general. |
-| `secretaria@assaylab.local` | `SECRETARIA` | Solicitudes, cotizaciones, pagos y notificaciones administrativas. |
-| `analista@assaylab.local` | `ANALISTA` | Ordenes de trabajo, resultados y tareas tecnicas. |
-| `direccion.tecnica@assaylab.local` | `DIRECCION_TECNICA` | Aprobaciones tecnicas, informes y autorizaciones restringidas. |
-| `auditor@assaylab.local` | `AUDITOR` | Consulta de auditoria sin modificar datos operativos. |
-| Cliente de prueba | `CLIENTE` | Se crea mediante enlace de activacion de un solo uso; no se envia contrasena. |
+| 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
+| 2 | Implementar T-021 | Activación del cliente, portal, revisión y decisión de cotización sobre T-013/T-022/T-023/T-028. |
+| 3 | Implementar T-024/T-025/T-026 | Procesos, notificaciones, pago administrativo y OT mínima después de T-021. |
+| 4 | Ejecutar T-027 | E2E y regresión del recorrido comercial completo. |
 
-Las cuentas locales permanecen en `dotnet user-secrets`; en un clon nuevo se crean con `scripts/configurar-usuarios-locales.ps1` y claves nuevas. No existen contraseñas predeterminadas en el repositorio.
+## Bloqueos externos que no paralizan el desarrollo
 
-## Trabajo que se puede avanzar ya
-
-| Tarea | Subtareas inmediatas | Condicion de cierre |
-| --- | --- | --- |
-| T-002 identidad API | Publicar, comprobar CI y ejecutar el recorrido autenticado del par actual. | Login, renovación, permisos, cierre y recuperación con evidencia; después conciliar Jira. |
-| T-003 autenticacion FE | Capturar recorrido Angular 20 por rol y permiso. | Login, navegación protegida, cambio obligatorio y cierre verificados. |
-| T-010 catalogo y precios sinteticos | Capturar lectura y rechazo/autorización de mutaciones según permiso. | Catálogo persistido, auditado y claramente sintético. |
-| T-011 solicitudes | Publicar y comprobar CI del contrato completo. | Solicitud persistida, recargada y con numeración concurrente verificada. |
-| T-012 UI solicitudes | Capturar alta, listado, recarga y edición. | Pantalla conectada a la API sin depender del estado de sesión. |
-| T-013/T-014 cotizaciones | Calculo determinista, impuestos/descuentos marcados como pendientes de definicion real, plantilla prototipo. | Cotizacion calculada por API con PDF o vista prototipo marcada. |
-| T-016 QA recorrido 1 | E2E login -> solicitud -> cotizacion. | Evidencia con par exacto BE@sha + FE@sha. |
-| T-022 correo local | Adaptador local a archivos `.eml`, sin envio real. | Mensajes generados sin secretos ni tokens en logs. |
-| T-028 manual cliente v1 | **COMPLETADA COMO PROTOTIPO**. | Fuente y PDF v1 integrados en `developer`; cuatro páginas revisadas, hash reproducible y control de datos sensibles aprobados. Capturas/URL/soporte y validación del laboratorio se actualizan con T-021 sin inventarlos. |
-
-## Bloqueos externos que no detienen desarrollo
-
-| Bloqueo | Responsable | Avance permitido |
-| --- | --- | --- |
-| Formatos oficiales de cotizacion, OT e informe | Laboratorio / Dra. Vivien | Plantillas prototipo con leyenda `PROTOTIPO - NO VALIDO PARA EMISION`. |
-| Catalogo, precios, metodos y formulas reales | Laboratorio / Dra. Vivien | Datos sinteticos deterministas y versionados. |
-| Reglas tributarias, descuentos y vigencia comercial | Usuario / laboratorio | Parametros configurables, sin afirmar validez comercial. |
-| Firma y autorizacion final de informes | Dra. Vivien / direccion tecnica | Permisos y flujo tecnico sin firma real. |
-| Dominio, VPS, AWS SES y produccion | Usuario | Docker local, CI, staging futuro y checklist de produccion. |
+| Bloqueo | Avance permitido |
+| --- | --- |
+| Formatos, catálogo, precios, métodos y fórmulas oficiales | Datos y plantillas sintéticos, deterministas, versionados y claramente no oficiales. |
+| Dominio y AWS SES | Outbox y proveedor local; adaptador SES queda en T-051/T-056. |
+| VPS | PostgreSQL 17 portable, respaldo lógico, Docker local y checklist de migración. |
+| Firma y autorización final | Permisos y flujo técnico sin fabricar firma ni aprobación. |
+| Contraseña Supabase expuesta | No usarla; rotarla y luego ejecutar la validación compartida de T-007. |
 
 ## Reglas de avance
 
-- Implementar y publicar directamente en `developer`; no crear ramas de tarea y no tocar `main` hasta la promoción final.
-- No mencionar proveedores de IA en commits, PR, Jira ni metadatos.
-- Quien implementa no aprueba su propia entrega; QA revisa el SHA exacto en un checkout temporal o detached.
-- No cerrar Jira por prototipos parciales: backend, frontend, pruebas, evidencia y criterios deben estar completos.
-- Angular permanece en version 20 hasta nueva decision humana documentada.
-- Los datos ficticios y plantillas provisionales deben estar separados de produccion y versionados para reemplazo posterior.
-
-## Preguntas abiertas
-
-| Pregunta | Impacto | Decision propuesta |
-| --- | --- | --- |
-| Claves locales de usuarios por rol | Permite probar login sin contrasenas fijas en Git. | Implementado en T-002 mediante `scripts/configurar-usuarios-locales.ps1`, que guarda claves en `dotnet user-secrets`. |
-| Bloqueo repetido de QA automatizada con agentes | Retrasa integracion de T-002/T-003. | Usar checkout limpio manual y comandos con timeout; si Testcontainers se cuelga, reportar como limitacion sin cerrar la tarea. |
-| Cierre de T-002 parcial | La integración técnica y las pruebas automatizadas están verdes; falta una sesión real con usuarios locales y aceptación funcional. | Mantener GS-2 en revisión/QA hasta adjuntar evidencia del recorrido autenticado; no cerrar por la sola integración. |
+- Trabajar y publicar solo en `developer`; no tocar `main` hasta la promoción final.
+- Conservar Angular 20.
+- No cerrar Jira sin criterios, pruebas y evidencia; tampoco inventar revisión independiente.
+- No poner secretos, contraseñas ni atribuciones de herramientas en Git, Jira o capturas.
+- Registrar el par exacto `BE@sha + FE@sha` en pruebas integradas.
+- Preservar fechas, sprints y estimaciones de Jira.

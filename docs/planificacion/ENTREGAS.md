@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-16 — T-007/T-008 — PUBLICADAS Y EN QA
+
+- Sesión / equipo / rol: `EQUIPO-01-20261016T0605Z-fundacion-portable` / EQUIPO-01 / implementación y coordinación.
+- Resultado backend: PostgreSQL 17 portable, historia EF en esquema `assaylab`, roles mínimos, Data Protection compartido, migrador, aprovisionamiento único, respaldo/restauración y Docker local reproducible.
+- Resultado frontend: Angular 20 conservado; navegación, dashboard y textos saneados; módulos futuros retirados del menú; estado neutral y contenedor Nginx con proxy a la API.
+- Código publicado: `BE@3e66aed6dba2ba8b47da198a90d6aa3b796b8b02 + FE@d8acfac46247ee186e2383e0d9aee857386e78e0`.
+- Pruebas: backend 33/33 unitarias y 65/65 integraciones PostgreSQL; frontend 70/70, build, control preventivo y cero vulnerabilidades de producción; Docker desde volumen vacío, login y recorrido Playwright aprobados.
+- Evidencia: `docs/evidencias/T-007/`, `docs/evidencias/T-008/` y `docs/operaciones/POSTGRESQL_PORTABLE.md`.
+- QA independiente: runs `38910649081` (backend), `38910649145` (gobierno) y `38910643835` (frontend) aprobados sobre los SHAs exactos.
+- Límites: Supabase real no se conecta hasta rotar la credencial expuesta; por ello T-007 permanece En QA. T-008 queda completada.
+- Jira: GS-76 Finalizada; GS-75 En curso/en-qa. GS-14/15/17/18/19/20 se reconciliaron a Tareas por hacer porque T-021/T-026/T-027 aún no están implementadas; fechas, estimaciones y sprints intactos.
+- Siguiente paso: validar T-007 en Supabase con secreto rotado y comenzar T-021.
+
 ## 2026-10-15 — T-028 — MANUAL V1 COMPLETADO COMO PROTOTIPO
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T1730Z-manual-v1` / EQUIPO-01 / documentación y revisión independiente.

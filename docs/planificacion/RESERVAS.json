@@ -15,14 +15,14 @@
       "recursos": ["REPO:BE", "SHARED-BE", "MIGRACIONES", "CONTRATO:identidad", "INFRA", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-16T06:05:00Z",
-      "ultima_actividad_utc": "2026-10-16T06:05:00Z",
+      "ultima_actividad_utc": "2026-10-16T14:04:23Z",
       "cerrada_utc": null,
-      "nota": "GS-75 creada sin estimacion y puesta En curso sin modificar fechas ni sprint. Supabase se usa solo como PostgreSQL temporal; la contrasena expuesta debe rotarse antes de conectar la aplicacion."
+      "nota": "BE 3e66aed publicado en developer. QA independiente 38910649081 y gobierno 38910649145 aprobados; formato, build, 33 unitarias, 65 integraciones PostgreSQL, Docker, aprovisionamiento, respaldo y restauracion locales aprobados. Falta rotar la credencial Supabase expuesta y validar la base compartida antes de cerrar."
     },
     {
       "tarea": "T-008",
       "jira": "GS-76",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-saneamiento-ux",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261016T0605Z-fundacion-portable",
@@ -32,9 +32,9 @@
       "recursos": ["REPO:FE", "SHARED-FE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-16T06:05:00Z",
-      "ultima_actividad_utc": "2026-10-16T06:05:00Z",
-      "cerrada_utc": null,
-      "nota": "GS-76 creada sin estimacion y puesta En curso sin modificar fechas ni sprint. La planificacion se edita unicamente en backend y luego se sincroniza."
+      "ultima_actividad_utc": "2026-10-16T14:08:59Z",
+      "cerrada_utc": "2026-10-16T14:08:59Z",
+      "nota": "FE d8acfac publicado en developer. Angular 20, build, 70 pruebas, control preventivo, auditoria de dependencias de produccion, recorrido integrado y QA independiente 38910643835 aprobados. GS-76 conciliada a Finalizada sin cambiar fechas, sprint ni estimacion."
     },
     {
       "tarea": "T-023",

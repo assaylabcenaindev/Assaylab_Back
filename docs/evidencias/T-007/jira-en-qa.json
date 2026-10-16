@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tarea": "T-007",
+  "jira": "GS-75",
+  "estado": "EN_QA",
+  "sha": "3e66aed6dba2ba8b47da198a90d6aa3b796b8b02",
+  "resumen": "PostgreSQL portable e identidad persistente publicados. Las pruebas locales, Docker, respaldo y restauración aprobaron. La validación compartida espera rotación de la credencial Supabase y la revisión independiente no emitió dictamen.",
+  "evidencia": {
+    "documento": "docs/evidencias/T-007/entrega-portabilidad-20261016.md",
+    "pruebas": "33 unitarias y 65 integraciones PostgreSQL aprobadas",
+    "limitacion": "Rotar credencial Supabase y repetir validación compartida; revisión independiente pendiente"
+  }
+}

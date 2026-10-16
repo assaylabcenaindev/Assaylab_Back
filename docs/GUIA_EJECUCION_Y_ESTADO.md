@@ -181,7 +181,7 @@ Procedimiento completo: [`operaciones/POSTGRESQL_PORTABLE.md`](operaciones/POSTG
 | --- | --- | --- |
 | Sprint 1 / R1 | cerrado técnicamente | insumos y aceptación oficial no alteran el cierre técnico |
 | T-007 PostgreSQL portable | implementación y QA local completas | repetir contra Supabase después de rotar la clave |
-| T-008 UX | build, 70 pruebas y navegador aprobados | revisión independiente y publicación |
+| T-008 UX | completada en `FE@d8acfac`; build, 70 pruebas, navegador y QA independiente aprobados | seguimiento de avisos dev no bloqueantes |
 | Sprint 2 comercial | parcial | T-021 portal/activación, T-024 procesos, T-025 notificaciones, T-026 pago/OT mínima y T-027 E2E |
 | Laboratorio | pendiente | OT, fórmulas versionadas, bandejas y resultados |
 | Informe final | pendiente | vista previa, aprobación, firma, QR, emisión y descarga cliente |

@@ -1,6 +1,6 @@
 # Evidencia T-008 — saneamiento UX
 
-Fecha: 2026-10-16. Frontend: Angular 20.
+Fecha: 2026-10-16. Frontend: Angular 20. Código publicado: `FE@d8acfac46247ee186e2383e0d9aee857386e78e0`.
 
 ## Cambios verificados
 
@@ -47,3 +47,7 @@ Capturas seleccionadas versionadas con la evidencia:
 ## Riesgo aceptado de herramientas de desarrollo
 
 El árbol de producción reporta cero vulnerabilidades. `npm audit` completo mantiene ocho avisos altos transitivos en Karma/Chokidar/Braces. Al 2026-10-16 no existe una versión corregida y compatible de `braces`/Karma; la sugerencia automática implica un downgrade mayor incompatible. No llegan a la imagen Nginx de ejecución. Se mantiene seguimiento y no se usa `npm audit fix --force`.
+
+## Estado de revisión
+
+La validación se repitió sobre el SHA exacto en un worktree detached. El agente QA automático independiente de GitHub aprobó instalación, reglas de commits, seguridad, auditoría de producción, build y pruebas en el run `38910643835`. GS-76 cumple sus criterios técnicos y puede cerrarse.
