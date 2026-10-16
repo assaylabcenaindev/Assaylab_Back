@@ -178,6 +178,8 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | T-033 | GS-64 | Subtarea | GS-27 | Sprint 3 |
 | T-056 | GS-65 | Subtarea | GS-43 | Sprint 5 (heredado) |
 | T-055a…T-055f | GS-66…GS-71 | Subtarea | GS-50 | Sprint 5 |
+| T-007 | GS-75 | Subtarea | GS-3 | Sprint 1 heredado |
+| T-008 | GS-76 | Subtarea | GS-4 | Sprint 1 heredado |
 
 ## 7. Enlaces de dependencia ("is blocked by", aplicados)
 
@@ -229,3 +231,4 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | 2026-10-15 | Cierre técnico T-022 | GS-58 | Tarea por hacer | Transición a Finalizada y comentario idempotente después de CI verde con 33/33 unitarias y 61/61 integraciones PostgreSQL sobre `0f78805`. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
 | 2026-10-15 | Cierre técnico T-023 | GS-59 | Tarea por hacer | Transición a Finalizada y comentario idempotente después de CI verde sobre `BE@c45f4f8` + `FE@8f700b2`, 33/33 unitarias, 62/62 integraciones PostgreSQL y 66/66 pruebas Angular 20. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
 | 2026-10-15 | Cierre documental T-028 | GS-60 | En curso con etiquetas de cola | Transición a Finalizada, retiro exclusivo de etiquetas gestionadas y comentario idempotente después de revisión independiente, PDF reproducible y CI verde sobre `fd64428`. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
+| 2026-10-16 | Crear T-007/T-008 | GS-75, GS-76 | No existían duplicados por texto ni etiquetas | Dos subtareas sin estimación creadas bajo GS-3/GS-4 y puestas En curso. Fechas y sprints no se modificaron; el sprint se hereda del padre. | EQUIPO-01 / coordinación |

@@ -23,6 +23,11 @@ Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara cor
 
 - D-35 APROBADA: todo trabajo se realiza directamente en `developer`; no se crean ramas de tarea y `main` queda intocable hasta la promoción final. Un escritor por repositorio, backend y frontend en paralelo, QA independiente sobre el SHA exacto. D-34 queda sustituida: no existe rotación semanal ni dependencia respecto de otra persona. Las fechas, sprints y estimaciones de Jira permanecen intactas.
 
+### Resoluciones aprobadas el 2026-10-15
+
+- D-36 APROBADA: Supabase se utiliza temporalmente y únicamente como PostgreSQL de integración. No se adoptan Auth, Storage, Realtime, Data API ni funciones propietarias; el destino final es PostgreSQL 17 en la VPS.
+- D-37 APROBADA: las cuentas son persistentes y migrables. No se regeneran contraseñas al iniciar ni se publican credenciales; el ADMIN inicial se aprovisiona una sola vez y los demás usuarios se invitan o administran desde el producto.
+
 ### Resoluciones aprobadas el 2026-09-30
 
 El usuario aprobó expresamente el plan integral en esta fecha. Estas resoluciones prevalecen sobre alternativas históricas de la tabla:
@@ -71,6 +76,8 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | D-30 | Versión del frontend | APROBADA por el usuario el 2026-09-30 | R-FE y S03/S05 fijan Angular 20; el usuario confirmó expresamente que debe mantenerse para conservar coherencia documental. | Mantener Angular 20 y sus dependencias compatibles. Se revierte la prueba de migración y se cancela T-005b/GS-73. Una actualización futura exige decisión humana y actualización documental previa. | T-005, T-055a. |
 | D-34 | Rotación semanal y QA independiente | **SUSTITUIDA por D-35 el 2026-10-11** | La rotación fue una organización temporal y no debe convertirse en dependencia ni quedar como requisito operativo. | Se conserva la revisión independiente; se elimina la rotación semanal y toda espera respecto de otra persona. | Todas. |
 | D-35 | Flujo Git directo en `developer` | **APROBADA por el usuario el 2026-10-11** | Ambos repositorios deben conservar solamente `main` y `developer`; `main` no se toca hasta la promoción final. | Implementar y publicar directamente en `developer`, sin ramas de tarea. Un escritor por repositorio; BE y FE pueden avanzar en paralelo. QA revisa el SHA exacto en checkout temporal o detached. Antes de cada push: actualizar, probar y comprobar que el remoto no avanzó. Nunca reescribir historia para corregir un fallo posterior. | Todas. |
+| D-36 | Base compartida temporal | **APROBADA por el usuario el 2026-10-15** | El usuario creó un proyecto Supabase para avanzar antes de adquirir la VPS y pidió que la migración posterior sea directa. | Usar solo PostgreSQL estándar en el esquema `assaylab`; Session Pooler con TLS para integración; roles mínimos; respaldo lógico y restauración periódica en PostgreSQL 17. | T-007, T-055*. |
+| D-37 | Identidades persistentes | **APROBADA por el usuario el 2026-10-15** | El usuario pidió las mismas cuentas en ambas computadoras y continuidad al migrar a la VPS. | Conservar ASP.NET Core Identity y hashes; aprovisionar ADMIN una vez; invitar usuarios con activación; deshabilitar en lugar de eliminar; no semillas repetitivas ni claves débiles. | T-002, T-007, T-021. |
 
 ## 3. Contradicciones registradas
 

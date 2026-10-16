@@ -35,7 +35,7 @@
 
 | Hito | Sprint Jira (fechas) | Tareas | Entregable verificable |
 |---|---|---|---|
-| H0 Fundación | S1 (21 sep–9 oct 2026) | T-000, T-001a, T-001b, T-001c, T-004, T-005 | Backend compila y prueba en CI con PostgreSQL; FE saneado con CI |
+| H0 Fundación | S1 (21 sep–9 oct 2026) | T-000, T-001a, T-001b, T-001c, T-004, T-005, T-007, T-008 | Backend compila y prueba en CI con PostgreSQL portable; FE saneado con CI y lenguaje de producto |
 | H1 = R1 | S1 | T-002, T-003, T-010, T-011, T-012, T-015, T-013, T-014, T-016 | Login por rol, solicitud y cotización base (MVP 1) |
 | H2 = R2 | S2 (12–30 oct) | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026, T-027 | Flujo comercial-administrativo integrado (MVP 2) |
 | H3 = R3 | S3 (2–20 nov) | T-030, T-044, T-031, T-033, T-032, T-034 | Ejecución técnica registrada (MVP 3) |
@@ -49,6 +49,8 @@ Grafo de dependencias (sin ciclos; `A → B` = B depende de A):
 T-001a → T-001b → T-004 → T-002 → T-003
 T-001a → T-001c
 T-005 → T-003
+T-001b, T-002, T-004 → T-007
+T-003, T-005 → T-008
 T-001b → T-010 ; T-000 ⇢ T-010 (datos reales)
 T-002, T-004, T-010 → T-011 → T-012
 T-015 → T-013 ; T-011, T-010 → T-013 → T-014
@@ -134,6 +136,27 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Aceptación:** reglas coherentes en ambos repos, ejemplos válidos, hook y CI rechazan atribución/mensajes inválidos; sincronizador simula por defecto, limita GS, preserva campos protegidos, evita duplicados y exige evidencia para cerrar. Pruebas de errores/timeouts/cierre inválido y revisión independiente; verificar ejecución real del workflow y actualización Jira antes de cerrar.
 - **Dependencias:** ninguna para gobierno; ambas ramas developer para cierre conjunto. Sincronizar copia frontend solo desde commit backend publicado.
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
+
+### T-007 — PostgreSQL compartido, identidad persistente y migración portable
+- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
+- **Resultado:** Supabase utilizado exclusivamente como PostgreSQL temporal de integración; esquema e historial EF portables; roles de propietario, migración y aplicación; Data Protection compartido por entorno; aprovisionamiento único de ADMIN; respaldo y restauración comprobados en PostgreSQL 17 limpio.
+- **Alcance:** backend, persistencia, secretos, herramientas operativas y documentación. **Exclusiones:** Supabase Auth/Storage/Realtime/Data API; VPS productiva; datos reales sin autorización.
+- **Dependencias:** T-001b, T-002, T-004. La rotación de la contraseña de propietario expuesta es una precondición humana para la conexión compartida, no para implementar y probar localmente.
+- **Pasos:** 1) retirar semillas débiles y JWT versionado; 2) fijar esquema `assaylab` también para `__EFMigrationsHistory`; 3) añadir roles y privilegios idempotentes; 4) persistir Data Protection sin secretos; 5) crear herramienta de aprovisionamiento; 6) migración de una sola ejecución; 7) respaldo/restauración y manifiesto de documentos; 8) guía para dos computadoras.
+- **Criterios:** cero secretos en Git; administrador no se sobrescribe; hashes Identity sobreviven restauración; dos instancias comparten Data Protection; usuario operativo no altera auditoría; migraciones desde cero y sobre base existente; restauración conserva conteos y restricciones.
+- **Pruebas:** unitarias de aprovisionamiento, integraciones PostgreSQL, migración desde historial en `public`, privilegios, Data Protection entre proveedores y restauración en PostgreSQL 17.
+- **Evidencias:** `docs/evidencias/T-007/`; comandos sanitizados, SHAs, resultados, limitaciones y simulación Supabase→VPS.
+- **Reversión:** commits nuevos y migraciones hacia delante; nunca downgrade destructivo automático.
+
+### T-008 — Saneamiento UX y lenguaje de producto
+- **Jira:** GS-76 (subtarea de GS-4, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`.
+- **Resultado:** paneles por rol con contenido operativo; sin permisos, conteos de roles, comentarios técnicos, textos de prototipo ni notificaciones ficticias; Angular 20 se mantiene.
+- **Alcance:** layout, dashboard, navegación, estados de carga/vacío/error y textos. **Exclusiones:** implementar módulos de Sprint 2 todavía pendientes y rediseño total de identidad visual.
+- **Dependencias:** T-003 y T-005.
+- **Pasos:** inventariar contenido técnico/fijo; sustituir métricas por pendientes reales o vacíos honestos; eliminar contadores falsos; separar progresivamente el portal del layout interno; conservar guardas y rutas; probar cada rol.
+- **Criterios:** ninguna pantalla expone permisos o jerga interna; sin botones engañosos; rutas existentes siguen funcionando; pruebas y build Angular 20 verdes; capturas por rol sanitizadas.
+- **Pruebas:** unitarias de navegación y contenido por rol, build, seguridad de dependencias y recorrido Playwright de login/dashboard.
+- **Evidencias:** `docs/evidencias/T-008/` y capturas seleccionadas; los crudos permanecen en `output/playwright/T-008/`.
 
 ### T-005b — Actualización mayor del frontend (cancelada)
 - **Jira:** GS-73 (Subtarea de GS-4, sin estimación). Recursos liberados: SHARED-FE, CI:FE.

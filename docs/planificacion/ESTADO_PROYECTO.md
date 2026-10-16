@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. T-020, T-022 y T-023 quedaron verificadas; T-028 completó su prototipo y Sprint 2 continúa con el portal comercial. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-16.** R1 está cerrado técnicamente y conserva Angular 20. Antes de retomar el portal comercial se ejecutan T-007/T-008 para asegurar persistencia compartida, portabilidad a la VPS y lenguaje de producto. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-020, T-022 y T-023 completadas técnicamente; T-028 completada como prototipo; Sprint 2 continúa con el portal comercial. |
+| Fase | R1 cerrado técnicamente; T-007/T-008 en curso como estabilización; Sprint 2 continúa después con el portal comercial. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
 | Backend | .NET 10 sobre `c45f4f8`: T-023 aprobada con formato, build, migración, 33/33 unitarias, 62/62 integraciones PostgreSQL y gobierno verde. |
 | Frontend | Angular 20 sobre `8f700b2`: plantillas y descarga PDF, seguridad, build, 66/66 pruebas y CI verde. |
-| Jira | GS-58, GS-59 y GS-60 quedaron Finalizadas con evidencia T-022/T-023/T-028 y verificación idempotente; fechas, estimaciones y sprints permanecen intactos. |
-| Reservas activas | T-023 cerrada; migraciones, plantillas y contratos documentales liberados para el portal y documentos posteriores. |
+| Jira | GS-75/T-007 y GS-76/T-008 creadas sin estimación y puestas En curso; no se cambiaron fechas ni sprints. |
+| Reservas activas | T-007 en BE y T-008 en FE bajo la sesión `EQUIPO-01-20261016T0605Z-fundacion-portable`. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
 
@@ -19,6 +19,8 @@
 
 | Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
+| 0 | T-007 (GS-75) Persistencia compartida portable | BE | En curso | Sin secretos; identidad estable; restauración PostgreSQL 17 |
+| 0 | T-008 (GS-76) Saneamiento UX | FE | En curso | Angular 20; sin lenguaje técnico ni contadores ficticios |
 | 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Completada | CI backend y frontend verde; Jira verificado sin operaciones pendientes |
@@ -46,6 +48,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788212`/`38748041632` y conciliación Jira idempotente aprobados. |
+| T-007 | GS-75 (sub. de GS-3) | EN_PROGRESO | Supabase solo PostgreSQL temporal; identidad persistente, Data Protection, roles, migración y restauración portable. |
+| T-008 | GS-76 (sub. de GS-4) | EN_PROGRESO | Saneamiento UX y lenguaje de producto sobre Angular 20. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
 | T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
 | T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales quedan en T-000. |
