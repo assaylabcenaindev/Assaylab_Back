@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tarea": "T-021",
+  "jira": "GS-15",
+  "estado": "EN_PROGRESO",
+  "sha": "a41dd0f6fb40ca3dd94bbe77e08cb5d5aa8e0004",
+  "resumen": "Inicia la implementación del dashboard separado del portal del cliente con aislamiento, procesos propios, cotización vigente y decisiones. Se mantiene Angular 20 y se preservan fechas, sprint y estimación.",
+  "evidencia": {
+    "reserva": "EQUIPO-01-20261016T1415Z-portal-cliente",
+    "documento": "docs/planificacion/RESERVAS.json"
+  }
+}

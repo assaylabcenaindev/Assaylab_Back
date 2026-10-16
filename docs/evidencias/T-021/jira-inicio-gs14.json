@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tarea": "T-021",
+  "jira": "GS-14",
+  "estado": "EN_PROGRESO",
+  "sha": "a41dd0f6fb40ca3dd94bbe77e08cb5d5aa8e0004",
+  "resumen": "Inicia la implementación del portal del cliente sobre cotización, correo local, documentos y manual ya disponibles. Se reservan contrato, migraciones, backend y frontend; no se modifican fechas, sprint ni estimación.",
+  "evidencia": {
+    "reserva": "EQUIPO-01-20261016T1415Z-portal-cliente",
+    "documento": "docs/planificacion/RESERVAS.json"
+  }
+}
