@@ -6,13 +6,14 @@ using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AssayLab.Infrastructure.Persistence;
 
-public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab, Guid>
+public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab, Guid>, IDataProtectionKeyContext
 {
     public AssayLabDbContext(DbContextOptions<AssayLabDbContext> options) : base(options) { }
 
@@ -38,6 +39,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<NotificacionCorreoFallido> NotificacionesCorreoFallido => Set<NotificacionCorreoFallido>();
     public DbSet<PlantillaDocumento> PlantillasDocumento => Set<PlantillaDocumento>();
     public DbSet<ArchivoDocumento> ArchivosDocumento => Set<ArchivoDocumento>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -265,6 +267,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.Sha256);
             e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria }).IsUnique();
             e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<DataProtectionKey>(e =>
+        {
+            e.ToTable("data_protection_key");
+            e.Property(x => x.FriendlyName).HasMaxLength(512);
         });
         modelBuilder.AplicarConvencionesAssayLab();
     }

@@ -9,7 +9,7 @@ Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCIO
 - SDK .NET 10.0.401 o una revisión posterior de la misma feature band, según `global.json`.
 - Git con `core.hooksPath` configurado en `.githooks`.
 - Docker con motor Linux operativo para las pruebas de integración (PostgreSQL real).
-- PostgreSQL 17 para desarrollo; EF Core 10.0.12 y Npgsql EF 10.0.3 están fijados en el proyecto.
+- PostgreSQL 17 para desarrollo; EF Core 10.0.13 y Npgsql EF 10.0.3 están fijados en el proyecto.
 
 Comprueba el SDK activo:
 
@@ -58,18 +58,11 @@ tests/
 
 La persistencia PostgreSQL y la identidad están disponibles; las entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
 
-## Identidad local
+## Identidad persistente
 
-La API no contiene cuentas ni claves predeterminadas. Tras aplicar las migraciones, configura los secretos de desarrollo en el almacén local de .NET (no se versionan):
+La API no contiene cuentas ni claves predeterminadas y no crea usuarios al arrancar. Los roles se aplican con `AssayLab.DatabaseMigrator`; el primer ADMIN se crea una sola vez con `AssayLab.Provisioning`. Si la cuenta ya existe, el aprovisionador se detiene sin cambiar su contraseña. Las cuentas y hashes viven en PostgreSQL y son los mismos al reiniciar o usar otra computadora contra la misma base.
 
-```powershell
-dotnet user-secrets set "Identidad:Jwt:Clave" (Read-Host 'Clave JWT de 32 o más caracteres' -MaskInput) --project src/AssayLab.Api
-dotnet user-secrets set "Identidad:AdminInicial:Email" "admin@assaylab.local" --project src/AssayLab.Api
-dotnet user-secrets set "Identidad:AdminInicial:Nombre" "Administrador local" --project src/AssayLab.Api
-dotnet user-secrets set "Identidad:AdminInicial:Clave" (Read-Host 'Clave del administrador local' -MaskInput) --project src/AssayLab.Api
-```
-
-En `Development`, el primer inicio crea los roles `ADMIN`, `SECRETARIA`, `ANALISTA`, `DIRECCION_TECNICA`, `AUDITOR` y `CLIENTE`, y crea el administrador únicamente si se proporcionaron las cuatro claves de configuración. El administrador puede crear las demás cuentas mediante `POST /api/v1/usuarios`; las contraseñas no aparecen en respuestas, auditoría ni registros. Fuera de desarrollo, la semilla de administrador no se ejecuta.
+La ruta recomendada para ejecutar PostgreSQL, migraciones, API y Angular es Docker Compose. Consultar [`docs/operaciones/POSTGRESQL_PORTABLE.md`](docs/operaciones/POSTGRESQL_PORTABLE.md) para el arranque completo, Supabase temporal, aprovisionamiento, respaldo y transición a VPS.
 
 `POST /api/v1/auth/recuperar` y `POST /api/v1/auth/restablecer` mantienen una respuesta genérica de aceptación para no filtrar cuentas. La recuperación genera un enlace de un solo uso, guarda únicamente su hash y encola el mensaje de forma transaccional. La activación del portal permanece en T-021.
 
@@ -99,52 +92,24 @@ La carpeta debe permanecer privada y persistente. No se debe publicar directamen
 
 Antes de cambiar el motor o usarlo comercialmente, revisar [`docs/adr/0001-motor-pdf-cotizaciones.md`](docs/adr/0001-motor-pdf-cotizaciones.md), la licencia vigente y la estrategia de respaldo conjunto de PostgreSQL + volumen.
 
-## PostgreSQL de desarrollo y migraciones
+## PostgreSQL, migraciones y administrador inicial
 
-Docker Desktop debe tener activo el motor Linux. `docker version` debe mostrar una versión de servidor, no solamente el cliente. Las pruebas crean una instancia efímera `postgres:17.9-alpine`, puerto aleatorio y contraseña aleatoria; Testcontainers la elimina al terminar. No usan una base compartida ni requieren una contraseña fija.
-
-Para una base persistente local, iniciar un contenedor dedicado (PowerShell 7):
+Docker Desktop debe mostrar `Server` en `docker version`. Las pruebas usan PostgreSQL 17 efímero con Testcontainers; el entorno manual recomendado usa `deploy/compose.local.yml` y separa las identidades de propietario, migrador y aplicación.
 
 ```powershell
-$env:POSTGRES_PASSWORD = Read-Host 'Contraseña nueva para PostgreSQL local' -MaskInput
-docker run --detach --name assaylab-postgres-dev --publish 127.0.0.1:54329:5432 --env POSTGRES_PASSWORD --env POSTGRES_USER=assaylab --env POSTGRES_DB=assaylab --volume assaylab-postgres-dev:/var/lib/postgresql/data postgres:17.9-alpine
-Remove-Item Env:POSTGRES_PASSWORD
+Copy-Item deploy/.env.example deploy/.env
+notepad deploy/.env
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
+$env:ASSAYLAB_ADMIN_PASSWORD = Read-Host "Clave inicial segura" -MaskInput
+docker compose --env-file deploy/.env -f deploy/compose.local.yml run --rm -e ASSAYLAB_ADMIN_PASSWORD provisioning admin-crear --email admin@assaylab.com --nombre "Administrador AssayLab"
+Remove-Item Env:ASSAYLAB_ADMIN_PASSWORD
 ```
 
-Si ese contenedor ya existe, usar `docker start assaylab-postgres-dev`; no recrear ni borrar el volumen. El servidor solo publica en loopback. La contraseña debe ser propia y nunca compartirse en Git, Jira o capturas.
+Abrir `http://127.0.0.1:8088/login`. El ADMIN debe cambiar su clave en el primer acceso y luego crear cuentas individuales para los demás roles desde la interfaz. No existe `admin/admin`, no se regeneran claves y no se guardan contraseñas en Git.
 
-La configuración se llama `ConnectionStrings:AssayLab`; en variables de entorno, `ConnectionStrings__AssayLab`. Estructura sin valores secretos: `Host=127.0.0.1;Port=54329;Database=assaylab;Username=assaylab;Password=<secreto>;Timeout=3;Command Timeout=5`.
+Para ejecución directa, `scripts/configurar-usuarios-locales.ps1` conserva su nombre por compatibilidad, pero ahora configura conexión/JWT, ejecuta migraciones y aprovisiona solamente el ADMIN solicitado.
 
-```powershell
-$env:ConnectionStrings__AssayLab = Read-Host 'Cadena de conexión local completa' -MaskInput
-dotnet tool restore
-dotnet ef database update --project src/AssayLab.Infrastructure
-dotnet run --project src/AssayLab.Api
-```
-
-Para la API en Development también puede usarse `dotnet user-secrets` (proyecto `src/AssayLab.Api`); la fábrica de diseño de EF usa la variable de entorno anterior, no lee secretos desde archivos del repositorio. Cerrar la terminal elimina las variables de esa sesión. No habilitar `EnableSensitiveDataLogging`.
-
-La migración inicial crea el esquema `assaylab` y la historia de migraciones de EF. No agrega tablas de negocio artificiales. Los módulos posteriores agregan sus entidades y migraciones bajo la reserva exclusiva `MIGRACIONES`.
-
-## Usuarios locales de desarrollo
-
-En `Development`, la semilla de identidad crea roles y puede crear usuarios internos locales leyendo claves desde `dotnet user-secrets`. No hay contraseñas fijas en código, Git, Jira ni documentación.
-
-Para configurar usuarios locales por rol:
-
-```powershell
-.\scripts\configurar-usuarios-locales.ps1
-```
-
-El script solicita las claves en la terminal y guarda estos usuarios en `user-secrets` del proyecto API:
-
-- `admin@assaylab.local` (`ADMIN`)
-- `secretaria@assaylab.local` (`SECRETARIA`)
-- `analista@assaylab.local` (`ANALISTA`)
-- `direccion.tecnica@assaylab.local` (`DIRECCION_TECNICA`)
-- `auditor@assaylab.local` (`AUDITOR`)
-
-Luego aplicar migraciones y arrancar la API. La semilla se ejecuta solo en `Development`, cuando la cadena `ConnectionStrings:AssayLab` está configurada y no hay migraciones pendientes. Si un usuario ya existe, conserva la cuenta y asegura el rol configurado.
+El historial EF reside en `assaylab.__EFMigrationsHistory`. `NormalizadorHistorialMigraciones` mueve una historia heredada desde `public`, rechaza bases con historias divergentes y no elimina datos para resolver inconsistencias.
 
 La recuperación de clave usa tokens Identity con vencimiento y consumo único. El endpoint no devuelve el token en entornos distintos de `Development`; el adaptador de correo local/SES queda para T-022. Para pruebas locales explícitas puede habilitarse solo en secretos de usuario:
 
@@ -154,7 +119,7 @@ dotnet user-secrets set "Identidad:Recuperacion:DevolverTokenEnDesarrollo" "true
 
 El SPA puede llamar a la API desde otro origen únicamente cuando ese origen esté configurado de forma explícita en `Cors:AllowedOrigins`; no se usa `AllowAnyOrigin` y las credenciales se mantienen protegidas.
 
-En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. En Staging/Production el arranque falla si la base no está disponible o falta aplicar una migración. La API **no ejecuta migraciones automáticamente**. Aplicarlas con identidad de migración antes de arrancar; no conceder DDL a la identidad operativa por conveniencia. La separación de permisos de auditoría se completa en T-004.
+En Development se permite arrancar sin base: liveness sigue disponible y readiness devuelve 503. La API **no ejecuta migraciones ni crea cuentas automáticamente**. Aplicarlas con `AssayLab.DatabaseMigrator` antes de arrancar y usar `assaylab_app` sin DDL para la API.
 
 ```powershell
 dotnet ef migrations add NombreEnEspanol --project src/AssayLab.Infrastructure --output-dir Persistence/Migrations

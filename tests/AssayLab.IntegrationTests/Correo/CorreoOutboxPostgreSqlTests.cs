@@ -59,6 +59,10 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
             Assert.Single(await db.NotificacionesCorreoFallido.Where(x => x.CorreoSalidaId == correoId).ToListAsync());
             fallido.SolicitarReintentoManual(reloj.GetUtcNow().UtcDateTime);
             await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            var reintentado = await db.CorreosSalida.AsNoTracking().SingleAsync(x => x.Id == correoId);
+            Assert.Equal(EstadoCorreoSalida.Pendiente, reintentado.Estado);
+            Assert.True(reintentado.ProximoIntentoEn <= reloj.GetUtcNow().UtcDateTime);
         }
 
         using (var alcance = servicios.CreateScope())
@@ -88,7 +92,7 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         servicios.AddSingleton<TimeProvider>(reloj);
         servicios.AddDataProtection();
         servicios.AddDbContext<AssayLabDbContext>(opciones => opciones
-            .UseNpgsql(fixture.Conexion, postgres => postgres.SetPostgresVersion(17, 0))
+            .UsarPostgreSqlAssayLab(fixture.Conexion)
             .AddInterceptors(new FechasUtcInterceptor(reloj)));
         servicios.AddSingleton<IContextoAuditoria>(ContextoAuditoriaPrueba.Vacio);
         servicios.AddScoped<IAuditoria, AuditoriaEf>();

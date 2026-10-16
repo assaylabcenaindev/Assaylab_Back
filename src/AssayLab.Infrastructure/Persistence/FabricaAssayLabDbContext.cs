@@ -9,7 +9,7 @@ public sealed class FabricaAssayLabDbContext : IDesignTimeDbContextFactory<Assay
     {
         var conexion = Environment.GetEnvironmentVariable("ConnectionStrings__AssayLab");
         var opciones = new DbContextOptionsBuilder<AssayLabDbContext>()
-            .UseNpgsql(conexion, postgres => postgres.SetPostgresVersion(17, 0))
+            .UsarPostgreSqlAssayLab(conexion)
             .AddInterceptors(new FechasUtcInterceptor(TimeProvider.System))
             .Options;
         return new AssayLabDbContext(opciones);

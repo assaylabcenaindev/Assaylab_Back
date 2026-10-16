@@ -1,0 +1,10 @@
+.git
+.github
+.vs
+**/bin
+**/obj
+TestResults
+output
+tmp
+*.user
+*.suo

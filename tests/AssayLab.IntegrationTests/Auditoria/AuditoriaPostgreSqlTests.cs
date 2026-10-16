@@ -144,7 +144,7 @@ public sealed class AuditoriaPostgreSqlTests(PostgreSqlFixture fixture) : IClass
 
     private ContextoAuditablePrueba CrearContextoAuditable(IContextoAuditoria contextoActual) => new(
         new DbContextOptionsBuilder<ContextoAuditablePrueba>()
-            .UseNpgsql(fixture.Conexion, postgres => postgres.SetPostgresVersion(17, 0))
+            .UsarPostgreSqlAssayLab(fixture.Conexion)
             .AddInterceptors(
                 new FechasUtcInterceptor(TimeProvider.System),
                 new AuditoriaInterceptor(contextoActual, TimeProvider.System))

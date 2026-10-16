@@ -16,8 +16,8 @@ public static class RegistroPersistencia
         servicios.AddSingleton<FechasUtcInterceptor>();
         servicios.AddScoped<AuditoriaInterceptor>();
         servicios.AddDbContext<AssayLabDbContext>((proveedor, opciones) =>
-            opciones.UseNpgsql(proveedor.GetRequiredService<IConfiguration>().GetConnectionString("AssayLab"),
-                    postgres => postgres.SetPostgresVersion(17, 0).CommandTimeout(5))
+            opciones.UsarPostgreSqlAssayLab(
+                    proveedor.GetRequiredService<IConfiguration>().GetConnectionString("AssayLab"))
                 .AddInterceptors(
                     proveedor.GetRequiredService<FechasUtcInterceptor>(),
                     proveedor.GetRequiredService<AuditoriaInterceptor>()));

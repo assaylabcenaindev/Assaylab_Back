@@ -1,0 +1,107 @@
+name: assaylab
+
+services:
+  postgres:
+    image: postgres:17.9-alpine
+    environment:
+      POSTGRES_DB: assaylab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Defina POSTGRES_ADMIN_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(cat /proc/1/comm)\" = postgres && pg_isready -U postgres -d assaylab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  roles-iniciales:
+    build:
+      context: ..
+      target: migrator
+    command: ["roles-preparar"]
+    environment:
+      ConnectionStrings__AssayLab: Host=postgres;Port=5432;Database=assaylab;Username=postgres;Password=${POSTGRES_ADMIN_PASSWORD};Include Error Detail=false
+      ASSAYLAB_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?Defina POSTGRES_MIGRATOR_PASSWORD}
+      ASSAYLAB_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Defina POSTGRES_APP_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  migrator:
+    build:
+      context: ..
+      target: migrator
+    environment:
+      ConnectionStrings__AssayLab: Host=postgres;Port=5432;Database=assaylab;Username=assaylab_migrator;Password=${POSTGRES_MIGRATOR_PASSWORD};Options=-c role=assaylab_owner;Include Error Detail=false
+    depends_on:
+      roles-iniciales:
+        condition: service_completed_successfully
+    restart: "no"
+
+  roles-finales:
+    build:
+      context: ..
+      target: migrator
+    command: ["roles-preparar"]
+    environment:
+      ConnectionStrings__AssayLab: Host=postgres;Port=5432;Database=assaylab;Username=postgres;Password=${POSTGRES_ADMIN_PASSWORD};Include Error Detail=false
+      ASSAYLAB_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD}
+      ASSAYLAB_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: "no"
+
+  provisioning:
+    profiles: ["tools"]
+    build:
+      context: ..
+      target: provisioning
+    environment:
+      ConnectionStrings__AssayLab: Host=postgres;Port=5432;Database=assaylab;Username=assaylab_app;Password=${POSTGRES_APP_PASSWORD};Include Error Detail=false
+    depends_on:
+      roles-finales:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    build:
+      context: ..
+      target: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__AssayLab: Host=postgres;Port=5432;Database=assaylab;Username=assaylab_app;Password=${POSTGRES_APP_PASSWORD};Include Error Detail=false
+      Identidad__Jwt__Clave: ${ASSAYLAB_JWT_KEY:?Defina ASSAYLAB_JWT_KEY}
+      Cors__AllowedOrigins__0: http://127.0.0.1:${ASSAYLAB_WEB_PORT:-8088}
+      Documentos__Directorio: /data/documentos
+      Correo__Worker__Habilitado: "true"
+    volumes:
+      - documentos-data:/data/documentos
+    ports:
+      - "127.0.0.1:${ASSAYLAB_API_PORT:-5080}:8080"
+    depends_on:
+      roles-finales:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health/ready >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../../Assaylab_Front
+    ports:
+      - "127.0.0.1:${ASSAYLAB_WEB_PORT:-8088}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  documentos-data:

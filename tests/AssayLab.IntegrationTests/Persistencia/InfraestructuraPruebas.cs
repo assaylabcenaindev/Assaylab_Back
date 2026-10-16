@@ -1,10 +1,12 @@
 using AssayLab.Domain.Common;
+using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 
 namespace AssayLab.IntegrationTests.Persistencia;
@@ -22,7 +24,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     public async Task DisposeAsync() => await contenedor.DisposeAsync();
 
     public AssayLabDbContext CrearContexto() => new(new DbContextOptionsBuilder<AssayLabDbContext>()
-        .UseNpgsql(Conexion, postgres => postgres.SetPostgresVersion(17, 0))
+        .UsarPostgreSqlAssayLab(Conexion)
         .AddInterceptors(new FechasUtcInterceptor(TimeProvider.System)).Options);
 
     public ContextoPrueba CrearContextoPrueba() => new(new DbContextOptionsBuilder<ContextoPrueba>()
@@ -40,6 +42,8 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing", str
         builder.UseEnvironment(entorno);
         builder.UseSetting("Identidad:Jwt:Clave", "clave-local-de-pruebas-con-longitud-suficiente-2026");
         builder.UseSetting("Documentos:Directorio", directorioDocumentosPrueba);
+        builder.UseSetting("Pruebas:SembrarRoles", entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false");
+        builder.ConfigureServices(servicios => servicios.AddHostedService<SemillaRolesPrueba>());
         builder.ConfigureAppConfiguration((_, configuracion) => configuracion.AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -59,6 +63,18 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing", str
         if (disposing && Directory.Exists(directorioDocumentosPrueba))
             Directory.Delete(directorioDocumentosPrueba, recursive: true);
     }
+}
+
+internal sealed class SemillaRolesPrueba(IServiceProvider servicios, IConfiguration configuracion) : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (!configuracion.GetValue<bool>("Pruebas:SembrarRoles")) return;
+
+        await SemillaIdentidad.AplicarRolesAsync(servicios, cancellationToken);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 // Exclusiva del ensamblado de pruebas: no se agrega una entidad de negocio ficticia al producto.

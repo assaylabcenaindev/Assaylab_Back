@@ -1,0 +1,152 @@
+# PostgreSQL portable, identidad persistente y transición a VPS
+
+Guía operativa de T-007. AssayLab usa PostgreSQL 17 como única base de datos. Supabase se admite temporalmente solo como PostgreSQL administrado; no se acopla el producto a Supabase Auth, Storage, Realtime ni a su Data API.
+
+## 1. Modelo de entornos
+
+| Entorno | Uso | Base | Regla |
+| --- | --- | --- | --- |
+| Docker local | desarrollo y demostración reproducible | `postgres:17.9-alpine` | es la ruta recomendada mientras se contrata la VPS |
+| Supabase compartido | integración entre computadoras | PostgreSQL 17 administrado | usar únicamente conexión PostgreSQL y secretos externos a Git |
+| VPS | staging y luego producción | PostgreSQL 17 en volumen persistente | se promueve mediante respaldo/restauración y validación, no copiando carpetas internas del motor |
+
+El esquema funcional y el historial de Entity Framework están en `assaylab`. Las cuentas, hashes de contraseña, roles, tokens de renovación y claves de Data Protection se conservan en PostgreSQL; reiniciar o clonar el código no genera contraseñas nuevas.
+
+## 2. Seguridad y secretos
+
+- No existe una contraseña predeterminada ni se publica un archivo `.env` real.
+- `deploy/.env` está ignorado por Git. Cada persona recibe sus secretos por un canal seguro y los guarda en su propio equipo.
+- La contraseña de propietario compartida durante el diagnóstico debe rotarse antes de conectar el proyecto a Supabase. No se reutiliza en ningún comando, documento ni commit.
+- PostgreSQL separa `assaylab_owner` (sin login), `assaylab_migrator` y `assaylab_app`. La API usa solamente `assaylab_app`.
+- El aprovisionador crea una única cuenta `ADMIN`, exige cambio de clave en el primer acceso y se niega a sobrescribir una cuenta existente.
+- En VPS, las claves de Data Protection deben protegerse con un certificado PFX montado como secreto mediante `Identidad__ProteccionDatos__CertificadoRuta` y `Identidad__ProteccionDatos__CertificadoClave`.
+
+Una cuenta administrativa puede verse desde dos computadoras porque vive en la misma base; la contraseña no es aleatoria en cada inicio. Para conservar auditoría personal se deben crear cuentas distintas para cada integrante desde el módulo de usuarios después del primer acceso.
+
+## 3. Arranque completo con Docker
+
+Desde `Assaylab_Back`:
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+notepad deploy/.env
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
+docker compose --env-file deploy/.env -f deploy/compose.local.yml ps
+```
+
+En `deploy/.env` reemplazar los cuatro marcadores por valores aleatorios diferentes. No reutilizar la contraseña de la base como clave JWT. El conjunto realiza, en orden:
+
+1. PostgreSQL 17 y comprobación de disponibilidad real después de `initdb`.
+2. Creación idempotente de roles y privilegios.
+3. Normalización del historial y aplicación de migraciones.
+4. Revocación de escritura sobre auditoría para la identidad de la API.
+5. Arranque saludable de API y SPA Angular 20.
+
+Crear el primer administrador una sola vez:
+
+```powershell
+$env:ASSAYLAB_ADMIN_PASSWORD = Read-Host "Clave inicial segura del ADMIN" -MaskInput
+docker compose --env-file deploy/.env -f deploy/compose.local.yml run --rm -e ASSAYLAB_ADMIN_PASSWORD provisioning admin-crear --email admin@assaylab.com --nombre "Administrador AssayLab"
+Remove-Item Env:ASSAYLAB_ADMIN_PASSWORD
+```
+
+Abrir `http://127.0.0.1:8088/login`. La cuenta debe establecer una nueva clave al entrar por primera vez. Verificaciones:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8088/health/live
+Invoke-RestMethod http://127.0.0.1:8088/health/ready
+docker compose --env-file deploy/.env -f deploy/compose.local.yml ps
+```
+
+Detener sin borrar datos:
+
+```powershell
+docker compose --env-file deploy/.env -f deploy/compose.local.yml stop
+```
+
+`down -v` borra la base y los documentos del conjunto local y solo se usa sobre un proyecto temporal de QA explícitamente identificado.
+
+## 4. Ejecución directa con .NET y Angular
+
+La alternativa para desarrollo con una base ya disponible es:
+
+```powershell
+cd Assaylab_Back
+.\scripts\configurar-usuarios-locales.ps1 -AdminEmail admin@assaylab.com -AdminName "Administrador AssayLab"
+dotnet run --project src/AssayLab.Api --launch-profile http
+```
+
+El nombre histórico del script se conserva para no romper instrucciones existentes, pero ya no crea usuarios locales ni reinicia contraseñas. Solicita conexión, JWT y clave inicial, ejecuta el migrador y el aprovisionador, y guarda únicamente conexión/JWT en `user-secrets`.
+
+En otra terminal:
+
+```powershell
+cd Assaylab_Front
+npm ci
+npm start
+```
+
+Abrir `http://127.0.0.1:4600/login`.
+
+## 5. Preparar Supabase como PostgreSQL compartido
+
+Precondición: rotar la contraseña expuesta en el panel y no enviarla por chat. Después:
+
+1. Conservar el proyecto en PostgreSQL 17 y obtener una conexión directa o el *session pooler*. No usar el *transaction pooler* para migraciones.
+2. Exigir TLS en la cadena (`SSL Mode=Require`) y mantener la cadena completa en un gestor de secretos o `user-secrets`.
+3. Ejecutar `roles-preparar` una sola vez con la conexión administrativa y claves nuevas para migrador/aplicación.
+4. Ejecutar `AssayLab.DatabaseMigrator` con `assaylab_migrator` y `Options=-c role=assaylab_owner`.
+5. Ejecutar `AssayLab.Provisioning` con `assaylab_app` para crear el ADMIN inicial.
+6. Configurar en cada computadora la misma conexión de aplicación y la misma clave JWT del entorno. No copiar claves mediante Git.
+
+Comandos, con valores ingresados de forma enmascarada:
+
+```powershell
+$env:ConnectionStrings__AssayLab = Read-Host "Conexión administrativa rotada" -MaskInput
+$env:ASSAYLAB_MIGRATOR_PASSWORD = Read-Host "Clave nueva del migrador" -MaskInput
+$env:ASSAYLAB_APP_PASSWORD = Read-Host "Clave nueva de la aplicación" -MaskInput
+dotnet run --project src/AssayLab.DatabaseMigrator -- roles-preparar
+Remove-Item Env:ASSAYLAB_MIGRATOR_PASSWORD,Env:ASSAYLAB_APP_PASSWORD
+Remove-Item Env:ConnectionStrings__AssayLab
+```
+
+Si el proveedor impide crear roles o conceder privilegios de base, registrar el error exacto y mantener T-007 en QA; no ampliar privilegios ni usar la identidad propietaria en la API como atajo.
+
+## 6. Respaldo, restauración y migración a VPS
+
+Crear un respaldo lógico portable:
+
+```powershell
+$env:ASSAYLAB_PG_URL = Read-Host "URL PostgreSQL de origen" -MaskInput
+.\scripts\respaldar-postgresql.ps1
+Remove-Item Env:ASSAYLAB_PG_URL
+```
+
+Verificarlo en una instancia PostgreSQL 17 efímera:
+
+```powershell
+.\scripts\verificar-restauracion-postgresql.ps1 -DumpPath .\output\backups\assaylab-AAAAMMDD-HHMMSS.dump
+```
+
+La transición Supabase → VPS será:
+
+1. crear PostgreSQL 17 y volúmenes persistentes en staging;
+2. preparar roles con claves nuevas;
+3. pausar escrituras en el origen y generar `pg_dump --format=custom --no-owner --no-privileges`;
+4. restaurar como propietario lógico, aplicar migraciones pendientes y repetir privilegios finales;
+5. copiar por separado el volumen de documentos y verificar su manifiesto/hash;
+6. ejecutar salud, regresión backend/frontend y recorrido por rol;
+7. cambiar la cadena de conexión del servicio, manteniendo el respaldo y la conexión anterior para reversión;
+8. autorizar producción de forma humana solo después de staging y restauración comprobada.
+
+`scripts/probar-backup-local.ps1` ya comprueba el ciclo migrar → respaldar → restaurar contra PostgreSQL 17 limpio.
+
+## 7. Pendientes que no bloquean el desarrollo local
+
+- credencial rotada de Supabase para validar el entorno compartido real;
+- proveedor de VPS (OVHcloud u otra opción), IP, DNS, TLS y política de respaldo;
+- cuenta AWS, dominio y remitentes verificados para SES;
+- formatos oficiales, precios, fórmulas, firma y aceptación del laboratorio;
+- certificado PFX y gestor de secretos para staging/producción.
+
+Hasta recibirlos se usan datos sintéticos y documentos marcados, sin presentarlos como oficiales.

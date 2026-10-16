@@ -116,7 +116,7 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         servicios.AddSingleton<IConfiguration>(configuracion);
         servicios.AddSingleton(TimeProvider.System);
         servicios.AddDataProtection();
-        servicios.AddDbContext<AssayLabDbContext>(opciones => opciones.UseNpgsql(fixture.Conexion, postgres => postgres.SetPostgresVersion(17, 0)));
+        servicios.AddDbContext<AssayLabDbContext>(opciones => opciones.UsarPostgreSqlAssayLab(fixture.Conexion));
         servicios.AgregarIdentidad();
         servicios.AddSingleton<IContextoAuditoria>(AssayLab.IntegrationTests.Auditoria.ContextoAuditoriaPrueba.Vacio);
         servicios.AddScoped<IAuditoria, AuditoriaEf>();

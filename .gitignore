@@ -33,5 +33,6 @@ secrets.json
 ## Operating system files
 .DS_Store
 output/
+deploy/.env
 tmp/
 Thumbs.db

@@ -20,7 +20,6 @@ using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,12 +46,7 @@ builder.Services.ConfigureHttpJsonOptions(opciones =>
     opciones.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
 builder.Services.AgregarPersistencia();
 builder.Services.AgregarIdentidad();
-var directorioClaves = builder.Configuration["Correo:Proteccion:DirectorioClaves"];
-if (string.IsNullOrWhiteSpace(directorioClaves))
-    directorioClaves = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "claves-proteccion");
-builder.Services.AddDataProtection()
-    .SetApplicationName("AssayLab")
-    .PersistKeysToFileSystem(new DirectoryInfo(directorioClaves));
+builder.Services.AgregarProteccionDatos(builder.Configuration);
 var origenesSpa = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(opciones => opciones.AddPolicy("Spa", politica =>
 {
@@ -153,7 +147,6 @@ app.MapearDocumentos();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
-    await SemillaIdentidad.AplicarAsync(app.Services, app.Configuration);
     await SemillaCatalogo.AplicarAsync(app.Services);
 }
 

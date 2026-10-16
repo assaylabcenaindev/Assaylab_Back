@@ -64,7 +64,7 @@ public sealed class AutorizacionVigenteTests(PostgreSqlFixture fixture) : IClass
         }).Build();
         var servicios = new ServiceCollection();
         servicios.AddSingleton<IConfiguration>(configuracion);
-        servicios.AddDbContext<AssayLabDbContext>(opciones => opciones.UseNpgsql(fixture.Conexion, postgres => postgres.SetPostgresVersion(17, 0)));
+        servicios.AddDbContext<AssayLabDbContext>(opciones => opciones.UsarPostgreSqlAssayLab(fixture.Conexion));
         servicios.AgregarIdentidad();
         return servicios.BuildServiceProvider();
     }
