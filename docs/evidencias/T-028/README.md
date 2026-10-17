@@ -3,11 +3,11 @@
 ## Identificación
 
 - Jira: GS-60
-- Fecha de revisión: 2026-10-15
+- Fecha de revisión: 2026-10-17
 - Estado: **COMPLETADA COMO PROTOTIPO**
 - Fuente: [`docs/manuales/manual-cliente-v1.md`](../../manuales/manual-cliente-v1.md)
 - Entregable: [`docs/manuales/manual-cliente-v1-prototipo.pdf`](../../manuales/manual-cliente-v1-prototipo.pdf)
-- SHA-256: `e1a7bbf32af473ebd7443ae07fb4e804024e0ed3623bf5994cc82814fe0f7c4a`
+- SHA-256: `f9d65fb8c00d20ea69f95370c64c280ae8a462fa44b65b2a68a1ff1d9fdf558e`
 - Código verificado: `BE@fd6442822c9088ce8df6a83ac02b9c7b0e861d84`
 - CI: [QA backend 38778726690](https://github.com/JOURT1/Assaylab_Back/actions/runs/38778726690) y [gobierno 38778726642](https://github.com/JOURT1/Assaylab_Back/actions/runs/38778726642), aprobadas.
 - Jira: GS-60 quedó `Finalizada`; la verificación posterior devolvió cero operaciones.
@@ -16,7 +16,7 @@
 
 El manual v1 documenta activación mediante enlace temporal de un solo uso, ingreso y cierre de sesión, cambio de clave, recuperación de acceso, revisión de procesos y cotizaciones, descarga, aprobación, rechazo, recotización y seguridad.
 
-El PDF identifica en portada y pie de cada página que es un prototipo no válido para entrega final. Separa expresamente las funciones documentadas de aquellas que serán implementadas en T-021, T-050, T-052 y T-053. No presenta informes, QR, registro de descargas o portal como funciones ya operativas.
+El PDF identifica en portada y pie de cada página que es un prototipo no válido para entrega final. La versión 1.1 incorpora capturas sanitizadas del recorrido real de T-021 y separa expresamente las funciones ya probadas de las notificaciones, informes, QR y canales institucionales todavía pendientes.
 
 ## Revisión independiente
 
@@ -34,12 +34,12 @@ Las cuatro observaciones fueron corregidas en la fuente y el PDF. El dictamen pe
 | Control | Resultado |
 | --- | --- |
 | Generación reproducible | Dos ejecuciones consecutivas produjeron el mismo SHA-256 |
-| Render visual | 4/4 páginas inspeccionadas, sin recortes ni superposiciones |
-| Texto extraíble | 7 280 caracteres; incluye advertencia y cambio de clave |
+| Render visual | 6/6 páginas inspeccionadas, sin recortes ni superposiciones |
+| Texto extraíble | 8 117 caracteres; incluye advertencia, cambio de clave y recorrido del portal |
 | Cifrado | No; el texto es seleccionable para accesibilidad y archivo académico |
 | Datos sensibles | Sin URL, IP, correo, teléfono, credenciales, token, precios ni datos personales reales |
 | Metadatos | Título, versión y autor del equipo; sin identidad personal ni herramientas de asistencia |
-| Marcado de prototipo | Portada y pie visible en las cuatro páginas |
+| Marcado de prototipo | Portada y pie visible en las seis páginas |
 
 Comando reproducible:
 
@@ -58,9 +58,8 @@ El generador detiene la creación si la fuente contiene URL local, dirección IP
 ## Pendientes que no invalidan T-028
 
 - URL y canales oficiales de soporte.
-- Capturas reales y sanitizadas del portal después de T-021.
 - Validación de redacción por el laboratorio.
-- Carga del PDF como archivo de sistema y adjunto del correo en T-021.
+- Verificación final del adjunto cuando se incorpore el proveedor de correo de producción.
 - Actualización de informes y QR al cerrar T-050/T-052/T-053.
 
 Estos puntos permanecen visibles porque dependen de integraciones o decisiones externas; no se inventaron datos para aparentar su cierre.

@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-17 — T-021 — NÚCLEO IMPLEMENTADO Y EN QA
+
+- Sesión / equipo / rol: `EQUIPO-01-20261016T1415Z-portal-cliente` / EQUIPO-01 / implementación, QA independiente y documentación.
+- Resultado: cuenta cliente sin contraseña enviada, activación de un uso, aislamiento por cliente, procesos propios, PDF verificado, decisiones idempotentes y portal Angular 20 con rutas separadas.
+- Código local: `BE@86cc87753046502889433ed07201e2b3687329aa + FE@38f755747eac43342b3640eb8948c10c32bc6249`.
+- Pruebas: backend format/build, 36/36 unitarias y 70/70 integraciones PostgreSQL; frontend seguridad, auditoría producción, build y 94/94; recorrido Playwright real con datos sintéticos.
+- QA: frontend aprobado después de corregir cuentas multirrol, sesión previa y contraste. Backend del núcleo aprobado después de agregar y repetir 4/4 escenarios HTTP; PR-POR-04 continúa en T-025.
+- Evidencia: `docs/evidencias/T-021/`; manual 1.1-prototipo de 6 páginas con capturas sanitizadas y SHA-256 reproducible.
+- Límite: PR-POR-04 exige auditoría y notificación. La auditoría está lista; la notificación interna pertenece a T-025. Por ello T-021/GS-14 no se declara completamente cerrada todavía.
+- Publicación: pendiente de autenticación interactiva de GitHub y comprobación de que `origin/developer` no avanzó; no se reescribirá historia.
+
 ## 2026-10-16 — T-021 — INICIO DEL PORTAL DEL CLIENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261016T1415Z-portal-cliente` / EQUIPO-01 / implementación.

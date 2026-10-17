@@ -14,6 +14,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    Image as PlatypusImage,
     ListFlowable,
     ListItem,
     Paragraph,
@@ -121,6 +122,17 @@ def estilos():
             leading=10.5,
             textColor=colors.white,
         ),
+        "pie_imagen": ParagraphStyle(
+            "PieImagen",
+            parent=base["BodyText"],
+            fontName="Helvetica-Oblique",
+            fontSize=8,
+            leading=10,
+            textColor=GRIS,
+            alignment=TA_CENTER,
+            spaceBefore=1.5 * mm,
+            spaceAfter=4 * mm,
+        ),
     }
 
 
@@ -134,7 +146,7 @@ def pie_pagina(canvas, documento):
     canvas.drawString(18 * mm, 9 * mm, "PROTOTIPO — NO VÁLIDO PARA ENTREGA FINAL")
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(GRIS)
-    canvas.drawRightString(ancho - 18 * mm, 9 * mm, f"AssayLab · Manual v1.0-prototipo · Página {documento.page}")
+    canvas.drawRightString(ancho - 18 * mm, 9 * mm, f"AssayLab · Manual v1.1-prototipo · Página {documento.page}")
     canvas.restoreState()
 
 
@@ -175,7 +187,7 @@ def convertir_tabla(filas: list[str], ancho_util: float, estilo_tabla, estilo_en
     return tabla
 
 
-def construir_elementos(texto: str, ancho_util: float):
+def construir_elementos(texto: str, ancho_util: float, directorio_fuente: Path):
     e = estilos()
     lineas = texto.splitlines()
     elementos = []
@@ -196,6 +208,24 @@ def construir_elementos(texto: str, ancho_util: float):
             continue
         if linea.startswith("> "):
             elementos.append(Paragraph(formato_linea(linea[2:]), e["aviso"]))
+            indice += 1
+            continue
+        coincidencia_imagen = re.fullmatch(r"!\[(.+?)\]\((.+?)\)", linea)
+        if coincidencia_imagen:
+            descripcion, ruta_relativa = coincidencia_imagen.groups()
+            ruta = (directorio_fuente / ruta_relativa).resolve()
+            raiz_documental = directorio_fuente.parent.resolve()
+            if raiz_documental not in ruta.parents or ruta.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+                raise ValueError("La imagen del manual debe estar dentro de docs y usar PNG o JPEG.")
+            if not ruta.is_file():
+                raise FileNotFoundError(f"No existe la imagen del manual: {ruta_relativa}")
+            imagen = PlatypusImage(str(ruta))
+            factor = min(ancho_util / imagen.imageWidth, (108 * mm) / imagen.imageHeight, 1)
+            imagen.drawWidth = imagen.imageWidth * factor
+            imagen.drawHeight = imagen.imageHeight * factor
+            imagen.hAlign = "CENTER"
+            elementos.append(imagen)
+            elementos.append(Paragraph(formato_linea(descripcion), e["pie_imagen"]))
             indice += 1
             continue
         if linea.startswith("|"):
@@ -258,12 +288,12 @@ def generar(origen: Path, destino: Path) -> None:
         leftMargin=18 * mm,
         topMargin=18 * mm,
         bottomMargin=20 * mm,
-        title="Manual guía del cliente AssayLab v1.0-prototipo",
+        title="Manual guía del cliente AssayLab v1.1-prototipo",
         author="Equipo AssayLab",
         subject="Guía provisional de acceso y cotizaciones",
         creator="AssayLab",
     )
-    elementos = construir_elementos(texto, documento.width)
+    elementos = construir_elementos(texto, documento.width, origen.parent)
     documento.build(elementos, onFirstPage=pie_pagina, onLaterPages=pie_pagina)
 
 

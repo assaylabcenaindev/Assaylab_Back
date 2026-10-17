@@ -468,7 +468,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
-- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** EN_PROGRESO (reserva `EQUIPO-01-20261016T1415Z-portal-cliente`) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
+- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** EN_QA (`BE@86cc877` + `FE@38f7557`; PR-POR-04 se completa en T-025) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
 - **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).
@@ -480,7 +480,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** el correo ya pertenece a un usuario interno → error explícito y notificación; respuesta sobre versión reemplazada → 409; recotizar sin comentario → 422.
 - **Criterios de aceptación:** PR-POR-01…05 aprobadas; enlace con vencimiento, consumo único y almacenamiento del token solo mediante hash; enlace/token nunca aparece en logs ni auditoría; activación usada o expirada se rechaza de forma genérica.
 - **Pruebas:** I, A, UF, E.
-- **Evidencias:** reporte; par BE+FE.
+- **Evidencias:** `docs/evidencias/T-021/README.md`; 36 unitarias, 70 integraciones PostgreSQL, 94 frontend, recorrido Playwright y capturas sanitizadas.
 - **Riesgos:** envío de contraseñas por correo (D-17).
 - **Documentación:** manual del cliente (capturas), OpenAPI.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:portal`.

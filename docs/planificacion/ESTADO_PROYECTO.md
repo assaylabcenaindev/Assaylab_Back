@@ -1,15 +1,15 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-16.** R1 está cerrado técnicamente y conserva Angular 20. Antes de retomar el portal comercial se ejecutan T-007/T-008 para asegurar persistencia compartida, portabilidad a la VPS y lenguaje de producto. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-17.** R1 está cerrado técnicamente y conserva Angular 20. El núcleo de T-021 está implementado y probado; su cierre total depende de la notificación interna de T-025. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y T-021 en implementación para continuar Sprint 2. |
+| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y núcleo T-021 en QA para continuar Sprint 2. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 sobre `3e66aed`: PostgreSQL portable, identidad persistente, 33/33 unitarias y 65/65 integraciones aprobadas. |
-| Frontend | Angular 20 sobre `d8acfac`: UX saneada, build, seguridad, 70/70 pruebas y recorrido integrado aprobados. |
+| Backend | .NET 10; portal en `86cc877`: build/format, 36/36 unitarias y 70/70 integraciones PostgreSQL aprobadas. |
+| Frontend | Angular 20; portal en `38f7557`: build, seguridad, 94/94 pruebas y QA de accesibilidad aprobadas. |
 | Jira | GS-75/T-007 permanece En curso; GS-76/T-008 finalizada después de QA independiente. GS-14/15/17/18/19/20 fueron conciliadas a Tareas por hacer; fechas, estimaciones y sprints no se cambiaron. |
 | Reservas activas | T-021 en BE/FE bajo `EQUIPO-01-20261016T1415Z-portal-cliente`; T-007 liberó recursos y conserva su pendiente externo en Jira. |
 | Copia de documentación en frontend | Ver §5 |
@@ -61,8 +61,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
 | T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
 | T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; X02 oficial sigue en T-000. |
-| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual v1, generador, PDF de 4 páginas, hash, revisión independiente y CI aprobados. GS-60 Finalizada; actualización final ligada a T-021. |
-| T-021 | GS-14, GS-15 | EN_PROGRESO | Reserva publicada; T-013, T-022, T-023 y prototipo T-028 completados; D-17 confirmada. |
+| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual actualizado a 1.1-prototipo, PDF de 6 páginas, capturas sanitizadas, hash y revisión visual aprobados. GS-60 Finalizada; validación institucional pendiente. |
+| T-021 | GS-14, GS-15 | EN_QA | Núcleo `BE@86cc877` + `FE@38f7557`; activación, aislamiento, proceso, documento y decisiones probados. Auditoría lista; notificación de PR-POR-04 se completa en T-025. |
 | T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
 | T-025 | GS-62 (sub. de GS-14) | PENDIENTE | T-021 |
 | T-026 | GS-17, GS-18 | PENDIENTE | T-021 |
@@ -95,7 +95,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Release | Par probado (BE@sha + FE@sha) | Pruebas ejecutadas | % aprobadas | Defectos (crít/alto/medio/bajo) | Corregidos y re-probados |
 |---|---|---|---|---|---|
 | R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
-| R2 | — | — | — | — | — |
+| R2 | `BE@86cc87753046502889433ed07201e2b3687329aa + FE@38f755747eac43342b3640eb8948c10c32bc6249` (parcial T-021) | 36 unitarias, 70 integraciones PostgreSQL, 94 FE y recorrido Playwright del portal | 100 % en controles ejecutados | 0/0/1/0; falta T-025 para PR-POR-04 | Roles, sesión, contraste y brechas HTTP corregidos y reprobados |
 | R3 | — | — | — | — | — |
 | R4 | — | — | — | — | — |
 | R5 | — | — | — | — | — |

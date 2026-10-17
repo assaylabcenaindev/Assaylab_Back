@@ -1,22 +1,24 @@
 # Manual guía del cliente
 
-Sistema AssayLab · Versión: 1.0-prototipo · Fecha: 2026-10-15
+Sistema AssayLab · Versión: 1.1-prototipo · Fecha: 2026-10-17
 
-> **PROTOTIPO — NO VÁLIDO PARA ENTREGA FINAL.** Este documento usa únicamente instrucciones generales y no contiene URL, datos personales, precios, resultados, credenciales ni canales de soporte reales. Se actualizará con capturas sanitizadas cuando el portal del cliente esté integrado y probado.
+> **PROTOTIPO — NO VÁLIDO PARA ENTREGA FINAL.** Este documento usa datos sintéticos y capturas sanitizadas del recorrido técnico verificado. No contiene URL, datos personales, credenciales ni canales de soporte reales. Requiere validación del laboratorio antes de su entrega institucional.
 
 ## 1. Propósito y alcance
 
 Esta guía explica el recorrido previsto para que un cliente externo active su cuenta, ingrese al portal, proteja su clave, revise una cotización y registre su decisión.
 
-La versión 1.0-prototipo permite validar el contenido y la estructura del manual antes de incorporar las pantallas definitivas. No acredita que el portal, los informes o el código QR estén disponibles en producción.
+La versión 1.1-prototipo documenta el portal probado localmente para activación, procesos, cotización, descarga y decisión. No acredita disponibilidad en producción ni que los informes finales o el código QR estén implementados.
 
 ## 2. Disponibilidad de funciones
 
 | Función | Estado al emitir este prototipo |
 | --- | --- |
-| Contenido de activación, acceso y seguridad | Documentado en T-028 |
-| Activación y portal del cliente | Previsto para T-021 |
-| Descarga del PDF de cotización desde el portal | Prevista para T-021 |
+| Contenido de activación, acceso y seguridad | Documentado y probado técnicamente |
+| Activación y portal del cliente | Implementado y probado localmente en T-021 |
+| Descarga del PDF de cotización desde el portal | Implementada con verificación de integridad |
+| Decisión de cotización | Implementada para aprobar, rechazar o pedir recotización |
+| Notificaciones internas del laboratorio | Pendientes de T-025 |
 | Informes finales en el portal | Previstos para T-052 |
 | Código QR del informe | Previsto para T-050/T-053 |
 | URL, soporte y capturas definitivas | Pendientes de confirmación |
@@ -42,6 +44,8 @@ Antes de escribir una clave, compruebe que la dirección use HTTPS y corresponda
 
 El enlace tendrá vencimiento y solo podrá consumirse una vez. Si está vencido o ya fue utilizado, el portal mostrará un mensaje general y deberá solicitarse un nuevo enlace al laboratorio. El enlace y su token nunca deben incluirse en una captura o solicitud de soporte.
 
+![Cuenta activada correctamente con datos sintéticos.](../evidencias/T-021/capturas/01-activacion-completada.png)
+
 ## 5. Ingresar y cerrar sesión
 
 1. Abra la dirección oficial comunicada por el laboratorio.
@@ -66,7 +70,7 @@ Si olvidó la clave, utilice **Recuperar acceso** cuando esta opción esté habi
 
 ## 7. Revisar procesos
 
-Al integrar T-021, la página principal mostrará únicamente los procesos asociados a la cuenta autenticada. Un proceso podrá incluir:
+La página principal muestra únicamente los procesos asociados a la cuenta autenticada. Un proceso puede incluir:
 
 - número de orden;
 - estado actual;
@@ -75,9 +79,9 @@ Al integrar T-021, la página principal mostrará únicamente los procesos asoci
 
 Un cliente no deberá ver procesos ni documentos de otra cuenta. Si observa información que no reconoce, cierre sesión y notifíquelo por el canal oficial sin compartir capturas con datos sensibles.
 
-## 8. Revisar una cotización
+![Listado de procesos propios con número, estado y cotización vigente.](../evidencias/T-021/capturas/02-procesos-propios.png)
 
-Cuando el portal esté integrado:
+## 8. Revisar una cotización
 
 1. Abra el proceso correspondiente.
 2. Seleccione la cotización vigente.
@@ -86,6 +90,8 @@ Cuando el portal esté integrado:
 5. Verifique que el PDF descargado corresponda a la misma versión mostrada.
 
 Una versión reemplazada se conservará para consulta histórica, pero no admitirá una nueva decisión.
+
+![Detalle del proceso, línea de tiempo, análisis, total, descarga y acciones disponibles.](../evidencias/T-021/capturas/03-cotizacion-y-decision.png)
 
 ## 9. Responder una cotización
 
@@ -96,6 +102,8 @@ Una versión reemplazada se conservará para consulta histórica, pero no admiti
 | Solicitar recotización | Necesita cambios o aclaraciones. | Exige un comentario y envía la solicitud de revisión al laboratorio. |
 
 Antes de confirmar, compruebe la versión y lea el resumen de la acción. La solicitud de recotización deberá explicar el cambio requerido, por ejemplo: ajustar el alcance, agregar una muestra, retirar un análisis o corregir un dato. No escriba contraseñas, tokens ni información sensible en el comentario.
+
+![Solicitud de recotización registrada y conservada en la línea de tiempo.](../evidencias/T-021/capturas/04-recotizacion-persistida.png)
 
 ## 10. Informes y código QR
 
@@ -132,5 +140,6 @@ La URL del portal, el correo, el teléfono y el horario de atención serán inco
 | Versión | Fecha | Estado | Cambios |
 | --- | --- | --- | --- |
 | 1.0-prototipo | 2026-10-15 | Revisión técnica | Estructura v1, activación, acceso, cambio de clave, cotización, decisión y seguridad. |
+| 1.1-prototipo | 2026-10-17 | Validación técnica local | Capturas sanitizadas y recorrido real de activación, procesos, descarga y recotización. |
 
-Pendientes para la edición final: capturas sanitizadas del portal, URL y soporte oficiales, validación del laboratorio, y comprobación de los recorridos T-021/T-052/T-053. Las capturas futuras usarán datos sintéticos y excluirán barra de dirección, parámetros, tokens y datos personales.
+Pendientes para la edición final: URL y soporte oficiales, validación del laboratorio, notificaciones internas y comprobación de los recorridos de informes y QR. Las capturas incorporadas usan datos sintéticos y excluyen barra de dirección, parámetros, tokens y datos personales.
