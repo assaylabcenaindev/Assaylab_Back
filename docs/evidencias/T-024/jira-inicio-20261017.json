@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tarea": "T-024",
+  "jira": "GS-61",
+  "estado": "EN_PROGRESO",
+  "sha": "f6e4a7f1f3faf79a0b8e0325e1c636adcd893f07",
+  "resumen": "Inicia T-024 sobre T-020 y T-021 completadas. Se implementará búsqueda paginada de procesos, estado comercial, edición mediante nueva versión y reenvío seguro de cotización con manual, sin contraseña ni token de activación.",
+  "evidencia": {
+    "reserva": "EQUIPO-01-20261017T2257Z-procesos",
+    "documento": "docs/planificacion/RESERVAS.json"
+  }
+}
