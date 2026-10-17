@@ -38,9 +38,16 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         string tokenA;
         await using (var db = fixture.CrearContexto())
         {
-            Assert.Equal(2, await db.CuentasPortal.CountAsync());
-            Assert.Equal(2, await db.CuentasPortalClientes.CountAsync());
-            Assert.All(await db.TokensActivacionPortal.ToListAsync(), token => Assert.Matches("^[0-9a-f]{64}$", token.Hash));
+            var usuariosPortal = await db.Users
+                .Where(x => x.Email == "portal-a@prueba.local" || x.Email == "portal-b@prueba.local")
+                .Select(x => x.Id)
+                .ToListAsync();
+            var cuentasPortal = await db.CuentasPortal.Where(x => usuariosPortal.Contains(x.UsuarioId)).ToListAsync();
+            Assert.Equal(2, cuentasPortal.Count);
+            var cuentasIds = cuentasPortal.Select(x => x.Id).ToArray();
+            Assert.Equal(2, await db.CuentasPortalClientes.CountAsync(x => cuentasIds.Contains(x.CuentaPortalId)));
+            Assert.All(await db.TokensActivacionPortal.Where(x => cuentasIds.Contains(x.CuentaPortalId)).ToListAsync(),
+                token => Assert.Matches("^[0-9a-f]{64}$", token.Hash));
         }
         tokenA = await LeerTokenActivacionAsync(fabrica.Services, "portal-a@prueba.local");
         Assert.DoesNotContain(tokenA, await LeerAuditoriaSerializadaAsync());
@@ -59,6 +66,16 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.NotNull(propio.CotizacionVigente);
         Assert.Equal(HttpStatusCode.NotFound, (await clienteA.GetAsync($"/api/v1/portal/procesos/{procesoB.NumeroOrden}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await clienteA.GetAsync($"/api/v1/portal/cotizaciones/{procesoB.CotizacionId}/documento")).StatusCode);
+
+        var descarga = await clienteA.GetAsync($"/api/v1/portal/cotizaciones/{procesoA.CotizacionId}/documento");
+        Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
+        var hashDescarga = Convert.ToHexString(SHA256.HashData(await descarga.Content.ReadAsByteArrayAsync())).ToLowerInvariant();
+        await using (var db = fixture.CrearContexto())
+        {
+            var documentoId = await db.Cotizaciones.Where(x => x.Id == procesoA.CotizacionId).Select(x => x.DocumentoId).SingleAsync();
+            var hashPersistido = await db.ArchivosDocumento.Where(x => x.Id == documentoId).Select(x => x.Sha256).SingleAsync();
+            Assert.Equal(hashPersistido, hashDescarga);
+        }
 
         var sinComentario = CrearRespuesta(procesoA.CotizacionId, "decision-a", "RECOTIZAR", null);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await clienteA.SendAsync(sinComentario)).StatusCode);
@@ -94,10 +111,94 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.Conflict, (await cliente.SendAsync(emitir)).StatusCode);
 
         await using var db = fixture.CrearContexto();
-        Assert.Empty(await db.CuentasPortal.ToListAsync());
+        Assert.False(await db.CuentasPortal.AnyAsync(x => x.UsuarioId == secretaria.Id));
         var persistida = await db.Cotizaciones.SingleAsync(x => x.Id == borrador.Id);
         Assert.Equal(Domain.Cotizaciones.EstadoCotizacion.Borrador, persistida.Estado);
         Assert.Null(persistida.DocumentoId);
+    }
+
+    [Fact]
+    public async Task Portal_MismoCorreoReutilizaCuenta_YRegistraRechazoYRecotizacion()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var interno = fabrica.CreateClient();
+        var secretaria = await CrearUsuarioAsync(fabrica.Services, "portal-decisiones", "SECRETARIA");
+        await AutenticarAsync(interno, secretaria.Email!, ClaveInterna);
+        var email = $"portal-compartido-{Guid.CreateVersion7()}@prueba.local";
+
+        var procesoRechazo = await CrearYEmitirAsync(interno, fabrica.Services, "rechazo", email);
+        var procesoRecotizacion = await CrearYEmitirAsync(interno, fabrica.Services, "recotizacion", email);
+
+        await using (var db = fixture.CrearContexto())
+        {
+            var usuario = await db.Users.SingleAsync(x => x.Email == email);
+            var cuenta = await db.CuentasPortal.SingleAsync(x => x.UsuarioId == usuario.Id);
+            Assert.Equal(2, await db.CuentasPortalClientes.CountAsync(x => x.CuentaPortalId == cuenta.Id));
+            Assert.Equal(1, await db.CorreosSalida.CountAsync(x => x.Destinatario == email && x.Plantilla.Tipo == TipoPlantillaCorreo.Activacion));
+            Assert.Equal(2, await db.CorreosSalida.CountAsync(x => x.Destinatario == email && x.Plantilla.Tipo == TipoPlantillaCorreo.Cotizacion));
+        }
+
+        var token = await LeerTokenActivacionAsync(fabrica.Services, email);
+        using var cliente = fabrica.CreateClient();
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsJsonAsync(
+            "/api/v1/portal/activar", new { token, nuevaClave = ClaveCliente })).StatusCode);
+        await AutenticarAsync(cliente, email, ClaveCliente);
+
+        var rechazoHttp = await cliente.SendAsync(CrearRespuesta(
+            procesoRechazo.CotizacionId, "decision-rechazo", "RECHAZAR", "No continuaremos con el proceso"));
+        Assert.Equal(HttpStatusCode.OK, rechazoHttp.StatusCode);
+        Assert.Equal("RECHAZAR", (await rechazoHttp.Content.ReadFromJsonAsync<JsonRespuesta>())!.Decision);
+        var detalleRechazo = await cliente.GetFromJsonAsync<JsonProcesoDetalle>($"/api/v1/portal/procesos/{procesoRechazo.NumeroOrden}");
+        Assert.Equal("CerradaRechazada", detalleRechazo!.Estado);
+
+        const string comentario = "Incluir el análisis adicional indicado";
+        var recotizacionHttp = await cliente.SendAsync(CrearRespuesta(
+            procesoRecotizacion.CotizacionId, "decision-recotizacion", "RECOTIZAR", comentario));
+        Assert.Equal(HttpStatusCode.OK, recotizacionHttp.StatusCode);
+        var recotizacion = (await recotizacionHttp.Content.ReadFromJsonAsync<JsonRespuesta>())!;
+        Assert.Equal("RECOTIZAR", recotizacion.Decision);
+        Assert.Equal(comentario, recotizacion.Comentario);
+        var detalleRecotizacion = await cliente.GetFromJsonAsync<JsonProcesoDetalle>($"/api/v1/portal/procesos/{procesoRecotizacion.NumeroOrden}");
+        var respuesta = Assert.Single(detalleRecotizacion!.Cotizaciones, x => x.Id == procesoRecotizacion.CotizacionId);
+        Assert.Equal("RECOTIZAR", respuesta.Decision);
+        Assert.Equal(comentario, respuesta.ComentarioRespuesta);
+        Assert.Contains(detalleRecotizacion.LineaTiempo, x => x.Titulo == "Recotización solicitada");
+    }
+
+    [Fact]
+    public async Task Activacion_TokenVencido_RespondeMensajeGenericoYNoActivaCuenta()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var interno = fabrica.CreateClient();
+        var secretaria = await CrearUsuarioAsync(fabrica.Services, "portal-vencimiento", "SECRETARIA");
+        await AutenticarAsync(interno, secretaria.Email!, ClaveInterna);
+        var email = $"portal-vencido-{Guid.CreateVersion7()}@prueba.local";
+        await CrearYEmitirAsync(interno, fabrica.Services, "vencimiento", email);
+        var token = await LeerTokenActivacionAsync(fabrica.Services, email);
+
+        await using (var db = fixture.CrearContexto())
+        {
+            var usuario = await db.Users.SingleAsync(x => x.Email == email);
+            var cuenta = await db.CuentasPortal.SingleAsync(x => x.UsuarioId == usuario.Id);
+            await db.TokensActivacionPortal
+                .Where(x => x.CuentaPortalId == cuenta.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(t => t.ExpiraEn, DateTime.UtcNow.AddMinutes(-1)));
+        }
+
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.PostAsJsonAsync(
+            "/api/v1/portal/activar", new { token, nuevaClave = ClaveCliente });
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var problema = await respuesta.Content.ReadFromJsonAsync<JsonProblema>();
+        Assert.Equal("El enlace no es válido, expiró o ya fue utilizado.", Assert.Single(problema!.Errors["token"]));
+
+        await using var verificacion = fixture.CrearContexto();
+        var usuarioVerificado = await verificacion.Users.SingleAsync(x => x.Email == email);
+        var cuentaVerificada = await verificacion.CuentasPortal.SingleAsync(x => x.UsuarioId == usuarioVerificado.Id);
+        Assert.Null(cuentaVerificada.ActivadaEn);
+        Assert.Null((await verificacion.TokensActivacionPortal.SingleAsync(x => x.CuentaPortalId == cuentaVerificada.Id)).ConsumidoEn);
     }
 
     private async Task PrepararBaseAsync()
@@ -217,8 +318,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonCotizacion(Guid Id, uint Version);
     private sealed record JsonCotizacionResumen(Guid Id, string? Decision);
     private sealed record JsonProcesoResumen(string NumeroOrden, JsonCotizacionResumen? CotizacionVigente);
-    private sealed record JsonCotizacionDetalle(Guid Id, string? Decision, bool PuedeResponder);
+    private sealed record JsonCotizacionDetalle(Guid Id, string? Decision, string? ComentarioRespuesta, bool PuedeResponder);
     private sealed record JsonHito(string Titulo);
     private sealed record JsonProcesoDetalle(string NumeroOrden, string Estado, IReadOnlyList<JsonCotizacionDetalle> Cotizaciones, IReadOnlyList<JsonHito> LineaTiempo);
-    private sealed record JsonRespuesta(Guid Id, string Decision);
+    private sealed record JsonRespuesta(Guid Id, string Decision, string? Comentario);
+    private sealed record JsonProblema(Dictionary<string, string[]> Errors);
 }
