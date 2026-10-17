@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-025",
+  "jira": "GS-62",
+  "estado": "COMPLETADA",
+  "sha": "be66cdd7a043d0c5dd33a735ed18d2c26422477b",
+  "resumen": "Notificaciones internas completadas con PostgreSQL, destinatarios por rol, lectura individual idempotente, eventos comerciales disponibles, campana Angular 20, OpenAPI, CI y recorrido real en navegador.",
+  "evidencia": {
+    "implementador": "implementacion-notificaciones-internas",
+    "revisor": "qa-automatizada-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-025/README.md; CI BE 39045154863; CI FE 39044694435",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj -c Release",
+        "reporte": "GitHub Actions 39045154863: 37 unitarias y 70 integraciones aprobadas",
+        "repo": "BE",
+        "sha": "be66cdd7a043d0c5dd33a735ed18d2c26422477b",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39044694435: build, seguridad y 96 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "ebe88a536c8c6eea82c542222886019c4681a1b5",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "be66cdd7a043d0c5dd33a735ed18d2c26422477b",
+      "FE": "ebe88a536c8c6eea82c542222886019c4681a1b5"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

@@ -5,7 +5,7 @@
     {
       "tarea": "T-021",
       "jira": "GS-14, GS-15",
-      "estado": "TRANSFERIDA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-portal-cliente",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente",
@@ -15,14 +15,14 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:portal", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-16T14:15:48Z",
-      "ultima_actividad_utc": "2026-10-17T14:50:00Z",
-      "cerrada_utc": "2026-10-17T14:50:00Z",
-      "nota": "Nucleo publicado en BE ca0aa5c y FE c70037b, CI y QA independiente aprobados. T-021 queda EN_QA y transfiere a T-025 la notificacion interna necesaria para completar PR-POR-04."
+      "ultima_actividad_utc": "2026-10-17T15:46:00Z",
+      "cerrada_utc": "2026-10-17T15:46:00Z",
+      "nota": "Portal y PR-POR-04 completados en el par BE be66cdd y FE ebe88a5. CI backend 39045154863, CI frontend 39044694435 y recorrido Playwright aprobados."
     },
     {
       "tarea": "T-025",
       "jira": "GS-62, GS-14",
-      "estado": "ACTIVA",
+      "estado": "LIBERADA",
       "agente": "implementacion-notificaciones-internas",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261017T1450Z-notificaciones",
@@ -32,9 +32,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:notificaciones", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-17T14:50:00Z",
-      "ultima_actividad_utc": "2026-10-17T14:50:00Z",
-      "cerrada_utc": null,
-      "nota": "Continua sobre el nucleo T-021 validado. Publica primero contrato backend y migracion; despues campana interna. No se agrega al layout del cliente."
+      "ultima_actividad_utc": "2026-10-17T15:46:00Z",
+      "cerrada_utc": "2026-10-17T15:46:00Z",
+      "nota": "Notificaciones internas publicadas en BE be66cdd y FE ebe88a5. CI backend 39045154863, CI frontend 39044694435 y recorrido Playwright aprobados; recursos liberados."
     },
     {
       "tarea": "T-007",

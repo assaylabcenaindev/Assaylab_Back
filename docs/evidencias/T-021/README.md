@@ -4,12 +4,10 @@
 
 - Jira: GS-14 y GS-15.
 - Fecha de validación local: 2026-10-17.
-- Backend final validado localmente: `BE@86cc87753046502889433ed07201e2b3687329aa`.
+- Backend final publicado: `BE@be66cdd7a043d0c5dd33a735ed18d2c26422477b`.
 - Frontend validado inicialmente: `FE@fc941ea5d3c5598b9a331ac29d388584ec029063`.
-- Frontend final validado: `FE@38f755747eac43342b3640eb8948c10c32bc6249`.
-- Estado: **EN QA**. La función principal del portal está implementada; PR-POR-04 no se cierra hasta incorporar la notificación interna de T-025.
-
-No se declara T-021 terminada mientras falten la revisión independiente final del par corregido, la publicación de los commits y PR-POR-04.
+- Frontend final publicado: `FE@ebe88a536c8c6eea82c542222886019c4681a1b5`.
+- Estado: **completada técnicamente**. T-025 incorporó la notificación interna de las decisiones y completó PR-POR-04.
 
 ## Alcance implementado
 
@@ -32,15 +30,16 @@ No se declara T-021 terminada mientras falten la revisión independiente final d
 | --- | --- |
 | Formato backend | Aprobado |
 | Compilación backend Release | 0 errores y 0 advertencias |
-| Pruebas unitarias backend | 36/36 aprobadas |
+| Pruebas unitarias backend | 37/37 aprobadas |
 | Pruebas PostgreSQL | 70/70 aprobadas; incluye 4/4 pruebas HTTP específicas del portal |
 | Seguridad preventiva frontend | Aprobada |
 | Auditoría de dependencias de producción | 0 vulnerabilidades |
 | Compilación Angular 20 | Aprobada |
-| Pruebas frontend corregido | 94/94 aprobadas |
+| Pruebas frontend corregido | 96/96 aprobadas |
 | QA independiente frontend | Aprobada para `FE@38f7557`; roles, sesión y contraste conformes |
 | QA independiente backend | Núcleo aprobado para `BE@86cc877`; 4/4 pruebas HTTP correctivas aprobadas |
 | Revisión visual del manual | 6/6 páginas sin recortes ni superposiciones |
+| Notificación de decisiones | CI BE `39045154863`, CI FE `39044694435` y recorrido Playwright aprobados |
 
 ## Recorrido integrado comprobado
 
@@ -77,12 +76,11 @@ Los archivos de correo que contenían el enlace ya consumido se eliminaron despu
 | PR-POR-01, una sola cuenta cliente | Implementado y probado | Migración, pruebas HTTP y recorrido integrado |
 | PR-POR-02, activación segura y correo | Implementado y probado localmente | Token con hash, vencimiento, consumo único, correo local y manual |
 | PR-POR-03, decisiones | Implementado y probado | Estados, 409, 422, idempotencia y recorrido de recotización |
-| PR-POR-04, auditoría y notificación | Parcial | Auditoría implementada; notificación interna pendiente de T-025 |
+| PR-POR-04, auditoría y notificación | Implementado y probado | Auditoría de decisión, notificación persistente, campana, lectura individual y evidencia T-025 |
 | PR-POR-05, aislamiento | Implementado y probado | Acceso cruzado devuelve 404 y el documento exige propietario |
 
 ## Límites y decisiones pendientes
 
-- T-025 debe crear la notificación interna derivada de la decisión del cliente.
 - La definición empresarial del rechazo definitivo D-16 sigue pendiente; no se realiza eliminación física.
 - El proveedor local de correo no acredita entrega real; Amazon SES se integra posteriormente con credenciales externas al repositorio.
 - El manual continúa identificado como prototipo hasta recibir URL, soporte y validación institucional.

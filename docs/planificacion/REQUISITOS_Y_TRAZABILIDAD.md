@@ -191,12 +191,12 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-POR-01 | T-021 | GS-14, GS-15 | — | PR-POR-01 | — |
 | REQ-POR-02 | T-021, T-022, T-028 | GS-14 | Manual v1 de prototipo generado y revisado; correo/portal aún pendientes | Revisión de contenido, render, hash y ausencia de datos sensibles; adjunto se prueba en T-021 | `docs/evidencias/T-028/README.md` |
 | REQ-POR-03 | T-021 | GS-14, GS-15 | — | PR-POR-03 | — |
-| REQ-POR-04 | T-021, T-025 | GS-14 | — | PR-POR-04 | — |
+| REQ-POR-04 | T-021, T-025 | GS-14 | Decisión auditada y notificación persistente a destinatarios internos en `BE@be66cdd` + `FE@ebe88a5` | 70 integraciones PostgreSQL, 96 pruebas frontend y recorrido Playwright de la campana | `docs/evidencias/T-021/README.md`; `docs/evidencias/T-025/README.md` |
 | REQ-POR-05 | T-021, T-052 | GS-15, GS-45 | — | PR-POR-05 | — |
 | REQ-POR-06 | T-052 | GS-44, GS-45 | — | PR-POR-06 | — |
 | REQ-POR-07 | T-050, T-052 | GS-40, GS-45 | — | PR-INF-03 | — |
 | REQ-PRO-01 | T-024 | GS-12 (subtarea) | — | PR-PRO-01 | — |
-| REQ-NOT-01 | T-025 | GS-14 (subtarea) | — | PR-NOT-01 | — |
+| REQ-NOT-01 | T-025 | GS-14 (subtarea) | Campana Angular 20, contador, consulta de 50 elementos, lectura individual idempotente y eventos comerciales disponibles | 37 unitarias, 70 integraciones, 96 frontend, CI BE/FE y recorrido Playwright | `docs/evidencias/T-025/README.md` |
 | REQ-NOT-02 | T-022, T-051 | GS-14 (subtarea), GS-43 | — | PR-MAIL-02 | — |
 | REQ-PAG-01 | T-026 | GS-17, GS-18 | — | PR-PAG-01 | — |
 | REQ-PAG-02 | T-030 | GS-21, GS-22 | — | PR-OT-01 | — |

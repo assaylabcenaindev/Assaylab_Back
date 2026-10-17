@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-17 — T-025 Y T-021 — COMPLETADAS TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261017T1450Z-notificaciones` / EQUIPO-01 / implementación, controles automatizados y documentación.
+- Resultado: notificaciones persistentes por destinatario, publicación por rol, lectura individual idempotente y campana Angular 20. Los eventos de decisión del cliente completan PR-POR-04 y permiten cerrar técnicamente T-021.
+- Par publicado: `BE@be66cdd7a043d0c5dd33a735ed18d2c26422477b + FE@ebe88a536c8c6eea82c542222886019c4681a1b5` en `developer`.
+- Pruebas: 37/37 unitarias, 70/70 integraciones PostgreSQL, 96/96 frontend, builds y controles de seguridad aprobados.
+- CI: backend `39045154863`; frontend `39044694435`.
+- Navegador: contador 1, apertura de bandeja, lectura HTTP 204, contador 0 y persistencia tras recarga.
+- Evidencia: `docs/evidencias/T-025/` y `docs/evidencias/T-021/`.
+- Límites: no se utilizó Supabase; la contraseña expuesta debe rotarse. Los eventos de pago, OT, análisis e informe se incorporarán en sus tareas propietarias.
+- Siguiente trabajo: T-024, T-026 y luego T-027 para cerrar el recorrido completo de Sprint 2.
+
 ## 2026-10-17 — T-021 — NÚCLEO IMPLEMENTADO Y EN QA
 
 - Sesión / equipo / rol: `EQUIPO-01-20261016T1415Z-portal-cliente` / EQUIPO-01 / implementación, QA independiente y documentación.

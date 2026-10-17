@@ -468,7 +468,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
-- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** EN_QA (`BE@86cc877` + `FE@38f7557`; PR-POR-04 se completa en T-025) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
+- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@be66cdd` + `FE@ebe88a5`; T-025 completó PR-POR-04) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
 - **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).
@@ -505,7 +505,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-025 — Notificaciones internas (campana)
-- **Jira:** GS-62 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: M · Riesgo: bajo · Recursos: `MIGRACIONES`, `SHARED-FE` (encabezado)
+- **Jira:** GS-62 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@be66cdd` + `FE@ebe88a5`) · Complejidad: M · Riesgo: bajo · Recursos: `MIGRACIONES`, `SHARED-FE` (encabezado)
 - **Resultado:** `notificacion` por usuario o rol; publicación desde los casos de uso de los eventos de D-26; campana en el encabezado con contador, lista y marcar leída (consulta periódica; sin WebSocket en el MVP).
 - **Requisitos:** REQ-NOT-01, REQ-POR-04; D-26.
 - **Alcance:** mecanismo y eventos existentes en S2. **Exclusiones:** eventos de sprints posteriores (se agregan en sus tareas).

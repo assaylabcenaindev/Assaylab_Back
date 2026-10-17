@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tarea": "T-021",
+  "jira": "GS-14",
+  "estado": "COMPLETADA",
+  "sha": "be66cdd7a043d0c5dd33a735ed18d2c26422477b",
+  "resumen": "Portal del cliente completado técnicamente: activación segura, aislamiento, proceso propio, cotización vigente, decisiones auditadas y notificación interna.",
+  "evidencia": {
+    "implementador": "implementacion-portal-cliente",
+    "revisor": "qa-automatizada-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-021/README.md; docs/evidencias/T-025/README.md; CI BE 39045154863; CI FE 39044694435",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {"comando": "dotnet test -c Release", "reporte": "37 unitarias y 70 integraciones PostgreSQL aprobadas", "repo": "BE", "sha": "be66cdd7a043d0c5dd33a735ed18d2c26422477b", "resultado": "APROBADA"},
+      {"comando": "npm run build; npm run test:ci", "reporte": "Build Angular 20 y 96 pruebas aprobadas", "repo": "FE", "sha": "ebe88a536c8c6eea82c542222886019c4681a1b5", "resultado": "APROBADA"}
+    ],
+    "integracion": {"BE": "be66cdd7a043d0c5dd33a735ed18d2c26422477b", "FE": "ebe88a536c8c6eea82c542222886019c4681a1b5"},
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}
