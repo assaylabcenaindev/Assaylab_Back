@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "tarea": "T-021",
+  "jira": "GS-15",
+  "estado": "EN_QA",
+  "sha": "54aefb7eb219bbbe0afea967683da0dc3383f7d0",
+  "resumen": "Dashboard del portal publicado sobre Angular 20 y validado con activación, rutas separadas, procesos propios, cotizaciones, descarga y decisiones. FE 94 pruebas, build, seguridad, accesibilidad, CI y QA independiente aprobados. El cierre de la historia agrupada GS-14 continúa condicionado a T-025.",
+  "evidencia": {
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-021/README.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "npm run test:ci",
+        "reporte": "docs/evidencias/T-021/README.md",
+        "repo": "FE",
+        "sha": "c70037bb44fd1ce7c368fc433ab89bc1336756cd",
+        "resultado": "94 pruebas, build, seguridad, accesibilidad y auditoría aprobadas"
+      }
+    ],
+    "integracion": {
+      "BE": "54aefb7eb219bbbe0afea967683da0dc3383f7d0",
+      "FE": "c70037bb44fd1ce7c368fc433ab89bc1336756cd"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

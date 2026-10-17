@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "tarea": "T-021",
+  "jira": "GS-14",
+  "estado": "EN_QA",
+  "sha": "54aefb7eb219bbbe0afea967683da0dc3383f7d0",
+  "resumen": "Núcleo del portal publicado y validado: activación de un uso, aislamiento, procesos propios, PDF íntegro y decisiones idempotentes. BE 36 unitarias y 70 integraciones; FE Angular 20 con 94 pruebas; CI y QA independiente aprobados. PR-POR-04 permanece parcial hasta incorporar la notificación interna de T-025, por lo que GS-14 no se cierra todavía.",
+  "evidencia": {
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-021/README.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test",
+        "reporte": "docs/evidencias/T-021/README.md",
+        "repo": "BE",
+        "sha": "54aefb7eb219bbbe0afea967683da0dc3383f7d0",
+        "resultado": "36 unitarias y 70 integraciones aprobadas"
+      },
+      {
+        "comando": "npm run test:ci",
+        "reporte": "docs/evidencias/T-021/README.md",
+        "repo": "FE",
+        "sha": "c70037bb44fd1ce7c368fc433ab89bc1336756cd",
+        "resultado": "94 pruebas, build, seguridad y auditoría aprobadas"
+      }
+    ],
+    "integracion": {
+      "BE": "54aefb7eb219bbbe0afea967683da0dc3383f7d0",
+      "FE": "c70037bb44fd1ce7c368fc433ab89bc1336756cd"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": false,
+    "bloqueos_externos": ["PR-POR-04 requiere la notificación interna implementada en T-025"]
+  }
+}
