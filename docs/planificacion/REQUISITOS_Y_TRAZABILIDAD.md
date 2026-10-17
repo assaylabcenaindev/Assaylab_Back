@@ -195,7 +195,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-POR-05 | T-021, T-052 | GS-15, GS-45 | — | PR-POR-05 | — |
 | REQ-POR-06 | T-052 | GS-44, GS-45 | — | PR-POR-06 | — |
 | REQ-POR-07 | T-050, T-052 | GS-40, GS-45 | — | PR-INF-03 | — |
-| REQ-PRO-01 | T-024 | GS-12 (subtarea) | — | PR-PRO-01 | — |
+| REQ-PRO-01 | T-024 | GS-12 (subtarea) | Consulta paginada por nombre, identificación y orden; estado y última cotización; reenvío idempotente y recotización | 37 unitarias, 71 integraciones PostgreSQL, 98 frontend, CI BE/FE y recorrido Playwright | `docs/evidencias/T-024/README.md` |
 | REQ-NOT-01 | T-025 | GS-14 (subtarea) | Campana Angular 20, contador, consulta de 50 elementos, lectura individual idempotente y eventos comerciales disponibles | 37 unitarias, 70 integraciones, 96 frontend, CI BE/FE y recorrido Playwright | `docs/evidencias/T-025/README.md` |
 | REQ-NOT-02 | T-022, T-051 | GS-14 (subtarea), GS-43 | — | PR-MAIL-02 | — |
 | REQ-PAG-01 | T-026 | GS-17, GS-18 | — | PR-PAG-01 | — |

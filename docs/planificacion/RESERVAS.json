@@ -5,7 +5,7 @@
     {
       "tarea": "T-024",
       "jira": "GS-61",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-procesos-comerciales",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261017T2257Z-procesos",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:procesos", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-17T22:57:06Z",
-      "ultima_actividad_utc": "2026-10-17T22:57:06Z",
-      "cerrada_utc": null,
-      "nota": "Reserva para T-024 sobre T-020 y T-021 completadas. No se envia contrasena ni token de activacion al reenviar una cotizacion."
+      "ultima_actividad_utc": "2026-10-17T23:27:00Z",
+      "cerrada_utc": "2026-10-17T23:27:00Z",
+      "nota": "Procesos publicados en BE ac042c2 y FE 978fec5. CI backend 39078227365, CI frontend 39077950127 y recorrido Playwright aprobados; 37/71/98 pruebas. El reenvio no crea contrasena ni token de activacion."
     },
     {
       "tarea": "T-021",

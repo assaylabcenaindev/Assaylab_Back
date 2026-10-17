@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-024",
+  "jira": "GS-61",
+  "estado": "COMPLETADA",
+  "sha": "ac042c2b51690dc7773e7b0ac111ec84617c5347",
+  "resumen": "Procesos comerciales completados con búsqueda paginada, estado persistente, reenvío idempotente sin nuevas credenciales, recotización versionada, permisos, OpenAPI, CI y recorrido real en Angular 20.",
+  "evidencia": {
+    "implementador": "implementacion-procesos-comerciales",
+    "revisor": "qa-automatizada-github-actions-y-playwright",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-024/README.md; CI BE 39078227365; CI FE 39077950127",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj -c Release",
+        "reporte": "GitHub Actions 39078227365: 37 unitarias y 71 integraciones aprobadas",
+        "repo": "BE",
+        "sha": "ac042c2b51690dc7773e7b0ac111ec84617c5347",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39077950127: build, seguridad y 98 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "978fec5f6a84dddae38aae931829be4fe92ed368",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "ac042c2b51690dc7773e7b0ac111ec84617c5347",
+      "FE": "978fec5f6a84dddae38aae931829be4fe92ed368"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-17 — T-024 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261017T2257Z-procesos` / EQUIPO-01 / implementación, controles automatizados y validación de navegador.
+- Resultado: consulta paginada de procesos, filtros por cliente/identificación/orden, estado comercial, apertura de cotización, reenvío idempotente y nueva versión sin alterar el histórico.
+- Par publicado: `BE@ac042c2b51690dc7773e7b0ac111ec84617c5347 + FE@978fec5f6a84dddae38aae931829be4fe92ed368` en `developer`.
+- Pruebas: 37/37 unitarias, 71/71 integraciones PostgreSQL, 98/98 frontend, builds y controles de seguridad aprobados.
+- CI: backend `39078227365`; frontend `39077950127`.
+- Navegador: proceso emitido, importe persistido, reenvío confirmado y V2 en borrador comprobados con Playwright.
+- Evidencia: `docs/evidencias/T-024/` con tres capturas sanitizadas.
+- Límites: datos sintéticos; AWS SES continúa en T-051/T-056 y pago en T-026.
+- Siguiente trabajo: T-026 y luego T-027 para cerrar el recorrido completo de Sprint 2.
+
 ## 2026-10-17 — T-025 Y T-021 — COMPLETADAS TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261017T1450Z-notificaciones` / EQUIPO-01 / implementación, controles automatizados y documentación.

@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-17.** R1 está cerrado técnicamente y conserva Angular 20. T-021 y T-025 están completadas técnicamente; el siguiente bloque de Sprint 2 es T-024/T-026 y después T-027. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-17.** R1 está cerrado técnicamente y conserva Angular 20. T-021, T-024 y T-025 están completadas técnicamente; el siguiente bloque de Sprint 2 es T-026 y después T-027. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y T-021/T-025 completadas técnicamente en Sprint 2. |
+| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y T-021/T-024/T-025 completadas técnicamente en Sprint 2. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `be66cdd`: build/format, 37/37 unitarias y 70/70 integraciones PostgreSQL aprobadas. |
-| Frontend | Angular 20 en `ebe88a5`: build, seguridad, 96/96 pruebas y recorrido de notificaciones aprobados. |
+| Backend | .NET 10 en `ac042c2`: build/format, 37/37 unitarias y 71/71 integraciones PostgreSQL aprobadas. |
+| Frontend | Angular 20 en `978fec5`: build, seguridad, 98/98 pruebas y recorrido de procesos aprobado. |
 | Jira | GS-75/T-007 permanece En curso; GS-76/T-008 finalizada después de QA independiente. GS-14/15/17/18/19/20 fueron conciliadas a Tareas por hacer; fechas, estimaciones y sprints no se cambiaron. |
-| Reservas activas | T-021 y T-025 liberaron recursos tras publicar y validar; T-007 liberó recursos y conserva su pendiente externo en Jira. |
+| Reservas activas | T-021, T-024 y T-025 liberaron recursos tras publicar y validar; T-007 liberó recursos y conserva su pendiente externo en Jira. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
@@ -63,7 +63,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; X02 oficial sigue en T-000. |
 | T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual actualizado a 1.1-prototipo, PDF de 6 páginas, capturas sanitizadas, hash y revisión visual aprobados. GS-60 Finalizada; validación institucional pendiente. |
 | T-021 | GS-14, GS-15 | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; activación, aislamiento, proceso, documento, decisiones, auditoría y notificación probados. |
-| T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
+| T-024 | GS-61 (sub. de GS-12) | COMPLETADA_TECNICAMENTE | `BE@ac042c2` + `FE@978fec5`; 37 unitarias, 71 integraciones, 98 frontend, CI y Playwright aprobados. |
 | T-025 | GS-62 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; 37 unitarias, 70 integraciones, 96 frontend, CI y Playwright aprobados. |
 | T-026 | GS-17, GS-18 | PENDIENTE | T-021 |
 | T-027 | GS-19, GS-20 | PENDIENTE | R2 |
@@ -95,7 +95,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Release | Par probado (BE@sha + FE@sha) | Pruebas ejecutadas | % aprobadas | Defectos (crít/alto/medio/bajo) | Corregidos y re-probados |
 |---|---|---|---|---|---|
 | R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
-| R2 | `BE@be66cdd7a043d0c5dd33a735ed18d2c26422477b + FE@ebe88a536c8c6eea82c542222886019c4681a1b5` (parcial hasta T-025) | 37 unitarias, 70 integraciones PostgreSQL, 96 FE y recorridos Playwright de portal/notificaciones | 100 % en controles ejecutados | 0/0/0/0 en T-021/T-025; faltan T-024, T-026 y T-027 | Roles, sesión, aislamiento, decisiones, notificaciones y lectura persistente aprobados |
+| R2 | `BE@ac042c2b51690dc7773e7b0ac111ec84617c5347 + FE@978fec5f6a84dddae38aae931829be4fe92ed368` (parcial hasta T-024/T-025) | 37 unitarias, 71 integraciones PostgreSQL, 98 FE y recorridos Playwright de portal/notificaciones/procesos | 100 % en controles ejecutados | 0/0/0/0 en T-021/T-024/T-025; faltan T-026 y T-027 | Roles, sesión, aislamiento, decisiones, notificaciones, procesos y recotización aprobados |
 | R3 | — | — | — | — | — |
 | R4 | — | — | — | — | — |
 | R5 | — | — | — | — | — |

@@ -487,7 +487,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-024 — Procesos: búsqueda y reenvío de cotización
-- **Jira:** GS-61 (subtarea de GS-12, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-020, T-021) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-61 (subtarea de GS-12, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@ac042c2` + `FE@978fec5`; CI y Playwright aprobados) · Complejidad: M · Riesgo: medio
 - **Resultado:** sección "Procesos" con búsqueda por nombre (parcial), cédula/RUC (exacta) y número de orden; avance del proceso y estado de la cotización; acciones: editar (nueva versión) y reenviar cotización + manual, sin contraseña ni token de activación.
 - **Requisitos:** REQ-PRO-01, REQ-COT-07.
 - **Alcance:** consulta y acciones. **Exclusiones:** reportes estadísticos.
@@ -498,7 +498,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** sin resultados; varios clientes con el mismo nombre; reenvío repetido con la misma clave → un solo correo.
 - **Criterios de aceptación:** PR-PRO-01 y PR-COT-06 aprobadas; respuesta < 3 s con datos de prueba.
 - **Pruebas:** A, UF, E.
-- **Evidencias:** reporte.
+- **Evidencias:** `docs/evidencias/T-024/README.md`; 37 unitarias, 71 integraciones PostgreSQL, 98 frontend, CI BE/FE y recorrido Playwright.
 - **Riesgos:** consultas lentas → índices por identificación y número de orden.
 - **Documentación:** manual de usuario (insumo T-054).
 - **Conflictos:** ninguno exclusivo.

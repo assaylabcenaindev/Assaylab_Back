@@ -9,7 +9,7 @@ Actualizado: 2026-10-17 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | Sprint 1 / R1 | Cerrado técnicamente. | Login, permisos, catálogo, solicitud y cotización comprobados. Los insumos institucionales continúan en T-000. |
 | T-007 PostgreSQL portable | Publicada y en QA. | `BE@3e66aed`; 33 unitarias, 65 integraciones, Docker, roles, migración, aprovisionamiento, restauración y QA independiente aprobados. Falta Supabase con clave rotada. |
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
-| Sprint 2 | Parcial. | T-020, T-022, T-023, T-028, T-021 y T-025 completas técnicamente. Par actual `BE@be66cdd + FE@ebe88a5`, con 37/70/96 pruebas y Playwright; T-024, T-026 y T-027 siguen pendientes. |
+| Sprint 2 | Parcial. | T-020, T-022, T-023, T-028, T-021, T-024 y T-025 completas técnicamente. Par actual `BE@ac042c2 + FE@978fec5`, con 37/71/98 pruebas y Playwright; T-026 y T-027 siguen pendientes. |
 | Jira | Conciliado el 2026-10-16. | No se eliminaron tareas. GS-14/15/17/18/19/20 volvieron a Tareas por hacer; GS-75/76 siguen En curso. Fechas, sprints y estimaciones intactos. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
@@ -50,9 +50,8 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
 | 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
-| 2 | Implementar T-024 | Búsqueda de procesos, estado comercial, edición versionada y reenvío sin contraseña ni token. |
-| 3 | Implementar T-026 | Confirmación administrativa de pago con auditoría, idempotencia y notificación. |
-| 4 | Ejecutar T-027 | E2E y regresión del recorrido comercial completo. |
+| 2 | Implementar T-026 | Confirmación administrativa de pago con auditoría, idempotencia y notificación. |
+| 3 | Ejecutar T-027 | E2E y regresión del recorrido comercial completo. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 
