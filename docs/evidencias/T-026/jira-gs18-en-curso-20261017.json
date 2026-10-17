@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tarea": "T-026",
+  "jira": "GS-18",
+  "estado": "EN_CURSO",
+  "sha": "0dcc48fd4bc8",
+  "resumen": "Inicio de la pantalla de validación administrativa de pago con confirmación explícita y trazabilidad.",
+  "evidencia": {
+    "implementador": "implementacion-confirmacion-pago",
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": false,
+    "bloqueos_externos": []
+  }
+}

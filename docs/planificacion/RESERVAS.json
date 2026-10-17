@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-026",
+      "jira": "GS-17, GS-18",
+      "estado": "ACTIVA",
+      "agente": "implementacion-confirmacion-pago",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261017T2330Z-pago",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Registro administrativo idempotente de pago sobre cotizacion aprobada, auditoria, notificacion y pantalla de confirmacion en Procesos",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:pagos", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-17T23:30:00Z",
+      "ultima_actividad_utc": "2026-10-17T23:30:00Z",
+      "cerrada_utc": null,
+      "nota": "Reserva publicada despues de completar T-021 y T-024. No incluye pasarela bancaria ni montos bancarios obligatorios."
+    },
+    {
       "tarea": "T-024",
       "jira": "GS-61",
       "estado": "COMPLETADA",
