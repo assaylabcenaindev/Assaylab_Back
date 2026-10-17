@@ -5,7 +5,7 @@
     {
       "tarea": "T-021",
       "jira": "GS-14, GS-15",
-      "estado": "ACTIVA",
+      "estado": "TRANSFERIDA",
       "agente": "implementacion-portal-cliente",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente",
@@ -15,9 +15,26 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:portal", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-16T14:15:48Z",
-      "ultima_actividad_utc": "2026-10-16T14:15:48Z",
+      "ultima_actividad_utc": "2026-10-17T14:50:00Z",
+      "cerrada_utc": "2026-10-17T14:50:00Z",
+      "nota": "Nucleo publicado en BE ca0aa5c y FE c70037b, CI y QA independiente aprobados. T-021 queda EN_QA y transfiere a T-025 la notificacion interna necesaria para completar PR-POR-04."
+    },
+    {
+      "tarea": "T-025",
+      "jira": "GS-62, GS-14",
+      "estado": "ACTIVA",
+      "agente": "implementacion-notificaciones-internas",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261017T1450Z-notificaciones",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Notificaciones internas por usuario o rol, lectura individual, campana Angular 20 y evento de decision del cliente",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:notificaciones", "SHARED-FE", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-17T14:50:00Z",
+      "ultima_actividad_utc": "2026-10-17T14:50:00Z",
       "cerrada_utc": null,
-      "nota": "T-013, T-022, T-023 y T-028 estan disponibles. La implementacion inicia sin esperar formatos oficiales y conserva datos/plantillas sinteticos claramente identificados."
+      "nota": "Continua sobre el nucleo T-021 validado. Publica primero contrato backend y migracion; despues campana interna. No se agrega al layout del cliente."
     },
     {
       "tarea": "T-007",
