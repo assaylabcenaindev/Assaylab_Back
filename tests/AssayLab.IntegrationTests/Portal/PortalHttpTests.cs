@@ -92,7 +92,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.Conflict, (await clienteA.SendAsync(CrearRespuesta(procesoA.CotizacionId, "decision-a", "RECHAZAR", null))).StatusCode);
 
         var bandeja = await interno.GetFromJsonAsync<JsonBandejaNotificaciones>("/api/v1/notificaciones?noLeidas=true");
-        var notificacion = Assert.Single(bandeja!.Items, x => x.EntidadId == procesoA.CotizacionId.ToString());
+        Assert.Contains(bandeja!.Items, x => x.EntidadId == procesoA.CotizacionId.ToString() && x.Evento == "COTIZACION_ENVIADA");
+        var notificacion = Assert.Single(bandeja.Items, x => x.EntidadId == procesoA.CotizacionId.ToString() && x.Evento == "COTIZACION_APROBAR");
         Assert.Equal("COTIZACION_APROBAR", notificacion.Evento);
         Assert.True(bandeja.TotalNoLeidas > 0);
         Assert.Equal(HttpStatusCode.NoContent, (await interno.PostAsync($"/api/v1/notificaciones/{notificacion.Id}/leer", null)).StatusCode);

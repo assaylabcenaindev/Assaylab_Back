@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Api.Documentos;
+using AssayLab.Api.Notificaciones;
 using AssayLab.Api.Portal;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
@@ -294,6 +295,7 @@ public static class EndpointsCotizaciones
         IAuditoria auditoria,
         ServicioDocumentosCotizacion documentos,
         ServicioPortalCliente portal,
+        ServicioNotificaciones notificaciones,
         CancellationToken ct)
     {
         var clave = http.Headers["Idempotency-Key"].ToString().Trim();
@@ -373,6 +375,14 @@ public static class EndpointsCotizaciones
             cotizacion.Emitir(clave, usuarioId, DateTime.UtcNow);
             documentoGuardado = await documentos.GenerarYGuardarAsync(cotizacion, ct);
             solicitud.MarcarCotizada();
+            await notificaciones.PublicarParaRolesAsync(
+                ["ADMIN", "SECRETARIA", "DIRECCION_TECNICA"],
+                "COTIZACION_ENVIADA",
+                "Cotización enviada",
+                $"La cotización {cotizacion.NumeroOrden} V{cotizacion.NumeroVersion} fue emitida al cliente.",
+                "Cotizacion",
+                cotizacion.Id.ToString(),
+                ct);
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "Cotizacion",
                 cotizacion.Id.ToString(),

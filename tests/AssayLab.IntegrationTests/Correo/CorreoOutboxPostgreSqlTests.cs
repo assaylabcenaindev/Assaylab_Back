@@ -1,11 +1,14 @@
 using AssayLab.Api.Correo;
+using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Correo;
+using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using AssayLab.IntegrationTests.Auditoria;
 using AssayLab.IntegrationTests.Persistencia;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +25,7 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         await migrador.Database.MigrateAsync();
         var reloj = new RelojPrueba(new DateTimeOffset(2026, 10, 15, 14, 30, 0, TimeSpan.Zero));
         await using var servicios = CrearServicios(reloj);
+        await CrearAdministradorAsync(servicios);
 
         Guid correoId;
         using (var alcance = servicios.CreateScope())
@@ -57,6 +61,7 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
             Assert.Equal(2, fallido.Intentos);
             Assert.Equal(nameof(InvalidOperationException), fallido.UltimoError);
             Assert.Single(await db.NotificacionesCorreoFallido.Where(x => x.CorreoSalidaId == correoId).ToListAsync());
+            Assert.Single(await db.NotificacionesInternas.Where(x => x.Evento == "CORREO_FALLIDO" && x.EntidadId == correoId.ToString()).ToListAsync());
             fallido.SolicitarReintentoManual(reloj.GetUtcNow().UtcDateTime);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
@@ -90,17 +95,38 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         servicios.AddSingleton<IConfiguration>(configuracion);
         servicios.AddSingleton(reloj);
         servicios.AddSingleton<TimeProvider>(reloj);
-        servicios.AddDataProtection();
         servicios.AddDbContext<AssayLabDbContext>(opciones => opciones
             .UsarPostgreSqlAssayLab(fixture.Conexion)
             .AddInterceptors(new FechasUtcInterceptor(reloj)));
+        servicios.AgregarIdentidad();
         servicios.AddSingleton<IContextoAuditoria>(ContextoAuditoriaPrueba.Vacio);
         servicios.AddScoped<IAuditoria, AuditoriaEf>();
         servicios.AddScoped<ServicioBandejaCorreo>();
+        servicios.AddScoped<ServicioNotificaciones>();
         servicios.AddScoped<ProcesadorCorreo>();
         servicios.AddSingleton<ProveedorCorreoPrueba>();
         servicios.AddSingleton<IProveedorCorreo>(sp => sp.GetRequiredService<ProveedorCorreoPrueba>());
         return servicios.BuildServiceProvider();
+    }
+
+    private static async Task CrearAdministradorAsync(IServiceProvider servicios)
+    {
+        using var alcance = servicios.CreateScope();
+        var roles = alcance.ServiceProvider.GetRequiredService<RoleManager<RolAssayLab>>();
+        if (!await roles.RoleExistsAsync("ADMIN"))
+            Assert.True((await roles.CreateAsync(new RolAssayLab("ADMIN"))).Succeeded);
+        var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        var admin = new UsuarioAssayLab
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = $"correo-admin-{Guid.NewGuid():N}@prueba.local",
+            Email = $"correo-admin-{Guid.NewGuid():N}@prueba.local",
+            Nombre = "Administración de prueba",
+            EmailConfirmed = true,
+        };
+        admin.UserName = admin.Email;
+        Assert.True((await usuarios.CreateAsync(admin, "CorreoPrueba!2026")).Succeeded);
+        Assert.True((await usuarios.AddToRoleAsync(admin, "ADMIN")).Succeeded);
     }
 
     private sealed class ProveedorCorreoPrueba : IProveedorCorreo

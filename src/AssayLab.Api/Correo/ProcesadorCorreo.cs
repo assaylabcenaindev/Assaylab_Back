@@ -1,4 +1,5 @@
 using System.Data;
+using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
 using AssayLab.Infrastructure.Correo;
@@ -12,6 +13,7 @@ public sealed class ProcesadorCorreo(
     ServicioBandejaCorreo bandeja,
     IProveedorCorreo proveedor,
     IAuditoria auditoria,
+    ServicioNotificaciones notificaciones,
     TimeProvider reloj,
     IConfiguration configuracion)
 {
@@ -64,6 +66,14 @@ public sealed class ProcesadorCorreo(
                 {
                     if (!await db.NotificacionesCorreoFallido.AnyAsync(x => x.CorreoSalidaId == reclamado.Correo.Id, ct))
                         db.NotificacionesCorreoFallido.Add(new NotificacionCorreoFallido(reclamado.Correo.Id));
+                    await notificaciones.PublicarParaRolesAsync(
+                        ["ADMIN", "SECRETARIA"],
+                        "CORREO_FALLIDO",
+                        "Envío de correo fallido",
+                        "Un mensaje agotó sus reintentos y requiere revisión manual.",
+                        "CorreoSalida",
+                        reclamado.Correo.Id.ToString(),
+                        ct);
                     auditoria.Registrar(new EventoAuditoriaNegocio("CorreoSalida", reclamado.Correo.Id.ToString(), "CORREO_FALLIDO", "RECHAZADO"));
                 }
             }
