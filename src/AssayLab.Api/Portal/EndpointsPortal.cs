@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Api.Documentos;
+using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Portal;
@@ -203,6 +204,7 @@ public static class EndpointsPortal
         ClaimsPrincipal principal,
         AssayLabDbContext db,
         IAuditoria auditoria,
+        ServicioNotificaciones notificaciones,
         TimeProvider reloj,
         CancellationToken ct)
     {
@@ -247,6 +249,14 @@ public static class EndpointsPortal
                 throw new InvalidOperationException("Solo una solicitud cotizada puede solicitar recotización.");
             var respuesta = new RespuestaCotizacionCliente(cuenta.Id, id, decision, comentario, clave, reloj.GetUtcNow().UtcDateTime);
             db.RespuestasCotizacionCliente.Add(respuesta);
+            await notificaciones.PublicarParaRolesAsync(
+                ["ADMIN", "SECRETARIA", "DIRECCION_TECNICA"],
+                $"COTIZACION_{Decision(decision)}",
+                TituloDecision(decision),
+                $"El cliente respondió la cotización {cotizacion.NumeroOrden} V{cotizacion.NumeroVersion}.",
+                "Cotizacion",
+                id.ToString(),
+                ct);
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "Cotizacion", id.ToString(), "COTIZACION_RESPONDIDA_CLIENTE", "OK",
                 DespuesJson: JsonSerializer.Serialize(new { decision = decision.ToString(), comentarioPresente = comentario is not null })));

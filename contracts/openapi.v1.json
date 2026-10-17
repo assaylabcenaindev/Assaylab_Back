@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5099/"
+      "url": "http://localhost/"
     }
   ],
   "paths": {
@@ -2168,6 +2168,84 @@
           }
         ]
       }
+    },
+    "/api/v1/notificaciones": {
+      "get": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "operationId": "ListarNotificaciones",
+        "parameters": [
+          {
+            "name": "noLeidas",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BandejaNotificaciones"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/notificaciones/{id}/leer": {
+      "post": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "operationId": "MarcarNotificacionLeida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2365,6 +2443,29 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "BandejaNotificaciones": {
+        "required": [
+          "items",
+          "totalNoLeidas"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificacionResumen"
+            }
+          },
+          "totalNoLeidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3611,6 +3712,57 @@
           }
         }
       },
+      "NotificacionResumen": {
+        "required": [
+          "id",
+          "evento",
+          "titulo",
+          "mensaje",
+          "entidadTipo",
+          "entidadId",
+          "creadaEn",
+          "leidaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evento": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "entidadTipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entidadId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creadaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "NuevaVersionRequest": {
         "required": [
           "motivo"
@@ -4593,6 +4745,9 @@
     },
     {
       "name": "Correo"
+    },
+    {
+      "name": "Notificaciones"
     }
   ]
 }

@@ -1,6 +1,7 @@
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Notificaciones;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
@@ -44,6 +45,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<CuentaPortalCliente> CuentasPortalClientes => Set<CuentaPortalCliente>();
     public DbSet<TokenActivacionPortal> TokensActivacionPortal => Set<TokenActivacionPortal>();
     public DbSet<RespuestaCotizacionCliente> RespuestasCotizacionCliente => Set<RespuestaCotizacionCliente>();
+    public DbSet<NotificacionInterna> NotificacionesInternas => Set<NotificacionInterna>();
+    public DbSet<NotificacionDestinatario> NotificacionesDestinatarios => Set<NotificacionDestinatario>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -306,6 +309,25 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
             e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<NotificacionInterna>(e =>
+        {
+            e.ToTable("notificacion");
+            e.Property(x => x.Evento).HasMaxLength(100);
+            e.Property(x => x.Titulo).HasMaxLength(200);
+            e.Property(x => x.Mensaje).HasMaxLength(1000);
+            e.Property(x => x.EntidadTipo).HasMaxLength(100);
+            e.Property(x => x.EntidadId).HasMaxLength(100);
+            e.HasIndex(x => new { x.Evento, x.EntidadTipo, x.EntidadId });
+        });
+        modelBuilder.Entity<NotificacionDestinatario>(e =>
+        {
+            e.ToTable("notificacion_destinatario");
+            e.HasKey(x => new { x.NotificacionId, x.UsuarioId });
+            e.HasIndex(x => new { x.UsuarioId, x.LeidaEn });
+            e.HasOne(x => x.Notificacion).WithMany(x => x.Destinatarios)
+                .HasForeignKey(x => x.NotificacionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {

@@ -31,6 +31,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using var interno = fabrica.CreateClient();
         var secretaria = await CrearUsuarioAsync(fabrica.Services, "portal-secretaria", "SECRETARIA");
         await AutenticarAsync(interno, secretaria.Email!, ClaveInterna);
+        using var internoDos = fabrica.CreateClient();
+        var secretariaDos = await CrearUsuarioAsync(fabrica.Services, "portal-secretaria-dos", "SECRETARIA");
+        await AutenticarAsync(internoDos, secretariaDos.Email!, ClaveInterna);
 
         var procesoA = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-a", "portal-a@prueba.local");
         var procesoB = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-b", "portal-b@prueba.local");
@@ -87,6 +90,17 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal("APROBAR", aprobada.Decision);
         Assert.Equal(HttpStatusCode.OK, (await clienteA.SendAsync(CrearRespuesta(procesoA.CotizacionId, "decision-a", "APROBAR", "Conforme"))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await clienteA.SendAsync(CrearRespuesta(procesoA.CotizacionId, "decision-a", "RECHAZAR", null))).StatusCode);
+
+        var bandeja = await interno.GetFromJsonAsync<JsonBandejaNotificaciones>("/api/v1/notificaciones?noLeidas=true");
+        var notificacion = Assert.Single(bandeja!.Items, x => x.EntidadId == procesoA.CotizacionId.ToString());
+        Assert.Equal("COTIZACION_APROBAR", notificacion.Evento);
+        Assert.True(bandeja.TotalNoLeidas > 0);
+        Assert.Equal(HttpStatusCode.NoContent, (await interno.PostAsync($"/api/v1/notificaciones/{notificacion.Id}/leer", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await interno.PostAsync($"/api/v1/notificaciones/{notificacion.Id}/leer", null)).StatusCode);
+        var despuesLectura = await interno.GetFromJsonAsync<JsonBandejaNotificaciones>("/api/v1/notificaciones?noLeidas=true");
+        Assert.DoesNotContain(despuesLectura!.Items, x => x.Id == notificacion.Id);
+        var bandejaSegundoDestinatario = await internoDos.GetFromJsonAsync<JsonBandejaNotificaciones>("/api/v1/notificaciones?noLeidas=true");
+        Assert.Contains(bandejaSegundoDestinatario!.Items, x => x.Id == notificacion.Id && x.LeidaEn == null);
 
         var detalle = await clienteA.GetFromJsonAsync<JsonProcesoDetalle>($"/api/v1/portal/procesos/{procesoA.NumeroOrden}");
         Assert.Equal("Aprobada", detalle!.Estado);
@@ -323,4 +337,6 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonProcesoDetalle(string NumeroOrden, string Estado, IReadOnlyList<JsonCotizacionDetalle> Cotizaciones, IReadOnlyList<JsonHito> LineaTiempo);
     private sealed record JsonRespuesta(Guid Id, string Decision, string? Comentario);
     private sealed record JsonProblema(Dictionary<string, string[]> Errors);
+    private sealed record JsonNotificacion(Guid Id, string Evento, string? EntidadId, DateTime? LeidaEn);
+    private sealed record JsonBandejaNotificaciones(IReadOnlyList<JsonNotificacion> Items, int TotalNoLeidas);
 }

@@ -95,6 +95,8 @@ public sealed class OpenApiContratoTests
             AppContext.BaseDirectory,
             "..", "..", "..", "..", "..",
             "contracts", "openapi.v1.json"));
+        if (Environment.GetEnvironmentVariable("ASSAYLAB_ACTUALIZAR_OPENAPI") == "1")
+            await File.WriteAllTextAsync(rutaContrato, textoPublicado);
         var textoVersionado = await File.ReadAllTextAsync(rutaContrato);
         using var versionado = JsonDocument.Parse(textoVersionado);
 

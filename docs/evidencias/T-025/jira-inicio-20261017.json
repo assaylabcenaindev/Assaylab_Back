@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tarea": "T-025",
+  "jira": "GS-62",
+  "estado": "EN_PROGRESO",
+  "sha": "c1e88fdf9d7d40c2ec0d672292f258e8ab5cdc1e",
+  "resumen": "Inicia T-025 sobre el núcleo T-021 validado. Se implementarán notificaciones internas por usuario o rol, lectura individual, endpoints y campana Angular 20. Esta tarea completa la notificación pendiente de PR-POR-04 sin modificar fechas, sprint ni estimación.",
+  "evidencia": {
+    "reserva": "EQUIPO-01-20261017T1450Z-notificaciones",
+    "documento": "docs/planificacion/RESERVAS.json"
+  }
+}

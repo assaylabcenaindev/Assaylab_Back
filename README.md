@@ -41,6 +41,14 @@ En desarrollo, la API expone:
 
 El contrato versionado que consumirá el frontend está en `contracts/openapi.v1.json`. Cualquier cambio de endpoint debe actualizarlo en el mismo cambio.
 
+Para regenerarlo y comprobar que coincide con la API:
+
+```powershell
+$env:ASSAYLAB_ACTUALIZAR_OPENAPI = '1'
+dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj --filter FullyQualifiedName~DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad
+Remove-Item Env:ASSAYLAB_ACTUALIZAR_OPENAPI
+```
+
 La URL local exacta se muestra al iniciar la aplicación y también puede configurarse con `ASPNETCORE_URLS`.
 
 ## Estructura

@@ -651,6 +651,82 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("plantilla_documento", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionDestinatario", b =>
+                {
+                    b.Property<Guid>("NotificacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notificacion_id");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<DateTime?>("LeidaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leida_en");
+
+                    b.HasKey("NotificacionId", "UsuarioId");
+
+                    b.HasIndex("UsuarioId", "LeidaEn");
+
+                    b.ToTable("notificacion_destinatario", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionInterna", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EntidadId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("entidad_id");
+
+                    b.Property<string>("EntidadTipo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("entidad_tipo");
+
+                    b.Property<string>("Evento")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("evento");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("mensaje");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("titulo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Evento", "EntidadTipo", "EntidadId");
+
+                    b.ToTable("notificacion", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Numeracion.SecuenciaOrden", b =>
                 {
                     b.Property<int>("Anio")
@@ -1918,6 +1994,23 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("Plantilla");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionDestinatario", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Notificaciones.NotificacionInterna", "Notificacion")
+                        .WithMany("Destinatarios")
+                        .HasForeignKey("NotificacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Notificacion");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortal", b =>
                 {
                     b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
@@ -2130,6 +2223,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AssayLab.Domain.Cotizaciones.Cotizacion", b =>
                 {
                     b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionInterna", b =>
+                {
+                    b.Navigation("Destinatarios");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Cliente", b =>
