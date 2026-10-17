@@ -24,6 +24,8 @@ public sealed record ResultadoActivacionPortal(bool Exitosa, bool TokenInvalido,
     public static ResultadoActivacionPortal Correcto() => new(true, false, []);
 }
 
+public sealed record ResultadoReenvioCotizacion(CorreoSalida Correo, bool Creado);
+
 public sealed class ServicioPortalCliente(
     UserManager<UsuarioAssayLab> usuarios,
     AssayLabDbContext db,
@@ -129,6 +131,42 @@ public sealed class ServicioPortalCliente(
         auditoria.Registrar(new EventoAuditoriaNegocio(
             "CuentaPortal", cuenta.Id.ToString(), "CUENTA_PORTAL_PREPARADA", "OK",
             DespuesJson: JsonSerializer.Serialize(new { clienteId, cuentaNueva, cotizacionId = cotizacion.Id })));
+    }
+
+    public async Task<ResultadoReenvioCotizacion> ReenviarCotizacionAsync(
+        Cotizacion cotizacion,
+        string claveIdempotencia,
+        CancellationToken ct)
+    {
+        if (cotizacion.Estado != EstadoCotizacion.Emitida)
+            throw new ConflictoCuentaPortalException("Solo la cotización emitida vigente puede reenviarse.");
+        var email = cotizacion.ClienteEmail?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
+            throw new ConflictoCuentaPortalException("La cotización no contiene un correo de cliente.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(claveIdempotencia);
+
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:4600").TrimEnd('/');
+        var claveCorreo = $"reenvio:{cotizacion.Id:N}:{claveIdempotencia}";
+        var existia = db.CorreosSalida.Local.Any(x => x.ClaveIdempotencia == claveCorreo)
+            || await db.CorreosSalida.AnyAsync(x => x.ClaveIdempotencia == claveCorreo, ct);
+        var correo = await bandejaCorreo.EncolarAsync(
+            cotizacion.NumeroVersion == 1 ? TipoPlantillaCorreo.Cotizacion : TipoPlantillaCorreo.Recotizacion,
+            email,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
+                ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+            },
+            claveCorreo,
+            ct);
+        if (!existia)
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "Cotizacion",
+                cotizacion.Id.ToString(),
+                "COTIZACION_REENVIO_SOLICITADO",
+                "OK",
+                DespuesJson: JsonSerializer.Serialize(new { cotizacion.NumeroOrden, cotizacion.NumeroVersion, correoId = correo.Id })));
+        return new ResultadoReenvioCotizacion(correo, !existia);
     }
 
     public async Task<ResultadoActivacionPortal> ActivarAsync(string? token, string? nuevaClave, CancellationToken ct)

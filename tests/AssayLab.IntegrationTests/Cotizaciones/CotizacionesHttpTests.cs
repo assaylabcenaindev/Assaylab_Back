@@ -318,6 +318,43 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         Assert.True(await comprobacion.AuditoriaEventos.AnyAsync(x => x.EntidadId == primera.Id.ToString() && x.Accion == "INTEGRIDAD_DOCUMENTO_FALLIDA"));
     }
 
+    [Fact]
+    public async Task Procesos_BuscaPorCamposYReenviaSinNuevaActivacion()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var secretaria = await CrearUsuarioAsync(fabrica.Services, "procesos-qa", "SECRETARIA");
+        await AutenticarAsync(cliente, secretaria.Email!);
+        var emitida = await CrearYEmitirCotizacionAsync(cliente, fabrica.Services, "emitir-proceso-t024");
+
+        var porNombre = await cliente.GetFromJsonAsync<JsonPaginaProcesos>("/api/v1/procesos?nombre=cotizaci%C3%B3n&page=1&pageSize=20");
+        var proceso = Assert.Single(porNombre!.Items, x => x.NumeroOrden == emitida.NumeroOrden);
+        Assert.Equal(emitida.Id, proceso.CotizacionId);
+        Assert.Equal("Emitida", proceso.EstadoCotizacion);
+
+        var porIdentificacion = await cliente.GetFromJsonAsync<JsonPaginaProcesos>($"/api/v1/procesos?identificacion={proceso.ClienteIdentificacion}");
+        Assert.Contains(porIdentificacion!.Items, x => x.NumeroOrden == emitida.NumeroOrden);
+        var porOrden = await cliente.GetFromJsonAsync<JsonPaginaProcesos>($"/api/v1/procesos?numeroOrden={Uri.EscapeDataString(emitida.NumeroOrden)}");
+        Assert.Single(porOrden!.Items);
+
+        int activacionesAntes;
+        await using (var antes = fixture.CrearContexto())
+            activacionesAntes = await antes.CorreosSalida.CountAsync(x => x.ClaveIdempotencia.StartsWith("portal-activacion:"));
+
+        var reenvio = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/cotizaciones/{emitida.Id}/reenviar");
+        reenvio.Headers.TryAddWithoutValidation("Idempotency-Key", "reenvio-t024-001");
+        Assert.Equal(HttpStatusCode.Accepted, (await cliente.SendAsync(reenvio)).StatusCode);
+        var repetido = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/cotizaciones/{emitida.Id}/reenviar");
+        repetido.Headers.TryAddWithoutValidation("Idempotency-Key", "reenvio-t024-001");
+        Assert.Equal(HttpStatusCode.Accepted, (await cliente.SendAsync(repetido)).StatusCode);
+
+        await using var db = fixture.CrearContexto();
+        Assert.Equal(activacionesAntes, await db.CorreosSalida.CountAsync(x => x.ClaveIdempotencia.StartsWith("portal-activacion:")));
+        Assert.Equal(1, await db.CorreosSalida.CountAsync(x => x.ClaveIdempotencia == $"reenvio:{emitida.Id:N}:reenvio-t024-001"));
+        Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.EntidadId == emitida.Id.ToString() && x.Accion == "COTIZACION_REENVIO_SOLICITADO"));
+    }
+
     private static async Task<JsonCotizacion> CrearYEmitirCotizacionAsync(HttpClient cliente, IServiceProvider servicios, string clave)
     {
         var solicitud = await CrearSolicitudAsync(cliente, servicios, completa: true);
@@ -431,4 +468,6 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
     private sealed record JsonLinea(Guid Id, Guid AnalisisId, string Codigo, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
     private sealed record JsonCotizacion(Guid Id, Guid SolicitudId, string NumeroOrden, int NumeroVersion, string Estado, JsonCliente Cliente, IReadOnlyList<JsonLinea> Lineas, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, Guid? EmitidaPor, Guid? CotizacionOrigenId, string? MotivoVersion, Guid? DocumentoId, uint Version);
     private sealed record JsonPlantilla(Guid Id, string Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version);
+    private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProceso> Items, int Page, int PageSize, int Total);
+    private sealed record JsonProceso(Guid SolicitudId, string NumeroOrden, string ClienteNombre, string ClienteIdentificacion, Guid? CotizacionId, int? CotizacionVersion, string? EstadoCotizacion);
 }

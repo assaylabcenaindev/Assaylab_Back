@@ -221,6 +221,82 @@
         }
       }
     },
+    "/api/v1/cotizaciones/{id}/reenviar": {
+      "post": {
+        "tags": [
+          "Procesos"
+        ],
+        "summary": "Encola nuevamente la cotización vigente y el manual, sin contraseña ni activación.",
+        "operationId": "ReenviarCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 120 caracteres para reintentar el reenvío sin duplicarlo.",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReenvioCotizacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -2246,6 +2322,85 @@
           }
         ]
       }
+    },
+    "/api/v1/procesos": {
+      "get": {
+        "tags": [
+          "Procesos"
+        ],
+        "summary": "Busca procesos comerciales por cliente, identificación o número de orden.",
+        "operationId": "ListarProcesosInternos",
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identificacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "numeroOrden",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaProcesosRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3774,6 +3929,47 @@
           }
         }
       },
+      "PaginaProcesosRespuesta": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcesoInternoRespuesta"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginaSolicitudesRespuesta": {
         "required": [
           "items",
@@ -4264,6 +4460,94 @@
           }
         }
       },
+      "ProcesoInternoRespuesta": {
+        "required": [
+          "solicitudId",
+          "numeroOrden",
+          "clienteNombre",
+          "clienteIdentificacion",
+          "tipoServicio",
+          "estadoProceso",
+          "cotizacionId",
+          "cotizacionVersion",
+          "estadoCotizacion",
+          "total",
+          "emitidaEn",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "solicitudId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "clienteNombre": {
+            "type": "string"
+          },
+          "clienteIdentificacion": {
+            "type": "string"
+          },
+          "tipoServicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estadoProceso": {
+            "type": "string"
+          },
+          "cotizacionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "cotizacionVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estadoCotizacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "emitidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "RecuperacionAceptada": {
         "required": [
           "mensaje"
@@ -4293,6 +4577,23 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReenvioCotizacionRespuesta": {
+        "required": [
+          "correoId",
+          "cotizacionId"
+        ],
+        "type": "object",
+        "properties": {
+          "correoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cotizacionId": {
             "type": "string",
             "format": "uuid"
           }
@@ -4727,6 +5028,9 @@
     },
     {
       "name": "Portal"
+    },
+    {
+      "name": "Procesos"
     },
     {
       "name": "Identidad"

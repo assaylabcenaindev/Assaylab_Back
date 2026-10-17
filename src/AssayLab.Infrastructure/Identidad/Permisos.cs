@@ -11,6 +11,8 @@ public static class Permisos
     public const string SolicitudEditar = "SOLICITUD_EDITAR";
     public const string SolicitudConsultar = "SOLICITUD_CONSULTAR";
     public const string CotizacionEmitir = "COTIZACION_EMITIR";
+    public const string CotizacionReenviar = "COTIZACION_REENVIAR";
+    public const string ProcesosConsultar = "PROCESOS_CONSULTAR";
     public const string CorreosReintentar = "CORREOS_REINTENTAR";
     public const string PlantillasGestionar = "PLANTILLAS_GESTIONAR";
 
@@ -18,7 +20,7 @@ public static class Permisos
     [
         GestionarUsuarios, CatalogoGestionar, PreciosGestionar, "FORMULAS_GESTIONAR",
         PlantillasGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
-        "COTIZACION_REENVIAR", "PROCESOS_CONSULTAR", "PAGO_REGISTRAR", "OT_BANDEJA", "OT_TOMAR",
+        CotizacionReenviar, ProcesosConsultar, "PAGO_REGISTRAR", "OT_BANDEJA", "OT_TOMAR",
         "RESULTADO_REGISTRAR", "RESULTADO_CORREGIR", "OT_CERRAR", "INFORME_REVISAR",
         "INFORME_AUTORIZAR", "INFORME_FIRMAR", "VISTA_PREVIA_ENVIAR", ConsultarAuditoria,
         "NOTIFICACIONES_VER", PortalPropio,
@@ -28,9 +30,9 @@ public static class Permisos
     {
         ["ADMIN"] = Todos,
         ["DIRECCION_TECNICA"] = Todos,
-        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar, "COTIZACION_REENVIAR", "PROCESOS_CONSULTAR", "PAGO_REGISTRAR", "VISTA_PREVIA_ENVIAR", "NOTIFICACIONES_VER"],
+        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar, CotizacionReenviar, ProcesosConsultar, "PAGO_REGISTRAR", "VISTA_PREVIA_ENVIAR", "NOTIFICACIONES_VER"],
         ["ANALISTA"] = ["OT_BANDEJA", "OT_TOMAR", "RESULTADO_REGISTRAR", "RESULTADO_CORREGIR", "OT_CERRAR", "NOTIFICACIONES_VER"],
-        ["AUDITOR"] = [ConsultarAuditoria, "PROCESOS_CONSULTAR"],
+        ["AUDITOR"] = [ConsultarAuditoria, ProcesosConsultar],
         ["CLIENTE"] = [PortalPropio],
     };
 }

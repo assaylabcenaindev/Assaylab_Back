@@ -39,6 +39,16 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
                 128);
         }
 
+        if (string.Equals(operation.OperationId, "ReenviarCotizacion", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(
+                operation,
+                "Idempotency-Key",
+                "Clave única de hasta 120 caracteres para reintentar el reenvío sin duplicarlo.",
+                120);
+        }
+
         return Task.CompletedTask;
     }
 

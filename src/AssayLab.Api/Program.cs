@@ -12,6 +12,7 @@ using AssayLab.Api.Middleware;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Api.OpenApi;
 using AssayLab.Api.Portal;
+using AssayLab.Api.Procesos;
 using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
@@ -150,6 +151,7 @@ app.MapearCorreo();
 app.MapearDocumentos();
 app.MapearPortal();
 app.MapearNotificaciones();
+app.MapearProcesos();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
