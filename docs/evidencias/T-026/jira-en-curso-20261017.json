@@ -2,8 +2,8 @@
   "version": 1,
   "tarea": "T-026",
   "jira": "GS-17",
-  "estado": "EN_CURSO",
-  "sha": "0dcc48fd4bc8",
+  "estado": "EN_PROGRESO",
+  "sha": "febb48ef523cafb05b2f294ed35b1cfd51aa00cf",
   "resumen": "Inicio de la confirmación administrativa de pago sobre el portal y procesos comerciales ya integrados.",
   "evidencia": {
     "implementador": "implementacion-confirmacion-pago",
