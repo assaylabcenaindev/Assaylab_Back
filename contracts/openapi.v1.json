@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost/"
+      "url": "http://127.0.0.1:5087/"
     }
   ],
   "paths": {
@@ -285,6 +285,52 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{id}": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Consulta una orden de trabajo y sus análisis sin información comercial.",
+        "operationId": "ObtenerOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenTrabajoRespuesta"
                 }
               }
             }
@@ -4014,6 +4060,104 @@
           }
         }
       },
+      "OrdenTrabajoAnalisisRespuesta": {
+        "required": [
+          "id",
+          "muestraId",
+          "muestraNombre",
+          "analisisId",
+          "codigoAnalisis",
+          "descripcionAnalisis",
+          "metodoNorma",
+          "unidad",
+          "estado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "muestraId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "muestraNombre": {
+            "type": "string"
+          },
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigoAnalisis": {
+            "type": "string"
+          },
+          "descripcionAnalisis": {
+            "type": "string"
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidad": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estado": {
+            "type": "string"
+          }
+        }
+      },
+      "OrdenTrabajoRespuesta": {
+        "required": [
+          "id",
+          "solicitudId",
+          "cotizacionId",
+          "numeroOrden",
+          "estado",
+          "prioridad",
+          "creadaEn",
+          "analisis"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "solicitudId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cotizacionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "prioridad": {
+            "type": "string"
+          },
+          "creadaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "analisis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrdenTrabajoAnalisisRespuesta"
+            }
+          }
+        }
+      },
       "PaginaProcesosRespuesta": {
         "required": [
           "items",
@@ -5225,6 +5369,9 @@
     },
     {
       "name": "Pagos"
+    },
+    {
+      "name": "Órdenes de trabajo"
     },
     {
       "name": "Procesos"

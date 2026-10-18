@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Pagos;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
@@ -39,6 +41,8 @@ public static class EndpointsPagos
         if (!Guid.TryParse(usuarioTexto, out var usuarioId)) return Results.Unauthorized();
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({numeroOrden}, 0))", ct);
         var solicitud = await db.Solicitudes.SingleOrDefaultAsync(x => x.NumeroOrden == numeroOrden, ct);
         if (solicitud is null) return Results.NotFound();
         if (solicitud.Estado is not (EstadoSolicitud.Aprobada or EstadoSolicitud.Pagada))
@@ -53,7 +57,11 @@ public static class EndpointsPagos
         }
 
         var pago = await db.RegistrosPago.SingleOrDefaultAsync(x => x.SolicitudId == solicitud.Id, ct);
+        var ordenTrabajo = await db.OrdenesTrabajo.SingleOrDefaultAsync(x => x.SolicitudId == solicitud.Id, ct);
+        if (!entrada.Pagado && ordenTrabajo is not null)
+            return Results.Conflict(new { title = "El pago no puede rectificarse porque la orden de trabajo ya fue creada." });
         var antes = pago is null ? null : JsonSerializer.Serialize(Mapear(pago));
+        var ordenCreada = false;
         try
         {
             if (pago is null)
@@ -63,8 +71,29 @@ public static class EndpointsPagos
             }
             else pago.Actualizar(entrada.Pagado, entrada.Fecha, usuarioId, clave, entrada.Referencia, entrada.Observacion);
             solicitud.RegistrarPago(entrada.Pagado);
+
+            if (entrada.Pagado && ordenTrabajo is null)
+            {
+                var cotizacion = await db.Cotizaciones.Include(x => x.Lineas)
+                    .SingleOrDefaultAsync(x => x.SolicitudId == solicitud.Id && x.Estado == EstadoCotizacion.Emitida, ct);
+                var muestras = await db.Muestras.Where(x => x.SolicitudId == solicitud.Id).OrderBy(x => x.Id).ToListAsync(ct);
+                if (cotizacion is null || cotizacion.Lineas.Count == 0 || muestras.Count == 0)
+                    return Results.Conflict(new { title = "No existe una cotización aprobada con muestras y análisis para crear la orden de trabajo." });
+
+                ordenTrabajo = new OrdenTrabajo(
+                    solicitud.Id,
+                    cotizacion.Id,
+                    solicitud.NumeroOrden,
+                    from muestra in muestras
+                    from linea in cotizacion.Lineas
+                    select new AnalisisOrdenTrabajoEntrada(
+                        muestra.Id, muestra.Nombre, linea.AnalisisId, linea.Codigo, linea.Descripcion,
+                        linea.MetodoNorma, linea.Unidad));
+                db.OrdenesTrabajo.Add(ordenTrabajo);
+                ordenCreada = true;
+            }
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["pago"] = [ex.Message] }, statusCode: 422);
         }
@@ -74,6 +103,20 @@ public static class EndpointsPagos
             entrada.Pagado ? "PAGO_CONFIRMADO" : "PAGO_RECTIFICADO", entrada.Pagado ? "Pago confirmado" : "Pago rectificado",
             $"El proceso {solicitud.NumeroOrden} quedó marcado como {(entrada.Pagado ? "pagado" : "pendiente de pago")}.",
             "Solicitud", solicitud.Id.ToString(), ct);
+        if (ordenCreada)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "OrdenTrabajo", ordenTrabajo!.Id.ToString(), "ORDEN_TRABAJO_CREADA", "OK", DespuesJson: JsonSerializer.Serialize(new
+                {
+                    ordenTrabajo.NumeroOrden,
+                    Estado = ordenTrabajo.Estado.ToString(),
+                    CantidadAnalisis = ordenTrabajo.Analisis.Count,
+                })));
+            await notificaciones.PublicarParaRolesAsync(["ANALISTA"],
+                "OT_CREADA", "Nueva orden de trabajo",
+                $"La orden {ordenTrabajo.NumeroOrden} está disponible para análisis.",
+                "OrdenTrabajo", ordenTrabajo.Id.ToString(), ct);
+        }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Results.Ok(Mapear(pago));

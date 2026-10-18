@@ -34,6 +34,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using var internoDos = fabrica.CreateClient();
         var secretariaDos = await CrearUsuarioAsync(fabrica.Services, "portal-secretaria-dos", "SECRETARIA");
         await AutenticarAsync(internoDos, secretariaDos.Email!, ClaveInterna);
+        using var analista = fabrica.CreateClient();
+        var usuarioAnalista = await CrearUsuarioAsync(fabrica.Services, "portal-analista", "ANALISTA");
+        await AutenticarAsync(analista, usuarioAnalista.Email!, ClaveInterna);
 
         var procesoA = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-a", "portal-a@prueba.local");
         var procesoB = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-b", "portal-b@prueba.local");
@@ -93,10 +96,11 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
 
         var noAprobada = CrearPago(procesoB.NumeroOrden, "pago-no-aprobado", true);
         Assert.Equal(HttpStatusCode.Conflict, (await interno.SendAsync(noAprobada)).StatusCode);
-        var pago = CrearPago(procesoA.NumeroOrden, "pago-aprobado", true, "TRANSF-QA", "Verificado en prueba integrada");
-        var pagoHttp = await interno.SendAsync(pago);
-        Assert.Equal(HttpStatusCode.OK, pagoHttp.StatusCode);
-        var pagoRegistrado = (await pagoHttp.Content.ReadFromJsonAsync<JsonPago>())!;
+        var pagosConcurrentes = await Task.WhenAll(
+            interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-aprobado", true, "TRANSF-QA", "Verificado en prueba integrada")),
+            interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-aprobado", true, "TRANSF-QA", "Verificado en prueba integrada")));
+        Assert.All(pagosConcurrentes, respuesta => Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode));
+        var pagoRegistrado = (await pagosConcurrentes[0].Content.ReadFromJsonAsync<JsonPago>())!;
         Assert.True(pagoRegistrado.Pagado);
         Assert.Equal("TRANSF-QA", pagoRegistrado.Referencia);
         Assert.Equal(HttpStatusCode.OK, (await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-aprobado", true))).StatusCode);
@@ -123,12 +127,32 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal("APROBAR", Assert.Single(detalle.Cotizaciones).Decision);
         Assert.False(Assert.Single(detalle.Cotizaciones).PuedeResponder);
         Assert.Contains(detalle.LineaTiempo, x => x.Titulo == "Cotización aprobada");
+        Guid ordenTrabajoId;
         await using (var db = fixture.CrearContexto())
         {
             Assert.Equal(1, await db.RegistrosPago.CountAsync(x => x.SolicitudId == procesoPagado.SolicitudId));
+            var orden = await db.OrdenesTrabajo.Include(x => x.Analisis)
+                .SingleAsync(x => x.SolicitudId == procesoPagado.SolicitudId);
+            ordenTrabajoId = orden.Id;
+            Assert.Equal(procesoA.NumeroOrden, orden.NumeroOrden);
+            Assert.Equal(Domain.OrdenesTrabajo.EstadoOrdenTrabajo.Pendiente, orden.Estado);
+            Assert.Single(orden.Analisis);
             Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "PAGO_ADMINISTRATIVO_REGISTRADO"));
+            Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "ORDEN_TRABAJO_CREADA" && x.EntidadId == orden.Id.ToString()));
             Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "PAGO_CONFIRMADO" && x.EntidadId == procesoPagado.SolicitudId.ToString()));
+            Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "OT_CREADA" && x.EntidadId == orden.Id.ToString()));
         }
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}")).StatusCode);
+        var ordenHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}");
+        Assert.Equal(HttpStatusCode.OK, ordenHttp.StatusCode);
+        var ordenRespuesta = (await ordenHttp.Content.ReadFromJsonAsync<JsonOrdenTrabajo>())!;
+        Assert.Equal(procesoA.NumeroOrden, ordenRespuesta.NumeroOrden);
+        Assert.Equal("Pendiente", ordenRespuesta.Estado);
+        Assert.Single(ordenRespuesta.Analisis);
+
+        var rectificar = await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-rectificacion-posterior-ot", false));
+        Assert.Equal(HttpStatusCode.Conflict, rectificar.StatusCode);
     }
 
     private static HttpRequestMessage CrearPago(string numeroOrden, string clave, bool pagado, string? referencia = null, string? observacion = null)
@@ -372,6 +396,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonNotificacion(Guid Id, string Evento, string? EntidadId, DateTime? LeidaEn);
     private sealed record JsonBandejaNotificaciones(IReadOnlyList<JsonNotificacion> Items, int TotalNoLeidas);
     private sealed record JsonPago(bool Pagado, string? Referencia);
+    private sealed record JsonOrdenTrabajo(string NumeroOrden, string Estado, IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
+    private sealed record JsonOrdenTrabajoAnalisis(Guid MuestraId, Guid AnalisisId, string Estado);
     private sealed record JsonProcesoInterno(Guid SolicitudId, string EstadoProceso, bool? Pagado);
     private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProcesoInterno> Items);
 }

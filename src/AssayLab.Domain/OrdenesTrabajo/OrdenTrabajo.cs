@@ -1,0 +1,111 @@
+using AssayLab.Domain.Common;
+
+namespace AssayLab.Domain.OrdenesTrabajo;
+
+public enum EstadoOrdenTrabajo
+{
+    Pendiente,
+    EnProceso,
+    Completada,
+    EnviadaAInforme,
+}
+
+public enum EstadoOrdenTrabajoAnalisis
+{
+    Pendiente,
+    EnProceso,
+    Completado,
+}
+
+public enum PrioridadOrdenTrabajo
+{
+    Normal,
+    Urgente,
+}
+
+public sealed record AnalisisOrdenTrabajoEntrada(
+    Guid MuestraId,
+    string MuestraNombre,
+    Guid AnalisisId,
+    string CodigoAnalisis,
+    string DescripcionAnalisis,
+    string? MetodoNorma,
+    string? Unidad);
+
+[Auditable]
+public sealed class OrdenTrabajo : Entidad
+{
+    private OrdenTrabajo() { }
+
+    public OrdenTrabajo(
+        Guid solicitudId,
+        Guid cotizacionId,
+        string numeroOrden,
+        IEnumerable<AnalisisOrdenTrabajoEntrada> analisis,
+        PrioridadOrdenTrabajo prioridad = PrioridadOrdenTrabajo.Normal)
+    {
+        if (solicitudId == Guid.Empty) throw new ArgumentException("La solicitud es obligatoria.", nameof(solicitudId));
+        if (cotizacionId == Guid.Empty) throw new ArgumentException("La cotización aprobada es obligatoria.", nameof(cotizacionId));
+        SolicitudId = solicitudId;
+        CotizacionId = cotizacionId;
+        NumeroOrden = Requerido(numeroOrden, nameof(numeroOrden));
+        Estado = EstadoOrdenTrabajo.Pendiente;
+        Prioridad = prioridad;
+
+        ArgumentNullException.ThrowIfNull(analisis);
+        var entradas = analisis.ToArray();
+        if (entradas.Length == 0)
+            throw new ArgumentException("La orden de trabajo debe contener al menos un análisis.", nameof(analisis));
+        if (entradas.Any(x => x.MuestraId == Guid.Empty || x.AnalisisId == Guid.Empty))
+            throw new ArgumentException("Cada detalle requiere una muestra y un análisis.", nameof(analisis));
+        if (entradas.Select(x => new { x.MuestraId, x.AnalisisId }).Distinct().Count() != entradas.Length)
+            throw new ArgumentException("No se permite repetir un análisis para la misma muestra.", nameof(analisis));
+
+        foreach (var entrada in entradas)
+            Analisis.Add(new OrdenTrabajoAnalisis(Id, entrada));
+    }
+
+    public Guid SolicitudId { get; private set; }
+    public Guid CotizacionId { get; private set; }
+    public string NumeroOrden { get; private set; } = null!;
+    public EstadoOrdenTrabajo Estado { get; private set; }
+    public PrioridadOrdenTrabajo Prioridad { get; private set; }
+    public ICollection<OrdenTrabajoAnalisis> Analisis { get; } = [];
+
+    private static string Requerido(string? valor, string nombre) =>
+        string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
+}
+
+[Auditable]
+public sealed class OrdenTrabajoAnalisis : Entidad
+{
+    private OrdenTrabajoAnalisis() { }
+
+    internal OrdenTrabajoAnalisis(Guid ordenTrabajoId, AnalisisOrdenTrabajoEntrada entrada)
+    {
+        OrdenTrabajoId = ordenTrabajoId;
+        MuestraId = entrada.MuestraId;
+        MuestraNombre = Requerido(entrada.MuestraNombre, nameof(entrada.MuestraNombre));
+        AnalisisId = entrada.AnalisisId;
+        CodigoAnalisis = Requerido(entrada.CodigoAnalisis, nameof(entrada.CodigoAnalisis));
+        DescripcionAnalisis = Requerido(entrada.DescripcionAnalisis, nameof(entrada.DescripcionAnalisis));
+        MetodoNorma = Limpiar(entrada.MetodoNorma);
+        Unidad = Limpiar(entrada.Unidad);
+        Estado = EstadoOrdenTrabajoAnalisis.Pendiente;
+    }
+
+    public Guid OrdenTrabajoId { get; private set; }
+    public Guid MuestraId { get; private set; }
+    public string MuestraNombre { get; private set; } = null!;
+    public Guid AnalisisId { get; private set; }
+    public string CodigoAnalisis { get; private set; } = null!;
+    public string DescripcionAnalisis { get; private set; } = null!;
+    public string? MetodoNorma { get; private set; }
+    public string? Unidad { get; private set; }
+    public EstadoOrdenTrabajoAnalisis Estado { get; private set; }
+    public OrdenTrabajo OrdenTrabajo { get; private set; } = null!;
+
+    private static string Requerido(string? valor, string nombre) =>
+        string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+}

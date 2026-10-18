@@ -742,6 +742,143 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("secuencia_orden", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("CotizacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cotizacion_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("NumeroOrden")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("numero_orden");
+
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("prioridad");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitud_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CotizacionId");
+
+                    b.HasIndex("NumeroOrden")
+                        .IsUnique();
+
+                    b.HasIndex("SolicitudId")
+                        .IsUnique();
+
+                    b.ToTable("orden_trabajo", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajoAnalisis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("AnalisisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("analisis_id");
+
+                    b.Property<string>("CodigoAnalisis")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_analisis");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DescripcionAnalisis")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("descripcion_analisis");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("MetodoNorma")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("metodo_norma");
+
+                    b.Property<Guid>("MuestraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("muestra_id");
+
+                    b.Property<string>("MuestraNombre")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("muestra_nombre");
+
+                    b.Property<Guid>("OrdenTrabajoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("orden_trabajo_id");
+
+                    b.Property<string>("Unidad")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unidad");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalisisId");
+
+                    b.HasIndex("MuestraId");
+
+                    b.HasIndex("OrdenTrabajoId", "MuestraId", "AnalisisId")
+                        .IsUnique();
+
+                    b.ToTable("ot_analisis", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Pagos.RegistroPago", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2074,6 +2211,44 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("Notificacion");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Cotizaciones.Cotizacion", null)
+                        .WithMany()
+                        .HasForeignKey("CotizacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
+                        .WithOne()
+                        .HasForeignKey("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", "SolicitudId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajoAnalisis", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Catalogo.Analisis", null)
+                        .WithMany()
+                        .HasForeignKey("AnalisisId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Solicitudes.Muestra", null)
+                        .WithMany()
+                        .HasForeignKey("MuestraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", "OrdenTrabajo")
+                        .WithMany("Analisis")
+                        .HasForeignKey("OrdenTrabajoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrdenTrabajo");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Pagos.RegistroPago", b =>
                 {
                     b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
@@ -2300,6 +2475,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionInterna", b =>
                 {
                     b.Navigation("Destinatarios");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
+                {
+                    b.Navigation("Analisis");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Cliente", b =>
