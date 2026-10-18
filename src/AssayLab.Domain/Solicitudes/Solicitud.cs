@@ -155,6 +155,13 @@ public sealed class Solicitud : Entidad
         Estado = EstadoSolicitud.CerradaRechazada;
     }
 
+    public void RegistrarPago(bool pagado)
+    {
+        if (Estado is not (EstadoSolicitud.Aprobada or EstadoSolicitud.Pagada))
+            throw new InvalidOperationException("Solo un proceso con cotización aprobada puede registrar el pago.");
+        Estado = pagado ? EstadoSolicitud.Pagada : EstadoSolicitud.Aprobada;
+    }
+
     private void AplicarFacturacion(DatosFacturacionEntrada datos)
     {
         FacturacionRazonSocial = Limpiar(datos.RazonSocial);

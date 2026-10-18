@@ -49,6 +49,16 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
                 120);
         }
 
+        if (string.Equals(operation.OperationId, "RegistrarPagoAdministrativo", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(
+                operation,
+                "Idempotency-Key",
+                "Clave única de hasta 120 caracteres para reintentar la confirmación sin duplicarla.",
+                120);
+        }
+
         return Task.CompletedTask;
     }
 

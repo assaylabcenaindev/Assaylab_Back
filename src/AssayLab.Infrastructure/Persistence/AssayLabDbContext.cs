@@ -3,6 +3,7 @@ using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Notificaciones;
 using AssayLab.Domain.Numeracion;
+using AssayLab.Domain.Pagos;
 using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
@@ -47,6 +48,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<RespuestaCotizacionCliente> RespuestasCotizacionCliente => Set<RespuestaCotizacionCliente>();
     public DbSet<NotificacionInterna> NotificacionesInternas => Set<NotificacionInterna>();
     public DbSet<NotificacionDestinatario> NotificacionesDestinatarios => Set<NotificacionDestinatario>();
+    public DbSet<RegistroPago> RegistrosPago => Set<RegistroPago>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -328,6 +330,19 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasOne(x => x.Notificacion).WithMany(x => x.Destinatarios)
                 .HasForeignKey(x => x.NotificacionId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RegistroPago>(e =>
+        {
+            e.ToTable("registro_pago");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.SolicitudId).IsUnique();
+            e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
+            e.Property(x => x.Referencia).HasMaxLength(100);
+            e.Property(x => x.Observacion).HasMaxLength(500);
+            e.Property(x => x.ClaveIdempotencia).HasMaxLength(120);
+            e.HasOne<Solicitud>().WithOne().HasForeignKey<RegistroPago>(x => x.SolicitudId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {

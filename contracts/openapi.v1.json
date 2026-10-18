@@ -221,6 +221,91 @@
         }
       }
     },
+    "/api/v1/procesos/{numeroOrden}/pago": {
+      "post": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Registra o corrige la confirmación administrativa del pago de una cotización aprobada.",
+        "operationId": "RegistrarPagoAdministrativo",
+        "parameters": [
+          {
+            "name": "numeroOrden",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 120 caracteres para reintentar la confirmación sin duplicarla.",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagoRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/cotizaciones/{id}/reenviar": {
       "post": {
         "tags": [
@@ -4011,6 +4096,86 @@
           }
         }
       },
+      "PagoRequest": {
+        "required": [
+          "pagado",
+          "fecha",
+          "referencia",
+          "observacion"
+        ],
+        "type": "object",
+        "properties": {
+          "pagado": {
+            "type": "boolean"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "referencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PagoRespuesta": {
+        "required": [
+          "id",
+          "solicitudId",
+          "pagado",
+          "fecha",
+          "referencia",
+          "observacion",
+          "registradoPor",
+          "actualizadoEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "solicitudId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pagado": {
+            "type": "boolean"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "referencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "registradoPor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PlantillaDocumentoRespuesta": {
         "required": [
           "id",
@@ -4473,7 +4638,11 @@
           "estadoCotizacion",
           "total",
           "emitidaEn",
-          "version"
+          "version",
+          "pagado",
+          "fechaPago",
+          "referenciaPago",
+          "observacionPago"
         ],
         "type": "object",
         "properties": {
@@ -4545,6 +4714,31 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "pagado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "fechaPago": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "referenciaPago": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacionPago": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5028,6 +5222,9 @@
     },
     {
       "name": "Portal"
+    },
+    {
+      "name": "Pagos"
     },
     {
       "name": "Procesos"

@@ -93,10 +93,14 @@ public static class EndpointsProcesos
             })
             .ToListAsync(ct);
         var actuales = cotizaciones.GroupBy(c => c.SolicitudId).ToDictionary(g => g.Key, g => g.First());
+        var pagos = await db.RegistrosPago.AsNoTracking()
+            .Where(p => ids.Contains(p.SolicitudId))
+            .ToDictionaryAsync(p => p.SolicitudId, ct);
 
         var items = solicitudes.Select(s =>
         {
             actuales.TryGetValue(s.Id, out var cotizacion);
+            pagos.TryGetValue(s.Id, out var pago);
             return new ProcesoInternoRespuesta(
                 s.Id,
                 s.NumeroOrden,
@@ -109,7 +113,11 @@ public static class EndpointsProcesos
                 cotizacion?.Estado.ToString(),
                 cotizacion?.Total,
                 cotizacion?.EmitidaEn,
-                cotizacion?.Version);
+                cotizacion?.Version,
+                pago?.Pagado,
+                pago?.Fecha,
+                pago?.Referencia,
+                pago?.Observacion);
         }).ToArray();
         return Results.Ok(new PaginaProcesosRespuesta(items, pagina, tamanoPagina, total));
     }
@@ -167,6 +175,10 @@ public static class EndpointsProcesos
         string? EstadoCotizacion,
         decimal? Total,
         DateTime? EmitidaEn,
-        uint? Version);
+        uint? Version,
+        bool? Pagado,
+        DateOnly? FechaPago,
+        string? ReferenciaPago,
+        string? ObservacionPago);
     public sealed record ReenvioCotizacionRespuesta(Guid CorreoId, Guid CotizacionId);
 }

@@ -742,6 +742,69 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("secuencia_orden", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Pagos.RegistroPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("ClaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("clave_idempotencia");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("observacion");
+
+                    b.Property<bool>("Pagado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pagado");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("referencia");
+
+                    b.Property<Guid>("RegistradoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registrado_por");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitud_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveIdempotencia")
+                        .IsUnique();
+
+                    b.HasIndex("SolicitudId")
+                        .IsUnique();
+
+                    b.ToTable("registro_pago", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2009,6 +2072,15 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Notificacion");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Pagos.RegistroPago", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
+                        .WithOne()
+                        .HasForeignKey("AssayLab.Domain.Pagos.RegistroPago", "SolicitudId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Portal.CuentaPortal", b =>

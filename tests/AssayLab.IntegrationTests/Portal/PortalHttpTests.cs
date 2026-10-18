@@ -91,6 +91,21 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.OK, (await clienteA.SendAsync(CrearRespuesta(procesoA.CotizacionId, "decision-a", "APROBAR", "Conforme"))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await clienteA.SendAsync(CrearRespuesta(procesoA.CotizacionId, "decision-a", "RECHAZAR", null))).StatusCode);
 
+        var noAprobada = CrearPago(procesoB.NumeroOrden, "pago-no-aprobado", true);
+        Assert.Equal(HttpStatusCode.Conflict, (await interno.SendAsync(noAprobada)).StatusCode);
+        var pago = CrearPago(procesoA.NumeroOrden, "pago-aprobado", true, "TRANSF-QA", "Verificado en prueba integrada");
+        var pagoHttp = await interno.SendAsync(pago);
+        Assert.Equal(HttpStatusCode.OK, pagoHttp.StatusCode);
+        var pagoRegistrado = (await pagoHttp.Content.ReadFromJsonAsync<JsonPago>())!;
+        Assert.True(pagoRegistrado.Pagado);
+        Assert.Equal("TRANSF-QA", pagoRegistrado.Referencia);
+        Assert.Equal(HttpStatusCode.OK, (await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-aprobado", true))).StatusCode);
+
+        var procesosInternos = await interno.GetFromJsonAsync<JsonPaginaProcesos>($"/api/v1/procesos?numeroOrden={procesoA.NumeroOrden}");
+        var procesoPagado = Assert.Single(procesosInternos!.Items);
+        Assert.Equal("Pagada", procesoPagado.EstadoProceso);
+        Assert.True(procesoPagado.Pagado);
+
         var bandeja = await interno.GetFromJsonAsync<JsonBandejaNotificaciones>("/api/v1/notificaciones?noLeidas=true");
         Assert.Contains(bandeja!.Items, x => x.EntidadId == procesoA.CotizacionId.ToString() && x.Evento == "COTIZACION_ENVIADA");
         var notificacion = Assert.Single(bandeja.Items, x => x.EntidadId == procesoA.CotizacionId.ToString() && x.Evento == "COTIZACION_APROBAR");
@@ -104,10 +119,26 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Contains(bandejaSegundoDestinatario!.Items, x => x.Id == notificacion.Id && x.LeidaEn == null);
 
         var detalle = await clienteA.GetFromJsonAsync<JsonProcesoDetalle>($"/api/v1/portal/procesos/{procesoA.NumeroOrden}");
-        Assert.Equal("Aprobada", detalle!.Estado);
+        Assert.Equal("Pagada", detalle!.Estado);
         Assert.Equal("APROBAR", Assert.Single(detalle.Cotizaciones).Decision);
         Assert.False(Assert.Single(detalle.Cotizaciones).PuedeResponder);
         Assert.Contains(detalle.LineaTiempo, x => x.Titulo == "Cotización aprobada");
+        await using (var db = fixture.CrearContexto())
+        {
+            Assert.Equal(1, await db.RegistrosPago.CountAsync(x => x.SolicitudId == procesoPagado.SolicitudId));
+            Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "PAGO_ADMINISTRATIVO_REGISTRADO"));
+            Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "PAGO_CONFIRMADO" && x.EntidadId == procesoPagado.SolicitudId.ToString()));
+        }
+    }
+
+    private static HttpRequestMessage CrearPago(string numeroOrden, string clave, bool pagado, string? referencia = null, string? observacion = null)
+    {
+        var mensaje = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/procesos/{numeroOrden}/pago")
+        {
+            Content = JsonContent.Create(new { pagado, fecha = DateOnly.FromDateTime(DateTime.UtcNow), referencia, observacion }),
+        };
+        mensaje.Headers.TryAddWithoutValidation("Idempotency-Key", clave);
+        return mensaje;
     }
 
     [Fact]
@@ -340,4 +371,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonProblema(Dictionary<string, string[]> Errors);
     private sealed record JsonNotificacion(Guid Id, string Evento, string? EntidadId, DateTime? LeidaEn);
     private sealed record JsonBandejaNotificaciones(IReadOnlyList<JsonNotificacion> Items, int TotalNoLeidas);
+    private sealed record JsonPago(bool Pagado, string? Referencia);
+    private sealed record JsonProcesoInterno(Guid SolicitudId, string EstadoProceso, bool? Pagado);
+    private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProcesoInterno> Items);
 }

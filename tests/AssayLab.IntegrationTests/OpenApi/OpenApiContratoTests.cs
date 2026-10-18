@@ -82,6 +82,29 @@ public sealed class OpenApiContratoTests
     }
 
     [Fact]
+    public async Task ConfirmacionPago_DeclaraIdempotenciaSeguridadYRespuestasOperativas()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var operacion = documento.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/procesos/{numeroOrden}/pago")
+            .GetProperty("post");
+        Assert.True(operacion.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        var cabecera = Assert.Single(operacion.GetProperty("parameters").EnumerateArray(), parametro =>
+            parametro.GetProperty("in").GetString() == "header"
+            && parametro.GetProperty("name").GetString() == "Idempotency-Key");
+        Assert.True(cabecera.GetProperty("required").GetBoolean());
+        Assert.Equal(120, cabecera.GetProperty("schema").GetProperty("maxLength").GetInt32());
+        foreach (var estado in new[] { "200", "401", "403", "404", "409", "422" })
+            Assert.True(operacion.GetProperty("responses").TryGetProperty(estado, out _), $"Falta documentar {estado} al confirmar el pago.");
+    }
+
+    [Fact]
     public async Task DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad()
     {
         using var fabrica = new FabricaApi(null, "Development");
