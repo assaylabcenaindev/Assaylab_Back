@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-030",
+      "jira": "GS-21, GS-22",
+      "estado": "ACTIVA",
+      "agente": "implementacion-orden-trabajo",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261018T2250Z-orden-trabajo",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Creacion transaccional e idempotente de la orden de trabajo al confirmar el pago, detalle por muestra y analisis, consulta y notificacion a analistas",
+      "repos": ["BE"],
+      "recursos": ["REPO:BE", "MIGRACIONES", "CONTRATO:ot", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-18T22:50:08Z",
+      "ultima_actividad_utc": "2026-10-18T22:50:08Z",
+      "cerrada_utc": null,
+      "nota": "T-026 esta completada tecnicamente; T-030 inicia sobre BE 094978d. La reserva no incluye bandejas frontend de T-031 ni el documento OT de T-044."
+    },
+    {
       "tarea": "T-027",
       "jira": "GS-19, GS-20",
       "estado": "COMPLETADA",
