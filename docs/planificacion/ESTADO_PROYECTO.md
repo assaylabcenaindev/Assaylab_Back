@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-17.** R1 está cerrado técnicamente y conserva Angular 20. T-021, T-024 y T-025 están completadas técnicamente; el siguiente bloque de Sprint 2 es T-026 y después T-027. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-18.** R1 está cerrado técnicamente y conserva Angular 20. T-021, T-024, T-025 y T-026 están completadas técnicamente; queda T-027 para cerrar Sprint 2. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -65,7 +65,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-021 | GS-14, GS-15 | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; activación, aislamiento, proceso, documento, decisiones, auditoría y notificación probados. |
 | T-024 | GS-61 (sub. de GS-12) | COMPLETADA_TECNICAMENTE | `BE@ac042c2` + `FE@978fec5`; 37 unitarias, 71 integraciones, 98 frontend, CI y Playwright aprobados. |
 | T-025 | GS-62 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; 37 unitarias, 70 integraciones, 96 frontend, CI y Playwright aprobados. |
-| T-026 | GS-17, GS-18 | PENDIENTE | T-021 |
+| T-026 | GS-17, GS-18 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE aprobadas. |
 | T-027 | GS-19, GS-20 | PENDIENTE | R2 |
 | T-030 | GS-21, GS-22 | PENDIENTE | T-026 |
 | T-044 | GS-63 (sub. de GS-22) | PENDIENTE | T-030, T-023; formato X03 |
@@ -95,7 +95,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Release | Par probado (BE@sha + FE@sha) | Pruebas ejecutadas | % aprobadas | Defectos (crít/alto/medio/bajo) | Corregidos y re-probados |
 |---|---|---|---|---|---|
 | R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
-| R2 | `BE@ac042c2b51690dc7773e7b0ac111ec84617c5347 + FE@978fec5f6a84dddae38aae931829be4fe92ed368` (parcial hasta T-024/T-025) | 37 unitarias, 71 integraciones PostgreSQL, 98 FE y recorridos Playwright de portal/notificaciones/procesos | 100 % en controles ejecutados | 0/0/0/0 en T-021/T-024/T-025; faltan T-026 y T-027 | Roles, sesión, aislamiento, decisiones, notificaciones, procesos y recotización aprobados |
+| R2 | `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` (parcial hasta T-026) | 39 unitarias, 72 integraciones PostgreSQL, 99 FE; CI BE/FE y recorridos previos de portal/notificaciones/procesos | 100 % en controles ejecutados | 0/0/0/0 en T-021/T-024/T-025/T-026; falta T-027 | Flujo comercial hasta confirmación administrativa del pago aprobado |
 | R3 | — | — | — | — | — |
 | R4 | — | — | — | — | — |
 | R5 | — | — | — | — | — |

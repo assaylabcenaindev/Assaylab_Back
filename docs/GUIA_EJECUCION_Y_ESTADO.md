@@ -10,7 +10,7 @@ Documento operativo para clonar, levantar, demostrar y continuar AssayLab. La pl
 - Ejecución reproducible: Docker Compose con PostgreSQL, migrador, API y Nginx.
 - Pruebas: xUnit/Testcontainers, Karma/ChromeHeadless y Playwright para recorridos reales.
 
-Sprint 1 está cerrado técnicamente. Sprint 2 **no está cerrado todavía**: T-020, T-022, T-023, T-028, T-021 y T-025 están completas técnicamente; T-024, T-026 y T-027 continúan pendientes. T-007 mantiene únicamente la validación externa contra Supabase con clave rotada.
+Sprint 1 está cerrado técnicamente. Sprint 2 **no está cerrado todavía**: T-020, T-022, T-023, T-028, T-021, T-024, T-025 y T-026 están completas técnicamente; falta la regresión T-027. T-007 mantiene únicamente la validación externa contra Supabase con clave rotada.
 
 ## 2. Requisitos de una computadora nueva
 
@@ -182,7 +182,7 @@ Procedimiento completo: [`operaciones/POSTGRESQL_PORTABLE.md`](operaciones/POSTG
 | Sprint 1 / R1 | cerrado técnicamente | insumos y aceptación oficial no alteran el cierre técnico |
 | T-007 PostgreSQL portable | implementación y QA local completas | repetir contra Supabase después de rotar la clave |
 | T-008 UX | completada en `FE@d8acfac`; build, 70 pruebas, navegador y QA independiente aprobados | seguimiento de avisos dev no bloqueantes |
-| Sprint 2 comercial | parcial | T-021 portal/activación y T-025 notificaciones completas; faltan T-024 procesos, T-026 pago administrativo y T-027 E2E |
+| Sprint 2 comercial | parcial | flujo funcional hasta pago administrativo completo; falta T-027 E2E y cierre de release |
 | Laboratorio | pendiente | OT, fórmulas versionadas, bandejas y resultados |
 | Informe final | pendiente | vista previa, aprobación, firma, QR, emisión y descarga cliente |
 | Servicios externos | pendiente | AWS SES, dominio, VPS, TLS, respaldos y autorización de producción |

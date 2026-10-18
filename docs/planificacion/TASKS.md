@@ -523,7 +523,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-026 — Confirmación administrativa del pago
-- **Jira:** GS-17 (US 2.3) + GS-18 (Tarea 2.3.1) · Sprint 2 · **Estado:** PENDIENTE (T-021) · Complejidad: S · Riesgo: medio · Recursos: `MIGRACIONES`
+- **Jira:** GS-17 (US 2.3) + GS-18 (Tarea 2.3.1) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@dacec82` + `FE@d9eb8db`) · Complejidad: S · Riesgo: medio · Recursos: `MIGRACIONES`
 - **Resultado:** en procesos con cotización `APROBADA`, registrar "ya pagó cliente" Sí/No con fecha y usuario (referencia y observación opcionales); evento de notificación; listo para disparar la OT (T-030).
 - **Requisitos:** REQ-PAG-01; D-09.
 - **Alcance:** registro. **Exclusiones:** pasarela de pagos, montos bancarios.
@@ -534,7 +534,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** cotización no aprobada → 409 (PR-PAG-01); cambiar de Sí a No después de crear la OT → 409.
 - **Criterios de aceptación:** PR-PAG-01 aprobada; auditoría del registro.
 - **Pruebas:** U, A, UF.
-- **Evidencias:** reporte.
+- **Evidencias:** `docs/evidencias/T-026/README.md`; 39 unitarias, 72 integraciones PostgreSQL, 99 frontend y CI BE/FE aprobadas.
 - **Riesgos:** registro accidental → confirmación en UI y auditoría.
 - **Documentación:** manual de usuario.
 - **Conflictos:** `MIGRACIONES`.

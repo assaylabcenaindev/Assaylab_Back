@@ -5,7 +5,7 @@
     {
       "tarea": "T-026",
       "jira": "GS-17, GS-18",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-confirmacion-pago",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261017T2330Z-pago",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:pagos", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-17T23:30:00Z",
-      "ultima_actividad_utc": "2026-10-17T23:30:00Z",
-      "cerrada_utc": null,
-      "nota": "Reserva publicada despues de completar T-021 y T-024. No incluye pasarela bancaria ni montos bancarios obligatorios."
+      "ultima_actividad_utc": "2026-10-18T16:04:12Z",
+      "cerrada_utc": "2026-10-18T16:04:12Z",
+      "nota": "Pago administrativo publicado en BE dacec82 y FE d9eb8db. CI backend 39143080035, gobierno 39143079920 y CI frontend 39143080135 aprobados; 39/72/99 pruebas. La creación de OT y su bloqueo de rectificación pertenecen a T-030."
     },
     {
       "tarea": "T-024",

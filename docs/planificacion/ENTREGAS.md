@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-18 — T-026 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261017T2330Z-pago` / EQUIPO-01 / implementación, QA automatizada y documentación.
+- Resultado: registro y rectificación administrativa de pago sobre cotización aprobada, con permiso, idempotencia, auditoría, notificación y estado visible en Procesos/portal.
+- Par publicado: `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` en `developer`.
+- Pruebas: 39/39 unitarias, 72/72 integraciones PostgreSQL, 99/99 frontend, OpenAPI, builds y controles de seguridad aprobados.
+- CI: gobierno backend `39143079920`, QA backend `39143080035` y QA frontend `39143080135`.
+- Evidencia: `docs/evidencias/T-026/README.md` y `docs/manuales/manual-interno-sprint-2.md`.
+- Límite: T-030 creará la OT y aplicará el bloqueo de rectificación posterior; no existe pasarela ni conciliación bancaria.
+- Siguiente trabajo: T-027 para ejecutar la regresión completa y cerrar técnicamente Sprint 2.
+
 ## 2026-10-17 — T-024 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261017T2257Z-procesos` / EQUIPO-01 / implementación, controles automatizados y validación de navegador.

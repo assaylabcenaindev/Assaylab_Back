@@ -1,6 +1,6 @@
 # Histórico de tareas y aportes
 
-Última conciliación técnica: **2026-10-11** (America/Guayaquil). La conciliación Jira más reciente registrada sigue siendo la del 2026-10-08 hasta completar publicación y CI.
+Última conciliación técnica: **2026-10-18** (America/Guayaquil). Consultar `ESTADO_PROYECTO.md` y Jira para el estado vivo.
 
 Este documento conserva una vista verificable del trabajo integrado y de las contribuciones del equipo. Sus fuentes son `origin/developer` de ambos repositorios, `RESERVAS.json`, `ENTREGAS.md`, las evidencias versionadas y la lectura de Jira del 2026-10-08.
 
@@ -23,6 +23,7 @@ Este documento conserva una vista verificable del trabajo integrado y de las con
 | T-004 | GS-55 | Auditoría integrada en `766a74a`; 30/30 pruebas | COMPLETADA |
 | T-005 | GS-56 | Saneamiento frontend integrado en `dd878c3`; CI verificada | COMPLETADA |
 | T-015 | GS-9 | Motor de cálculo integrado en `e606c4b`; 26/26 pruebas | COMPLETADA |
+| T-026 | GS-17, GS-18 | Pago administrativo en `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE | COMPLETADA_TECNICAMENTE |
 
 ### Tareas con cierre técnico local y puertas de publicación pendientes
 

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-026",
+  "jira": "GS-17",
+  "estado": "COMPLETADA",
+  "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+  "resumen": "Confirmación administrativa de pago completada con persistencia PostgreSQL, idempotencia, permiso, auditoría, notificación, OpenAPI e interfaz Angular 20.",
+  "evidencia": {
+    "implementador": "implementacion-confirmacion-pago",
+    "revisor": "qa-automatizada-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-026/README.md; CI BE 39143080035; CI FE 39143080135",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test tests/AssayLab.UnitTests && dotnet test tests/AssayLab.IntegrationTests",
+        "reporte": "GitHub Actions 39143080035: formato, build, 39 unitarias y 72 integraciones PostgreSQL aprobadas",
+        "repo": "BE",
+        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39143080135 y validación local: build, seguridad y 99 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+      "FE": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}
