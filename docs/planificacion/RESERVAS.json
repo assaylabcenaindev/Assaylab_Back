@@ -5,7 +5,7 @@
     {
       "tarea": "T-030",
       "jira": "GS-21, GS-22",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-orden-trabajo",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261018T2250Z-orden-trabajo",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "MIGRACIONES", "CONTRATO:ot", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-18T22:50:08Z",
-      "ultima_actividad_utc": "2026-10-18T22:50:08Z",
-      "cerrada_utc": null,
-      "nota": "T-026 esta completada tecnicamente; T-030 inicia sobre BE 094978d. La reserva no incluye bandejas frontend de T-031 ni el documento OT de T-044."
+      "ultima_actividad_utc": "2026-10-18T23:09:01Z",
+      "cerrada_utc": "2026-10-18T23:09:01Z",
+      "nota": "Implementacion publicada en BE f6feb69. Formato/build, 41 unitarias, 72 integraciones PostgreSQL, OpenAPI, concurrencia y permisos aprobados; QA 39175053398 y gobierno 39175053417 verdes. T-031 y T-044 permanecen fuera de alcance."
     },
     {
       "tarea": "T-027",

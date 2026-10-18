@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-18 — T-030 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261018T2250Z-orden-trabajo` / EQUIPO-01 / implementación con QA automática independiente.
+- Resultado: el pago confirmado crea en la misma transacción una OT única con el número de la solicitud y un detalle por muestra/análisis cotizado; notifica a analistas y bloquea la rectificación posterior.
+- Código publicado: `BE@f6feb697396c17201315f546f37d82bbb28fd913`; frontend Angular 20 no modificado.
+- Pruebas: formato y build sin advertencias, 41/41 unitarias, 72/72 integraciones PostgreSQL, concurrencia, permisos y OpenAPI aprobados.
+- CI: gobierno `39175053417` y QA backend independiente `39175053398` aprobados.
+- Evidencia: `docs/evidencias/T-030/README.md`.
+- Límites: T-031 implementará bandejas y colaboración; T-044 generará el documento OT cuando se sustituya el prototipo X03.
+- Siguiente trabajo: T-044 y T-031 están técnicamente habilitadas.
+
 ## 2026-10-18 — T-027 — R2 COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261018T1610Z-qa-r2` / EQUIPO-01 / QA de release y coordinación.

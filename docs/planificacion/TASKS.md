@@ -549,7 +549,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Cierre:** 39 unitarias, 72 integraciones PostgreSQL y 99 pruebas Angular 20; CI BE/FE aprobado y recorrido Docker + Playwright hasta estado `Pagada`. Evidencia: `docs/evidencias/T-027/README.md`.
 
 ### T-030 — Orden de trabajo: creación y reglas
-- **Jira:** GS-21 (US 3.1) + GS-22 (Tarea 3.1.1) · Sprint 3 · **Estado:** PENDIENTE (T-026) · Complejidad: M · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:ot`
+- **Jira:** GS-21 (US 3.1) + GS-22 (Tarea 3.1.1) · Sprint 3 · **Estado:** COMPLETADA_TECNICAMENTE · Complejidad: M · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:ot`
 - **Resultado:** al registrar pago = Sí, en la misma transacción se crea la OT (una por solicitud, mismo número de orden) con un `ot_analisis` por cada análisis de la cotización aprobada y muestra; estado `PENDIENTE`; notificación a analistas.
 - **Requisitos:** REQ-OT-01, REQ-PAG-02.
 - **Alcance:** creación y reglas. **Exclusiones:** bandejas (T-031).
@@ -561,7 +561,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** doble confirmación concurrente → una sola OT (PR-OT-02).
 - **Criterios de aceptación:** PR-OT-01 y PR-OT-02 aprobadas.
 - **Pruebas:** U, I, A.
-- **Evidencias:** reporte.
+- **Evidencias:** `docs/evidencias/T-030/README.md`; 41/41 unitarias, 72/72 integraciones PostgreSQL y QA automática `39175053398` aprobadas sobre `BE@f6feb69`.
 - **Riesgos:** OT sin análisis por cotización vacía → bloqueado por regla de emisión (T-013).
 - **Documentación:** ARQUITECTURA §6.3.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:ot`.

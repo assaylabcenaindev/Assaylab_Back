@@ -200,8 +200,8 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-NOT-02 | T-022, T-051 | GS-14 (subtarea), GS-43 | — | PR-MAIL-02 | — |
 | REQ-PAG-01 | T-026 | GS-17, GS-18 | Registro Sí/No, fecha, usuario, referencia/observación opcionales, permiso, auditoría e idempotencia | 39 unitarias, 72 integraciones PostgreSQL y 99 frontend; CI BE/FE aprobado | `docs/evidencias/T-026/README.md` |
 | R2-MVP-02 | T-027 | GS-19, GS-20 | Regresión del flujo comercial desde solicitud/cotización hasta aprobación y pago, con recotización/V2 cubierta automáticamente | 39 unitarias, 72 integraciones PostgreSQL, 99 frontend, CI y Docker + Playwright | `docs/evidencias/T-027/README.md` |
-| REQ-PAG-02 | T-030 | GS-21, GS-22 | — | PR-OT-01 | — |
-| REQ-OT-01 | T-030 | GS-21, GS-22 | — | PR-OT-01, PR-OT-02 | — |
+| REQ-PAG-02 | T-030 | GS-21, GS-22 | Pago Sí crea la OT en la misma transacción PostgreSQL y bloquea rectificación posterior | PR-OT-01 aprobada; 72/72 integraciones | `docs/evidencias/T-030/README.md` |
+| REQ-OT-01 | T-030 | GS-21, GS-22 | OT única por solicitud, mismo número, estado Pendiente y detalle congelado por muestra/análisis | PR-OT-01 y PR-OT-02 aprobadas; QA `39175053398` | `docs/evidencias/T-030/README.md` |
 | REQ-OT-02 | T-031 | GS-24, GS-25 | — | PR-OT-03 | — |
 | REQ-OT-03 | T-031 | GS-24, GS-25 | — | PR-OT-04 | — |
 | REQ-OT-04 | T-031 | GS-24, GS-25 | — | PR-OT-05 | — |
