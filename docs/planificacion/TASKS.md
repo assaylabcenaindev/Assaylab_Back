@@ -534,7 +534,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** cotización no aprobada → 409 (PR-PAG-01); cambiar de Sí a No después de crear la OT → 409.
 - **Criterios de aceptación:** PR-PAG-01 aprobada; auditoría del registro.
 - **Pruebas:** U, A, UF.
-- **Evidencias:** `docs/evidencias/T-026/README.md`; 39 unitarias, 72 integraciones PostgreSQL, 99 frontend y CI BE/FE aprobadas.
+- **Evidencias:** backend `docs/evidencias/T-026/README.md`; 39 unitarias, 72 integraciones PostgreSQL, 99 frontend y CI BE/FE aprobadas.
 - **Riesgos:** registro accidental → confirmación en UI y auditoría.
 - **Documentación:** manual de usuario.
 - **Conflictos:** `MIGRACIONES`.

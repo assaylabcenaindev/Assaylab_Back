@@ -21,7 +21,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Par publicado: `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` en `developer`.
 - Pruebas: 39/39 unitarias, 72/72 integraciones PostgreSQL, 99/99 frontend, OpenAPI, builds y controles de seguridad aprobados.
 - CI: gobierno backend `39143079920`, QA backend `39143080035` y QA frontend `39143080135`.
-- Evidencia: `docs/evidencias/T-026/README.md` y `docs/manuales/manual-interno-sprint-2.md`.
+- Evidencia autoritativa: backend `docs/evidencias/T-026/README.md`; el manual interno se mantiene en `docs/manuales/manual-interno-sprint-2.md`.
 - Límite: T-030 creará la OT y aplicará el bloqueo de rectificación posterior; no existe pasarela ni conciliación bancaria.
 - Siguiente trabajo: T-027 para ejecutar la regresión completa y cerrar técnicamente Sprint 2.
 
