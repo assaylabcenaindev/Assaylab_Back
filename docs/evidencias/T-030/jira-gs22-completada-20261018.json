@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tarea": "T-030",
+  "jira": "GS-22",
+  "estado": "COMPLETADA",
+  "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+  "resumen": "Modelo, migración y contrato de OT completados: restricción única, serialización concurrente, consulta con OT_BANDEJA, bloqueo de rectificación, OpenAPI y evidencia verificable.",
+  "evidencia": {
+    "implementador": "implementacion-orden-trabajo",
+    "revisor": "Agente QA automático de GitHub Actions",
+    "revision_aprobada": true,
+    "revision_referencia": "GitHub Actions 39175053398 y 39175357431",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format AssayLab.sln --verify-no-changes --no-restore && dotnet build AssayLab.sln",
+        "reporte": "Formato aprobado; compilación con 0 advertencias y 0 errores",
+        "repo": "BE",
+        "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj --no-build",
+        "reporte": "72/72 integraciones; migraciones, concurrencia, permisos, auditoría y OpenAPI aprobados",
+        "repo": "BE",
+        "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "f6feb697396c17201315f546f37d82bbb28fd913"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

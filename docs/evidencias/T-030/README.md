@@ -7,6 +7,7 @@
 - Frontend de referencia no modificado: `FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b`.
 - Rama: `developer`; `main` no fue modificada.
 - Estado: **completada técnicamente**.
+- Jira: GS-21 y GS-22 verificadas en `Finalizada`; reejecución idempotente sin operaciones pendientes.
 
 ## Alcance implementado
 

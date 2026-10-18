@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tarea": "T-030",
+  "jira": "GS-21",
+  "estado": "COMPLETADA",
+  "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+  "resumen": "Orden de trabajo completada técnicamente: el pago confirmado crea de forma atómica una OT única con el mismo número, detalle por muestra/análisis, auditoría y notificación a analistas.",
+  "evidencia": {
+    "implementador": "implementacion-orden-trabajo",
+    "revisor": "Agente QA automático de GitHub Actions",
+    "revision_aprobada": true,
+    "revision_referencia": "GitHub Actions 39175053398 y 39175357431",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test tests/AssayLab.UnitTests/AssayLab.UnitTests.csproj --no-build",
+        "reporte": "41/41 pruebas unitarias aprobadas",
+        "repo": "BE",
+        "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj --no-build",
+        "reporte": "72/72 integraciones PostgreSQL aprobadas; PR-OT-01 y PR-OT-02 incluidas",
+        "repo": "BE",
+        "sha": "f6feb697396c17201315f546f37d82bbb28fd913",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "f6feb697396c17201315f546f37d82bbb28fd913"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

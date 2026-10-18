@@ -4,6 +4,13 @@
 
 Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).
 
+## Actualización 2026-10-18 — cierre técnico T-030
+
+- GS-21 y GS-22 pasaron de `En curso` a `Finalizada` después de la QA independiente sobre `BE@f6feb69`.
+- Los comentarios idempotentes registran 41/41 unitarias, 72/72 integraciones PostgreSQL, creación única concurrente, permisos, migración y OpenAPI.
+- La simulación posterior devolvió cero operaciones pendientes para ambas incidencias.
+- No se modificaron fechas, estimaciones, sprint, descripción humana, responsable ni etiquetas ajenas.
+
 ## Actualización 2026-10-15 — T-013/T-014/T-016
 
 - GS-8/T-013-T-014: simulación y aplicación propusieron únicamente un comentario idempotente de cierre; la incidencia ya estaba finalizada y no se reabrió.
@@ -237,3 +244,4 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | 2026-10-16 | Iniciar T-021 | GS-14, GS-15 | Tareas por hacer después de la conciliación | Ambas incidencias pasaron a En curso con comentarios idempotentes ligados a la reserva `EQUIPO-01-20261016T1415Z-portal-cliente`; segunda simulación sin operaciones. Fechas, estimaciones y sprint intactos. | EQUIPO-01 / coordinación |
 | 2026-10-18 | Cierre técnico T-026 | GS-17, GS-18 | En curso | Ambas incidencias pasaron a Finalizada con comentarios idempotentes sobre `BE@dacec82` + `FE@d9eb8db`, CI y 39/72/99 pruebas aprobadas. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint no se modificaron. | EQUIPO-01 / coordinación + QA automatizada |
 | 2026-10-18 | Cierre técnico T-027 / R2 | GS-19, GS-20 | En curso | Regresión integral aprobada sobre `BE@dacec82` + `FE@d9eb8db`: 39/72/99 pruebas, CI, pila Docker limpia y Playwright hasta estado `Pagada`. Se concilian a Finalizada sin modificar fechas, estimaciones ni sprint. | EQUIPO-01 / QA de release + coordinación |
+| 2026-10-18 | Cierre técnico T-030 | GS-21, GS-22 | En curso | Transición a Finalizada y comentarios idempotentes sobre `BE@f6feb69`; 41/41 unitarias, 72/72 integraciones, QA `39175053398` y gobierno `39175053417`. Relectura sin operaciones pendientes; fechas, estimaciones y sprint intactos. | EQUIPO-01 / coordinación + QA automática |
