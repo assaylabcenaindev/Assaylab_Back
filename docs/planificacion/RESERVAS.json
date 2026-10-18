@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-027",
+      "jira": "GS-19, GS-20",
+      "estado": "ACTIVA",
+      "agente": "qa-release-r2",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261018T1610Z-qa-r2",
+      "rol": "QA",
+      "alcance": "Regresion R2 completa desde solicitud y cotizacion hasta portal, recotizacion, aprobacion y pago administrativo",
+      "repos": ["BE", "FE"],
+      "recursos": ["CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-18T16:10:00Z",
+      "ultima_actividad_utc": "2026-10-18T16:10:00Z",
+      "cerrada_utc": null,
+      "nota": "QA sobre los SHA exactos publicados; no modifica producto ni usa servicios externos reales."
+    },
+    {
       "tarea": "T-026",
       "jira": "GS-17, GS-18",
       "estado": "COMPLETADA",

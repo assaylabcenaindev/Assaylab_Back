@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tarea": "T-027",
+  "jira": "GS-20",
+  "estado": "EN_PROGRESO",
+  "sha": "23cecdc0dd01b6bd8a3a2830edf8cbd4e9930c0b",
+  "resumen": "Inicio de pruebas E2E y regresión técnica del MVP 2 sobre el par publicado de backend y Angular 20.",
+  "evidencia": {
+    "implementador": "qa-release-r2",
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": false,
+    "bloqueos_externos": []
+  }
+}

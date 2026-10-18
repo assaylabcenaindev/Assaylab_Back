@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tarea": "T-027",
+  "jira": "GS-19",
+  "estado": "EN_PROGRESO",
+  "sha": "23cecdc0dd01b6bd8a3a2830edf8cbd4e9930c0b",
+  "resumen": "Inicio de la regresión integral R2 sobre el flujo comercial ya publicado, sin modificar fechas, sprint ni estimaciones.",
+  "evidencia": {
+    "implementador": "qa-release-r2",
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": false,
+    "bloqueos_externos": []
+  }
+}
