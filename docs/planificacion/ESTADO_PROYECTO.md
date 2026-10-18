@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-18.** R1 está cerrado técnicamente y conserva Angular 20. T-021, T-024, T-025 y T-026 están completadas técnicamente; queda T-027 para cerrar Sprint 2. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-18.** R1 y R2 están cerrados técnicamente y el frontend conserva Angular 20. El siguiente incremento es T-030, inicio funcional de Sprint 3. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-008 completada, T-007 en QA por Supabase y T-021/T-024/T-025 completadas técnicamente en Sprint 2. |
+| Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 continúa en QA por la validación externa de Supabase. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `ac042c2`: build/format, 37/37 unitarias y 71/71 integraciones PostgreSQL aprobadas. |
-| Frontend | Angular 20 en `978fec5`: build, seguridad, 98/98 pruebas y recorrido de procesos aprobado. |
-| Jira | GS-75/T-007 permanece En curso; GS-76/T-008 finalizada después de QA independiente. GS-14/15/17/18/19/20 fueron conciliadas a Tareas por hacer; fechas, estimaciones y sprints no se cambiaron. |
-| Reservas activas | T-021, T-024 y T-025 liberaron recursos tras publicar y validar; T-007 liberó recursos y conserva su pendiente externo en Jira. |
+| Backend | .NET 10 en `dacec82`: build/format, 39/39 unitarias y 72/72 integraciones PostgreSQL aprobadas. |
+| Frontend | Angular 20 en `d9eb8db`: build, seguridad, 99/99 pruebas y recorrido comercial aprobado. |
+| Jira | GS-14/15/17/18 ya están Finalizadas; GS-19/20 se cierran con la evidencia T-027. GS-75/T-007 conserva el pendiente externo. Fechas, estimaciones y sprints no se modifican. |
+| Reservas activas | T-027 libera sus recursos con este cierre; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
@@ -66,7 +66,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-024 | GS-61 (sub. de GS-12) | COMPLETADA_TECNICAMENTE | `BE@ac042c2` + `FE@978fec5`; 37 unitarias, 71 integraciones, 98 frontend, CI y Playwright aprobados. |
 | T-025 | GS-62 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; 37 unitarias, 70 integraciones, 96 frontend, CI y Playwright aprobados. |
 | T-026 | GS-17, GS-18 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE aprobadas. |
-| T-027 | GS-19, GS-20 | PENDIENTE | R2 |
+| T-027 | GS-19, GS-20 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas, CI y Docker + Playwright hasta `Pagada`. |
 | T-030 | GS-21, GS-22 | PENDIENTE | T-026 |
 | T-044 | GS-63 (sub. de GS-22) | PENDIENTE | T-030, T-023; formato X03 |
 | T-031 | GS-24, GS-25 | PENDIENTE | T-030 |
@@ -95,7 +95,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | Release | Par probado (BE@sha + FE@sha) | Pruebas ejecutadas | % aprobadas | Defectos (crít/alto/medio/bajo) | Corregidos y re-probados |
 |---|---|---|---|---|---|
 | R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
-| R2 | `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` (parcial hasta T-026) | 39 unitarias, 72 integraciones PostgreSQL, 99 FE; CI BE/FE y recorridos previos de portal/notificaciones/procesos | 100 % en controles ejecutados | 0/0/0/0 en T-021/T-024/T-025/T-026; falta T-027 | Flujo comercial hasta confirmación administrativa del pago aprobado |
+| R2 | `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` | 39 unitarias, 72 integraciones PostgreSQL, 99 FE; CI BE/FE y recorrido Docker + Playwright de activación, aprobación y pago | 100 % en controles ejecutados | 0/0/0/0 | Flujo comercial hasta confirmación administrativa del pago aprobado; evidencia T-027 publicada |
 | R3 | — | — | — | — | — |
 | R4 | — | — | — | — | — |
 | R5 | — | — | — | — | — |

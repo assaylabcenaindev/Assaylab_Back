@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "tarea": "T-027",
+  "jira": "GS-19",
+  "estado": "COMPLETADA",
+  "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+  "resumen": "Calidad MVP 2 completada con regresión automática, PostgreSQL real y recorrido Docker más Playwright hasta confirmación de pago.",
+  "evidencia": {
+    "implementador": "coordinacion-release-r2",
+    "revisor": "qa-release-r2-playwright-y-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-027/README.md; CI BE 39143080035; CI FE 39143080135",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet test AssayLab.sln -c Release",
+        "reporte": "39 unitarias y 72 integraciones PostgreSQL aprobadas; recotización, V2, portal y pago cubiertos",
+        "repo": "BE",
+        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm run build; npm run test:ci",
+        "reporte": "Angular 20, build, seguridad y 99 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "docker compose aislado más Playwright CLI",
+        "reporte": "Activación, cotización emitida, aprobación y pago Pagada comprobados; entorno eliminado",
+        "repo": "BE+FE",
+        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942+d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+      "FE": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

@@ -541,11 +541,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-027 — Calidad MVP 2
-- **Jira:** GS-19 (US 2.4) + GS-20 (Tarea 2.4.1) · Sprint 2 · **Estado:** PENDIENTE (T-016, T-020, T-021, T-024, T-025, T-026 integradas) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-19 (US 2.4) + GS-20 (Tarea 2.4.1) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@dacec82` + `FE@d9eb8db`) · Complejidad: M · Riesgo: medio
 - **Resultado:** R2 verificado: regresión de R1 + E del flujo solicitud → cotización → correo (proveedor de desarrollo) → portal → recotización → V2 → aprobación → pago; reporte y defectos.
 - **Requisitos / pruebas:** R2 de S03 Tabla 25; PR-COT-04, 06; PR-POR-*; PR-PRO-01; PR-NOT-01; PR-MAIL-01, 02; PR-PAG-01.
 - **Responsable / revisor:** `QA` (sesión distinta de las implementadoras); revisa `COORDINACION`.
 - **Criterios / evidencias:** sin defectos críticos abiertos; reporte con par de commits en `ESTADO_PROYECTO.md` §4.
+- **Cierre:** 39 unitarias, 72 integraciones PostgreSQL y 99 pruebas Angular 20; CI BE/FE aprobado y recorrido Docker + Playwright hasta estado `Pagada`. Evidencia: `docs/evidencias/T-027/README.md`.
 
 ### T-030 — Orden de trabajo: creación y reglas
 - **Jira:** GS-21 (US 3.1) + GS-22 (Tarea 3.1.1) · Sprint 3 · **Estado:** PENDIENTE (T-026) · Complejidad: M · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:ot`

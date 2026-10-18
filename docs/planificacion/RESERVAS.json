@@ -5,7 +5,7 @@
     {
       "tarea": "T-027",
       "jira": "GS-19, GS-20",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "qa-release-r2",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261018T1610Z-qa-r2",
@@ -15,9 +15,9 @@
       "recursos": ["CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-18T16:10:00Z",
-      "ultima_actividad_utc": "2026-10-18T16:10:00Z",
-      "cerrada_utc": null,
-      "nota": "QA sobre los SHA exactos publicados; no modifica producto ni usa servicios externos reales."
+      "ultima_actividad_utc": "2026-10-18T16:35:00Z",
+      "cerrada_utc": "2026-10-18T16:35:00Z",
+      "nota": "R2 aprobada sobre BE dacec82 y FE d9eb8db: 39/72/99 pruebas, CI y recorrido Docker + Playwright desde activacion y aprobacion hasta pago Pagada. Cero defectos criticos o altos; entorno QA eliminado."
     },
     {
       "tarea": "T-026",

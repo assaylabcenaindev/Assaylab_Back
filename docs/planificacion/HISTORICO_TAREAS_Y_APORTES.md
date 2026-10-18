@@ -24,6 +24,7 @@ Este documento conserva una vista verificable del trabajo integrado y de las con
 | T-005 | GS-56 | Saneamiento frontend integrado en `dd878c3`; CI verificada | COMPLETADA |
 | T-015 | GS-9 | Motor de cálculo integrado en `e606c4b`; 26/26 pruebas | COMPLETADA |
 | T-026 | GS-17, GS-18 | Pago administrativo en `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE | COMPLETADA_TECNICAMENTE |
+| T-027 | GS-19, GS-20 | Regresión R2 sobre `BE@dacec82` + `FE@d9eb8db`; CI, PostgreSQL y Playwright hasta `Pagada` | COMPLETADA_TECNICAMENTE |
 
 ### Tareas con cierre técnico local y puertas de publicación pendientes
 

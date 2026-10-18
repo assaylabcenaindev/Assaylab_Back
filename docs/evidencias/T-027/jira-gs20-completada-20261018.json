@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-027",
+  "jira": "GS-20",
+  "estado": "COMPLETADA",
+  "sha": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+  "resumen": "Pruebas del MVP 2 completadas sobre Angular 20 y la API con evidencia automatizada, persistente y visual sanitizada.",
+  "evidencia": {
+    "implementador": "coordinacion-release-r2",
+    "revisor": "qa-release-r2-playwright-y-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-027/README.md; cinco capturas sanitizadas; CI BE 39143080035; CI FE 39143080135",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "npm run build; npm run test:ci",
+        "reporte": "Angular 20 y 99 pruebas frontend aprobadas",
+        "repo": "FE",
+        "sha": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "Playwright CLI contra pila Docker limpia",
+        "reporte": "Cliente aprueba la V1 y usuario interno registra el pago; UI y API terminan en Pagada",
+        "repo": "BE+FE",
+        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942+d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "dacec8265d3d3a9e7a849ca95713d68be203b942",
+      "FE": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

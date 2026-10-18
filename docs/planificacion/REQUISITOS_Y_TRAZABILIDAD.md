@@ -199,6 +199,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-NOT-01 | T-025 | GS-14 (subtarea) | Campana Angular 20, contador, consulta de 50 elementos, lectura individual idempotente y eventos comerciales disponibles | 37 unitarias, 70 integraciones, 96 frontend, CI BE/FE y recorrido Playwright | `docs/evidencias/T-025/README.md` |
 | REQ-NOT-02 | T-022, T-051 | GS-14 (subtarea), GS-43 | — | PR-MAIL-02 | — |
 | REQ-PAG-01 | T-026 | GS-17, GS-18 | Registro Sí/No, fecha, usuario, referencia/observación opcionales, permiso, auditoría e idempotencia | 39 unitarias, 72 integraciones PostgreSQL y 99 frontend; CI BE/FE aprobado | `docs/evidencias/T-026/README.md` |
+| R2-MVP-02 | T-027 | GS-19, GS-20 | Regresión del flujo comercial desde solicitud/cotización hasta aprobación y pago, con recotización/V2 cubierta automáticamente | 39 unitarias, 72 integraciones PostgreSQL, 99 frontend, CI y Docker + Playwright | `docs/evidencias/T-027/README.md` |
 | REQ-PAG-02 | T-030 | GS-21, GS-22 | — | PR-OT-01 | — |
 | REQ-OT-01 | T-030 | GS-21, GS-22 | — | PR-OT-01, PR-OT-02 | — |
 | REQ-OT-02 | T-031 | GS-24, GS-25 | — | PR-OT-03 | — |
