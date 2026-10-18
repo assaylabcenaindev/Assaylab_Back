@@ -22,8 +22,8 @@
       {
         "comando": "Playwright CLI contra pila Docker limpia",
         "reporte": "Cliente aprueba la V1 y usuario interno registra el pago; UI y API terminan en Pagada",
-        "repo": "BE+FE",
-        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942+d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "repo": "BE",
+        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942",
         "resultado": "APROBADA"
       }
     ],

@@ -29,8 +29,8 @@
       {
         "comando": "docker compose aislado más Playwright CLI",
         "reporte": "Activación, cotización emitida, aprobación y pago Pagada comprobados; entorno eliminado",
-        "repo": "BE+FE",
-        "sha": "dacec8265d3d3a9e7a849ca95713d68be203b942+d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
+        "repo": "FE",
+        "sha": "d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b",
         "resultado": "APROBADA"
       }
     ],
