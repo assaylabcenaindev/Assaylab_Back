@@ -26,6 +26,13 @@ public sealed class OrdenTrabajoTests
         Assert.Equal("Humedad", detalle.DescripcionAnalisis);
         Assert.Equal("INEN 1", detalle.MetodoNorma);
         Assert.Equal("%", detalle.Unidad);
+        Assert.Null(orden.DocumentoId);
+
+        var documentoId = Guid.NewGuid();
+        orden.AsociarDocumento(documentoId);
+        orden.AsociarDocumento(documentoId);
+        Assert.Equal(documentoId, orden.DocumentoId);
+        Assert.Throws<InvalidOperationException>(() => orden.AsociarDocumento(Guid.NewGuid()));
     }
 
     [Fact]

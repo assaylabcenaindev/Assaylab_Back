@@ -5,11 +5,13 @@ namespace AssayLab.Domain.Documentos;
 public enum TipoPlantillaDocumento
 {
     Cotizacion,
+    OrdenTrabajo,
 }
 
 public enum CategoriaDocumento
 {
     Cotizacion,
+    OrdenTrabajo,
 }
 
 public sealed class PlantillaDocumento : Entidad

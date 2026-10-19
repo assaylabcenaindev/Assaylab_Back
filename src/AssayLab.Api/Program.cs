@@ -64,11 +64,14 @@ builder.Services.AddScoped<ServicioBandejaCorreo>();
 builder.Services.AddScoped<ProcesadorCorreo>();
 builder.Services.AddSingleton<IProveedorCorreo, ProveedorCorreoArchivoLocal>();
 builder.Services.AddSingleton<IGeneradorPdfCotizacion, GeneradorPdfCotizacionQuest>();
+builder.Services.AddSingleton<IGeneradorPdfOrdenTrabajo, GeneradorPdfOrdenTrabajoQuest>();
 var directorioDocumentos = builder.Configuration["Documentos:Directorio"];
 if (string.IsNullOrWhiteSpace(directorioDocumentos))
     directorioDocumentos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "archivos");
 builder.Services.AddSingleton<IAlmacenamientoArchivos>(new AlmacenamientoArchivosLocal(directorioDocumentos));
+builder.Services.AddScoped<ServicioArchivosDocumento>();
 builder.Services.AddScoped<ServicioDocumentosCotizacion>();
+builder.Services.AddScoped<ServicioDocumentosOrdenTrabajo>();
 builder.Services.AddScoped<ServicioPortalCliente>();
 builder.Services.AddScoped<ServicioNotificaciones>();
 if (builder.Configuration.GetValue("Correo:Worker:Habilitado", true)

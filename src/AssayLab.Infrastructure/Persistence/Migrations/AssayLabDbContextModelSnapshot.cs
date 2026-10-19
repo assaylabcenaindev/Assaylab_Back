@@ -760,6 +760,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("DocumentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("documento_id");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -791,6 +795,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CotizacionId");
+
+                    b.HasIndex("DocumentoId")
+                        .IsUnique()
+                        .HasFilter("documento_id IS NOT NULL");
 
                     b.HasIndex("NumeroOrden")
                         .IsUnique();
@@ -2218,6 +2226,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CotizacionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Documentos.ArchivoDocumento", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentoId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
                         .WithOne()

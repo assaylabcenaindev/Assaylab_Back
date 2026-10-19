@@ -70,7 +70,16 @@ public sealed class OrdenTrabajo : Entidad
     public string NumeroOrden { get; private set; } = null!;
     public EstadoOrdenTrabajo Estado { get; private set; }
     public PrioridadOrdenTrabajo Prioridad { get; private set; }
+    public Guid? DocumentoId { get; private set; }
     public ICollection<OrdenTrabajoAnalisis> Analisis { get; } = [];
+
+    public void AsociarDocumento(Guid documentoId)
+    {
+        if (documentoId == Guid.Empty) throw new ArgumentException("El documento es obligatorio.", nameof(documentoId));
+        if (DocumentoId is not null && DocumentoId != documentoId)
+            throw new InvalidOperationException("La orden de trabajo ya tiene un documento asociado.");
+        DocumentoId = documentoId;
+    }
 
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();

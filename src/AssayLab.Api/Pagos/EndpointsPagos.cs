@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using AssayLab.Api.Documentos;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Documentos;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Pagos;
 using AssayLab.Domain.Solicitudes;
@@ -30,7 +32,8 @@ public static class EndpointsPagos
 
     private static async Task<IResult> Registrar(
         string numeroOrden, PagoRequest entrada, ClaimsPrincipal principal, HttpRequest request,
-        AssayLabDbContext db, IAuditoria auditoria, ServicioNotificaciones notificaciones, CancellationToken ct)
+        AssayLabDbContext db, IAuditoria auditoria, ServicioNotificaciones notificaciones,
+        ServicioDocumentosOrdenTrabajo documentosOrdenTrabajo, CancellationToken ct)
     {
         var clave = request.Headers["Idempotency-Key"].ToString().Trim();
         if (string.IsNullOrWhiteSpace(clave) || clave.Length > 120)
@@ -62,6 +65,7 @@ public static class EndpointsPagos
             return Results.Conflict(new { title = "El pago no puede rectificarse porque la orden de trabajo ya fue creada." });
         var antes = pago is null ? null : JsonSerializer.Serialize(Mapear(pago));
         var ordenCreada = false;
+        ArchivoDocumento? documentoOrdenTrabajo = null;
         try
         {
             if (pago is null)
@@ -117,9 +121,31 @@ public static class EndpointsPagos
                 $"La orden {ordenTrabajo.NumeroOrden} está disponible para análisis.",
                 "OrdenTrabajo", ordenTrabajo.Id.ToString(), ct);
         }
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return Results.Ok(Mapear(pago));
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            if (ordenCreada)
+            {
+                documentoOrdenTrabajo = await documentosOrdenTrabajo.GenerarYGuardarAsync(ordenTrabajo!, usuarioId, ct);
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "OrdenTrabajo", ordenTrabajo!.Id.ToString(), "DOCUMENTO_OT_GENERADO", "OK",
+                    DespuesJson: JsonSerializer.Serialize(new
+                    {
+                        DocumentoId = documentoOrdenTrabajo.Id,
+                        documentoOrdenTrabajo.Sha256,
+                        documentoOrdenTrabajo.PlantillaDocumentoId,
+                    })));
+                await db.SaveChangesAsync(ct);
+            }
+            await tx.CommitAsync(ct);
+            return Results.Ok(Mapear(pago));
+        }
+        catch
+        {
+            if (documentoOrdenTrabajo is not null)
+                await documentosOrdenTrabajo.EliminarSiExisteAsync(documentoOrdenTrabajo, CancellationToken.None);
+            throw;
+        }
     }
 
     private static PagoRespuesta Mapear(RegistroPago x) => new(x.Id, x.SolicitudId, x.Pagado, x.Fecha, x.Referencia, x.Observacion, x.RegistradoPor, x.ActualizadoEn);

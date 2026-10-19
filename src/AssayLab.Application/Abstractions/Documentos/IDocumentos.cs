@@ -1,5 +1,6 @@
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.OrdenesTrabajo;
 
 namespace AssayLab.Application.Abstractions.Documentos;
 
@@ -7,6 +8,12 @@ public interface IGeneradorPdfCotizacion
 {
     void ValidarConfiguracion(string configuracionJson);
     byte[] Generar(Cotizacion cotizacion, PlantillaDocumento plantilla);
+}
+
+public interface IGeneradorPdfOrdenTrabajo
+{
+    void ValidarConfiguracion(string configuracionJson);
+    byte[] Generar(OrdenTrabajo ordenTrabajo, PlantillaDocumento plantilla);
 }
 
 public interface IAlmacenamientoArchivos

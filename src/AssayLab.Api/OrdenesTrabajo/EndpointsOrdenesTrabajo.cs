@@ -30,6 +30,7 @@ public static class EndpointsOrdenesTrabajo
             orden.NumeroOrden,
             orden.Estado.ToString(),
             orden.Prioridad.ToString(),
+            orden.DocumentoId,
             orden.CreadoEn,
             orden.Analisis.OrderBy(x => x.MuestraNombre).ThenBy(x => x.CodigoAnalisis)
                 .Select(x => new OrdenTrabajoAnalisisRespuesta(
@@ -40,7 +41,7 @@ public static class EndpointsOrdenesTrabajo
 
     public sealed record OrdenTrabajoRespuesta(
         Guid Id, Guid SolicitudId, Guid CotizacionId, string NumeroOrden, string Estado,
-        string Prioridad, DateTime CreadaEn, IReadOnlyList<OrdenTrabajoAnalisisRespuesta> Analisis);
+        string Prioridad, Guid? DocumentoId, DateTime CreadaEn, IReadOnlyList<OrdenTrabajoAnalisisRespuesta> Analisis);
 
     public sealed record OrdenTrabajoAnalisisRespuesta(
         Guid Id, Guid MuestraId, string MuestraNombre, Guid AnalisisId, string CodigoAnalisis,

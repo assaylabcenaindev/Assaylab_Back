@@ -21,6 +21,15 @@ public static class EndpointsDocumentos
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        app.MapGet("/api/v1/ot/{id:guid}/documento", DescargarOrdenTrabajo)
+            .RequireAuthorization(Permisos.OtBandeja)
+            .WithTags("Documentos")
+            .WithName("DescargarDocumentoOrdenTrabajo")
+            .WithSummary("Descarga el documento inmutable de una orden de trabajo sin información comercial.")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         var plantillas = app.MapGroup("/api/v1/plantillas-documento")
             .RequireAuthorization(Permisos.PlantillasGestionar)
             .WithTags("Documentos");
@@ -44,7 +53,7 @@ public static class EndpointsDocumentos
     private static async Task<IResult> DescargarCotizacion(
         Guid id,
         AssayLabDbContext db,
-        ServicioDocumentosCotizacion documentos,
+        ServicioArchivosDocumento documentos,
         IAuditoria auditoria,
         CancellationToken ct)
     {
@@ -70,6 +79,35 @@ public static class EndpointsDocumentos
         }
     }
 
+    private static async Task<IResult> DescargarOrdenTrabajo(
+        Guid id,
+        AssayLabDbContext db,
+        ServicioArchivosDocumento documentos,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        var documentoId = await db.OrdenesTrabajo.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => x.DocumentoId)
+            .SingleOrDefaultAsync(ct);
+        if (documentoId is null) return Results.NotFound();
+        try
+        {
+            var resultado = await documentos.LeerVerificadoAsync(documentoId.Value, ct);
+            return resultado is null
+                ? Results.NotFound()
+                : Results.File(resultado.Value.Contenido, resultado.Value.Archivo.TipoContenido, resultado.Value.Archivo.Nombre, enableRangeProcessing: false);
+        }
+        catch (InvalidDataException)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio("OrdenTrabajo", id.ToString(), "INTEGRIDAD_DOCUMENTO_FALLIDA", "RECHAZADO"));
+            await db.SaveChangesAsync(ct);
+            return Results.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "El documento no superó la verificación de integridad.");
+        }
+    }
+
     private static async Task<IResult> ListarPlantillas(AssayLabDbContext db, CancellationToken ct)
     {
         var plantillas = await db.PlantillasDocumento.AsNoTracking()
@@ -82,7 +120,8 @@ public static class EndpointsDocumentos
     private static async Task<IResult> CrearPlantilla(
         CrearPlantillaDocumentoRequest? request,
         AssayLabDbContext db,
-        IGeneradorPdfCotizacion generador,
+        IGeneradorPdfCotizacion generadorCotizacion,
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
         IAuditoria auditoria,
         CancellationToken ct)
     {
@@ -90,12 +129,12 @@ public static class EndpointsDocumentos
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["Nombre y configuración son obligatorios."] }, statusCode: 422);
         try
         {
-            generador.ValidarConfiguracion(request.ConfiguracionJson);
+            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
             var ultimo = await db.PlantillasDocumento
-                .Where(x => x.Tipo == TipoPlantillaDocumento.Cotizacion)
+                .Where(x => x.Tipo == request.Tipo)
                 .Select(x => (int?)x.NumeroVersion)
                 .MaxAsync(ct) ?? 0;
-            var plantilla = new PlantillaDocumento(TipoPlantillaDocumento.Cotizacion, ultimo + 1, request.Nombre, request.ConfiguracionJson);
+            var plantilla = new PlantillaDocumento(request.Tipo, ultimo + 1, request.Nombre, request.ConfiguracionJson);
             db.PlantillasDocumento.Add(plantilla);
             auditoria.Registrar(new EventoAuditoriaNegocio("PlantillaDocumento", plantilla.Id.ToString(), "PLANTILLA_DOCUMENTO_CREADA", "OK"));
             await db.SaveChangesAsync(ct);
@@ -118,7 +157,8 @@ public static class EndpointsDocumentos
     private static async Task<IResult> ActivarPlantilla(
         Guid id,
         AssayLabDbContext db,
-        IGeneradorPdfCotizacion generador,
+        IGeneradorPdfCotizacion generadorCotizacion,
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
         IAuditoria auditoria,
         CancellationToken ct)
     {
@@ -127,7 +167,7 @@ public static class EndpointsDocumentos
         if (objetivo is null) return Results.NotFound();
         try
         {
-            generador.ValidarConfiguracion(objetivo.ConfiguracionJson);
+            ValidarConfiguracion(objetivo.Tipo, objetivo.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
         }
         catch (InvalidOperationException ex)
         {
@@ -153,7 +193,29 @@ public static class EndpointsDocumentos
 
     private static PlantillaDocumentoRespuesta Respuesta(PlantillaDocumento x) =>
         new(x.Id, x.Tipo, x.NumeroVersion, x.Nombre, x.Activa, x.Version);
+
+    private static void ValidarConfiguracion(
+        TipoPlantillaDocumento tipo,
+        string configuracionJson,
+        IGeneradorPdfCotizacion generadorCotizacion,
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo)
+    {
+        switch (tipo)
+        {
+            case TipoPlantillaDocumento.Cotizacion:
+                generadorCotizacion.ValidarConfiguracion(configuracionJson);
+                break;
+            case TipoPlantillaDocumento.OrdenTrabajo:
+                generadorOrdenTrabajo.ValidarConfiguracion(configuracionJson);
+                break;
+            default:
+                throw new InvalidOperationException("El tipo de plantilla no es compatible.");
+        }
+    }
 }
 
-public sealed record CrearPlantillaDocumentoRequest(string Nombre, string ConfiguracionJson);
+public sealed record CrearPlantillaDocumentoRequest(
+    string Nombre,
+    string ConfiguracionJson,
+    TipoPlantillaDocumento Tipo = TipoPlantillaDocumento.Cotizacion);
 public sealed record PlantillaDocumentoRespuesta(Guid Id, TipoPlantillaDocumento Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version);

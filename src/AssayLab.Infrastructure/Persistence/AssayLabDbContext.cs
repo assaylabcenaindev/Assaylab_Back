@@ -355,9 +355,12 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Prioridad).HasConversion<string>().HasMaxLength(30);
             e.HasIndex(x => x.SolicitudId).IsUnique();
             e.HasIndex(x => x.NumeroOrden).IsUnique();
+            e.HasIndex(x => x.DocumentoId).IsUnique().HasFilter("documento_id IS NOT NULL");
             e.HasOne<Solicitud>().WithOne().HasForeignKey<OrdenTrabajo>(x => x.SolicitudId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.DocumentoId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Analisis).WithOne(x => x.OrdenTrabajo)
                 .HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Cascade);

@@ -274,7 +274,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
 
         await AutenticarAsync(cliente, direccion.Email!);
         var plantillas = (await cliente.GetFromJsonAsync<IReadOnlyList<JsonPlantilla>>("/api/v1/plantillas-documento"))!;
-        var plantillaInicial = Assert.Single(plantillas);
+        var plantillaInicial = Assert.Single(plantillas, x => x.Tipo == "cotizacion");
         Assert.True(plantillaInicial.Activa);
 
         var invalida = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new

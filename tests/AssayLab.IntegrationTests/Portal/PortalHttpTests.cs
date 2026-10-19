@@ -37,6 +37,23 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using var analista = fabrica.CreateClient();
         var usuarioAnalista = await CrearUsuarioAsync(fabrica.Services, "portal-analista", "ANALISTA");
         await AutenticarAsync(analista, usuarioAnalista.Email!, ClaveInterna);
+        using var direccion = fabrica.CreateClient();
+        var usuarioDireccion = await CrearUsuarioAsync(fabrica.Services, "portal-direccion", "DIRECCION_TECNICA");
+        await AutenticarAsync(direccion, usuarioDireccion.Email!, ClaveInterna);
+
+        var plantillas = (await direccion.GetFromJsonAsync<IReadOnlyList<JsonPlantilla>>("/api/v1/plantillas-documento"))!;
+        var plantillaOtInicial = Assert.Single(plantillas, x => x.Tipo == "ordenTrabajo");
+        Assert.True(plantillaOtInicial.Activa);
+        var crearPlantillaOt = await direccion.PostAsJsonAsync("/api/v1/plantillas-documento", new
+        {
+            nombre = "Orden de trabajo prototipo QA v2",
+            tipo = "ordenTrabajo",
+            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"PROTOTIPO - NO VÁLIDO PARA EMISIÓN\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla sintética v2 para pruebas.\"}",
+        });
+        Assert.Equal(HttpStatusCode.Created, crearPlantillaOt.StatusCode);
+        var plantillaOtV2 = (await crearPlantillaOt.Content.ReadFromJsonAsync<JsonPlantilla>())!;
+        Assert.Equal(2, plantillaOtV2.NumeroVersion);
+        Assert.Equal(HttpStatusCode.OK, (await direccion.PostAsync($"/api/v1/plantillas-documento/{plantillaOtV2.Id}/activar", null)).StatusCode);
 
         var procesoA = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-a", "portal-a@prueba.local");
         var procesoB = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-b", "portal-b@prueba.local");
@@ -137,8 +154,14 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.Equal(procesoA.NumeroOrden, orden.NumeroOrden);
             Assert.Equal(Domain.OrdenesTrabajo.EstadoOrdenTrabajo.Pendiente, orden.Estado);
             Assert.Single(orden.Analisis);
+            Assert.NotNull(orden.DocumentoId);
+            var archivoOt = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == orden.DocumentoId);
+            Assert.Equal(Domain.Documentos.CategoriaDocumento.OrdenTrabajo, archivoOt.Categoria);
+            Assert.Equal(nameof(Domain.OrdenesTrabajo.OrdenTrabajo), archivoOt.EntidadTipo);
+            Assert.Equal(plantillaOtV2.Id, archivoOt.PlantillaDocumentoId);
             Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "PAGO_ADMINISTRATIVO_REGISTRADO"));
             Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "ORDEN_TRABAJO_CREADA" && x.EntidadId == orden.Id.ToString()));
+            Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.Accion == "DOCUMENTO_OT_GENERADO" && x.EntidadId == orden.Id.ToString()));
             Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "PAGO_CONFIRMADO" && x.EntidadId == procesoPagado.SolicitudId.ToString()));
             Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "OT_CREADA" && x.EntidadId == orden.Id.ToString()));
         }
@@ -149,7 +172,30 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var ordenRespuesta = (await ordenHttp.Content.ReadFromJsonAsync<JsonOrdenTrabajo>())!;
         Assert.Equal(procesoA.NumeroOrden, ordenRespuesta.NumeroOrden);
         Assert.Equal("Pendiente", ordenRespuesta.Estado);
+        Assert.NotNull(ordenRespuesta.DocumentoId);
         Assert.Single(ordenRespuesta.Analisis);
+        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
+        var documentoOtHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento");
+        Assert.Equal(HttpStatusCode.OK, documentoOtHttp.StatusCode);
+        Assert.Equal("application/pdf", documentoOtHttp.Content.Headers.ContentType?.MediaType);
+        var pdfOt = await documentoOtHttp.Content.ReadAsByteArrayAsync();
+        Assert.True(pdfOt.Length > 1_000);
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfOt, 0, 5));
+        var salidaMuestraOt = Environment.GetEnvironmentVariable("ASSAYLAB_PDF_OT_SAMPLE_OUTPUT");
+        if (!string.IsNullOrWhiteSpace(salidaMuestraOt))
+        {
+            var rutaMuestraOt = Path.GetFullPath(salidaMuestraOt);
+            Directory.CreateDirectory(Path.GetDirectoryName(rutaMuestraOt)!);
+            await File.WriteAllBytesAsync(rutaMuestraOt, pdfOt);
+        }
+        await using (var db = fixture.CrearContexto())
+        {
+            var hashPersistido = await db.ArchivosDocumento.AsNoTracking()
+                .Where(x => x.Id == ordenRespuesta.DocumentoId)
+                .Select(x => x.Sha256)
+                .SingleAsync();
+            Assert.Equal(hashPersistido, Convert.ToHexStringLower(SHA256.HashData(pdfOt)));
+        }
 
         var rectificar = await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-rectificacion-posterior-ot", false));
         Assert.Equal(HttpStatusCode.Conflict, rectificar.StatusCode);
@@ -396,8 +442,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonNotificacion(Guid Id, string Evento, string? EntidadId, DateTime? LeidaEn);
     private sealed record JsonBandejaNotificaciones(IReadOnlyList<JsonNotificacion> Items, int TotalNoLeidas);
     private sealed record JsonPago(bool Pagado, string? Referencia);
-    private sealed record JsonOrdenTrabajo(string NumeroOrden, string Estado, IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
+    private sealed record JsonOrdenTrabajo(string NumeroOrden, string Estado, Guid? DocumentoId, IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
     private sealed record JsonOrdenTrabajoAnalisis(Guid MuestraId, Guid AnalisisId, string Estado);
+    private sealed record JsonPlantilla(Guid Id, string Tipo, int NumeroVersion, bool Activa);
     private sealed record JsonProcesoInterno(Guid SolicitudId, string EstadoProceso, bool? Pagado);
     private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProcesoInterno> Items);
 }

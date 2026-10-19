@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5087/"
+      "url": "http://localhost/"
     }
   ],
   "paths": {
@@ -114,6 +114,55 @@
           "Documentos"
         ],
         "operationId": "DescargarDocumentoCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{id}/documento": {
+      "get": {
+        "tags": [
+          "Documentos"
+        ],
+        "summary": "Descarga el documento inmutable de una orden de trabajo sin información comercial.",
+        "operationId": "DescargarDocumentoOrdenTrabajo",
         "parameters": [
           {
             "name": "id",
@@ -3190,6 +3239,9 @@
           },
           "configuracionJson": {
             "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoPlantillaDocumento"
           }
         }
       },
@@ -4120,6 +4172,7 @@
           "numeroOrden",
           "estado",
           "prioridad",
+          "documentoId",
           "creadaEn",
           "analisis"
         ],
@@ -4145,6 +4198,13 @@
           },
           "prioridad": {
             "type": "string"
+          },
+          "documentoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "creadaEn": {
             "type": "string",
@@ -5214,7 +5274,8 @@
       },
       "TipoPlantillaDocumento": {
         "enum": [
-          "cotizacion"
+          "cotizacion",
+          "ordenTrabajo"
         ]
       },
       "TipoSuperficie": {
