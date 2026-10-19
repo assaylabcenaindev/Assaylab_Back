@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-031",
+  "jira": "GS-25",
+  "estado": "EN_PROGRESO",
+  "sha": "01d5a59e8cdfa2c8fef81168546a33d4a124fe91",
+  "resumen": "Inicia la construcción de la interfaz Angular 20 de bandejas del analista y su integración con la API de órdenes de trabajo.",
+  "evidencia": {}
+}

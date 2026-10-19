@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-031",
+  "jira": "GS-24",
+  "estado": "EN_PROGRESO",
+  "sha": "01d5a59e8cdfa2c8fef81168546a33d4a124fe91",
+  "resumen": "Inicia la implementación de las bandejas general y personal del analista sobre la orden de trabajo persistida en T-030.",
+  "evidencia": {}
+}
