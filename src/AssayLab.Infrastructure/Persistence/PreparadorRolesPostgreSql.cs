@@ -4,6 +4,17 @@ namespace AssayLab.Infrastructure.Persistence;
 
 public static class PreparadorRolesPostgreSql
 {
+    public static async Task VerificarConexionAsync(
+        string conexionAdministrativa,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(conexionAdministrativa);
+        await using var conexion = new NpgsqlConnection(conexionAdministrativa);
+        await conexion.OpenAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("SELECT 1;", conexion);
+        await comando.ExecuteScalarAsync(cancellationToken);
+    }
+
     public static async Task AplicarAsync(
         string conexionAdministrativa,
         string claveMigrador,

@@ -22,17 +22,31 @@ function Read-SecretText {
 
 Write-Warning "Este comando ya no crea usuarios locales ni restablece claves al iniciar la API."
 if ($SupabaseProjectRef) {
-    $supabasePassword = Read-SecretText "Clave NUEVA de la base de datos Supabase"
-    $adminBuilder = [System.Data.Common.DbConnectionStringBuilder]::new()
-    $adminBuilder["Host"] = $SupabasePoolerHost
-    $adminBuilder["Port"] = 5432
-    $adminBuilder["Database"] = "postgres"
-    $adminBuilder["Username"] = "postgres.$SupabaseProjectRef"
-    $adminBuilder["Password"] = $supabasePassword
-    $adminBuilder["SSL Mode"] = "Require"
-    $adminBuilder["Trust Server Certificate"] = $true
-    $adminBuilder["Include Error Detail"] = $false
-    $adminConnection = $adminBuilder.get_ConnectionString()
+    $adminConnection = $null
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $supabasePassword = Read-SecretText "Clave NUEVA de la base de datos Supabase (intento $attempt de 3)"
+        $adminBuilder = [System.Data.Common.DbConnectionStringBuilder]::new()
+        $adminBuilder["Host"] = $SupabasePoolerHost
+        $adminBuilder["Port"] = 5432
+        $adminBuilder["Database"] = "postgres"
+        $adminBuilder["Username"] = "postgres.$SupabaseProjectRef"
+        $adminBuilder["Password"] = $supabasePassword
+        $adminBuilder["SSL Mode"] = "Require"
+        $adminBuilder["Trust Server Certificate"] = $true
+        $adminBuilder["Include Error Detail"] = $false
+        $candidateConnection = $adminBuilder.get_ConnectionString()
+        $env:ConnectionStrings__AssayLab = $candidateConnection
+        dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-verificar
+        Remove-Item Env:ConnectionStrings__AssayLab -ErrorAction SilentlyContinue
+        if ($LASTEXITCODE -eq 0) {
+            $adminConnection = $candidateConnection
+            break
+        }
+        Write-Warning "Supabase rechazo la clave. Copiela nuevamente desde el gestor sin espacios adicionales."
+    }
+    if ([string]::IsNullOrWhiteSpace($adminConnection)) {
+        throw "No fue posible autenticar la conexion Supabase despues de tres intentos."
+    }
 }
 else {
     $adminConnection = Read-SecretText "Connection string Npgsql administrativa (formato Host=...; no URL)"
@@ -108,6 +122,7 @@ finally {
     $adminPassword = $null
     $supabasePassword = $null
     $adminBuilder = $null
+    $candidateConnection = $null
 }
 
 Write-Host "Entorno configurado. La cuenta se persiste en PostgreSQL y no se recrea al reiniciar."

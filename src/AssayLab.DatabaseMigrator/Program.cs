@@ -12,6 +12,13 @@ var conexion = configuracion.GetConnectionString("AssayLab");
 if (string.IsNullOrWhiteSpace(conexion))
     throw new InvalidOperationException("Defina ConnectionStrings__AssayLab antes de ejecutar el migrador.");
 
+if (args.FirstOrDefault() == "conexion-verificar")
+{
+    await PreparadorRolesPostgreSql.VerificarConexionAsync(conexion);
+    Console.WriteLine("Conexion PostgreSQL verificada. La clave no se imprimio.");
+    return;
+}
+
 if (args.FirstOrDefault() == "roles-preparar")
 {
     var claveMigrador = Environment.GetEnvironmentVariable("ASSAYLAB_MIGRATOR_PASSWORD");
