@@ -10,9 +10,10 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
     [Fact]
     public async Task RolesSeparados_MigranYRestringenAuditoria()
     {
-        await using (var db = fixture.CrearContexto()) await db.Database.MigrateAsync();
         var claveMigrador = $"Mig-{Guid.NewGuid():N}!aA1";
         var claveAplicacion = $"App-{Guid.NewGuid():N}!aA1";
+        await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
+        await using (var db = fixture.CrearContexto()) await db.Database.MigrateAsync();
         await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
 
         var baseConexion = new NpgsqlConnectionStringBuilder(fixture.Conexion);
@@ -24,6 +25,8 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
         await using (var app = new NpgsqlConnection(conexionAplicacion))
         {
             await app.OpenAsync();
+            await using var historial = new NpgsqlCommand("SELECT COUNT(*) FROM assaylab.\"__EFMigrationsHistory\";", app);
+            Assert.True((long)(await historial.ExecuteScalarAsync() ?? -1L) > 0);
             await using var lectura = new NpgsqlCommand("SELECT COUNT(*) FROM assaylab.usuario;", app);
             Assert.True((long)(await lectura.ExecuteScalarAsync() ?? -1L) >= 0);
             await using var mutacionAuditoria = new NpgsqlCommand("UPDATE assaylab.auditoria_evento SET accion=accion WHERE false;", app);

@@ -101,6 +101,14 @@ try {
     dotnet run --project src/AssayLab.DatabaseMigrator
     if ($LASTEXITCODE -ne 0) { throw "El migrador fallo." }
 
+    # Las migraciones pueden crear objetos después del primer otorgamiento.
+    # Reaplicar es idempotente y garantiza acceso de la API al historial EF y tablas nuevas.
+    $env:ConnectionStrings__AssayLab = $adminConnection
+    $env:ASSAYLAB_MIGRATOR_PASSWORD = $migratorPassword
+    $env:ASSAYLAB_APP_PASSWORD = $appPassword
+    dotnet run --project src/AssayLab.DatabaseMigrator -- roles-preparar
+    if ($LASTEXITCODE -ne 0) { throw "La actualizacion final de privilegios fallo." }
+
     dotnet user-secrets set "ConnectionStrings:AssayLab" $appConnection.get_ConnectionString() --project $Project | Out-Null
     dotnet user-secrets set "Identidad:Jwt:Clave" $jwt --project $Project | Out-Null
     $env:ConnectionStrings__AssayLab = $appConnection.get_ConnectionString()
