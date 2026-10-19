@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tarea": "T-044",
+  "jira": "GS-63",
+  "estado": "EN_PROGRESO",
+  "sha": "c4d4daac657c97baf0feaa43530211e3cf29f252",
+  "resumen": "Inicia la implementación técnica del documento de orden de trabajo sobre T-030 y T-023. Se generará un PDF inmutable, versionado y descargable por roles internos, marcado como prototipo mientras el formato institucional X03 permanece pendiente en T-000.",
+  "evidencia": {
+    "reserva": "EQUIPO-01-20261019T0331Z-documento-ot",
+    "documento": "docs/planificacion/RESERVAS.json"
+  }
+}

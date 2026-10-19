@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-044",
+      "jira": "GS-63",
+      "estado": "ACTIVA",
+      "agente": "implementacion-documento-ot",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261019T0331Z-documento-ot",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Plantilla versionada y PDF inmutable de orden de trabajo, generación automática, descarga interna autorizada y evidencia visual del prototipo X03",
+      "repos": ["BE"],
+      "recursos": ["REPO:BE", "PLANTILLAS", "MIGRACIONES", "CONTRATO:documentos", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-19T03:31:11Z",
+      "ultima_actividad_utc": "2026-10-19T03:31:11Z",
+      "cerrada_utc": null,
+      "nota": "T-030 y T-023 integradas. Se implementa un prototipo claramente marcado; el formato X03 y la aceptación del laboratorio permanecen en T-000."
+    },
+    {
       "tarea": "T-030",
       "jira": "GS-21, GS-22",
       "estado": "COMPLETADA",
