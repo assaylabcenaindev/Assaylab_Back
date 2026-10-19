@@ -96,7 +96,7 @@ Precondición: rotar la contraseña expuesta en el panel y no enviarla por chat.
 2. Exigir TLS en la cadena (`SSL Mode=Require`) y mantener la cadena completa en un gestor de secretos o `user-secrets`.
 3. Ejecutar `roles-preparar` con la conexión administrativa y claves nuevas para migrador/aplicación. En el *Session Pooler*, los usuarios de conexión llevan el sufijo `.<project-ref>` aunque los roles PostgreSQL conservan sus nombres `assaylab_migrator` y `assaylab_app`.
 4. Normalizar como `assaylab_migrator`, sin `Options=role`, los objetos que una ejecución anterior hubiese creado con ese propietario. El comando `propiedad-normalizar` solo transfiere objetos propios del esquema `assaylab`; no altera esquemas ni objetos administrados por Supabase.
-5. Ejecutar `AssayLab.DatabaseMigrator` con `assaylab_migrator` y `Options=-c role=assaylab_owner`, repetir la normalización y reaplicar `roles-preparar`. El asistente ejecuta esta secuencia automáticamente porque algunos *poolers* no aplican opciones de inicio de sesión al crear el historial de EF.
+5. Esperar con reintentos limitados a que el *pooler* propague la credencial, ejecutar `AssayLab.DatabaseMigrator` con `assaylab_migrator` y `Options=-c role=assaylab_owner`, repetir la normalización y ejecutar `permisos-finalizar`. Este último paso no vuelve a rotar credenciales. El asistente ejecuta la secuencia automáticamente porque algunos *poolers* no aplican opciones de inicio de sesión al crear el historial de EF.
 6. Ejecutar `AssayLab.Provisioning` con `assaylab_app` para crear el ADMIN inicial.
 7. Configurar en cada computadora la misma conexión de aplicación y la misma clave JWT del entorno. No copiar claves mediante Git.
 

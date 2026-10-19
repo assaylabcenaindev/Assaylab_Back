@@ -104,6 +104,8 @@ try {
     # El Session Pooler puede ignorar Options al crear la primera tabla de EF.
     # Como migrador se transfieren exclusivamente sus propios objetos al rol propietario.
     $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.get_ConnectionString()
+    dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-esperar
+    if ($LASTEXITCODE -ne 0) { throw "El Session Pooler no propago a tiempo la credencial del migrador." }
     dotnet run --project src/AssayLab.DatabaseMigrator -- propiedad-normalizar
     if ($LASTEXITCODE -ne 0) { throw "La normalizacion previa de propiedad fallo." }
 
@@ -116,16 +118,16 @@ try {
     dotnet run --project src/AssayLab.DatabaseMigrator -- propiedad-normalizar
     if ($LASTEXITCODE -ne 0) { throw "La normalizacion final de propiedad fallo." }
 
-    # Reaplicar es idempotente y garantiza acceso de la API al historial EF y tablas nuevas.
+    # Reaplicar permisos sin volver a rotar las claves garantiza acceso a objetos nuevos.
     $env:ConnectionStrings__AssayLab = $adminConnection
-    $env:ASSAYLAB_MIGRATOR_PASSWORD = $migratorPassword
-    $env:ASSAYLAB_APP_PASSWORD = $appPassword
-    dotnet run --project src/AssayLab.DatabaseMigrator -- roles-preparar
+    dotnet run --project src/AssayLab.DatabaseMigrator -- permisos-finalizar
     if ($LASTEXITCODE -ne 0) { throw "La actualizacion final de privilegios fallo." }
 
     dotnet user-secrets set "ConnectionStrings:AssayLab" $appConnection.get_ConnectionString() --project $Project | Out-Null
     dotnet user-secrets set "Identidad:Jwt:Clave" $jwt --project $Project | Out-Null
     $env:ConnectionStrings__AssayLab = $appConnection.get_ConnectionString()
+    dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-esperar
+    if ($LASTEXITCODE -ne 0) { throw "El Session Pooler no propago a tiempo la credencial de la aplicacion." }
     $env:ASSAYLAB_ADMIN_PASSWORD = $adminPassword
     dotnet run --project src/AssayLab.Provisioning -- admin-crear --email $AdminEmail --nombre $AdminName
     if ($LASTEXITCODE -ne 0) { throw "El aprovisionamiento fallo." }

@@ -19,6 +19,13 @@ if (args.FirstOrDefault() == "conexion-verificar")
     return;
 }
 
+if (args.FirstOrDefault() == "conexion-esperar")
+{
+    await PreparadorRolesPostgreSql.EsperarConexionAsync(conexion);
+    Console.WriteLine("Conexion PostgreSQL disponible despues de la propagacion de credenciales.");
+    return;
+}
+
 if (args.FirstOrDefault() == "roles-preparar")
 {
     var claveMigrador = Environment.GetEnvironmentVariable("ASSAYLAB_MIGRATOR_PASSWORD");
@@ -34,6 +41,13 @@ if (args.FirstOrDefault() == "propiedad-normalizar")
 {
     await PreparadorRolesPostgreSql.NormalizarObjetosPropiosAsync(conexion);
     Console.WriteLine("Propiedad de objetos del migrador normalizada. No se alteraron otros esquemas.");
+    return;
+}
+
+if (args.FirstOrDefault() == "permisos-finalizar")
+{
+    await PreparadorRolesPostgreSql.FinalizarPermisosAsync(conexion);
+    Console.WriteLine("Permisos PostgreSQL finales aplicados sin rotar credenciales.");
     return;
 }
 

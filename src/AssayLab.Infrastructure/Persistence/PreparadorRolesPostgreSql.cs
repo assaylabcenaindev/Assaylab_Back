@@ -15,6 +15,30 @@ public static class PreparadorRolesPostgreSql
         await comando.ExecuteScalarAsync(cancellationToken);
     }
 
+    public static async Task EsperarConexionAsync(
+        string cadenaConexion,
+        int intentos = 6,
+        TimeSpan? intervalo = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cadenaConexion);
+        if (intentos < 1) throw new ArgumentOutOfRangeException(nameof(intentos));
+        var demora = intervalo ?? TimeSpan.FromSeconds(5);
+
+        for (var intento = 1; intento <= intentos; intento++)
+        {
+            try
+            {
+                await VerificarConexionAsync(cadenaConexion, cancellationToken);
+                return;
+            }
+            catch (PostgresException excepcion) when (excepcion.SqlState == PostgresErrorCodes.InvalidPassword && intento < intentos)
+            {
+                await Task.Delay(demora, cancellationToken);
+            }
+        }
+    }
+
     public static async Task AplicarAsync(
         string conexionAdministrativa,
         string claveMigrador,
@@ -64,6 +88,45 @@ public static class PreparadorRolesPostgreSql
             END $$;
             """, cancellationToken);
 
+        await AplicarPermisosAsync(conexion, cancellationToken);
+
+        await transaccion.CommitAsync(cancellationToken);
+    }
+
+    public static async Task FinalizarPermisosAsync(
+        string conexionAdministrativa,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(conexionAdministrativa);
+        await using var conexion = new NpgsqlConnection(conexionAdministrativa);
+        await conexion.OpenAsync(cancellationToken);
+        await using var transaccion = await conexion.BeginTransactionAsync(cancellationToken);
+        await EjecutarAsync(conexion, "SELECT pg_advisory_xact_lock(4193872008);", cancellationToken);
+        await AplicarPermisosAsync(conexion, cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+    }
+
+    public static async Task NormalizarObjetosPropiosAsync(
+        string conexionMigrador,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(conexionMigrador);
+        await using var conexion = new NpgsqlConnection(conexionMigrador);
+        await conexion.OpenAsync(cancellationToken);
+
+        await using var usuario = new NpgsqlCommand("SELECT current_user;", conexion);
+        var rolActual = Convert.ToString(await usuario.ExecuteScalarAsync(cancellationToken));
+        if (!string.Equals(rolActual, "assaylab_migrator", StringComparison.Ordinal))
+            throw new InvalidOperationException("La normalizacion de propiedad debe ejecutarse como assaylab_migrator y sin Options=role.");
+
+        await using var transaccion = await conexion.BeginTransactionAsync(cancellationToken);
+        await EjecutarAsync(conexion, "SELECT pg_advisory_xact_lock(4193872008);", cancellationToken);
+        await TransferirObjetosPropiosAsync(conexion, cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+    }
+
+    private static async Task AplicarPermisosAsync(NpgsqlConnection conexion, CancellationToken cancellationToken)
+    {
         // Una ejecución anterior puede haber creado objetos con el usuario administrativo.
         // Solo se transfieren los objetos que pertenecen a la sesión actual; nunca se
         // intentan alterar objetos administrados por Supabase u otros propietarios.
@@ -86,27 +149,6 @@ public static class PreparadorRolesPostgreSql
 
         if (await ExisteTablaPropiaAsync(conexion, "auditoria_evento", cancellationToken))
             await EjecutarAsync(conexion, "REVOKE UPDATE, DELETE, TRUNCATE ON assaylab.auditoria_evento FROM assaylab_app;", cancellationToken);
-
-        await transaccion.CommitAsync(cancellationToken);
-    }
-
-    public static async Task NormalizarObjetosPropiosAsync(
-        string conexionMigrador,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(conexionMigrador);
-        await using var conexion = new NpgsqlConnection(conexionMigrador);
-        await conexion.OpenAsync(cancellationToken);
-
-        await using var usuario = new NpgsqlCommand("SELECT current_user;", conexion);
-        var rolActual = Convert.ToString(await usuario.ExecuteScalarAsync(cancellationToken));
-        if (!string.Equals(rolActual, "assaylab_migrator", StringComparison.Ordinal))
-            throw new InvalidOperationException("La normalizacion de propiedad debe ejecutarse como assaylab_migrator y sin Options=role.");
-
-        await using var transaccion = await conexion.BeginTransactionAsync(cancellationToken);
-        await EjecutarAsync(conexion, "SELECT pg_advisory_xact_lock(4193872008);", cancellationToken);
-        await TransferirObjetosPropiosAsync(conexion, cancellationToken);
-        await transaccion.CommitAsync(cancellationToken);
     }
 
     private static async Task TransferirObjetosPropiosAsync(NpgsqlConnection conexion, CancellationToken cancellationToken)

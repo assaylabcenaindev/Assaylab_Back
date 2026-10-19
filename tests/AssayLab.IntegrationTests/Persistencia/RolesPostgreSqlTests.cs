@@ -37,7 +37,7 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
         }
 
         await PreparadorRolesPostgreSql.NormalizarObjetosPropiosAsync(conexionMigradorSinRol);
-        await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
+        await PreparadorRolesPostgreSql.FinalizarPermisosAsync(fixture.Conexion);
 
         var conexionAplicacion = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
         {
