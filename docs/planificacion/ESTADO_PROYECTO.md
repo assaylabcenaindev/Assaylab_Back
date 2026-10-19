@@ -9,7 +9,7 @@
 | Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 continúa en QA por la validación externa de Supabase. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
 | Backend | .NET 10 en `7243172`: build/format, 41/41 unitarias y 72/72 integraciones PostgreSQL aprobadas; PDF OT revisado visualmente. |
-| Frontend | Angular 20; producto validado en `d9eb8db`, copia de planificación en `01052e1`. |
+| Frontend | Angular 20; producto validado en `d9eb8db`; copia de planificación sincronizada según `MANIFIESTO_SINCRONIZACION.json`. |
 | Jira | GS-14/15/17/18 ya están Finalizadas; GS-19/20 se cierran con la evidencia T-027. GS-75/T-007 conserva el pendiente externo. Fechas, estimaciones y sprints no se modifican. |
 | Reservas activas | T-044 liberó backend, plantillas, migraciones y contrato documental; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
 | Copia de documentación en frontend | Ver §5 |
