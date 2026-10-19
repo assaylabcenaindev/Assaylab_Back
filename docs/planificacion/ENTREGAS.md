@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-19 — T-007 — COMPLETADA EN SUPABASE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261019T1453Z-supabase` / EQUIPO-01 / implementación y validación de entorno compartido.
+- Resultado: PostgreSQL compartido operativo mediante Session Pooler con TLS, roles separados, propietarios normalizados, migraciones portables y ADMIN persistente.
+- Código publicado: `BE@2179fbcd26afefdf9757ba887b874d74ce496c01` en `developer`.
+- Pruebas: compilación sin advertencias, 42/42 unitarias, 73/73 integraciones PostgreSQL, readiness HTTP 200, reinicio de API y login ADMIN en Angular 20.
+- CI: QA independiente `39291529101` y gobierno `39291528739`, ambos aprobados sobre el SHA funcional exacto.
+- Evidencia: `docs/evidencias/T-007/entrega-portabilidad-20261016.md` y `docs/evidencias/T-007/compatibilidad-session-pooler-20261019.md`.
+- Seguridad: credenciales introducidas únicamente en prompts enmascarados y `user-secrets`; ningún secreto incorporado a Git, logs o Jira.
+- Límites: Supabase es temporal y solo aporta PostgreSQL; VPS, dominio y AWS permanecen en T-055/T-056.
+- Jira: GS-75 se concilia a Finalizada sin modificar fechas, estimación ni sprint.
+
 ## 2026-10-19 — T-031 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261019T0408Z-bandejas-analista` / EQUIPO-01 / implementación, QA automática y recorrido Playwright.

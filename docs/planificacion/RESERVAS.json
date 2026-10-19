@@ -5,7 +5,7 @@
     {
       "tarea": "T-007",
       "jira": "GS-75",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "configuracion-supabase-compartido",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261019T1453Z-supabase",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "MIGRACIONES", "INFRA", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-19T14:53:54Z",
-      "ultima_actividad_utc": "2026-10-19T14:53:54Z",
-      "cerrada_utc": null,
-      "nota": "La contraseña propietaria expuesta fue rotada por el usuario. Se prepara un configurador seguro para Session Pooler y la validación pendiente de T-007."
+      "ultima_actividad_utc": "2026-10-19T17:18:39Z",
+      "cerrada_utc": "2026-10-19T17:18:39Z",
+      "nota": "Supabase validado con secreto rotado: roles y migraciones correctos, readiness 200, ADMIN persistente e inicio de sesión aprobado. QA independiente 39291529101 y gobierno 39291528739 verdes sobre BE 2179fbc."
     },
     {
       "tarea": "T-031",

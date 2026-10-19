@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tarea": "T-007",
+  "jira": "GS-75",
+  "estado": "COMPLETADA",
+  "sha": "2179fbcd26afefdf9757ba887b874d74ce496c01",
+  "resumen": "PostgreSQL compartido validado en Supabase: roles y propietarios normalizados, migraciones completas, readiness 200, ADMIN persistente tras reinicio e inicio de sesión Angular 20 aprobado. Supabase se mantiene como PostgreSQL temporal y portable hacia VPS.",
+  "evidencia": {
+    "implementador": "EQUIPO-01-20261019T1453Z-supabase",
+    "revisor": "agente-qa-github-39291529101",
+    "revision_aprobada": true,
+    "revision_referencia": "https://github.com/JOURT1/Assaylab_Back/actions/runs/39291529101",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format AssayLab.sln --verify-no-changes && dotnet build AssayLab.sln -c Release && dotnet test AssayLab.sln -c Release",
+        "reporte": "docs/evidencias/T-007/compatibilidad-session-pooler-20261019.md",
+        "repo": "BE",
+        "sha": "2179fbcd26afefdf9757ba887b874d74ce496c01",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "Agente QA automático - backend",
+        "reporte": "https://github.com/JOURT1/Assaylab_Back/actions/runs/39291529101",
+        "repo": "BE",
+        "sha": "2179fbcd26afefdf9757ba887b874d74ce496c01",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "2179fbcd26afefdf9757ba887b874d74ce496c01"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

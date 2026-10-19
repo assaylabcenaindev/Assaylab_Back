@@ -138,7 +138,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
 
 ### T-007 — PostgreSQL compartido, identidad persistente y migración portable
-- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
+- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** COMPLETADA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
 - **Resultado:** Supabase utilizado exclusivamente como PostgreSQL temporal de integración; esquema e historial EF portables; roles de propietario, migración y aplicación; Data Protection compartido por entorno; aprovisionamiento único de ADMIN; respaldo y restauración comprobados en PostgreSQL 17 limpio.
 - **Alcance:** backend, persistencia, secretos, herramientas operativas y documentación. **Exclusiones:** Supabase Auth/Storage/Realtime/Data API; VPS productiva; datos reales sin autorización.
 - **Dependencias:** T-001b, T-002, T-004. La rotación de la contraseña de propietario expuesta es una precondición humana para la conexión compartida, no para implementar y probar localmente.

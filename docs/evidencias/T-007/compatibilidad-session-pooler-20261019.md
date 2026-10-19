@@ -1,6 +1,6 @@
 # Evidencia T-007 — compatibilidad con Session Pooler
 
-Fecha: 2026-10-19. Estado: corrección validada localmente; repetición contra Supabase pendiente de ejecución por el responsable de las credenciales.
+Fecha: 2026-10-19. Estado: completada y validada contra Supabase.
 
 ## Incidencia reproducida
 
@@ -39,4 +39,13 @@ Resultados locales en configuración `Release`:
 | integraciones PostgreSQL | 73/73 aprobadas |
 | sintaxis del asistente PowerShell | válida |
 
-La tarea permanece en QA hasta completar otra ejecución del asistente contra Supabase y comprobar aprovisionamiento, inicio de sesión y persistencia desde una segunda instancia.
+## Validación compartida final
+
+- El asistente verificó la conexión TLS mediante Session Pooler, preparó roles, normalizó propietarios y aplicó todas las migraciones sin borrar información.
+- `assaylab_app` recibió los permisos finales y pudo aprovisionar una sola vez `admin@assaylab.com`; la contraseña no se registró en consola ni evidencia.
+- La API se reinició después del aprovisionamiento y `GET /health/ready` respondió HTTP 200 con estado `Healthy`, lo que comprueba acceso real a PostgreSQL.
+- El ADMIN persistido inició sesión y abrió el formulario de solicitudes en Angular 20; la validación visual fue aportada por el responsable del entorno.
+- `BE@2179fbcd26afefdf9757ba887b874d74ce496c01` aprobó QA independiente `39291529101` y gobierno `39291528739`.
+- La restauración en PostgreSQL 17 limpio y el uso compartido de Data Protection ya estaban aprobados en la entrega base; Supabase se usa solo como PostgreSQL temporal y no se adoptaron servicios propietarios.
+
+T-007 queda completada. La adquisición de VPS, dominio y AWS continúa en las tareas de despliegue y no afecta este cierre.
