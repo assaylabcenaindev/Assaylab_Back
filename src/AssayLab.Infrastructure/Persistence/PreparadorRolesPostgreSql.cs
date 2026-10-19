@@ -63,6 +63,7 @@ public static class PreparadorRolesPostgreSql
                 EXECUTE format('GRANT CONNECT ON DATABASE %I TO assaylab_migrator, assaylab_app', current_database());
             END $$;
             """, cancellationToken);
+        await EjecutarAsync(conexion, "SET LOCAL ROLE assaylab_owner;", cancellationToken);
         await EjecutarAsync(conexion, "CREATE SCHEMA IF NOT EXISTS assaylab AUTHORIZATION assaylab_owner; ALTER SCHEMA assaylab OWNER TO assaylab_owner;", cancellationToken);
 
         foreach (var objeto in await ListarObjetosAsync(conexion, "r", cancellationToken))

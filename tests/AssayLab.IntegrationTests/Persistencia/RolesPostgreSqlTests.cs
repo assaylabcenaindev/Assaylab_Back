@@ -13,10 +13,19 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
         var claveMigrador = $"Mig-{Guid.NewGuid():N}!aA1";
         var claveAplicacion = $"App-{Guid.NewGuid():N}!aA1";
         await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
-        await using (var db = fixture.CrearContexto()) await db.Database.MigrateAsync();
-        await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
 
         var baseConexion = new NpgsqlConnectionStringBuilder(fixture.Conexion);
+        var conexionMigrador = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
+        {
+            Username = "assaylab_migrator",
+            Password = claveMigrador,
+            Options = "-c role=assaylab_owner",
+        }.ConnectionString;
+        var opcionesMigrador = new DbContextOptionsBuilder<AssayLabDbContext>()
+            .UsarPostgreSqlAssayLab(conexionMigrador).Options;
+        await using (var db = new AssayLabDbContext(opcionesMigrador)) await db.Database.MigrateAsync();
+        await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
+
         var conexionAplicacion = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
         {
             Username = "assaylab_app",
@@ -33,12 +42,6 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
             await Assert.ThrowsAsync<PostgresException>(() => mutacionAuditoria.ExecuteNonQueryAsync());
         }
 
-        var conexionMigrador = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
-        {
-            Username = "assaylab_migrator",
-            Password = claveMigrador,
-            Options = "-c role=assaylab_owner",
-        }.ConnectionString;
         await using var migrador = new NpgsqlConnection(conexionMigrador);
         await migrador.OpenAsync();
         await using var rol = new NpgsqlCommand("SELECT current_user;", migrador);
