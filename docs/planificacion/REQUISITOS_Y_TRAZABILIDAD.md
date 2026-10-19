@@ -207,7 +207,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-OT-04 | T-031 | GS-24, GS-25 | — | PR-OT-05 | — |
 | REQ-OT-05 | T-031, T-040 | GS-25, GS-31 | — | PR-OT-06 | — |
 | REQ-OT-06 | T-031, T-040 | GS-25, GS-31 | — | PR-OT-06 | — |
-| REQ-OT-07 | T-044 | GS-22 (subtarea) | — | PR-DOC-02 | — |
+| REQ-OT-07 | T-044 | GS-22 (subtarea) | PDF OT prototipo automático, versionado, inmutable, con descarga interna autorizada y sin datos comerciales | 41 unitarias, 72 integraciones PostgreSQL, hash, permisos y render visual; PR-DOC-02 oficial pendiente de X03 | `docs/evidencias/T-044/README.md` |
 | REQ-RES-01 | T-032 | GS-26, GS-27 | — | PR-RES-01 | — |
 | REQ-RES-02 | T-033, T-032 | GS-27 | — | PR-RES-02, PR-RES-03 | — |
 | REQ-RES-03 | T-004, T-032 | GS-27 | — | PR-RES-04 | — |

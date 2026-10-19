@@ -1,6 +1,6 @@
 # Histórico de tareas y aportes
 
-Última conciliación técnica: **2026-10-18** (America/Guayaquil). Consultar `ESTADO_PROYECTO.md` y Jira para el estado vivo.
+Última conciliación técnica: **2026-10-19** (America/Guayaquil). Consultar `ESTADO_PROYECTO.md` y Jira para el estado vivo.
 
 Este documento conserva una vista verificable del trabajo integrado y de las contribuciones del equipo. Sus fuentes son `origin/developer` de ambos repositorios, `RESERVAS.json`, `ENTREGAS.md`, las evidencias versionadas y la lectura de Jira del 2026-10-08.
 
@@ -26,6 +26,7 @@ Este documento conserva una vista verificable del trabajo integrado y de las con
 | T-026 | GS-17, GS-18 | Pago administrativo en `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE | COMPLETADA_TECNICAMENTE |
 | T-027 | GS-19, GS-20 | Regresión R2 sobre `BE@dacec82` + `FE@d9eb8db`; CI, PostgreSQL y Playwright hasta `Pagada` | COMPLETADA_TECNICAMENTE |
 | T-030 | GS-21, GS-22 | OT transaccional en `BE@f6feb69`; 41 unitarias, 72 integraciones y QA `39175053398` | COMPLETADA_TECNICAMENTE |
+| T-044 | GS-63 | Documento OT prototipo en `BE@7243172`; 41 unitarias, 72 integraciones, render y QA `39196917345` | COMPLETADA_COMO_PROTOTIPO |
 
 ### Tareas con cierre técnico local y puertas de publicación pendientes
 

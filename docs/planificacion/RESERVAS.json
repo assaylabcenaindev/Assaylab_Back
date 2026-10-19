@@ -5,7 +5,7 @@
     {
       "tarea": "T-044",
       "jira": "GS-63",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-documento-ot",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261019T0331Z-documento-ot",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "PLANTILLAS", "MIGRACIONES", "CONTRATO:documentos", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-19T03:31:11Z",
-      "ultima_actividad_utc": "2026-10-19T03:31:11Z",
-      "cerrada_utc": null,
-      "nota": "T-030 y T-023 integradas. Se implementa un prototipo claramente marcado; el formato X03 y la aceptación del laboratorio permanecen en T-000."
+      "ultima_actividad_utc": "2026-10-19T03:58:17Z",
+      "cerrada_utc": "2026-10-19T03:58:17Z",
+      "nota": "Implementación publicada en BE 7243172. Formato/build, 41 unitarias, 72 integraciones PostgreSQL, plantilla v1-v2, permisos, SHA-256, OpenAPI y render aprobados; QA 39196917345 y gobierno 39196917324 verdes. X03 y aceptación institucional permanecen en T-000."
     },
     {
       "tarea": "T-030",

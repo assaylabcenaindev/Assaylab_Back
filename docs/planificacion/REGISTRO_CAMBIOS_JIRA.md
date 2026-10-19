@@ -4,6 +4,13 @@
 
 Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).
 
+## Actualización 2026-10-19 — cierre técnico T-044
+
+- GS-63 pasó a `En curso` al publicar la reserva y se concilia a `Finalizada` después de la QA independiente sobre `BE@7243172`.
+- El comentario idempotente registra 41/41 unitarias, 72/72 integraciones PostgreSQL, plantilla OT versionada, PDF automático, SHA-256, permisos, migración, OpenAPI y revisión visual.
+- X03 y la aceptación institucional PR-DOC-02 permanecen trazados en T-000/GS-51; GS-63 cierra únicamente el prototipo técnico claramente marcado.
+- No se modificaron fechas, estimaciones, sprint, descripción humana, responsable ni etiquetas ajenas.
+
 ## Actualización 2026-10-18 — cierre técnico T-030
 
 - GS-21 y GS-22 pasaron de `En curso` a `Finalizada` después de la QA independiente sobre `BE@f6feb69`.
@@ -245,3 +252,4 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | 2026-10-18 | Cierre técnico T-026 | GS-17, GS-18 | En curso | Ambas incidencias pasaron a Finalizada con comentarios idempotentes sobre `BE@dacec82` + `FE@d9eb8db`, CI y 39/72/99 pruebas aprobadas. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint no se modificaron. | EQUIPO-01 / coordinación + QA automatizada |
 | 2026-10-18 | Cierre técnico T-027 / R2 | GS-19, GS-20 | En curso | Regresión integral aprobada sobre `BE@dacec82` + `FE@d9eb8db`: 39/72/99 pruebas, CI, pila Docker limpia y Playwright hasta estado `Pagada`. Se concilian a Finalizada sin modificar fechas, estimaciones ni sprint. | EQUIPO-01 / QA de release + coordinación |
 | 2026-10-18 | Cierre técnico T-030 | GS-21, GS-22 | En curso | Transición a Finalizada y comentarios idempotentes sobre `BE@f6feb69`; 41/41 unitarias, 72/72 integraciones, QA `39175053398` y gobierno `39175053417`. Relectura sin operaciones pendientes; fechas, estimaciones y sprint intactos. | EQUIPO-01 / coordinación + QA automática |
+| 2026-10-19 | Cierre técnico T-044 | GS-63 | En curso | Transición a Finalizada y comentario idempotente sobre `BE@7243172`; PDF OT prototipo, 41/41 unitarias, 72/72 integraciones, render, QA `39196917345` y gobierno `39196917324`. X03 sigue en T-000; fechas, estimaciones y sprint intactos. | EQUIPO-01 / coordinación + QA automática |

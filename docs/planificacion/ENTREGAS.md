@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-19 — T-044 — COMPLETADA TÉCNICAMENTE COMO PROTOTIPO
+
+- Sesión / equipo / rol: `EQUIPO-01-20261019T0331Z-documento-ot` / EQUIPO-01 / implementación, QA automática y revisión visual PDF.
+- Resultado: al crear la OT se genera un PDF versionado e inmutable, asociado uno a uno, con SHA-256 y descarga exclusiva para roles con `OT_BANDEJA`.
+- Código publicado: `BE@7243172848f04844e2b11bd36c1d96c40f5c7bd5`; frontend Angular 20 no modificado funcionalmente.
+- Pruebas locales: formato/build, 41/41 unitarias, 72/72 integraciones PostgreSQL, migración desde cero, plantilla v1→v2, permisos, idempotencia, integridad y OpenAPI.
+- CI: QA backend `39196917345` y gobierno `39196917324` aprobados sobre el SHA funcional exacto.
+- PDF: A4 de una página, texto extraíble y render a 150 DPI aprobado; captura en `docs/evidencias/T-044/orden-trabajo-prototipo.png`.
+- Evidencia: `docs/evidencias/T-044/README.md`.
+- Límites: el formato X03 y la aceptación PR-DOC-02 permanecen en T-000; el documento indica claramente que es un prototipo no válido para emisión.
+- Siguiente trabajo: T-031, bandejas general y personal de analistas.
+
 ## 2026-10-18 — T-030 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261018T2250Z-orden-trabajo` / EQUIPO-01 / implementación con QA automática independiente.

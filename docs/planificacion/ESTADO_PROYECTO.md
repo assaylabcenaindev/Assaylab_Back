@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-18.** R1 y R2 están cerrados técnicamente, T-030 inicia el flujo de laboratorio y el frontend conserva Angular 20. Los siguientes incrementos listos son T-044 y T-031. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-19.** R1 y R2 están cerrados técnicamente; T-030 y el prototipo documental T-044 iniciaron el flujo de laboratorio. El frontend conserva Angular 20 y el siguiente incremento de la cola es T-031. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -8,10 +8,10 @@
 |---|---|
 | Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 continúa en QA por la validación externa de Supabase. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `f6feb69`: build/format, 41/41 unitarias y 72/72 integraciones PostgreSQL aprobadas. |
-| Frontend | Angular 20 en `d9eb8db`: build, seguridad, 99/99 pruebas y recorrido comercial aprobado. |
+| Backend | .NET 10 en `7243172`: build/format, 41/41 unitarias y 72/72 integraciones PostgreSQL aprobadas; PDF OT revisado visualmente. |
+| Frontend | Angular 20; producto validado en `d9eb8db`, copia de planificación en `01052e1`. |
 | Jira | GS-14/15/17/18 ya están Finalizadas; GS-19/20 se cierran con la evidencia T-027. GS-75/T-007 conserva el pendiente externo. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-030 liberó backend, migraciones y contrato OT; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
+| Reservas activas | T-044 liberó backend, plantillas, migraciones y contrato documental; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
@@ -68,7 +68,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-026 | GS-17, GS-18 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE aprobadas. |
 | T-027 | GS-19, GS-20 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas, CI y Docker + Playwright hasta `Pagada`. |
 | T-030 | GS-21, GS-22 | COMPLETADA_TECNICAMENTE | `BE@f6feb69`; creación atómica e idempotente de OT, 41/72 pruebas y QA remota aprobadas. |
-| T-044 | GS-63 (sub. de GS-22) | PENDIENTE | T-030, T-023; formato X03 |
+| T-044 | GS-63 (sub. de GS-22) | COMPLETADA_COMO_PROTOTIPO | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. X03 oficial permanece en T-000. |
 | T-031 | GS-24, GS-25 | PENDIENTE | T-030 |
 | T-033 | GS-64 (sub. de GS-27) | PENDIENTE | T-010; datos X01 |
 | T-032 | GS-26, GS-27 | PENDIENTE | T-031, T-033 |

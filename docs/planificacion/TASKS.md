@@ -568,7 +568,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-044 — Documento de orden de trabajo
-- **Jira:** GS-63 (subtarea de GS-22, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-030, T-023; formato X03) · Complejidad: S · Riesgo: medio · Recursos: `PLANTILLAS`
+- **Jira:** GS-63 (subtarea de GS-22, sin estimación) · Sprint 3 · **Estado:** COMPLETADA COMO PROTOTIPO (`BE@7243172`; X03/aceptación en T-000) · Complejidad: S · Riesgo: medio · Recursos: `PLANTILLAS`
 - **Resultado:** plantilla y PDF de la OT generados al crearla, descargables por roles internos.
 - **Requisitos:** REQ-OT-07.
 - **Alcance / exclusiones:** solo documento de OT.

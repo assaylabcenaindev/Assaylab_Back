@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tarea": "T-044",
+  "jira": "GS-63",
+  "estado": "COMPLETADA",
+  "sha": "7243172848f04844e2b11bd36c1d96c40f5c7bd5",
+  "resumen": "Documento OT completado técnicamente como prototipo: plantilla versionada, generación automática, archivo inmutable con SHA-256, descarga interna autorizada, migración, OpenAPI y revisión visual. El formato institucional X03 permanece trazado en T-000.",
+  "evidencia": {
+    "implementador": "EQUIPO-01-20261019T0331Z-documento-ot",
+    "revisor": "Agente QA automático de GitHub Actions",
+    "revision_aprobada": true,
+    "revision_referencia": "GitHub Actions 39196917345 y 39196917324; docs/evidencias/T-044/README.md",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format AssayLab.sln --verify-no-changes --no-restore && dotnet build AssayLab.sln --no-restore",
+        "reporte": "Formato aprobado; compilación con 0 advertencias y 0 errores",
+        "repo": "BE",
+        "sha": "7243172848f04844e2b11bd36c1d96c40f5c7bd5",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "dotnet test tests/AssayLab.IntegrationTests/AssayLab.IntegrationTests.csproj --no-build",
+        "reporte": "72/72 integraciones PostgreSQL; plantilla, generación, permisos, hash, idempotencia, migración y OpenAPI aprobados",
+        "repo": "BE",
+        "sha": "7243172848f04844e2b11bd36c1d96c40f5c7bd5",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "7243172848f04844e2b11bd36c1d96c40f5c7bd5"
+    },
+    "repos_afectados": ["BE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}
