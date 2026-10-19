@@ -48,4 +48,23 @@ public sealed class OrdenTrabajoTests
         Assert.Throws<ArgumentException>(() => new OrdenTrabajo(
             Guid.NewGuid(), Guid.NewGuid(), "2026-00001", [detalle, detalle]));
     }
+
+    [Fact]
+    public void AsignarAnalista_EsIdempotenteYPermiteColaboracion()
+    {
+        var orden = new OrdenTrabajo(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "2026-00002",
+            [new AnalisisOrdenTrabajoEntrada(
+                Guid.NewGuid(), "Muestra", Guid.NewGuid(), "ANA", "Análisis", null, null)]);
+        var analistaUno = Guid.NewGuid();
+        var analistaDos = Guid.NewGuid();
+
+        Assert.True(orden.AsignarAnalista(analistaUno));
+        Assert.False(orden.AsignarAnalista(analistaUno));
+        Assert.True(orden.AsignarAnalista(analistaDos));
+        Assert.Equal(2, orden.Asignaciones.Count);
+        Assert.Throws<ArgumentException>(() => orden.AsignarAnalista(Guid.Empty));
+    }
 }

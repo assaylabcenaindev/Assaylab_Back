@@ -105,6 +105,33 @@ public sealed class OpenApiContratoTests
     }
 
     [Fact]
+    public async Task BandejasOrdenTrabajo_DeclaranSeguridadFiltrosYAsignacionColaborativa()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var rutas = documento.RootElement.GetProperty("paths");
+        var general = rutas.GetProperty("/api/v1/ot/bandeja-general").GetProperty("get");
+        Assert.True(general.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        Assert.True(general.GetProperty("responses").TryGetProperty("200", out _));
+
+        var personal = rutas.GetProperty("/api/v1/ot/bandeja-personal").GetProperty("get");
+        Assert.True(personal.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        var estado = Assert.Single(personal.GetProperty("parameters").EnumerateArray(), parametro =>
+            parametro.GetProperty("name").GetString() == "estado");
+        Assert.False(estado.TryGetProperty("required", out var requerido) && requerido.GetBoolean());
+        Assert.True(personal.GetProperty("responses").TryGetProperty("400", out _));
+
+        var tomar = rutas.GetProperty("/api/v1/ot/{id}/tomar").GetProperty("post");
+        Assert.True(tomar.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        foreach (var codigo in new[] { "200", "201", "401", "403", "404", "409" })
+            Assert.True(tomar.GetProperty("responses").TryGetProperty(codigo, out _), $"Falta documentar {codigo} al tomar una OT.");
+    }
+
+    [Fact]
     public async Task DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad()
     {
         using var fabrica = new FabricaApi(null, "Development");

@@ -742,6 +742,44 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("secuencia_orden", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.AsignacionOrdenTrabajo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OrdenTrabajoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("orden_trabajo_id");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("OrdenTrabajoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("ot_asignacion", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2219,6 +2257,23 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("Notificacion");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.AsignacionOrdenTrabajo", b =>
+                {
+                    b.HasOne("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", "OrdenTrabajo")
+                        .WithMany("Asignaciones")
+                        .HasForeignKey("OrdenTrabajoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrdenTrabajo");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
                 {
                     b.HasOne("AssayLab.Domain.Cotizaciones.Cotizacion", null)
@@ -2493,6 +2548,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", b =>
                 {
                     b.Navigation("Analisis");
+
+                    b.Navigation("Asignaciones");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Cliente", b =>

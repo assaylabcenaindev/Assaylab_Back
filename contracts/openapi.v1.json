@@ -2503,6 +2503,154 @@
         ]
       }
     },
+    "/api/v1/ot/bandeja-general": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Lista las órdenes que aún no fueron enviadas a informe y su avance.",
+        "operationId": "ListarBandejaGeneralOrdenesTrabajo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrdenTrabajoBandejaRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/bandeja-personal": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Lista las órdenes tomadas por el analista actual, separadas por estado.",
+        "operationId": "ListarBandejaPersonalOrdenesTrabajo",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrdenTrabajoBandejaRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{id}/tomar": {
+      "post": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Agrega una orden a la bandeja personal sin retirarla de la bandeja general.",
+        "operationId": "TomarOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsignacionOrdenTrabajoRespuesta"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsignacionOrdenTrabajoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/procesos": {
       "get": {
         "tags": [
@@ -2778,6 +2926,58 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "AnalistaAsignadoRespuesta": {
+        "required": [
+          "usuarioId",
+          "nombre",
+          "tomadaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "tomadaEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AsignacionOrdenTrabajoRespuesta": {
+        "required": [
+          "id",
+          "ordenTrabajoId",
+          "usuarioId",
+          "nombreAnalista",
+          "tomadaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordenTrabajoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombreAnalista": {
+            "type": "string"
+          },
+          "tomadaEn": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -4164,6 +4364,76 @@
           }
         }
       },
+      "OrdenTrabajoBandejaRespuesta": {
+        "required": [
+          "id",
+          "numeroOrden",
+          "estado",
+          "prioridad",
+          "creadaEn",
+          "avancePorcentaje",
+          "totalAnalisis",
+          "analisisCompletados",
+          "muestras",
+          "analistasAsignados"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "prioridad": {
+            "type": "string"
+          },
+          "creadaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "avancePorcentaje": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalAnalisis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "analisisCompletados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "muestras": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "analistasAsignados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalistaAsignadoRespuesta"
+            }
+          }
+        }
+      },
       "OrdenTrabajoRespuesta": {
         "required": [
           "id",
@@ -4174,6 +4444,8 @@
           "prioridad",
           "documentoId",
           "creadaEn",
+          "avancePorcentaje",
+          "analistasAsignados",
           "analisis"
         ],
         "type": "object",
@@ -4209,6 +4481,20 @@
           "creadaEn": {
             "type": "string",
             "format": "date-time"
+          },
+          "avancePorcentaje": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "analistasAsignados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalistaAsignadoRespuesta"
+            }
           },
           "analisis": {
             "type": "array",

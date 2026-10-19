@@ -72,6 +72,7 @@ public sealed class OrdenTrabajo : Entidad
     public PrioridadOrdenTrabajo Prioridad { get; private set; }
     public Guid? DocumentoId { get; private set; }
     public ICollection<OrdenTrabajoAnalisis> Analisis { get; } = [];
+    public ICollection<AsignacionOrdenTrabajo> Asignaciones { get; } = [];
 
     public void AsociarDocumento(Guid documentoId)
     {
@@ -81,8 +82,34 @@ public sealed class OrdenTrabajo : Entidad
         DocumentoId = documentoId;
     }
 
+    public bool AsignarAnalista(Guid usuarioId)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        if (Asignaciones.Any(x => x.UsuarioId == usuarioId)) return false;
+        Asignaciones.Add(new AsignacionOrdenTrabajo(Id, usuarioId));
+        return true;
+    }
+
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
+}
+
+[Auditable]
+public sealed class AsignacionOrdenTrabajo : Entidad
+{
+    private AsignacionOrdenTrabajo() { }
+
+    internal AsignacionOrdenTrabajo(Guid ordenTrabajoId, Guid usuarioId)
+    {
+        if (ordenTrabajoId == Guid.Empty) throw new ArgumentException("La orden de trabajo es obligatoria.", nameof(ordenTrabajoId));
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        OrdenTrabajoId = ordenTrabajoId;
+        UsuarioId = usuarioId;
+    }
+
+    public Guid OrdenTrabajoId { get; private set; }
+    public Guid UsuarioId { get; private set; }
+    public OrdenTrabajo OrdenTrabajo { get; private set; } = null!;
 }
 
 [Auditable]

@@ -52,6 +52,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<RegistroPago> RegistrosPago => Set<RegistroPago>();
     public DbSet<OrdenTrabajo> OrdenesTrabajo => Set<OrdenTrabajo>();
     public DbSet<OrdenTrabajoAnalisis> OrdenesTrabajoAnalisis => Set<OrdenTrabajoAnalisis>();
+    public DbSet<AsignacionOrdenTrabajo> AsignacionesOrdenTrabajo => Set<AsignacionOrdenTrabajo>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -364,6 +365,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Analisis).WithOne(x => x.OrdenTrabajo)
                 .HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Asignaciones).WithOne(x => x.OrdenTrabajo)
+                .HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<OrdenTrabajoAnalisis>(e =>
         {
@@ -377,6 +380,13 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => new { x.OrdenTrabajoId, x.MuestraId, x.AnalisisId }).IsUnique();
             e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<AsignacionOrdenTrabajo>(e =>
+        {
+            e.ToTable("ot_asignacion");
+            e.HasIndex(x => new { x.OrdenTrabajoId, x.UsuarioId }).IsUnique();
+            e.HasIndex(x => x.UsuarioId);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {

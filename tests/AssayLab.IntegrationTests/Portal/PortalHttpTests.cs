@@ -37,6 +37,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using var analista = fabrica.CreateClient();
         var usuarioAnalista = await CrearUsuarioAsync(fabrica.Services, "portal-analista", "ANALISTA");
         await AutenticarAsync(analista, usuarioAnalista.Email!, ClaveInterna);
+        using var analistaDos = fabrica.CreateClient();
+        var usuarioAnalistaDos = await CrearUsuarioAsync(fabrica.Services, "portal-analista-dos", "ANALISTA");
+        await AutenticarAsync(analistaDos, usuarioAnalistaDos.Email!, ClaveInterna);
         using var direccion = fabrica.CreateClient();
         var usuarioDireccion = await CrearUsuarioAsync(fabrica.Services, "portal-direccion", "DIRECCION_TECNICA");
         await AutenticarAsync(direccion, usuarioDireccion.Email!, ClaveInterna);
@@ -174,6 +177,45 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal("Pendiente", ordenRespuesta.Estado);
         Assert.NotNull(ordenRespuesta.DocumentoId);
         Assert.Single(ordenRespuesta.Analisis);
+        Assert.Equal(0, ordenRespuesta.AvancePorcentaje);
+        Assert.Empty(ordenRespuesta.AnalistasAsignados);
+        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync("/api/v1/ot/bandeja-general")).StatusCode);
+
+        var generalInicial = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-general"))!;
+        var ordenGeneral = Assert.Single(generalInicial, x => x.Id == ordenTrabajoId);
+        Assert.Equal(0, ordenGeneral.AvancePorcentaje);
+        Assert.Empty(ordenGeneral.AnalistasAsignados);
+        var generalSerializada = await (await analista.GetAsync("/api/v1/ot/bandeja-general")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("precio", generalSerializada, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("subtotal", generalSerializada, StringComparison.OrdinalIgnoreCase);
+
+        var tomasConcurrentes = await Task.WhenAll(
+            analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null),
+            analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null));
+        Assert.Contains(tomasConcurrentes, x => x.StatusCode == HttpStatusCode.Created);
+        Assert.All(tomasConcurrentes, x => Assert.Contains(x.StatusCode, new[] { HttpStatusCode.Created, HttpStatusCode.OK }));
+        var asignacionUno = (await tomasConcurrentes[0].Content.ReadFromJsonAsync<JsonAsignacionOrden>())!;
+        Assert.Equal(usuarioAnalista.Id, asignacionUno.UsuarioId);
+        Assert.Equal(HttpStatusCode.OK, (await analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await analistaDos.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null)).StatusCode);
+
+        var personalUno = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-personal?estado=editables"))!;
+        Assert.Contains(personalUno, x => x.Id == ordenTrabajoId);
+        var personalDos = (await analistaDos.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-personal?estado=editables"))!;
+        Assert.Contains(personalDos, x => x.Id == ordenTrabajoId);
+        Assert.Equal(HttpStatusCode.BadRequest, (await analista.GetAsync("/api/v1/ot/bandeja-personal?estado=desconocido")).StatusCode);
+
+        var generalColaborativa = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-general"))!;
+        var ordenColaborativa = Assert.Single(generalColaborativa, x => x.Id == ordenTrabajoId);
+        Assert.Equal(2, ordenColaborativa.AnalistasAsignados.Count);
+        Assert.Contains(ordenColaborativa.AnalistasAsignados, x => x.UsuarioId == usuarioAnalista.Id);
+        Assert.Contains(ordenColaborativa.AnalistasAsignados, x => x.UsuarioId == usuarioAnalistaDos.Id);
+        await using (var db = fixture.CrearContexto())
+        {
+            Assert.Equal(2, await db.AsignacionesOrdenTrabajo.CountAsync(x => x.OrdenTrabajoId == ordenTrabajoId));
+            Assert.Equal(2, await db.AuditoriaEventos.CountAsync(x =>
+                x.Accion == "ORDEN_TRABAJO_TOMADA" && x.EntidadId == ordenTrabajoId.ToString()));
+        }
         Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
         var documentoOtHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento");
         Assert.Equal(HttpStatusCode.OK, documentoOtHttp.StatusCode);
@@ -442,8 +484,23 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonNotificacion(Guid Id, string Evento, string? EntidadId, DateTime? LeidaEn);
     private sealed record JsonBandejaNotificaciones(IReadOnlyList<JsonNotificacion> Items, int TotalNoLeidas);
     private sealed record JsonPago(bool Pagado, string? Referencia);
-    private sealed record JsonOrdenTrabajo(string NumeroOrden, string Estado, Guid? DocumentoId, IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
+    private sealed record JsonOrdenTrabajo(
+        string NumeroOrden,
+        string Estado,
+        Guid? DocumentoId,
+        int AvancePorcentaje,
+        IReadOnlyList<JsonAnalistaAsignado> AnalistasAsignados,
+        IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
     private sealed record JsonOrdenTrabajoAnalisis(Guid MuestraId, Guid AnalisisId, string Estado);
+    private sealed record JsonAnalistaAsignado(Guid UsuarioId, string Nombre, DateTime TomadaEn);
+    private sealed record JsonOrdenBandeja(
+        Guid Id,
+        string NumeroOrden,
+        string Estado,
+        string Prioridad,
+        int AvancePorcentaje,
+        IReadOnlyList<JsonAnalistaAsignado> AnalistasAsignados);
+    private sealed record JsonAsignacionOrden(Guid UsuarioId, string NombreAnalista, DateTime TomadaEn);
     private sealed record JsonPlantilla(Guid Id, string Tipo, int NumeroVersion, bool Activa);
     private sealed record JsonProcesoInterno(Guid SolicitudId, string EstadoProceso, bool? Pagado);
     private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProcesoInterno> Items);
