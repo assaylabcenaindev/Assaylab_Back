@@ -202,11 +202,11 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | R2-MVP-02 | T-027 | GS-19, GS-20 | Regresión del flujo comercial desde solicitud/cotización hasta aprobación y pago, con recotización/V2 cubierta automáticamente | 39 unitarias, 72 integraciones PostgreSQL, 99 frontend, CI y Docker + Playwright | `docs/evidencias/T-027/README.md` |
 | REQ-PAG-02 | T-030 | GS-21, GS-22 | Pago Sí crea la OT en la misma transacción PostgreSQL y bloquea rectificación posterior | PR-OT-01 aprobada; 72/72 integraciones | `docs/evidencias/T-030/README.md` |
 | REQ-OT-01 | T-030 | GS-21, GS-22 | OT única por solicitud, mismo número, estado Pendiente y detalle congelado por muestra/análisis | PR-OT-01 y PR-OT-02 aprobadas; QA `39175053398` | `docs/evidencias/T-030/README.md` |
-| REQ-OT-02 | T-031 | GS-24, GS-25 | — | PR-OT-03 | — |
-| REQ-OT-03 | T-031 | GS-24, GS-25 | — | PR-OT-04 | — |
-| REQ-OT-04 | T-031 | GS-24, GS-25 | — | PR-OT-05 | — |
-| REQ-OT-05 | T-031, T-040 | GS-25, GS-31 | — | PR-OT-06 | — |
-| REQ-OT-06 | T-031, T-040 | GS-25, GS-31 | — | PR-OT-06 | — |
+| REQ-OT-02 | T-031 | GS-24, GS-25 | Bandeja general de OT no enviadas a informe con estado, prioridad, muestras y avance | PR-OT-03 aprobada; 73 integraciones y recorrido real | `docs/evidencias/T-031/README.md` |
+| REQ-OT-03 | T-031 | GS-24, GS-25 | Confirmación Sí/No y toma que conserva la OT en la bandeja general | PR-OT-04 aprobada; Playwright real | `docs/evidencias/T-031/README.md` |
+| REQ-OT-04 | T-031 | GS-24, GS-25 | Asignación no exclusiva e idempotente para múltiples analistas | PR-OT-05 aprobada; concurrencia PostgreSQL | `docs/evidencias/T-031/README.md` |
+| REQ-OT-05 | T-031, T-040 | GS-25, GS-31 | Nombres de analistas visibles sin exponer datos comerciales; cierre queda en T-040 | PR-OT-06 parcial T-031 aprobada | `docs/evidencias/T-031/README.md` |
+| REQ-OT-06 | T-031, T-040 | GS-25, GS-31 | Bandejas personales editables/completadas implementadas; transición final queda en T-040 | PR-OT-06 parcial T-031 aprobada | `docs/evidencias/T-031/README.md` |
 | REQ-OT-07 | T-044 | GS-22 (subtarea) | PDF OT prototipo automático, versionado, inmutable, con descarga interna autorizada y sin datos comerciales | 41 unitarias, 72 integraciones PostgreSQL, hash, permisos y render visual; PR-DOC-02 oficial pendiente de X03 | `docs/evidencias/T-044/README.md` |
 | REQ-RES-01 | T-032 | GS-26, GS-27 | — | PR-RES-01 | — |
 | REQ-RES-02 | T-033, T-032 | GS-27 | — | PR-RES-02, PR-RES-03 | — |

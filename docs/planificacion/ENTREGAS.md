@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-19 — T-031 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261019T0408Z-bandejas-analista` / EQUIPO-01 / implementación, QA automática y recorrido Playwright.
+- Resultado: bandeja general, bandejas personales editables/completadas, avance, detalle y asignación no exclusiva con auditoría.
+- Par publicado: `BE@e3715191a10bf6b65e6edcc2262447d221cc7cd9 + FE@1d28fa0d9669291a1d49034c2a9ee7df11fef5ff` en `developer`.
+- Pruebas: 42/42 unitarias, 73/73 integraciones PostgreSQL, 104/104 frontend, build, formato, OpenAPI y seguridad aprobados.
+- CI: backend `39268670056`, gobierno `39268670080` y frontend `39268669640`, todos aprobados.
+- Navegador: recorrido real solicitud → cotización → aprobación → pago → OT → bandeja general → toma → `Mis editables`.
+- Evidencia: `docs/evidencias/T-031/README.md` y tres capturas sanitizadas.
+- Límites: captura de resultados y cierre técnico pertenecen a T-032; datos oficiales permanecen en T-000.
+- Siguiente trabajo: T-033 puede avanzar; T-032 depende de T-031 y T-033.
+
 ## 2026-10-19 — T-044 — COMPLETADA TÉCNICAMENTE COMO PROTOTIPO
 
 - Sesión / equipo / rol: `EQUIPO-01-20261019T0331Z-documento-ot` / EQUIPO-01 / implementación, QA automática y revisión visual PDF.

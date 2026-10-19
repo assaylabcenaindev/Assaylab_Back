@@ -1,6 +1,6 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-18 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-10-19 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
@@ -10,6 +10,7 @@ Actualizado: 2026-10-18 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | T-007 PostgreSQL portable | Publicada y en QA. | `BE@3e66aed`; 33 unitarias, 65 integraciones, Docker, roles, migración, aprovisionamiento, restauración y QA independiente aprobados. Falta Supabase con clave rotada. |
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
+| Sprint 3 / laboratorio | En ejecución; T-030, T-044 y T-031 completas técnicamente. | Par T-031 `BE@e371519 + FE@1d28fa0`; 42/73/104 pruebas, CI y recorrido real hasta bandeja personal aprobados. |
 | Jira | Conciliado el 2026-10-16. | No se eliminaron tareas. GS-14/15/17/18/19/20 volvieron a Tareas por hacer; GS-75/76 siguen En curso. Fechas, sprints y estimaciones intactos. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
@@ -50,8 +51,8 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
 | 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
-| 2 | Ejecutar T-030 | Crear una OT idempotente al confirmar el pago y conservar el mismo número de orden. |
-| 3 | Ejecutar T-044/T-031 | Documento de OT prototipo y bandejas colaborativas después del núcleo T-030. |
+| 2 | Ejecutar T-033 | Implementar fórmulas versionadas con datos sintéticos hasta recibir las reglas oficiales. |
+| 3 | Ejecutar T-032 | Capturar y corregir resultados cuando T-033 esté disponible; cerrar y enviar la OT a informe. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 

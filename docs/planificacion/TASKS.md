@@ -581,7 +581,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-031 — Bandejas general y personal del analista
-- **Jira:** GS-24 (US 3.2) + GS-25 (Tarea 3.2.1) · Sprint 3 · **Estado:** PENDIENTE (T-030) · Complejidad: L · Riesgo: medio · Recursos: `CONTRATO:ot`
+- **Jira:** GS-24 (US 3.2) + GS-25 (Tarea 3.2.1) · Sprint 3 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@e371519` + `FE@1d28fa0`) · Complejidad: L · Riesgo: medio · Recursos: `CONTRATO:ot`
 - **Resultado:** bandeja general (todas las OT no enviadas a informe, con avance %); al abrir una OT, diálogo "¿Deseas agregar este análisis a tu bandeja para poder editarlo?" Sí/No; bandeja personal con "Editables" y "Completadas"; varias asignaciones activas por OT; la OT permanece en la general hasta `ENVIADA_A_INFORME`.
 - **Requisitos:** REQ-OT-02…06; D-27.
 - **Alcance:** bandejas. **Exclusiones:** captura de resultados (T-032).

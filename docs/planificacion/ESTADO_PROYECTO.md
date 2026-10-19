@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-19.** R1 y R2 están cerrados técnicamente; T-030 y el prototipo documental T-044 iniciaron el flujo de laboratorio. El frontend conserva Angular 20 y el siguiente incremento de la cola es T-031. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-19.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 ya cubren la creación, documento y bandejas colaborativas de la OT. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -8,10 +8,10 @@
 |---|---|
 | Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 continúa en QA por la validación externa de Supabase. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `7243172`: build/format, 41/41 unitarias y 72/72 integraciones PostgreSQL aprobadas; PDF OT revisado visualmente. |
-| Frontend | Angular 20; producto validado en `d9eb8db`; copia de planificación sincronizada según `MANIFIESTO_SINCRONIZACION.json`. |
+| Backend | .NET 10 en `e371519`: build/format, 42/42 unitarias y 73/73 integraciones PostgreSQL aprobadas; bandejas, asignaciones y migración T-031 verificadas. |
+| Frontend | Angular 20 en `1d28fa0`: build, seguridad y 104/104 pruebas aprobadas; bandejas recorridas contra la API real. |
 | Jira | GS-14/15/17/18 ya están Finalizadas; GS-19/20 se cierran con la evidencia T-027. GS-75/T-007 conserva el pendiente externo. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-044 liberó backend, plantillas, migraciones y contrato documental; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
+| Reservas activas | T-031 liberó backend, frontend, migraciones y contrato OT; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
@@ -69,7 +69,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-027 | GS-19, GS-20 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas, CI y Docker + Playwright hasta `Pagada`. |
 | T-030 | GS-21, GS-22 | COMPLETADA_TECNICAMENTE | `BE@f6feb69`; creación atómica e idempotente de OT, 41/72 pruebas y QA remota aprobadas. |
 | T-044 | GS-63 (sub. de GS-22) | COMPLETADA_COMO_PROTOTIPO | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. X03 oficial permanece en T-000. |
-| T-031 | GS-24, GS-25 | PENDIENTE | T-030 |
+| T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
 | T-033 | GS-64 (sub. de GS-27) | PENDIENTE | T-010; datos X01 |
 | T-032 | GS-26, GS-27 | PENDIENTE | T-031, T-033 |
 | T-034 | GS-28, GS-29 | PENDIENTE | R3 |

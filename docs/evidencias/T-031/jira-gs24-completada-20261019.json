@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-031",
+  "jira": "GS-24",
+  "estado": "COMPLETADA",
+  "sha": "e3715191a10bf6b65e6edcc2262447d221cc7cd9",
+  "resumen": "Bandejas de órdenes completadas con persistencia PostgreSQL, asignación colaborativa no exclusiva, avance, permisos, auditoría, OpenAPI, CI y recorrido real Angular 20 más API.",
+  "evidencia": {
+    "implementador": "implementacion-bandejas-analista",
+    "revisor": "qa-automatizada-github-actions-y-playwright",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-031/README.md; CI BE 39268670056; CI FE 39268669640",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format --verify-no-changes; dotnet build -c Release; dotnet test -c Release",
+        "reporte": "GitHub Actions 39268670056: formato, build, 42 unitarias y 73 integraciones PostgreSQL aprobadas",
+        "repo": "BE",
+        "sha": "e3715191a10bf6b65e6edcc2262447d221cc7cd9",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39268669640: seguridad, build y 104 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "1d28fa0d9669291a1d49034c2a9ee7df11fef5ff",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "e3715191a10bf6b65e6edcc2262447d221cc7cd9",
+      "FE": "1d28fa0d9669291a1d49034c2a9ee7df11fef5ff"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

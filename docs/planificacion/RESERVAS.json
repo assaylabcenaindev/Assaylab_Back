@@ -5,7 +5,7 @@
     {
       "tarea": "T-031",
       "jira": "GS-24, GS-25",
-      "estado": "EN_PROGRESO",
+      "estado": "COMPLETADA",
       "agente": "implementacion-bandejas-analista",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261019T0408Z-bandejas-analista",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:ot", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-19T04:07:51Z",
-      "ultima_actividad_utc": "2026-10-19T04:07:51Z",
-      "cerrada_utc": null,
-      "nota": "Reserva publicada después del cierre T-044. Dependencia T-030 completada; la captura de resultados y el cierre técnico permanecen fuera de alcance en T-032."
+      "ultima_actividad_utc": "2026-10-19T14:27:00Z",
+      "cerrada_utc": "2026-10-19T14:27:00Z",
+      "nota": "Implementación publicada en BE e371519 y FE 1d28fa0. Formato/build, 42 unitarias, 73 integraciones PostgreSQL, 104 pruebas frontend, CI y recorrido Playwright real aprobados. T-032 conserva captura de resultados y cierre técnico."
     },
     {
       "tarea": "T-044",
