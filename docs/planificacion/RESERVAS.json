@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-007",
+      "jira": "GS-75",
+      "estado": "ACTIVA",
+      "agente": "configuracion-supabase-compartido",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261019T1453Z-supabase",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Validación real de PostgreSQL compartido en Supabase mediante Session Pooler, secretos locales, roles separados, migraciones y aprovisionamiento de ADMIN",
+      "repos": ["BE"],
+      "recursos": ["REPO:BE", "MIGRACIONES", "INFRA", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-19T14:53:54Z",
+      "ultima_actividad_utc": "2026-10-19T14:53:54Z",
+      "cerrada_utc": null,
+      "nota": "La contraseña propietaria expuesta fue rotada por el usuario. Se prepara un configurador seguro para Session Pooler y la validación pendiente de T-007."
+    },
+    {
       "tarea": "T-031",
       "jira": "GS-24, GS-25",
       "estado": "COMPLETADA",
