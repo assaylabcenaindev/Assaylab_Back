@@ -69,6 +69,11 @@ if ($migratorPassword.Length -lt 16 -or $appPassword.Length -lt 16) {
 if ($migratorPassword -eq $appPassword) {
     throw "Las claves del migrador y de la aplicacion deben ser diferentes."
 }
+if ($adminPassword.Length -lt 12 -or $adminPassword -cnotmatch '[a-z]' -or
+    $adminPassword -cnotmatch '[A-Z]' -or $adminPassword -notmatch '[0-9]' -or
+    $adminPassword -notmatch '[^a-zA-Z0-9]') {
+    throw "La clave del administrador debe tener minimo 12 caracteres, minuscula, mayuscula, numero y simbolo."
+}
 if ($SupabaseProjectRef -and $SupabaseProjectRef -notmatch '^[a-z0-9]{20}$') {
     throw "SupabaseProjectRef debe contener exactamente 20 caracteres en minusculas o numeros."
 }

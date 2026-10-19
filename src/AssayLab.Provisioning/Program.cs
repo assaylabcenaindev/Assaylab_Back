@@ -13,7 +13,10 @@ var clave = Environment.GetEnvironmentVariable("ASSAYLAB_ADMIN_PASSWORD");
 if (string.IsNullOrWhiteSpace(clave))
     throw new InvalidOperationException("Defina ASSAYLAB_ADMIN_PASSWORD solo para este proceso. La clave no se acepta como argumento ni se imprime.");
 
-var configuracion = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+var configuracion = new ConfigurationBuilder()
+    .AddUserSecrets<Program>(optional: true)
+    .AddEnvironmentVariables()
+    .Build();
 var servicios = new ServiceCollection();
 servicios.AddSingleton<IConfiguration>(configuracion);
 servicios.AddLogging();

@@ -16,6 +16,7 @@ No se borraron tablas, migraciones ni datos. Las credenciales se introdujeron en
 - la secuencia automatizada normaliza antes y después de migrar, y solo entonces reaplica los permisos de `assaylab_app`;
 - el asistente tolera la caché temporal de credenciales de Supavisor mediante reconexiones nuevas y limitadas;
 - la reaplicación final de permisos no vuelve a cambiar las contraseñas de los roles;
+- la clave ADMIN se valida antes de modificar PostgreSQL y existe una recuperación aislada cuando solo falla su aprovisionamiento;
 - la operación es idempotente y no actúa sobre `auth`, `storage`, `public` ni otros esquemas del proveedor.
 
 ## Regresión automatizada

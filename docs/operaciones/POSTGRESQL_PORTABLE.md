@@ -125,6 +125,16 @@ Para configurar una computadora contra Supabase se usa el asistente con el ident
 
 Las claves JWT, de migrador, de aplicación y del administrador deben ser diferentes y compartirse con el otro integrante mediante un gestor de contraseñas. El asistente es reejecutable: repara propiedad y permisos sin borrar datos, pero cambia las claves de los roles PostgreSQL por las que se introduzcan. Tras el primer aprovisionamiento, una segunda computadora solo configura `ConnectionStrings:AssayLab` e `Identidad:Jwt:Clave` con los mismos valores, sin rotar roles ni volver a crear usuarios.
 
+La clave inicial del administrador debe contener al menos 12 caracteres, minúscula, mayúscula, número y símbolo. Si la preparación de PostgreSQL terminó pero únicamente falló esta validación, no se repite el asistente completo. La conexión de aplicación ya quedó en `user-secrets`; se ejecuta solo:
+
+```powershell
+.\scripts\aprovisionar-administrador.ps1 `
+  -AdminEmail "admin@assaylab.com" `
+  -AdminName "Administrador AssayLab"
+```
+
+El aprovisionador comparte el mismo `UserSecretsId` que la API y no modifica roles, migraciones ni claves PostgreSQL.
+
 ## 6. Respaldo, restauración y migración a VPS
 
 Crear un respaldo lógico portable:
