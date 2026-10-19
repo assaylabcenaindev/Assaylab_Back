@@ -42,6 +42,7 @@ public static class PreparadorRolesPostgreSql
             DO $$ BEGIN
                 EXECUTE format('ALTER ROLE assaylab_migrator PASSWORD %L', current_setting('assaylab.clave_migrador'));
                 EXECUTE format('ALTER ROLE assaylab_app PASSWORD %L', current_setting('assaylab.clave_aplicacion'));
+                EXECUTE format('GRANT assaylab_owner TO %I', current_user);
             END $$;
             """, cancellationToken);
         await EjecutarAsync(conexion, "GRANT assaylab_owner TO assaylab_migrator;", cancellationToken);
