@@ -1,40 +1,80 @@
 param(
     [string]$Project = "src/AssayLab.Api",
     [string]$AdminEmail = "admin@assaylab.com",
-    [string]$AdminName = "Administrador AssayLab"
+    [string]$AdminName = "Administrador AssayLab",
+    [string]$SupabaseProjectRef,
+    [string]$SupabasePoolerHost = "aws-0-us-east-1.pooler.supabase.com"
 )
 
 $ErrorActionPreference = "Stop"
 
+function Read-SecretText {
+    param([Parameter(Mandatory)][string]$Prompt)
+
+    $secureValue = Read-Host $Prompt -AsSecureString
+    try {
+        return [System.Net.NetworkCredential]::new([string]::Empty, $secureValue).Password
+    }
+    finally {
+        $secureValue.Dispose()
+    }
+}
+
 Write-Warning "Este comando ya no crea usuarios locales ni restablece claves al iniciar la API."
-$adminConnection = Read-Host "Connection string Npgsql administrativa (formato Host=...; no URL)" -MaskInput
-$jwt = Read-Host "Clave JWT aleatoria (minimo 32 caracteres)" -MaskInput
-$migratorPassword = Read-Host "Clave nueva del rol assaylab_migrator" -MaskInput
-$appPassword = Read-Host "Clave nueva del rol assaylab_app" -MaskInput
-$adminPassword = Read-Host "Clave inicial segura del administrador" -MaskInput
+if ($SupabaseProjectRef) {
+    $supabasePassword = Read-SecretText "Clave NUEVA de la base de datos Supabase"
+    $adminBuilder = [System.Data.Common.DbConnectionStringBuilder]::new()
+    $adminBuilder["Host"] = $SupabasePoolerHost
+    $adminBuilder["Port"] = 5432
+    $adminBuilder["Database"] = "postgres"
+    $adminBuilder["Username"] = "postgres.$SupabaseProjectRef"
+    $adminBuilder["Password"] = $supabasePassword
+    $adminBuilder["SSL Mode"] = "Require"
+    $adminBuilder["Trust Server Certificate"] = $true
+    $adminBuilder["Include Error Detail"] = $false
+    $adminConnection = $adminBuilder.get_ConnectionString()
+}
+else {
+    $adminConnection = Read-SecretText "Connection string Npgsql administrativa (formato Host=...; no URL)"
+}
+$jwt = Read-SecretText "Clave JWT aleatoria (minimo 32 caracteres)"
+$migratorPassword = Read-SecretText "Clave nueva del rol assaylab_migrator"
+$appPassword = Read-SecretText "Clave nueva del rol assaylab_app"
+$adminPassword = Read-SecretText "Clave inicial segura del administrador"
 if ([string]::IsNullOrWhiteSpace($adminConnection) -or [string]::IsNullOrWhiteSpace($jwt) -or
     [string]::IsNullOrWhiteSpace($migratorPassword) -or [string]::IsNullOrWhiteSpace($appPassword) -or
     [string]::IsNullOrWhiteSpace($adminPassword)) {
     throw "La conexion y todas las claves son obligatorias."
 }
+if ($jwt.Length -lt 32) {
+    throw "La clave JWT debe tener al menos 32 caracteres."
+}
+if ($migratorPassword.Length -lt 16 -or $appPassword.Length -lt 16) {
+    throw "Las claves de los roles PostgreSQL deben tener al menos 16 caracteres."
+}
 if ($migratorPassword -eq $appPassword) {
     throw "Las claves del migrador y de la aplicacion deben ser diferentes."
+}
+if ($SupabaseProjectRef -and $SupabaseProjectRef -notmatch '^[a-z0-9]{20}$') {
+    throw "SupabaseProjectRef debe contener exactamente 20 caracteres en minusculas o numeros."
 }
 
 try {
     $migratorConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
-    $migratorConnection.ConnectionString = $adminConnection
+    $migratorConnection.set_ConnectionString($adminConnection)
     $appConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
-    $appConnection.ConnectionString = $adminConnection
+    $appConnection.set_ConnectionString($adminConnection)
     foreach ($builder in @($migratorConnection, $appConnection)) {
         foreach ($key in @("User ID", "UserId", "UID", "Username", "Password", "Pwd", "Options")) {
             [void]$builder.Remove($key)
         }
     }
-    $migratorConnection["Username"] = "assaylab_migrator"
+    $migratorUser = if ($SupabaseProjectRef) { "assaylab_migrator.$SupabaseProjectRef" } else { "assaylab_migrator" }
+    $appUser = if ($SupabaseProjectRef) { "assaylab_app.$SupabaseProjectRef" } else { "assaylab_app" }
+    $migratorConnection["Username"] = $migratorUser
     $migratorConnection["Password"] = $migratorPassword
     $migratorConnection["Options"] = "-c role=assaylab_owner"
-    $appConnection["Username"] = "assaylab_app"
+    $appConnection["Username"] = $appUser
     $appConnection["Password"] = $appPassword
 
     $env:ConnectionStrings__AssayLab = $adminConnection
@@ -43,13 +83,13 @@ try {
     dotnet run --project src/AssayLab.DatabaseMigrator -- roles-preparar
     if ($LASTEXITCODE -ne 0) { throw "La preparacion de roles fallo." }
 
-    $env:ConnectionStrings__AssayLab = $migratorConnection.ConnectionString
+    $env:ConnectionStrings__AssayLab = $migratorConnection.get_ConnectionString()
     dotnet run --project src/AssayLab.DatabaseMigrator
     if ($LASTEXITCODE -ne 0) { throw "El migrador fallo." }
 
-    dotnet user-secrets set "ConnectionStrings:AssayLab" $appConnection.ConnectionString --project $Project | Out-Null
+    dotnet user-secrets set "ConnectionStrings:AssayLab" $appConnection.get_ConnectionString() --project $Project | Out-Null
     dotnet user-secrets set "Identidad:Jwt:Clave" $jwt --project $Project | Out-Null
-    $env:ConnectionStrings__AssayLab = $appConnection.ConnectionString
+    $env:ConnectionStrings__AssayLab = $appConnection.get_ConnectionString()
     $env:ASSAYLAB_ADMIN_PASSWORD = $adminPassword
     dotnet run --project src/AssayLab.Provisioning -- admin-crear --email $AdminEmail --nombre $AdminName
     if ($LASTEXITCODE -ne 0) { throw "El aprovisionamiento fallo." }
@@ -66,6 +106,8 @@ finally {
     $migratorPassword = $null
     $appPassword = $null
     $adminPassword = $null
+    $supabasePassword = $null
+    $adminBuilder = $null
 }
 
 Write-Host "Entorno configurado. La cuenta se persiste en PostgreSQL y no se recrea al reiniciar."
