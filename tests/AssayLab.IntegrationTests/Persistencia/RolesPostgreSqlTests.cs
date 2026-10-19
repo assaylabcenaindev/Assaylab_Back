@@ -15,15 +15,28 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
         await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
 
         var baseConexion = new NpgsqlConnectionStringBuilder(fixture.Conexion);
-        var conexionMigrador = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
+        var conexionMigradorSinRol = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
+        {
+            Username = "assaylab_migrator",
+            Password = claveMigrador,
+        }.ConnectionString;
+        var conexionMigradorConRol = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
         {
             Username = "assaylab_migrator",
             Password = claveMigrador,
             Options = "-c role=assaylab_owner",
         }.ConnectionString;
         var opcionesMigrador = new DbContextOptionsBuilder<AssayLabDbContext>()
-            .UsarPostgreSqlAssayLab(conexionMigrador).Options;
+            .UsarPostgreSqlAssayLab(conexionMigradorSinRol).Options;
         await using (var db = new AssayLabDbContext(opcionesMigrador)) await db.Database.MigrateAsync();
+        await using (var migradorSinRol = new NpgsqlConnection(conexionMigradorSinRol))
+        {
+            await migradorSinRol.OpenAsync();
+            await using var propietarioInicial = new NpgsqlCommand("SELECT tableowner FROM pg_tables WHERE schemaname='assaylab' AND tablename='__EFMigrationsHistory';", migradorSinRol);
+            Assert.Equal("assaylab_migrator", await propietarioInicial.ExecuteScalarAsync());
+        }
+
+        await PreparadorRolesPostgreSql.NormalizarObjetosPropiosAsync(conexionMigradorSinRol);
         await PreparadorRolesPostgreSql.AplicarAsync(fixture.Conexion, claveMigrador, claveAplicacion);
 
         var conexionAplicacion = new NpgsqlConnectionStringBuilder(baseConexion.ConnectionString)
@@ -42,7 +55,7 @@ public sealed class RolesPostgreSqlTests(PostgreSqlFixture fixture) : IClassFixt
             await Assert.ThrowsAsync<PostgresException>(() => mutacionAuditoria.ExecuteNonQueryAsync());
         }
 
-        await using var migrador = new NpgsqlConnection(conexionMigrador);
+        await using var migrador = new NpgsqlConnection(conexionMigradorConRol);
         await migrador.OpenAsync();
         await using var rol = new NpgsqlCommand("SELECT current_user;", migrador);
         Assert.Equal("assaylab_owner", await rol.ExecuteScalarAsync());

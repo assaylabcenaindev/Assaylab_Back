@@ -76,9 +76,11 @@ if ($SupabaseProjectRef -and $SupabaseProjectRef -notmatch '^[a-z0-9]{20}$') {
 try {
     $migratorConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
     $migratorConnection.set_ConnectionString($adminConnection)
+    $migratorOwnershipConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
+    $migratorOwnershipConnection.set_ConnectionString($adminConnection)
     $appConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
     $appConnection.set_ConnectionString($adminConnection)
-    foreach ($builder in @($migratorConnection, $appConnection)) {
+    foreach ($builder in @($migratorConnection, $migratorOwnershipConnection, $appConnection)) {
         foreach ($key in @("User ID", "UserId", "UID", "Username", "Password", "Pwd", "Options")) {
             [void]$builder.Remove($key)
         }
@@ -88,6 +90,8 @@ try {
     $migratorConnection["Username"] = $migratorUser
     $migratorConnection["Password"] = $migratorPassword
     $migratorConnection["Options"] = "-c role=assaylab_owner"
+    $migratorOwnershipConnection["Username"] = $migratorUser
+    $migratorOwnershipConnection["Password"] = $migratorPassword
     $appConnection["Username"] = $appUser
     $appConnection["Password"] = $appPassword
 
@@ -97,11 +101,21 @@ try {
     dotnet run --project src/AssayLab.DatabaseMigrator -- roles-preparar
     if ($LASTEXITCODE -ne 0) { throw "La preparacion de roles fallo." }
 
+    # El Session Pooler puede ignorar Options al crear la primera tabla de EF.
+    # Como migrador se transfieren exclusivamente sus propios objetos al rol propietario.
+    $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.get_ConnectionString()
+    dotnet run --project src/AssayLab.DatabaseMigrator -- propiedad-normalizar
+    if ($LASTEXITCODE -ne 0) { throw "La normalizacion previa de propiedad fallo." }
+
     $env:ConnectionStrings__AssayLab = $migratorConnection.get_ConnectionString()
     dotnet run --project src/AssayLab.DatabaseMigrator
     if ($LASTEXITCODE -ne 0) { throw "El migrador fallo." }
 
-    # Las migraciones pueden crear objetos después del primer otorgamiento.
+    # Normaliza también los objetos recién creados cuando el pooler no aplicó el rol inicial.
+    $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.get_ConnectionString()
+    dotnet run --project src/AssayLab.DatabaseMigrator -- propiedad-normalizar
+    if ($LASTEXITCODE -ne 0) { throw "La normalizacion final de propiedad fallo." }
+
     # Reaplicar es idempotente y garantiza acceso de la API al historial EF y tablas nuevas.
     $env:ConnectionStrings__AssayLab = $adminConnection
     $env:ASSAYLAB_MIGRATOR_PASSWORD = $migratorPassword
@@ -123,6 +137,7 @@ finally {
     Remove-Item Env:ConnectionStrings__AssayLab -ErrorAction SilentlyContinue
     $adminConnection = $null
     $migratorConnection = $null
+    $migratorOwnershipConnection = $null
     $appConnection = $null
     $jwt = $null
     $migratorPassword = $null

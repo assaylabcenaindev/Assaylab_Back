@@ -30,6 +30,13 @@ if (args.FirstOrDefault() == "roles-preparar")
     return;
 }
 
+if (args.FirstOrDefault() == "propiedad-normalizar")
+{
+    await PreparadorRolesPostgreSql.NormalizarObjetosPropiosAsync(conexion);
+    Console.WriteLine("Propiedad de objetos del migrador normalizada. No se alteraron otros esquemas.");
+    return;
+}
+
 var servicios = new ServiceCollection();
 servicios.AddSingleton<IConfiguration>(configuracion);
 servicios.AddLogging();

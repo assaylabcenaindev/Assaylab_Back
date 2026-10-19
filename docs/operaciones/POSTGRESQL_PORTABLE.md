@@ -94,10 +94,11 @@ Precondición: rotar la contraseña expuesta en el panel y no enviarla por chat.
 
 1. Conservar el proyecto en PostgreSQL 17 y obtener una conexión directa o el *session pooler*. No usar el *transaction pooler* para migraciones.
 2. Exigir TLS en la cadena (`SSL Mode=Require`) y mantener la cadena completa en un gestor de secretos o `user-secrets`.
-3. Ejecutar `roles-preparar` una sola vez con la conexión administrativa y claves nuevas para migrador/aplicación. En el *Session Pooler*, los usuarios de conexión llevan el sufijo `.<project-ref>` aunque los roles PostgreSQL conservan sus nombres `assaylab_migrator` y `assaylab_app`.
-4. Ejecutar `AssayLab.DatabaseMigrator` con `assaylab_migrator` y `Options=-c role=assaylab_owner`.
-5. Ejecutar `AssayLab.Provisioning` con `assaylab_app` para crear el ADMIN inicial.
-6. Configurar en cada computadora la misma conexión de aplicación y la misma clave JWT del entorno. No copiar claves mediante Git.
+3. Ejecutar `roles-preparar` con la conexión administrativa y claves nuevas para migrador/aplicación. En el *Session Pooler*, los usuarios de conexión llevan el sufijo `.<project-ref>` aunque los roles PostgreSQL conservan sus nombres `assaylab_migrator` y `assaylab_app`.
+4. Normalizar como `assaylab_migrator`, sin `Options=role`, los objetos que una ejecución anterior hubiese creado con ese propietario. El comando `propiedad-normalizar` solo transfiere objetos propios del esquema `assaylab`; no altera esquemas ni objetos administrados por Supabase.
+5. Ejecutar `AssayLab.DatabaseMigrator` con `assaylab_migrator` y `Options=-c role=assaylab_owner`, repetir la normalización y reaplicar `roles-preparar`. El asistente ejecuta esta secuencia automáticamente porque algunos *poolers* no aplican opciones de inicio de sesión al crear el historial de EF.
+6. Ejecutar `AssayLab.Provisioning` con `assaylab_app` para crear el ADMIN inicial.
+7. Configurar en cada computadora la misma conexión de aplicación y la misma clave JWT del entorno. No copiar claves mediante Git.
 
 Comandos, con valores ingresados de forma enmascarada:
 
@@ -122,7 +123,7 @@ Para configurar una computadora contra Supabase se usa el asistente con el ident
   -AdminName "Administrador AssayLab"
 ```
 
-Las claves JWT, de migrador, de aplicación y del administrador deben ser diferentes y compartirse con el otro integrante mediante un gestor de contraseñas. Ejecutar el asistente una sola vez para aprovisionar el ADMIN; en una segunda computadora solo se configuran `ConnectionStrings:AssayLab` e `Identidad:Jwt:Clave` con los mismos valores, sin volver a crear usuarios ni rotar roles.
+Las claves JWT, de migrador, de aplicación y del administrador deben ser diferentes y compartirse con el otro integrante mediante un gestor de contraseñas. El asistente es reejecutable: repara propiedad y permisos sin borrar datos, pero cambia las claves de los roles PostgreSQL por las que se introduzcan. Tras el primer aprovisionamiento, una segunda computadora solo configura `ConnectionStrings:AssayLab` e `Identidad:Jwt:Clave` con los mismos valores, sin rotar roles ni volver a crear usuarios.
 
 ## 6. Respaldo, restauración y migración a VPS
 

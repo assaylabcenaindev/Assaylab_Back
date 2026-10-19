@@ -63,46 +63,98 @@ public static class PreparadorRolesPostgreSql
                 EXECUTE format('GRANT CONNECT ON DATABASE %I TO assaylab_migrator, assaylab_app', current_database());
             END $$;
             """, cancellationToken);
+
+        // Una ejecución anterior puede haber creado objetos con el usuario administrativo.
+        // Solo se transfieren los objetos que pertenecen a la sesión actual; nunca se
+        // intentan alterar objetos administrados por Supabase u otros propietarios.
+        await TransferirObjetosPropiosAsync(conexion, cancellationToken);
         await EjecutarAsync(conexion, "SET LOCAL ROLE assaylab_owner;", cancellationToken);
         await EjecutarAsync(conexion, "CREATE SCHEMA IF NOT EXISTS assaylab AUTHORIZATION assaylab_owner; ALTER SCHEMA assaylab OWNER TO assaylab_owner;", cancellationToken);
 
-        foreach (var objeto in await ListarObjetosAsync(conexion, "r", cancellationToken))
-            await EjecutarAsync(conexion, $"ALTER TABLE assaylab.{Citar(objeto)} OWNER TO assaylab_owner;", cancellationToken);
-        foreach (var objeto in await ListarObjetosAsync(conexion, "S", cancellationToken))
-            await EjecutarAsync(conexion, $"ALTER SEQUENCE assaylab.{Citar(objeto)} OWNER TO assaylab_owner;", cancellationToken);
+        await EjecutarAsync(conexion, "GRANT USAGE ON SCHEMA assaylab TO assaylab_app;", cancellationToken);
+        foreach (var tabla in await ListarObjetosPropiosAsync(conexion, TipoObjeto.Tabla, cancellationToken))
+            await EjecutarAsync(conexion, $"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE assaylab.{Citar(tabla)} TO assaylab_app;", cancellationToken);
+        foreach (var secuencia in await ListarObjetosPropiosAsync(conexion, TipoObjeto.Secuencia, cancellationToken))
+            await EjecutarAsync(conexion, $"GRANT USAGE, SELECT ON SEQUENCE assaylab.{Citar(secuencia)} TO assaylab_app;", cancellationToken);
 
         await EjecutarAsync(conexion, """
-            GRANT USAGE ON SCHEMA assaylab TO assaylab_app;
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA assaylab TO assaylab_app;
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA assaylab TO assaylab_app;
             ALTER DEFAULT PRIVILEGES FOR ROLE assaylab_owner IN SCHEMA assaylab
                 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO assaylab_app;
             ALTER DEFAULT PRIVILEGES FOR ROLE assaylab_owner IN SCHEMA assaylab
                 GRANT USAGE, SELECT ON SEQUENCES TO assaylab_app;
             """, cancellationToken);
 
-        if (await ExisteTablaAsync(conexion, "auditoria_evento", cancellationToken))
+        if (await ExisteTablaPropiaAsync(conexion, "auditoria_evento", cancellationToken))
             await EjecutarAsync(conexion, "REVOKE UPDATE, DELETE, TRUNCATE ON assaylab.auditoria_evento FROM assaylab_app;", cancellationToken);
 
         await transaccion.CommitAsync(cancellationToken);
     }
 
-    private static async Task<IReadOnlyCollection<string>> ListarObjetosAsync(NpgsqlConnection conexion, string tipo, CancellationToken cancellationToken)
+    public static async Task NormalizarObjetosPropiosAsync(
+        string conexionMigrador,
+        CancellationToken cancellationToken = default)
     {
-        await using var comando = new NpgsqlCommand("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='assaylab' AND c.relkind=@tipo;", conexion);
-        comando.Parameters.AddWithValue("tipo", tipo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(conexionMigrador);
+        await using var conexion = new NpgsqlConnection(conexionMigrador);
+        await conexion.OpenAsync(cancellationToken);
+
+        await using var usuario = new NpgsqlCommand("SELECT current_user;", conexion);
+        var rolActual = Convert.ToString(await usuario.ExecuteScalarAsync(cancellationToken));
+        if (!string.Equals(rolActual, "assaylab_migrator", StringComparison.Ordinal))
+            throw new InvalidOperationException("La normalizacion de propiedad debe ejecutarse como assaylab_migrator y sin Options=role.");
+
+        await using var transaccion = await conexion.BeginTransactionAsync(cancellationToken);
+        await EjecutarAsync(conexion, "SELECT pg_advisory_xact_lock(4193872008);", cancellationToken);
+        await TransferirObjetosPropiosAsync(conexion, cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+    }
+
+    private static async Task TransferirObjetosPropiosAsync(NpgsqlConnection conexion, CancellationToken cancellationToken)
+    {
+        foreach (var tabla in await ListarObjetosPropiosAsync(conexion, TipoObjeto.Tabla, cancellationToken))
+            await EjecutarAsync(conexion, $"ALTER TABLE assaylab.{Citar(tabla)} OWNER TO assaylab_owner;", cancellationToken);
+        foreach (var secuencia in await ListarObjetosPropiosAsync(conexion, TipoObjeto.Secuencia, cancellationToken))
+            await EjecutarAsync(conexion, $"ALTER SEQUENCE assaylab.{Citar(secuencia)} OWNER TO assaylab_owner;", cancellationToken);
+    }
+
+    private static async Task<IReadOnlyCollection<string>> ListarObjetosPropiosAsync(
+        NpgsqlConnection conexion,
+        TipoObjeto tipo,
+        CancellationToken cancellationToken)
+    {
+        var filtroTipo = tipo == TipoObjeto.Tabla ? "c.relkind IN ('r', 'p')" : "c.relkind = 'S'";
+        await using var comando = new NpgsqlCommand($"""
+            SELECT c.relname
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'assaylab'
+              AND {filtroTipo}
+              AND pg_get_userbyid(c.relowner) = current_user
+            ORDER BY c.relname;
+            """, conexion);
         var resultado = new List<string>();
         await using var lector = await comando.ExecuteReaderAsync(cancellationToken);
         while (await lector.ReadAsync(cancellationToken)) resultado.Add(lector.GetString(0));
         return resultado;
     }
 
-    private static async Task<bool> ExisteTablaAsync(NpgsqlConnection conexion, string tabla, CancellationToken cancellationToken)
+    private static async Task<bool> ExisteTablaPropiaAsync(NpgsqlConnection conexion, string tabla, CancellationToken cancellationToken)
     {
-        await using var comando = new NpgsqlCommand("SELECT to_regclass(@nombre) IS NOT NULL;", conexion);
-        comando.Parameters.AddWithValue("nombre", $"assaylab.{tabla}");
+        await using var comando = new NpgsqlCommand("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'assaylab'
+                  AND c.relname = @tabla
+                  AND c.relkind IN ('r', 'p')
+                  AND pg_get_userbyid(c.relowner) = current_user);
+            """, conexion);
+        comando.Parameters.AddWithValue("tabla", tabla);
         return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
     }
+
+    private enum TipoObjeto { Tabla, Secuencia }
 
     private static string Citar(string identificador) => $"\"{identificador.Replace("\"", "\"\"")}\"";
 
