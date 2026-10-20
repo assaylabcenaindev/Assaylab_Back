@@ -2,16 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
-## 2026-10-20 — T-033 — PUBLICADA, EN QA
+## 2026-10-20 — T-033 — COMPLETADA TÉCNICAMENTE COMO PROTOTIPO
 
 - Sesión / equipo / rol: `EQUIPO-01-20261020T1736Z-formulas` / EQUIPO-01 / implementación y validación automática.
 - Resultado: motor decimal seguro, versiones inmutables, activación serializable, permiso administrativo, migración, OpenAPI e interfaz Angular 20.
-- Par publicado: `BE@efa0916 + FE@4d2104c` en `developer`.
+- Par final publicado: `BE@bdc0602 + FE@6dc642d` en `developer`; funcional `BE@efa0916 + FE@4d2104c`.
 - Pruebas: formato/build, 54/54 unitarias, 76/76 integraciones PostgreSQL, 111/111 frontend, build y controles de seguridad aprobados.
 - Evidencia: `docs/evidencias/T-033/README.md` y ADR `0002-motor-formulas-versionadas.md`.
 - Límites: reglas oficiales y diez casos históricos permanecen en T-000; la interfaz muestra que es un prototipo no válido para emisión.
-- QA: el intento de revisión independiente sobre los SHA finales quedó pendiente por límite temporal del revisor; no se declara cierre definitivo ni se falsifica aprobación.
-- Jira: GS-64 se mantiene en curso/QA hasta obtener el dictamen final; no se modifican fechas, estimación ni sprint.
+- QA: backend `39474769949` y frontend `39474938663`, ambos aprobados sobre checkout limpio.
+- Jira: GS-64 se concilia a Finalizada sin modificar fechas, estimación ni sprint.
 
 ## 2026-10-19 — T-007 — COMPLETADA EN SUPABASE
 

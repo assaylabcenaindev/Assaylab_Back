@@ -599,7 +599,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-033 — Motor de fórmulas versionadas
-- **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** EN_QA (`BE@efa0916 + FE@4d2104c`; validación institucional depende de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
+- **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** COMPLETADA_COMO_PROTOTIPO (`BE@bdc0602 + FE@6dc642d`; fórmulas oficiales siguen en T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
 - **Resultado:** `formula_version` (variables con unidad y tipo, expresión, vigencia, estado); evaluador seguro (sin ejecución de código arbitrario; biblioteca de expresiones con lista blanca de funciones) con precisión decimal; administración de versiones (`FORMULAS_GESTIONAR`); casos de prueba tomados de los 10 informes de referencia.
 - **Requisitos:** REQ-RES-02, REQ-RES-06, REQ-ADM-03.
 - **Alcance:** motor y administración. **Exclusiones:** formulario de captura (T-032).

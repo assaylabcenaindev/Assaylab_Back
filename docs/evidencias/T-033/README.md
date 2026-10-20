@@ -4,7 +4,7 @@
 
 Se implementó el motor seguro y la administración Angular 20 de fórmulas versionadas. El incremento es técnicamente utilizable con datos sintéticos, pero se mantiene rotulado como **PROTOTIPO — NO VÁLIDO PARA EMISIÓN** hasta validar las reglas oficiales del laboratorio.
 
-Par publicado: `BE@efa0916 + FE@4d2104c` sobre `developer`.
+Par funcional publicado: `BE@efa0916 + FE@4d2104c` sobre `developer`. Par final con evidencia: `BE@bdc0602 + FE@6dc642d`.
 
 ## Implementación
 
@@ -48,5 +48,5 @@ La primera ejecución PostgreSQL detectó una expectativa incorrecta del test pa
 - Las fórmulas y métodos usados son sintéticos; no constituyen reglas oficiales.
 - Faltan los diez informes anonimizados solicitados en T-000 para cerrar la aceptación institucional PR-RES-02.
 - T-032 implementará la captura dinámica y persistencia de resultados; T-033 no guarda valores de análisis.
-- La revisión independiente posterior a los SHA finales no pudo ejecutarse por límite temporal de capacidad de los revisores. No se inventa su aprobación; se mantiene como control pendiente antes del cierre definitivo en Jira.
+- QA independiente aprobada sobre checkout limpio: backend `39474769949` y frontend `39474938663`. Detalle en `revision-independiente-final-20261020.md`.
 

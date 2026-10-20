@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-033",
+  "jira": "GS-64",
+  "estado": "COMPLETADA",
+  "sha": "bdc06029eb07eb53dfaf7025e2262abb239a8023",
+  "resumen": "Motor de fórmulas versionadas completado técnicamente como prototipo: precisión decimal, gramática cerrada, versiones inmutables, activación serializable, permisos, migración, OpenAPI, Angular 20 y QA independiente. Las fórmulas oficiales continúan en T-000.",
+  "evidencia": {
+    "implementador": "implementacion-formulas-versionadas",
+    "revisor": "qa-independiente-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-033/revision-independiente-final-20261020.md; CI BE 39474769949; CI FE 39474938663",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format --verify-no-changes; dotnet build -c Release; dotnet test -c Release",
+        "reporte": "GitHub Actions 39474769949: formato, build, 54 unitarias y 76 integraciones PostgreSQL aprobadas",
+        "repo": "BE",
+        "sha": "bdc06029eb07eb53dfaf7025e2262abb239a8023",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39474938663: seguridad, dependencias, build y 111 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "6dc642d33035b8bf285f224688ae0244003a1e04",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "bdc06029eb07eb53dfaf7025e2262abb239a8023",
+      "FE": "6dc642d33035b8bf285f224688ae0244003a1e04"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-20.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 cubren la creación, documento y bandejas colaborativas de la OT. T-033 está publicada y en QA final. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-20.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 cubren la creación, documento y bandejas colaborativas de la OT. T-033 está completada como prototipo y T-032 queda habilitada. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -11,7 +11,7 @@
 | Backend | .NET 10 en `efa0916`: build/format, 54/54 unitarias y 76/76 integraciones PostgreSQL aprobadas; fórmulas T-033 y OpenAPI verificados. |
 | Frontend | Angular 20 en `4d2104c`: build, seguridad y 111/111 pruebas aprobadas; administración T-033 alineada al contrato. |
 | Jira | GS-14/15/17/18/19/20 ya están Finalizadas; GS-75 se concilia a Finalizada con evidencia Supabase. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-033 permanece en QA hasta el dictamen independiente sobre los SHA publicados. |
+| Reservas activas | T-033 liberó sus recursos tras QA independiente; T-032 es el siguiente incremento. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | B-02 insumos de negocio y B-04 dominio/VPS/AWS; la validación temporal en Supabase ya no está bloqueada. |
 
@@ -70,7 +70,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-030 | GS-21, GS-22 | COMPLETADA_TECNICAMENTE | `BE@f6feb69`; creación atómica e idempotente de OT, 41/72 pruebas y QA remota aprobadas. |
 | T-044 | GS-63 (sub. de GS-22) | COMPLETADA_COMO_PROTOTIPO | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. X03 oficial permanece en T-000. |
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
-| T-033 | GS-64 (sub. de GS-27) | EN_QA | `BE@efa0916 + FE@4d2104c`; 54/76/111 pruebas verdes. Falta dictamen independiente final; fórmulas oficiales siguen en T-000. |
+| T-033 | GS-64 (sub. de GS-27) | COMPLETADA_COMO_PROTOTIPO | `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente `39474769949`/`39474938663` aprobadas. Fórmulas oficiales siguen en T-000. |
 | T-032 | GS-26, GS-27 | LISTA_TECNICAMENTE | T-031 y motor T-033 publicados; usar datos sintéticos hasta recibir T-000. |
 | T-034 | GS-28, GS-29 | PENDIENTE | R3 |
 | T-040 | GS-30, GS-31 | PENDIENTE | T-032 |

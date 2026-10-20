@@ -10,7 +10,7 @@ Actualizado: 2026-10-20 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | T-007 PostgreSQL portable | Publicada y en QA. | `BE@3e66aed`; 33 unitarias, 65 integraciones, Docker, roles, migración, aprovisionamiento, restauración y QA independiente aprobados. Falta Supabase con clave rotada. |
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
-| Sprint 3 / laboratorio | En ejecución; T-030, T-044 y T-031 completas; T-033 publicada y en QA. | T-033 `BE@efa0916 + FE@4d2104c`; 54/76/111 pruebas aprobadas. Falta dictamen independiente final. |
+| Sprint 3 / laboratorio | En ejecución; T-030, T-044, T-031 y T-033 completas técnicamente. | T-033 `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente aprobadas. |
 | Jira | Conciliado el 2026-10-16. | No se eliminaron tareas. GS-14/15/17/18/19/20 volvieron a Tareas por hacer; GS-75/76 siguen En curso. Fechas, sprints y estimaciones intactos. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
@@ -51,8 +51,8 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
 | 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
-| 2 | Cerrar QA T-033 | Revisión independiente de los SHA finales; conservar la aceptación institucional en T-000. |
-| 3 | Ejecutar T-032 | Capturar resultados usando el motor publicado; correcciones y cierre permanecen en T-040. |
+| 2 | Ejecutar T-032 | Capturar resultados usando el motor publicado; correcciones y cierre permanecen en T-040. |
+| 3 | Ejecutar T-034 | Verificar R3 completo después de cerrar T-032. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 
