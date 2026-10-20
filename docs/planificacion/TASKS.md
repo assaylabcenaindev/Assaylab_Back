@@ -617,7 +617,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-032 — Registro de resultados (formulario dinámico)
-- **Jira:** GS-26 (US 3.3) + GS-27 (Tarea 3.3.1) · Sprint 3 · **Estado:** PENDIENTE (T-031, T-033) · Complejidad: XL · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:resultados`
+- **Jira:** GS-26 (US 3.3) + GS-27 (Tarea 3.3.1) · Sprint 3 · **Estado:** EN_PROGRESO (`EQUIPO-01-20261020T1832Z-resultados`) · Complejidad: XL · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:resultados`
 - **Resultado:** formulario generado desde la definición del análisis (variables de la fórmula vigente o campo directo sin fórmula); cálculo en servidor; guardado de avances por línea con `If-Match`; auditoría por campo; avance % de la OT; marcar análisis completado.
 - **Requisitos:** REQ-RES-01…03, REQ-SOL-03, REQ-RNF-04.
 - **Alcance:** captura. **Exclusiones:** correcciones con motivo y cierre (T-040).

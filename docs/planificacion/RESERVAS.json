@@ -3,6 +3,22 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-032",
+      "jira": "GS-26, GS-27",
+      "estado": "EN_PROGRESO",
+      "agente": "implementacion-resultados-dinamicos",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261020T1832Z-resultados",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Captura dinámica de resultados por análisis de OT, cálculo servidor, borradores concurrentes, auditoría por campo y avance",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-20T18:32:00Z",
+      "ultima_actividad_utc": "2026-10-20T18:32:00Z",
+      "nota": "Inicio tras T-031 y T-033. Los datos y formulas siguen siendo sinteticos hasta recibir T-000; correcciones con motivo y cierre tecnico pertenecen a T-040."
+    },
+    {
       "tarea": "T-033",
       "jira": "GS-64",
       "estado": "COMPLETADA",
