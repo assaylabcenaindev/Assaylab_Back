@@ -3,6 +3,22 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-033",
+      "jira": "GS-64",
+      "estado": "EN_PROGRESO",
+      "agente": "implementacion-formulas-versionadas",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261020T1736Z-formulas",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Motor seguro de formulas versionadas con precision decimal, administracion, API, interfaz Angular 20 y pruebas con datos sinteticos",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:formulas", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-20T17:36:35Z",
+      "ultima_actividad_utc": "2026-10-20T17:36:35Z",
+      "nota": "Reserva de escritor para T-033. Las formulas y casos usados hasta recibir insumos oficiales se identifican como sinteticos y no validos para emision."
+    },
+    {
       "tarea": "T-007",
       "jira": "GS-75",
       "estado": "COMPLETADA",
