@@ -1,6 +1,7 @@
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Notificaciones;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.OrdenesTrabajo;
@@ -31,6 +32,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<CasoEstudioAnalisis> CasoEstudioAnalisis => Set<CasoEstudioAnalisis>();
     public DbSet<ListaPrecio> ListasPrecio => Set<ListaPrecio>();
     public DbSet<PrecioAnalisis> PreciosAnalisis => Set<PrecioAnalisis>();
+    public DbSet<FormulaVersion> FormulasVersion => Set<FormulaVersion>();
+    public DbSet<FormulaVariable> FormulasVariables => Set<FormulaVariable>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
     public DbSet<Muestra> Muestras => Set<Muestra>();
@@ -124,6 +127,28 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         modelBuilder.Entity<CasoEstudioAnalisis>(e => { e.HasIndex(x => new { x.CasoEstudioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.CasoEstudio).WithMany(x => x.Analisis).HasForeignKey(x => x.CasoEstudioId); e.HasOne(x => x.Analisis).WithMany(x => x.CasosEstudio).HasForeignKey(x => x.AnalisisId); });
         modelBuilder.Entity<ListaPrecio>(e => { e.Property(x => x.Nombre).HasMaxLength(200); e.HasIndex(x => x.Activa).HasFilter("activa = true").IsUnique(); e.HasIndex(x => new { x.Activa, x.VigenteDesde }); });
         modelBuilder.Entity<PrecioAnalisis>(e => { e.Property(x => x.Precio).HasPrecision(18, 4); e.HasIndex(x => new { x.ListaPrecioId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.ListaPrecio).WithMany(x => x.Precios).HasForeignKey(x => x.ListaPrecioId); e.HasOne(x => x.Analisis).WithMany(x => x.Precios).HasForeignKey(x => x.AnalisisId); });
+        modelBuilder.Entity<FormulaVersion>(e =>
+        {
+            e.ToTable("formula_version");
+            e.Property(x => x.Expresion).HasMaxLength(2000);
+            e.Property(x => x.UnidadResultado).HasMaxLength(50);
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.AnalisisId, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => x.AnalisisId).IsUnique().HasFilter("estado = 'Activa'");
+            e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Variables).WithOne(x => x.FormulaVersion)
+                .HasForeignKey(x => x.FormulaVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<FormulaVariable>(e =>
+        {
+            e.ToTable("formula_variable");
+            e.Property(x => x.Nombre).HasMaxLength(50);
+            e.Property(x => x.Etiqueta).HasMaxLength(100);
+            e.Property(x => x.Unidad).HasMaxLength(50);
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.FormulaVersionId, x.Nombre }).IsUnique();
+            e.HasIndex(x => new { x.FormulaVersionId, x.Orden }).IsUnique();
+        });
         modelBuilder.Entity<Cliente>(e =>
         {
             e.ToTable("cliente");
@@ -398,6 +423,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
 
     private void ProtegerDocumentosInmutables()
     {
+        ProtegerFormulasInmutables();
         if (ChangeTracker.Entries<ArchivoDocumento>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Los documentos emitidos son inmutables y no se pueden modificar ni eliminar.");
 
@@ -411,6 +437,24 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .ToArray();
             if (cambiosNoPermitidos.Length > 0)
                 throw new InvalidOperationException("Una versión de plantilla solo puede cambiar su estado activo.");
+        }
+    }
+
+    private void ProtegerFormulasInmutables()
+    {
+        if (ChangeTracker.Entries<FormulaVariable>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Las variables de una fórmula versionada son inmutables.");
+
+        foreach (var entrada in ChangeTracker.Entries<FormulaVersion>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            if (entrada.State == EntityState.Deleted)
+                throw new InvalidOperationException("Las versiones de fórmula no se pueden eliminar.");
+            var permitidas = new[]
+            {
+                nameof(FormulaVersion.Estado), nameof(FormulaVersion.VigenteDesde), nameof(FormulaVersion.VigenteHasta),
+            };
+            if (entrada.Properties.Any(x => x.IsModified && !permitidas.Contains(x.Metadata.Name, StringComparer.Ordinal)))
+                throw new InvalidOperationException("Una versión de fórmula solo puede cambiar su vigencia y estado.");
         }
     }
 }

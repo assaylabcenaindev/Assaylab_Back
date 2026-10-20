@@ -7,6 +7,7 @@ using AssayLab.Api.Contracts.Health;
 using AssayLab.Api.Correo;
 using AssayLab.Api.Cotizaciones;
 using AssayLab.Api.Documentos;
+using AssayLab.Api.Formulas;
 using AssayLab.Api.Identidad;
 using AssayLab.Api.Middleware;
 using AssayLab.Api.Notificaciones;
@@ -19,6 +20,7 @@ using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
 using AssayLab.Application.Abstractions.Documentos;
+using AssayLab.Domain.Formulas;
 using AssayLab.Infrastructure.Catalogo;
 using AssayLab.Infrastructure.Documentos;
 using AssayLab.Infrastructure.Identidad;
@@ -74,6 +76,7 @@ builder.Services.AddScoped<ServicioDocumentosCotizacion>();
 builder.Services.AddScoped<ServicioDocumentosOrdenTrabajo>();
 builder.Services.AddScoped<ServicioPortalCliente>();
 builder.Services.AddScoped<ServicioNotificaciones>();
+builder.Services.AddSingleton<EvaluadorFormulaDecimal>();
 if (builder.Configuration.GetValue("Correo:Worker:Habilitado", true)
     && !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AssayLab")))
     builder.Services.AddHostedService<WorkerCorreo>();
@@ -159,6 +162,7 @@ app.MapearNotificaciones();
 app.MapearPagos();
 app.MapearOrdenesTrabajo();
 app.MapearProcesos();
+app.MapearFormulas();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

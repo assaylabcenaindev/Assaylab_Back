@@ -7,6 +7,7 @@ public static class Permisos
     public const string PortalPropio = "PORTAL_PROPIO";
     public const string CatalogoGestionar = "CATALOGO_GESTIONAR";
     public const string PreciosGestionar = "PRECIOS_GESTIONAR";
+    public const string FormulasGestionar = "FORMULAS_GESTIONAR";
     public const string SolicitudRegistrar = "SOLICITUD_REGISTRAR";
     public const string SolicitudEditar = "SOLICITUD_EDITAR";
     public const string SolicitudConsultar = "SOLICITUD_CONSULTAR";
@@ -20,7 +21,7 @@ public static class Permisos
 
     public static readonly string[] Todos =
     [
-        GestionarUsuarios, CatalogoGestionar, PreciosGestionar, "FORMULAS_GESTIONAR",
+        GestionarUsuarios, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
         PlantillasGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
         CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, "OT_TOMAR",
         "RESULTADO_REGISTRAR", "RESULTADO_CORREGIR", "OT_CERRAR", "INFORME_REVISAR",

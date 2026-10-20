@@ -1103,6 +1103,9 @@
           "404": {
             "description": "Not Found"
           },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
           "401": {
             "description": "No autenticado o sesión no válida."
           },
@@ -2729,6 +2732,223 @@
           }
         ]
       }
+    },
+    "/api/v1/formulas": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Lista las versiones de fórmula, opcionalmente por análisis.",
+        "operationId": "ListarFormulas",
+        "parameters": [
+          {
+            "name": "analisisId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Crea una versión inmutable de fórmula marcada como prototipo.",
+        "operationId": "CrearFormula",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CrearFormulaRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulaRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/{id}/probar": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Evalúa una fórmula con valores temporales sin guardar el resultado.",
+        "operationId": "ProbarFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ProbarFormulaRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruebaFormulaRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/{id}/activar": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Activa una versión y retira atómicamente la versión anterior del análisis.",
+        "operationId": "ActivarFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3404,6 +3624,42 @@
           }
         }
       },
+      "CrearFormulaRequest": {
+        "required": [
+          "analisisId",
+          "expresion",
+          "unidadResultado",
+          "escalaResultado",
+          "variables"
+        ],
+        "type": "object",
+        "properties": {
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expresion": {
+            "type": "string"
+          },
+          "unidadResultado": {
+            "type": "string"
+          },
+          "escalaResultado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariableFormulaRequest"
+            }
+          }
+        }
+      },
       "CrearListaRequest": {
         "required": [
           "nombre",
@@ -3791,6 +4047,13 @@
           "reemplazada"
         ]
       },
+      "EstadoFormula": {
+        "enum": [
+          "borrador",
+          "activa",
+          "retirada"
+        ]
+      },
       "FormaEntregaInforme": {
         "enum": [
           "fisico",
@@ -3798,6 +4061,84 @@
           "fisicoYDigital",
           null
         ]
+      },
+      "FormulaRespuesta": {
+        "required": [
+          "id",
+          "analisisId",
+          "numeroVersion",
+          "expresion",
+          "unidadResultado",
+          "escalaResultado",
+          "estado",
+          "activa",
+          "vigenteDesde",
+          "vigenteHasta",
+          "esPrototipo",
+          "variables"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expresion": {
+            "type": "string"
+          },
+          "unidadResultado": {
+            "type": "string"
+          },
+          "escalaResultado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoFormula"
+          },
+          "activa": {
+            "type": "boolean"
+          },
+          "vigenteDesde": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "vigenteHasta": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "esPrototipo": {
+            "type": "boolean"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariableFormulaRespuesta"
+            }
+          }
+        }
       },
       "HealthResponse": {
         "required": [
@@ -5077,6 +5418,20 @@
           }
         }
       },
+      "ProbarFormulaRequest": {
+        "required": [
+          "valores"
+        ],
+        "type": "object",
+        "properties": {
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -5229,6 +5584,39 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PruebaFormulaRespuesta": {
+        "required": [
+          "formulaVersionId",
+          "resultado",
+          "unidad",
+          "escala",
+          "esPrototipo"
+        ],
+        "type": "object",
+        "properties": {
+          "formulaVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultado": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "escala": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "esPrototipo": {
+            "type": "boolean"
           }
         }
       },
@@ -5571,6 +5959,12 @@
           null
         ]
       },
+      "TipoVariableFormula": {
+        "enum": [
+          "decimal",
+          "entero"
+        ]
+      },
       "UsuarioCreadoRespuesta": {
         "required": [
           "id"
@@ -5684,6 +6078,52 @@
             "format": "uint32"
           }
         }
+      },
+      "VariableFormulaRequest": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "tipo"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoVariableFormula"
+          }
+        }
+      },
+      "VariableFormulaRespuesta": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "tipo"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoVariableFormula"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -5743,6 +6183,9 @@
     },
     {
       "name": "Notificaciones"
+    },
+    {
+      "name": "Fórmulas"
     }
   ]
 }

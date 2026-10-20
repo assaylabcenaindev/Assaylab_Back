@@ -132,6 +132,30 @@ public sealed class OpenApiContratoTests
     }
 
     [Fact]
+    public async Task Formulas_DeclaranAdministracionPruebaYActivacionSeguras()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        var respuesta = await cliente.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var rutas = documento.RootElement.GetProperty("paths");
+        var formulas = rutas.GetProperty("/api/v1/formulas");
+        Assert.True(formulas.GetProperty("get").GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        foreach (var estado in new[] { "201", "400", "401", "403", "409", "422" })
+            Assert.True(formulas.GetProperty("post").GetProperty("responses").TryGetProperty(estado, out _));
+
+        var probar = rutas.GetProperty("/api/v1/formulas/{id}/probar").GetProperty("post");
+        foreach (var estado in new[] { "200", "401", "403", "404", "422" })
+            Assert.True(probar.GetProperty("responses").TryGetProperty(estado, out _));
+
+        var activar = rutas.GetProperty("/api/v1/formulas/{id}/activar").GetProperty("post");
+        foreach (var estado in new[] { "204", "401", "403", "404", "409", "422" })
+            Assert.True(activar.GetProperty("responses").TryGetProperty(estado, out _));
+    }
+
+    [Fact]
     public async Task DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad()
     {
         using var fabrica = new FabricaApi(null, "Development");

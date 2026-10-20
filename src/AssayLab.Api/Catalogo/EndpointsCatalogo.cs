@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Formulas;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -27,10 +28,11 @@ public static class EndpointsCatalogo
             .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status409Conflict);
-        administrar.MapPut("/analisis/{id:guid}", async (Guid id, CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); var x = await db.Analisis.FindAsync([id], ct); if (x is null) return Results.NotFound(); var antes = JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }); x.Actualizar(req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.NoContent(); })
+        administrar.MapPut("/analisis/{id:guid}", async (Guid id, CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); var x = await db.Analisis.FindAsync([id], ct); if (x is null) return Results.NotFound(); if (!req.TieneFormula && await db.FormulasVersion.AnyAsync(f => f.AnalisisId == id && f.Estado == EstadoFormula.Activa, ct)) return Results.UnprocessableEntity(new { title = "No se puede desactivar el uso de fórmula mientras exista una versión activa." }); var antes = JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }); x.Actualizar(req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.NoContent(); })
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status422UnprocessableEntity);
         var precios = catalogo.MapGroup("/listas-precio");
         precios.MapGet("", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.ListasPrecio.AsNoTracking().OrderByDescending(x => x.VigenteDesde).Select(x => new ListaRespuesta(x.Id, x.Nombre, x.VigenteDesde, x.VigenteHasta, x.Activa, x.Precios.Count)).ToListAsync(ct))).RequireAuthorization()
             .Produces<IReadOnlyCollection<ListaRespuesta>>(StatusCodes.Status200OK);

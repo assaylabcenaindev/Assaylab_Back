@@ -651,6 +651,143 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("plantilla_documento", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVariable", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Etiqueta")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("etiqueta");
+
+                    b.Property<Guid>("FormulaVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("formula_version_id");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("nombre");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unidad");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormulaVersionId", "Nombre")
+                        .IsUnique();
+
+                    b.HasIndex("FormulaVersionId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("formula_variable", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("AnalisisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("analisis_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("EsPrototipo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_prototipo");
+
+                    b.Property<int>("EscalaResultado")
+                        .HasColumnType("integer")
+                        .HasColumnName("escala_resultado");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("Expresion")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("expresion");
+
+                    b.Property<int>("NumeroVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_version");
+
+                    b.Property<string>("UnidadResultado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unidad_resultado");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime?>("VigenteDesde")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_desde");
+
+                    b.Property<DateTime?>("VigenteHasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_hasta");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalisisId")
+                        .IsUnique()
+                        .HasFilter("estado = 'Activa'");
+
+                    b.HasIndex("AnalisisId", "NumeroVersion")
+                        .IsUnique();
+
+                    b.ToTable("formula_version", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionDestinatario", b =>
                 {
                     b.Property<Guid>("NotificacionId")
@@ -2240,6 +2377,26 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("Plantilla");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVariable", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Formulas.FormulaVersion", "FormulaVersion")
+                        .WithMany("Variables")
+                        .HasForeignKey("FormulaVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FormulaVersion");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVersion", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Catalogo.Analisis", null)
+                        .WithMany()
+                        .HasForeignKey("AnalisisId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionDestinatario", b =>
                 {
                     b.HasOne("AssayLab.Domain.Notificaciones.NotificacionInterna", "Notificacion")
@@ -2538,6 +2695,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AssayLab.Domain.Cotizaciones.Cotizacion", b =>
                 {
                     b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVersion", b =>
+                {
+                    b.Navigation("Variables");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionInterna", b =>
