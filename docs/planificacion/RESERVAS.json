@@ -5,7 +5,7 @@
     {
       "tarea": "T-033",
       "jira": "GS-64",
-      "estado": "EN_PROGRESO",
+      "estado": "EN_QA",
       "agente": "implementacion-formulas-versionadas",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261020T1736Z-formulas",
@@ -15,8 +15,8 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:formulas", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-20T17:36:35Z",
-      "ultima_actividad_utc": "2026-10-20T17:36:35Z",
-      "nota": "Reserva de escritor para T-033. Las formulas y casos usados hasta recibir insumos oficiales se identifican como sinteticos y no validos para emision."
+      "ultima_actividad_utc": "2026-10-20T18:05:00Z",
+      "nota": "Publicada en BE efa0916 y FE 4d2104c. Formato/build, 54 unitarias, 76 integraciones PostgreSQL y 111 pruebas Angular 20 aprobadas. QA independiente final pendiente por limite temporal del revisor; formulas oficiales permanecen en T-000."
     },
     {
       "tarea": "T-007",

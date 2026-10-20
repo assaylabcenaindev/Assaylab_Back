@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-033",
+  "jira": "GS-64",
+  "estado": "EN_QA",
+  "sha": "efa09169ef8a7ab7c5d08add49e97f1dd467ae2c",
+  "resumen": "Motor de fórmulas versionadas publicado en backend y Angular 20: precisión decimal, gramática cerrada, versiones inmutables, activación serializable, permisos, migración, OpenAPI y pruebas verdes. Falta el dictamen independiente final; las fórmulas oficiales continúan en T-000.",
+  "evidencia": {}
+}
