@@ -5,7 +5,7 @@
     {
       "tarea": "T-040",
       "jira": "GS-30, GS-31",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-cierre-tecnico",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261021T1932Z-cierre-tecnico",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CONTRATO:ot", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-21T19:32:19Z",
-      "ultima_actividad_utc": "2026-10-21T19:32:19Z",
-      "cerrada_utc": null,
-      "nota": "Reserva publicada antes de editar. No cambia fechas, estimaciones ni sprint en Jira."
+      "ultima_actividad_utc": "2026-10-21T22:39:00Z",
+      "cerrada_utc": "2026-10-21T22:39:00Z",
+      "nota": "Completada en BE@800a152 + FE@c6432d8 con 59/77/119 pruebas, CI backend 39686310893, CI frontend 39687611854 y recorrido visual reprobado tras corregir dos defectos. Recursos liberados; T-041 queda como siguiente tarea lista."
     },
     {
       "tarea": "T-034",

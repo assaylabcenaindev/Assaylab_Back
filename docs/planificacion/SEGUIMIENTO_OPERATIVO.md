@@ -11,7 +11,8 @@ Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
 | Sprint 3 / R3 | Cerrado técnicamente. | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL limpio y Playwright con dos analistas hasta 100 %. |
-| Jira | T-034 conciliada. | GS-28/29 están en Finalizada y la verificación posterior devolvió cero operaciones; no se eliminaron ni movieron tareas y se conservaron fechas, sprints y estimaciones. |
+| T-040 cierre técnico | Completada técnicamente. | `BE@800a152 + FE@c6432d8`; corrección con motivo, historial antes/después y envío a informe; 59/77/119 pruebas y CI aprobados. |
+| Jira | Sprint 2 auditado y T-040 conciliada. | Ocho elementos funcionales de Sprint 2 están en Finalizada; GS-23 es una épica posterior asociada al contenedor. No se eliminaron ni movieron tareas y se conservaron fechas, sprints y estimaciones. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
 ## Ejecución local recomendada
@@ -50,9 +51,9 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
-| 1 | Ejecutar T-040 | Registrar correcciones con motivo, preservar el resultado original y cerrar técnicamente la OT. |
-| 2 | Ejecutar T-041 | Exponer la auditoría capturada con permisos, filtros y evidencia de inmutabilidad. |
-| 3 | Preparar T-042 | Construir vista previa de informe sobre el motor documental; conservar X04 como dependencia externa. |
+| 1 | Ejecutar T-041 | Exponer la auditoría capturada con permisos, filtros y evidencia de inmutabilidad. |
+| 2 | Preparar T-042 | Construir vista previa de informe sobre el motor documental; conservar X04 como dependencia externa. |
+| 3 | Preparar T-045 | Definir la regresión R4 sobre cierre, auditoría y vista previa. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 

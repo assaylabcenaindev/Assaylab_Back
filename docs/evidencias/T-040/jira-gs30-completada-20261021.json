@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tarea": "T-040",
+  "jira": "GS-30",
+  "estado": "COMPLETADA",
+  "sha": "800a1522f56d91b6e697534df4ba32504b96fe47",
+  "resumen": "Correcciones de resultados completadas con motivo obligatorio, concurrencia, recálculo servidor e historial inmutable antes y después.",
+  "evidencia": {
+    "implementador": "implementacion-cierre-tecnico",
+    "revisor": "qa-automatizada-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-040/revision-qa-automatizada.md; CI BE 39686310893; CI FE 39687611854",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {"comando": "dotnet test -c Release", "reporte": "59 unitarias y 77 integraciones PostgreSQL aprobadas", "repo": "BE", "sha": "800a1522f56d91b6e697534df4ba32504b96fe47", "resultado": "APROBADA"},
+      {"comando": "npm run check:security; npm run build; npm run test:ci", "reporte": "Angular 20, seguridad, build y 119 pruebas aprobadas", "repo": "FE", "sha": "c6432d86814bd4d70f14b24df74f1b8878aad560", "resultado": "APROBADA"}
+    ],
+    "integracion": {"BE": "800a1522f56d91b6e697534df4ba32504b96fe47", "FE": "c6432d86814bd4d70f14b24df74f1b8878aad560"},
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

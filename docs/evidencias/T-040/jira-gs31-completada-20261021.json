@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tarea": "T-040",
+  "jira": "GS-31",
+  "estado": "COMPLETADA",
+  "sha": "c6432d86814bd4d70f14b24df74f1b8878aad560",
+  "resumen": "Bloqueos de cierre técnico completados: no se envía con análisis pendientes y la OT cerrada sale de la bandeja general y permanece en completadas.",
+  "evidencia": {
+    "implementador": "implementacion-cierre-tecnico",
+    "revisor": "qa-automatizada-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-040/revision-qa-automatizada.md; cuatro capturas sanitizadas; CI BE 39686310893; CI FE 39687611854",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {"comando": "dotnet test -c Release", "reporte": "Cierre bloqueado por pendientes, transición idempotente y persistencia aprobados", "repo": "BE", "sha": "800a1522f56d91b6e697534df4ba32504b96fe47", "resultado": "APROBADA"},
+      {"comando": "npm run test:ci; recorrido Playwright", "reporte": "119 pruebas y estados visuales corregidos y reprobados", "repo": "FE", "sha": "c6432d86814bd4d70f14b24df74f1b8878aad560", "resultado": "APROBADA"}
+    ],
+    "integracion": {"BE": "800a1522f56d91b6e697534df4ba32504b96fe47", "FE": "c6432d86814bd4d70f14b24df74f1b8878aad560"},
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

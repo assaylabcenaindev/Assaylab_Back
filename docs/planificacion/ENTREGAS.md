@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-21 — T-040 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261021T1932Z-cierre-tecnico` / EQUIPO-01 / implementación, QA automática y coordinación.
+- Resultado: correcciones con motivo obligatorio e historial inmutable antes/después; cierre bloqueado por pendientes y transición idempotente `Completada → EnviadaAInforme`.
+- Par final publicado: `BE@800a152 + FE@c6432d8` en `developer`.
+- Pruebas: 59/59 unitarias, 77/77 integraciones PostgreSQL y 119/119 Angular 20; builds, formato y seguridad aprobados.
+- CI: backend `39686310893`, gobierno backend `39686310876` y frontend `39687611854`.
+- Navegador: recorrido visual con datos sintéticos; persistencia y reglas comprobadas separadamente contra PostgreSQL real. Dos defectos de estado/texto fueron corregidos y reprobados.
+- Evidencia: `docs/evidencias/T-040/README.md`, dictamen QA y cuatro capturas sanitizadas.
+- Límites: vista previa/PDF pertenecen a T-042; X04 oficial continúa en T-000.
+- Jira: GS-30 y GS-31 se concilian a Finalizada sin modificar fechas, estimaciones ni sprint.
+
 ## 2026-10-21 — T-034 / R3 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261021T1241Z-qa-r3` / EQUIPO-01 / QA de release y coordinación.

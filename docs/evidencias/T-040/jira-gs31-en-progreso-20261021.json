@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-040",
+  "jira": "GS-31",
+  "estado": "EN_PROGRESO",
+  "sha": "2665aa8108d26a7e111a32d83df3d6229deb939c",
+  "resumen": "Inicia la implementación de correcciones de resultados con motivo e historial inmutable y el cierre técnico controlado de órdenes de trabajo.",
+  "evidencia": {}
+}

@@ -205,14 +205,14 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-OT-02 | T-031 | GS-24, GS-25 | Bandeja general de OT no enviadas a informe con estado, prioridad, muestras y avance | PR-OT-03 aprobada; 73 integraciones y recorrido real | `docs/evidencias/T-031/README.md` |
 | REQ-OT-03 | T-031 | GS-24, GS-25 | Confirmación Sí/No y toma que conserva la OT en la bandeja general | PR-OT-04 aprobada; Playwright real | `docs/evidencias/T-031/README.md` |
 | REQ-OT-04 | T-031 | GS-24, GS-25 | Asignación no exclusiva e idempotente para múltiples analistas | PR-OT-05 aprobada; concurrencia PostgreSQL | `docs/evidencias/T-031/README.md` |
-| REQ-OT-05 | T-031, T-040 | GS-25, GS-31 | Nombres de analistas visibles sin exponer datos comerciales; cierre queda en T-040 | PR-OT-06 parcial T-031 aprobada | `docs/evidencias/T-031/README.md` |
-| REQ-OT-06 | T-031, T-040 | GS-25, GS-31 | Bandejas personales editables/completadas implementadas; transición final queda en T-040 | PR-OT-06 parcial T-031 aprobada | `docs/evidencias/T-031/README.md` |
+| REQ-OT-05 | T-031, T-040 | GS-25, GS-31 | La OT permanece en la general hasta que todos sus análisis están completos y se envía a informe; entonces sale de la general | PR-OT-06 aprobada con PostgreSQL e idempotencia | `docs/evidencias/T-031/README.md`; `docs/evidencias/T-040/README.md` |
+| REQ-OT-06 | T-031, T-040 | GS-25, GS-31 | Bandejas personales editables y completadas; una OT enviada a informe permanece visible como completada | PR-OT-06 aprobada y recorrido visual | `docs/evidencias/T-031/README.md`; `docs/evidencias/T-040/README.md` |
 | REQ-OT-07 | T-044 | GS-22 (subtarea) | PDF OT prototipo automático, versionado, inmutable, con descarga interna autorizada y sin datos comerciales | 41 unitarias, 72 integraciones PostgreSQL, hash, permisos y render visual; PR-DOC-02 oficial pendiente de X03 | `docs/evidencias/T-044/README.md` |
 | REQ-RES-01 | T-032 | GS-26, GS-27 | Formulario por análisis, borrador persistente, completar y avance de OT | PR-RES-01 aprobada; 77 integraciones y Playwright | `docs/evidencias/T-032/README.md` |
 | REQ-RES-02 | T-033, T-032 | GS-27 | Variables de fórmula o campo directo; cálculo solo en servidor y versión congelada | PR-RES-02/03 aprobadas con datos sintéticos; fórmula oficial pendiente de T-000 | `docs/evidencias/T-032/README.md` |
 | REQ-RES-03 | T-004, T-032 | GS-27 | Auditoría por resultado/campo con editor y antes/después | PR-RES-04 aprobada; seis eventos comprobados en recorrido QA | `docs/evidencias/T-032/README.md` |
-| REQ-RES-04 | T-040 | GS-30, GS-31 | — | PR-RES-05 | — |
-| REQ-RES-05 | T-040 | GS-31 | — | PR-RES-06 | — |
+| REQ-RES-04 | T-040 | GS-30, GS-31 | Corrección con motivo obligatorio, concurrencia y snapshot JSON inmutable antes/después, actor y fecha | PR-RES-05 aprobada con PostgreSQL y UI | `docs/evidencias/T-040/README.md` |
+| REQ-RES-05 | T-040 | GS-31 | El cierre rechaza OT con análisis pendientes y permite transición idempotente cuando todos están completos | PR-RES-06 aprobada con PostgreSQL | `docs/evidencias/T-040/README.md` |
 | REQ-RES-06 | T-033 | GS-27 (subtarea) | — | PR-RES-07 | — |
 | REQ-INF-01 | T-042 | GS-35, GS-36 | — | PR-INF-01 | — |
 | REQ-INF-02 | T-042, T-050 | GS-35, GS-39 | — | PR-INF-02 | — |

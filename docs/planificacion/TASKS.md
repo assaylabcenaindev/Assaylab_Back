@@ -641,7 +641,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Criterios / evidencias:** par `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI BE/FE, PostgreSQL 17 desde cero y recorrido Playwright 0 % → 50 % → 100 % aprobados. Ver `docs/evidencias/T-034/`.
 
 ### T-040 — Correcciones y cierre técnico
-- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`
+- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** COMPLETADA TÉCNICAMENTE (`BE@800a152` + `FE@c6432d8`; 59/77/119 pruebas y CI aprobados) · Complejidad: M · Riesgo: medio · Recursos liberados
 - **Resultado:** corrección de resultado con motivo obligatorio (`correccion`); bloqueo de "enviar a informe" mientras haya análisis pendientes; cierre técnico de la OT (`COMPLETADA → ENVIADA_A_INFORME`) que la saca de la bandeja general y la deja en "Completadas" de la personal.
 - **Requisitos:** REQ-RES-04, REQ-RES-05, REQ-OT-05, REQ-OT-06.
 - **Repos:** BE `Modules/Resultados`, `Modules/OrdenesTrabajo`; FE `modules/resultados` (sustituye la maqueta `correcciones-tecnicas`).
@@ -653,7 +653,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** U, A, UF, E.
 - **Evidencias:** reporte.
 - **Conflictos:** `MIGRACIONES`.
-- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
+- **Traspaso:** evidencia y capturas sanitizadas en `docs/evidencias/T-040/`; QA automática aprobada en backend `39686310893` y frontend `39687611854`.
 
 ### T-041 — Consulta de auditoría
 - **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** LISTA · Complejidad: M · Riesgo: medio
@@ -670,7 +670,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-042 — Vista previa del informe y revisión técnica
-- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** PENDIENTE (T-040, T-023; formato X04) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
+- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** PENDIENTE (T-023 completada técnicamente; formato X04 externo) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** `informe` (tipo PREVIO/FINAL) con `datos_snapshot`; PDF de vista previa **sin encabezado ni logos**; envío por correo solo a pedido (queda evidencia; no se publica en el portal); revisión `EN_REVISION ⇄ CORRECCION_SOLICITADA` por la Dirección Técnica; los valores sin fórmula se imprimen tal cual.
 - **Requisitos:** REQ-INF-01, REQ-INF-02, REQ-SOL-03; D-15.
 - **Repos:** BE `Modules/Informes`; FE `modules/informes` (sustituye la maqueta `autorizacion-informe`).

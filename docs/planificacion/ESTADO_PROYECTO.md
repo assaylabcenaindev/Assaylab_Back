@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-21.** R1, R2 y R3 están cerrados técnicamente. El flujo llega desde login, solicitud y cotización hasta pago, OT, dos analistas y resultados directos/calculados al 100 %. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-21.** R1, R2 y R3 están cerrados técnicamente y T-040 completó correcciones y cierre técnico. El flujo llega desde login, solicitud y cotización hasta pago, OT, resultados, corrección auditada y envío a informe. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-007 validada contra Supabase y completada. |
+| Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 completada y T-041 lista. T-007 fue validada contra Supabase. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `9095a46`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; R3 y autor de resultados verificados. |
-| Frontend | Angular 20 en `5206d7c`: build, seguridad y 115/115 pruebas aprobadas; bandejas, cálculo y estados legibles verificados. |
-| Jira | GS-28 y GS-29 están en Finalizada; la verificación posterior devolvió cero operaciones. Fechas, estimaciones y sprints no se modificaron. |
-| Reservas activas | T-040 reserva BE, FE, migraciones y contratos de resultados/OT; T-041 permanece lista. |
+| Backend | .NET 10 en `800a152`: build/format, 59/59 unitarias y 77/77 integraciones PostgreSQL aprobadas; correcciones y cierre técnico verificados. |
+| Frontend | Angular 20 en `c6432d8`: build, seguridad y 119/119 pruebas aprobadas; historial de correcciones y envío a informe verificados. |
+| Jira | Sprint 2 conserva ocho elementos funcionales en Finalizada; GS-23 es una épica posterior asociada al contenedor. GS-30/31 se concilian con T-040 sin cambiar fechas, estimaciones ni sprints. |
+| Reservas activas | Ninguna. T-040 liberó BE, FE, migraciones y contratos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
 
@@ -73,9 +73,9 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-033 | GS-64 (sub. de GS-27) | COMPLETADA_COMO_PROTOTIPO | `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente `39474769949`/`39474938663` aprobadas. Fórmulas oficiales siguen en T-000. |
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
-| T-040 | GS-30, GS-31 | EN_PROGRESO | Reserva publicada; implementar correcciones con motivo, historial y cierre técnico. |
+| T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
 | T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
-| T-042 | GS-35, GS-36 | PENDIENTE | T-040, T-023; formato X04 |
+| T-042 | GS-35, GS-36 | PENDIENTE | T-023 está completada técnicamente; falta el formato X04 externo. |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |
 | T-050 | GS-39, GS-40, GS-41 | PENDIENTE | T-042; D-14 |
