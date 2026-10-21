@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-034",
+  "jira": "GS-29",
+  "estado": "COMPLETADA",
+  "sha": "9095a46d7d9c733413eff66fa54f58e23cb9a9f8",
+  "resumen": "Pruebas del MVP 3 completadas sobre el par exacto backend/frontend: 57 unitarias, 77 integraciones PostgreSQL, 115 Angular 20, CI, Docker desde cero y Playwright con dos analistas hasta 100 %.",
+  "evidencia": {
+    "implementador": "implementacion-r3",
+    "revisor": "qa-independiente-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-034/revision-independiente-final-20261021.md; CI BE 39661088442; CI FE 39661448359",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format --verify-no-changes; dotnet build -c Release; dotnet test -c Release",
+        "reporte": "GitHub Actions 39661088442: build, formato, 57 unitarias y 77 integraciones PostgreSQL aprobadas",
+        "repo": "BE",
+        "sha": "9095a46d7d9c733413eff66fa54f58e23cb9a9f8",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39661448359: seguridad, dependencias, build y 115 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "5206d7c070e2018951dacb5ef94cc49493e7c689",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "9095a46d7d9c733413eff66fa54f58e23cb9a9f8",
+      "FE": "5206d7c070e2018951dacb5ef94cc49493e7c689"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

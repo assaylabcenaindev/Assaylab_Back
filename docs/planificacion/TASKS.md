@@ -635,13 +635,13 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-034 — Calidad MVP 3
-- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** EN_PROGRESO (`EQUIPO-01-20261021T1241Z-qa-r3`) · Complejidad: M
+- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** COMPLETADA (`EQUIPO-01-20261021T1241Z-qa-r3`) · Complejidad: M
 - **Resultado:** R3 verificado: regresión R1–R2 + E pago → OT → bandejas con dos analistas → resultados con y sin fórmula; reporte.
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
-- **Criterios / evidencias:** como T-016.
+- **Criterios / evidencias:** par `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI BE/FE, PostgreSQL 17 desde cero y recorrido Playwright 0 % → 50 % → 100 % aprobados. Ver `docs/evidencias/T-034/`.
 
 ### T-040 — Correcciones y cierre técnico
-- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** PENDIENTE (T-032) · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`
+- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`
 - **Resultado:** corrección de resultado con motivo obligatorio (`correccion`); bloqueo de "enviar a informe" mientras haya análisis pendientes; cierre técnico de la OT (`COMPLETADA → ENVIADA_A_INFORME`) que la saca de la bandeja general y la deja en "Completadas" de la personal.
 - **Requisitos:** REQ-RES-04, REQ-RES-05, REQ-OT-05, REQ-OT-06.
 - **Repos:** BE `Modules/Resultados`, `Modules/OrdenesTrabajo`; FE `modules/resultados` (sustituye la maqueta `correcciones-tecnicas`).
@@ -656,7 +656,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-041 — Consulta de auditoría
-- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** PENDIENTE (T-004) · Complejidad: M · Riesgo: medio
+- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** LISTA · Complejidad: M · Riesgo: medio
 - **Resultado:** pantalla de auditoría con filtros (usuario, acción, entidad, número de orden, rango de fechas), detalle antes/después, exportación CSV; acceso `AUDITORIA_CONSULTAR`; el auditor solo lectura.
 - **Requisitos:** REQ-AUD-02; D-28.
 - **Repos:** BE `Modules/Auditoria` (consulta); FE `modules/auditoria` (sustituye la maqueta).

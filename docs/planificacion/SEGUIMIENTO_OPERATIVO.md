@@ -1,17 +1,17 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-20 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
 | Frente | Estado | Evidencia o siguiente control |
 | --- | --- | --- |
 | Sprint 1 / R1 | Cerrado técnicamente. | Login, permisos, catálogo, solicitud y cotización comprobados. Los insumos institucionales continúan en T-000. |
-| T-007 PostgreSQL portable | Publicada y en QA. | `BE@3e66aed`; 33 unitarias, 65 integraciones, Docker, roles, migración, aprovisionamiento, restauración y QA independiente aprobados. Falta Supabase con clave rotada. |
+| T-007 PostgreSQL portable | Completada y validada en Supabase. | `BE@2179fbc`; Session Pooler TLS, roles, migración, aprovisionamiento, readiness y QA independiente aprobados. Migraciones posteriores se validan localmente y requieren aplicación controlada al compartido. |
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
-| Sprint 3 / laboratorio | En ejecución; T-030, T-044, T-031 y T-033 completas técnicamente. | T-033 `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente aprobadas. |
-| Jira | Conciliado el 2026-10-16. | No se eliminaron tareas. GS-14/15/17/18/19/20 volvieron a Tareas por hacer; GS-75/76 siguen En curso. Fechas, sprints y estimaciones intactos. |
+| Sprint 3 / R3 | Cerrado técnicamente. | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL limpio y Playwright con dos analistas hasta 100 %. |
+| Jira | T-034 preparada para conciliación final. | GS-28/29 pasan a Finalizada mediante comentarios idempotentes; no se eliminan ni mueven tareas y se conservan fechas, sprints y estimaciones. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
 ## Ejecución local recomendada
@@ -50,9 +50,9 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
-| 1 | Cerrar T-007 | Rotar clave Supabase y ejecutar roles/migración/aprovisionamiento/salud/restauración. |
-| 2 | Ejecutar T-032 | Capturar resultados usando el motor publicado; correcciones y cierre permanecen en T-040. |
-| 3 | Ejecutar T-034 | Verificar R3 completo después de cerrar T-032. |
+| 1 | Ejecutar T-040 | Registrar correcciones con motivo, preservar el resultado original y cerrar técnicamente la OT. |
+| 2 | Ejecutar T-041 | Exponer la auditoría capturada con permisos, filtros y evidencia de inmutabilidad. |
+| 3 | Preparar T-042 | Construir vista previa de informe sobre el motor documental; conservar X04 como dependencia externa. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 

@@ -1,17 +1,17 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-21.** R1 y R2 están cerrados técnicamente. T-030, T-044, T-031, T-033 y T-032 cubren OT, documento, bandejas, fórmulas y captura de resultados; T-034 queda habilitada para la regresión R3. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-21.** R1, R2 y R3 están cerrados técnicamente. El flujo llega desde login, solicitud y cotización hasta pago, OT, dos analistas y resultados directos/calculados al 100 %. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 validada contra Supabase y completada. |
+| Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-007 validada contra Supabase y completada. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `fb29e6a`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; resultados T-032 y OpenAPI verificados. |
-| Frontend | Angular 20 en `88cae30`: build, seguridad y 114/114 pruebas aprobadas; captura T-032 y estados legibles verificados. |
-| Jira | T-032 se concilia con GS-26/GS-27 después de publicar esta evidencia. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-032 libera BE, FE, migraciones y contrato de resultados; T-034 queda lista. |
+| Backend | .NET 10 en `9095a46`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; R3 y autor de resultados verificados. |
+| Frontend | Angular 20 en `5206d7c`: build, seguridad y 115/115 pruebas aprobadas; bandejas, cálculo y estados legibles verificados. |
+| Jira | T-034 se concilia con GS-28/GS-29 después de publicar esta evidencia. Fechas, estimaciones y sprints no se modifican. |
+| Reservas activas | T-034 libera BE, FE y CI; T-040 y T-041 quedan listas para el siguiente bloque. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
 
@@ -72,9 +72,9 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
 | T-033 | GS-64 (sub. de GS-27) | COMPLETADA_COMO_PROTOTIPO | `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente `39474769949`/`39474938663` aprobadas. Fórmulas oficiales siguen en T-000. |
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
-| T-034 | GS-28, GS-29 | LISTA | Ejecutar regresión integral R3 sobre el par publicado. |
+| T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
 | T-040 | GS-30, GS-31 | LISTA | T-032 completada; implementar correcciones con motivo y cierre técnico. |
-| T-041 | GS-33, GS-34 | PENDIENTE | T-004 |
+| T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
 | T-042 | GS-35, GS-36 | PENDIENTE | T-040, T-023; formato X04 |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |
@@ -96,7 +96,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 |---|---|---|---|---|---|
 | R1 | `BE@2356c2d52498be190c23dc56407d7dd824d02cf1 + FE@9e8a5cf35b2cf70ca0e50c54232030bbdb4b087c` | 30 unitarias BE, 54 integraciones PostgreSQL, 52 FE, CI BE/FE y recorrido Playwright de cotización | 100 % en controles ejecutados | 0/0/4/0; cuatro observaciones técnicas no bloqueantes registradas | Recuperación de cotización tras recarga corregida y reprobada |
 | R2 | `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` | 39 unitarias, 72 integraciones PostgreSQL, 99 FE; CI BE/FE y recorrido Docker + Playwright de activación, aprobación y pago | 100 % en controles ejecutados | 0/0/0/0 | Flujo comercial hasta confirmación administrativa del pago aprobado; evidencia T-027 publicada |
-| R3 | — | — | — | — | — |
+| R3 | `BE@9095a46d7d9c733413eff66fa54f58e23cb9a9f8 + FE@5206d7c070e2018951dacb5ef94cc49493e7c689` | 57 unitarias BE, 77 integraciones PostgreSQL, 115 FE; CI BE/FE y recorrido Docker + Playwright con dos analistas | 100 % en controles ejecutados | 0/0/2/1; todos corregidos | Precisión decimal, autor del guardado y estado legible corregidos y reprobados |
 | R4 | — | — | — | — | — |
 | R5 | — | — | — | — | — |
 

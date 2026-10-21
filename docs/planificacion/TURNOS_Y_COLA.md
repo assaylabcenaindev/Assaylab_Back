@@ -23,7 +23,7 @@ Vigente desde el 2026-10-10. Sustituye la rotación semanal anterior sin reescri
 | 5 | Informes | T-040, T-041, T-042, T-045, T-050, T-051, T-052 | Correcciones, auditoría, informe inmutable, QR y descarga |
 | 6 | Despliegue | T-053, T-054, T-055, T-056 | Adaptador externo, regresión final, staging, restauración, reversión y promoción autorizada |
 
-Punto de continuidad al 2026-10-21: T-032 está completada y liberada; la siguiente puerta del bloque Laboratorio es T-034. T-040 también queda técnicamente habilitada, pero debe conservarse separada de la regresión R3.
+Punto de continuidad al 2026-10-21: T-034 y R3 están completadas; el bloque Laboratorio queda cerrado técnicamente. La siguiente puerta es T-040 (correcciones con motivo y cierre técnico); T-041 puede avanzar en paralelo sobre la auditoría ya capturada.
 
 ## Selección y bloqueo
 

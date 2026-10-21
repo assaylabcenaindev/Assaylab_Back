@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-21 — T-034 / R3 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261021T1241Z-qa-r3` / EQUIPO-01 / QA de release y coordinación.
+- Resultado: regresión desde aprobación/pago hasta OT, dos analistas, resultados directo y calculado, auditoría y avance 100 %.
+- Par final publicado: `BE@9095a46 + FE@5206d7c` en `developer`; corrección visual funcional en `FE@54ff887`.
+- Pruebas: 57/57 unitarias, 77/77 integraciones PostgreSQL y 115/115 Angular 20; builds, formato y seguridad aprobados.
+- CI: backend `39661088442`, gobierno backend `39661088410` y frontend `39661448359`.
+- Navegador: Docker desde base vacía y Playwright con dos analistas; capturas sanitizadas en `docs/evidencias/T-034/`.
+- Defectos corregidos: escala decimal, estado técnico sin separar y autor ausente en la respuesta inmediata de guardado.
+- Límites: formatos y fórmulas oficiales continúan en T-000; migraciones posteriores a T-007 todavía deben aplicarse al PostgreSQL compartido con credencial introducida de forma segura.
+- Jira: GS-28 y GS-29 se concilian a Finalizada sin modificar fechas, estimaciones ni sprint.
+
 ## 2026-10-21 — T-032 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261020T1832Z-resultados` / EQUIPO-01 / implementación y validación automática.
