@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Formulas;
@@ -38,6 +39,16 @@ public static partial class EndpointsResultados
             .WithTags("Resultados")
             .WithName("CompletarResultado")
             .WithSummary("Completa un análisis con todos sus campos y actualiza el avance de la orden.")
+            .Produces<FormularioResultadoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409)
+            .ProducesProblem(412).ProducesValidationProblem(422);
+
+        app.MapPost("/api/v1/resultados/{id:guid}/correcciones", Corregir)
+            .RequireAuthorization(Permisos.ResultadoCorregir)
+            .WithTags("Resultados")
+            .WithName("CorregirResultado")
+            .WithSummary("Corrige un resultado completado, conserva el antes/después y exige un motivo.")
+            .Accepts<CorregirResultadoRequest>("application/json")
             .Produces<FormularioResultadoRespuesta>()
             .Produces(401).Produces(403).Produces(404).ProducesProblem(409)
             .ProducesProblem(412).ProducesValidationProblem(422);
@@ -189,6 +200,93 @@ public static partial class EndpointsResultados
         }
     }
 
+    private static async Task<IResult> Corregir(
+        Guid id,
+        CorregirResultadoRequest? solicitud,
+        ClaimsPrincipal principal,
+        HttpRequest request,
+        HttpResponse response,
+        AssayLabDbContext db,
+        EvaluadorFormulaDecimal evaluador,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var contexto = await CargarPorResultadoAsync(id, db, ct);
+        if (contexto is null) return Results.NotFound();
+        if (!EstaAsignado(contexto.Orden, usuarioId)) return Results.Forbid();
+        if (!CoincideIfMatch(request, contexto.Resultado.Version))
+            return Conflicto(contexto, response);
+        if (solicitud?.Valores is null)
+            return Invalido("valores", "Los valores corregidos son obligatorios.");
+        if (string.IsNullOrWhiteSpace(solicitud.Motivo))
+            return Invalido("motivo", "El motivo de la corrección es obligatorio.");
+        if (contexto.Orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme)
+            return Results.Conflict(new { title = "La orden ya fue enviada a informe y sus resultados no admiten correcciones." });
+        if (contexto.Resultado.Estado != EstadoResultadoAnalisis.Completado)
+            return Results.Conflict(new { title = "Solo se puede corregir un análisis completado." });
+
+        try
+        {
+            string? calculado = null;
+            if (contexto.Resultado.FormulaVersionId is not null)
+            {
+                var formula = contexto.Formula
+                    ?? throw new InvalidOperationException("No se encontró la versión de fórmula congelada en el resultado.");
+                var definiciones = DefinicionesFormula(formula);
+                ValidarClaves(solicitud.Valores, definiciones);
+                ValidarValoresFormula(solicitud.Valores, formula);
+                if (formula.Variables.Any(x => !solicitud.Valores.TryGetValue(x.Nombre, out var valor)
+                    || string.IsNullOrWhiteSpace(valor)))
+                    return Invalido("valores", "Todos los valores de la fórmula son obligatorios para registrar una corrección.");
+                var decimales = formula.Variables.ToDictionary(
+                    x => x.Nombre,
+                    x => ParsearDecimal(solicitud.Valores[x.Nombre]!, x.Nombre),
+                    StringComparer.Ordinal);
+                calculado = evaluador.Evaluar(
+                        formula.Expresion,
+                        decimales,
+                        formula.EscalaResultado,
+                        formula.Variables.Select(x => x.Nombre))
+                    .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                ValidarClaves(solicitud.Valores, contexto.Resultado.Campos
+                    .OrderBy(x => x.Orden)
+                    .Select(x => new DefinicionCampoResultado(x.Clave, x.Etiqueta, x.Unidad, x.Tipo, x.Orden))
+                    .ToArray());
+            }
+
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            contexto.Resultado.Corregir(
+                solicitud.Valores, calculado, solicitud.Motivo, usuarioId, ahora);
+            await db.SaveChangesAsync(ct);
+            contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
+            contexto.NombresCorrectores[usuarioId] = contexto.NombreEditor ?? "Usuario no disponible";
+            response.Headers.ETag = Etag(contexto.Resultado.Version);
+            return Results.Ok(Mapear(contexto));
+        }
+        catch (FormulaEvaluacionException ex)
+        {
+            return Results.UnprocessableEntity(new ErrorResultado(ex.Codigo, ex.Message));
+        }
+        catch (ArgumentException ex)
+        {
+            return Invalido("correccion", ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Conflict(new { title = ex.Message });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            var actual = await CargarPorResultadoAsync(id, db, ct);
+            return actual is null ? Results.NotFound() : Conflicto(actual, response);
+        }
+    }
+
     private static async Task<ContextoResultado?> CargarPorAnalisisAsync(
         Guid ordenId,
         Guid otAnalisisId,
@@ -210,6 +308,7 @@ public static partial class EndpointsResultados
     {
         var resultado = await db.ResultadosAnalisis
             .Include(x => x.Campos)
+            .Include(x => x.Correcciones)
             .Include(x => x.OrdenTrabajoAnalisis)
                 .ThenInclude(x => x.OrdenTrabajo)
                     .ThenInclude(x => x.Asignaciones)
@@ -237,7 +336,13 @@ public static partial class EndpointsResultados
                 .Select(x => x.Nombre)
                 .SingleOrDefaultAsync(ct);
         }
-        return new ContextoResultado(resultado, analisisOt, analisisOt.OrdenTrabajo, analisisCatalogo, formula, nombreEditor);
+        var idsCorrectores = resultado.Correcciones.Select(x => x.CorregidoPorId).Distinct().ToArray();
+        var nombresCorrectores = idsCorrectores.Length == 0
+            ? []
+            : await db.Users.AsNoTracking().Where(x => idsCorrectores.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.Nombre, ct);
+        return new ContextoResultado(
+            resultado, analisisOt, analisisOt.OrdenTrabajo, analisisCatalogo, formula, nombreEditor, nombresCorrectores);
     }
 
     private static Task<string?> ObtenerNombreUsuarioAsync(
@@ -314,7 +419,42 @@ public static partial class EndpointsResultados
             contexto.Resultado.EditadoPorId is null
                 ? null
                 : new EditorResultadoRespuesta(contexto.Resultado.EditadoPorId.Value, contexto.NombreEditor ?? "Usuario no disponible"),
-            contexto.Resultado.EditadoEn);
+            contexto.Resultado.EditadoEn,
+            contexto.Resultado.Correcciones.OrderByDescending(x => x.CorregidoEn)
+                .Select(x => MapearCorreccion(x, contexto.NombresCorrectores.GetValueOrDefault(
+                    x.CorregidoPorId, "Usuario no disponible")))
+                .ToArray());
+    }
+
+    private static CorreccionResultadoRespuesta MapearCorreccion(CorreccionResultado correccion, string nombre)
+    {
+        var antes = LeerInstantanea(correccion.AntesJson);
+        var despues = LeerInstantanea(correccion.DespuesJson);
+        return new CorreccionResultadoRespuesta(
+            correccion.Id,
+            correccion.Motivo,
+            new EditorResultadoRespuesta(correccion.CorregidoPorId, nombre),
+            correccion.CorregidoEn,
+            antes.Valores,
+            despues.Valores,
+            antes.ValorCalculado,
+            despues.ValorCalculado);
+    }
+
+    private static InstantaneaResultado LeerInstantanea(string json)
+    {
+        using var documento = JsonDocument.Parse(json);
+        var raiz = documento.RootElement;
+        var valores = raiz.GetProperty("valores").EnumerateObject()
+            .ToDictionary(
+                x => x.Name,
+                x => x.Value.ValueKind == JsonValueKind.Null ? null : x.Value.GetString(),
+                StringComparer.Ordinal);
+        var calculado = raiz.TryGetProperty("valorCalculado", out var propiedad)
+            && propiedad.ValueKind != JsonValueKind.Null
+            ? propiedad.GetString()
+            : null;
+        return new InstantaneaResultado(valores, calculado);
     }
 
     private static IReadOnlyList<DefinicionCampoResultado> DefinicionesFormula(FormulaVersion formula) =>
@@ -414,7 +554,8 @@ public static partial class EndpointsResultados
         OrdenTrabajo orden,
         Analisis analisisCatalogo,
         FormulaVersion? formula,
-        string? nombreEditor)
+        string? nombreEditor,
+        Dictionary<Guid, string> nombresCorrectores)
     {
         public ResultadoAnalisis Resultado { get; } = resultado;
         public OrdenTrabajoAnalisis AnalisisOt { get; } = analisisOt;
@@ -422,10 +563,15 @@ public static partial class EndpointsResultados
         public Analisis AnalisisCatalogo { get; } = analisisCatalogo;
         public FormulaVersion? Formula { get; set; } = formula;
         public string? NombreEditor { get; set; } = nombreEditor;
+        public Dictionary<Guid, string> NombresCorrectores { get; } = nombresCorrectores;
     }
 
     public sealed record GuardarResultadoRequest(
         Guid? FormulaVersionId,
+        IReadOnlyDictionary<string, string?> Valores);
+
+    public sealed record CorregirResultadoRequest(
+        string Motivo,
         IReadOnlyDictionary<string, string?> Valores);
 
     public sealed record FormularioResultadoRespuesta(
@@ -441,7 +587,8 @@ public static partial class EndpointsResultados
         IReadOnlyList<CampoResultadoRespuesta> Campos,
         ResultadoCalculadoRespuesta? ResultadoCalculado,
         EditorResultadoRespuesta? EditadoPor,
-        DateTime? EditadoEn);
+        DateTime? EditadoEn,
+        IReadOnlyList<CorreccionResultadoRespuesta> Correcciones);
 
     public sealed record MuestraFormularioRespuesta(Guid Id, string Nombre);
     public sealed record AnalisisFormularioRespuesta(Guid Id, string Codigo, string Descripcion, string? MetodoNorma);
@@ -458,5 +605,18 @@ public static partial class EndpointsResultados
         string Clave, string Etiqueta, string Unidad, TipoCampoResultado Tipo, bool Requerido, string? Valor);
     public sealed record EditorResultadoRespuesta(Guid Id, string Nombre);
     public sealed record ResultadoCalculadoRespuesta(string Valor, string Unidad);
+    public sealed record CorreccionResultadoRespuesta(
+        Guid Id,
+        string Motivo,
+        EditorResultadoRespuesta CorregidoPor,
+        DateTime CorregidoEn,
+        IReadOnlyDictionary<string, string?> ValoresAnteriores,
+        IReadOnlyDictionary<string, string?> ValoresNuevos,
+        string? ValorCalculadoAnterior,
+        string? ValorCalculadoNuevo);
     public sealed record ErrorResultado(string Codigo, string Mensaje);
+
+    private sealed record InstantaneaResultado(
+        IReadOnlyDictionary<string, string?> Valores,
+        string? ValorCalculado);
 }

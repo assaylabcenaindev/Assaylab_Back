@@ -72,6 +72,8 @@ public sealed class OrdenTrabajo : Entidad
     public EstadoOrdenTrabajo Estado { get; private set; }
     public PrioridadOrdenTrabajo Prioridad { get; private set; }
     public Guid? DocumentoId { get; private set; }
+    public Guid? EnviadaAInformePorId { get; private set; }
+    public DateTime? EnviadaAInformeEn { get; private set; }
     public ICollection<OrdenTrabajoAnalisis> Analisis { get; } = [];
     public ICollection<AsignacionOrdenTrabajo> Asignaciones { get; } = [];
 
@@ -111,6 +113,21 @@ public sealed class OrdenTrabajo : Entidad
         Estado = Analisis.All(x => x.Estado == EstadoOrdenTrabajoAnalisis.Completado)
             ? EstadoOrdenTrabajo.Completada
             : EstadoOrdenTrabajo.EnProceso;
+    }
+
+    public bool EnviarAInforme(Guid usuarioId, DateTime ahoraUtc)
+    {
+        if (Estado == EstadoOrdenTrabajo.EnviadaAInforme) return false;
+        if (Estado != EstadoOrdenTrabajo.Completada
+            || Analisis.Count == 0
+            || Analisis.Any(x => x.Estado != EstadoOrdenTrabajoAnalisis.Completado))
+            throw new InvalidOperationException("La orden conserva análisis pendientes y no se puede enviar a informe.");
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario de cierre es obligatorio.", nameof(usuarioId));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+        Estado = EstadoOrdenTrabajo.EnviadaAInforme;
+        EnviadaAInformePorId = usuarioId;
+        EnviadaAInformeEn = ahoraUtc;
+        return true;
     }
 
     private static string Requerido(string? valor, string nombre) =>

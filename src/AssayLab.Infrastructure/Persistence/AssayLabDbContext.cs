@@ -59,6 +59,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<AsignacionOrdenTrabajo> AsignacionesOrdenTrabajo => Set<AsignacionOrdenTrabajo>();
     public DbSet<ResultadoAnalisis> ResultadosAnalisis => Set<ResultadoAnalisis>();
     public DbSet<ResultadoCampo> ResultadosCampos => Set<ResultadoCampo>();
+    public DbSet<CorreccionResultado> CorreccionesResultado => Set<CorreccionResultado>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -391,6 +392,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.DocumentoId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.EnviadaAInformePorId)
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Analisis).WithOne(x => x.OrdenTrabajo)
                 .HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Asignaciones).WithOne(x => x.OrdenTrabajo)
@@ -432,6 +435,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Campos).WithOne(x => x.ResultadoAnalisis)
                 .HasForeignKey(x => x.ResultadoAnalisisId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Correcciones).WithOne(x => x.ResultadoAnalisis)
+                .HasForeignKey(x => x.ResultadoAnalisisId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<ResultadoCampo>(e =>
         {
@@ -444,6 +449,16 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => new { x.ResultadoAnalisisId, x.Clave }).IsUnique();
             e.HasIndex(x => new { x.ResultadoAnalisisId, x.Orden }).IsUnique();
         });
+        modelBuilder.Entity<CorreccionResultado>(e =>
+        {
+            e.ToTable("correccion");
+            e.Property(x => x.AntesJson).HasColumnType("jsonb");
+            e.Property(x => x.DespuesJson).HasColumnType("jsonb");
+            e.Property(x => x.Motivo).HasMaxLength(1000);
+            e.HasIndex(x => new { x.ResultadoAnalisisId, x.CorregidoEn });
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CorregidoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {
             e.ToTable("data_protection_key");
@@ -455,6 +470,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     private void ProtegerDocumentosInmutables()
     {
         ProtegerFormulasInmutables();
+        if (ChangeTracker.Entries<CorreccionResultado>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("El historial de correcciones es inmutable.");
         if (ChangeTracker.Entries<ArchivoDocumento>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Los documentos emitidos son inmutables y no se pueden modificar ni eliminar.");
 

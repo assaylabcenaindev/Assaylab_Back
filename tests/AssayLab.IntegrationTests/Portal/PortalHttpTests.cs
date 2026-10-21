@@ -267,7 +267,12 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
 
         var completar = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/ot/{ordenTrabajoId}/analisis/{otAnalisisDirectoId}/completar");
         completar.Headers.TryAddWithoutValidation("If-Match", etagGuardado);
-        Assert.Equal(HttpStatusCode.OK, (await analista.SendAsync(completar)).StatusCode);
+        var completadoDirectoHttp = await analista.SendAsync(completar);
+        Assert.Equal(HttpStatusCode.OK, completadoDirectoHttp.StatusCode);
+        var etagDirectoCompletado = completadoDirectoHttp.Headers.ETag?.Tag;
+        Assert.False(string.IsNullOrWhiteSpace(etagDirectoCompletado));
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/enviar-a-informe", null)).StatusCode);
         await using (var db = fixture.CrearContexto())
         {
             var auditoriasCampo = await db.AuditoriaEventos.AsNoTracking()
@@ -317,6 +322,39 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         completarFormula.Headers.TryAddWithoutValidation("If-Match", etagFormulaGuardada);
         Assert.Equal(HttpStatusCode.OK, (await analistaDos.SendAsync(completarFormula)).StatusCode);
 
+        var correccionSinMotivo = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/api/v1/resultados/{formulario.ResultadoId}/correcciones")
+        {
+            Content = JsonContent.Create(new
+            {
+                motivo = " ",
+                valores = new Dictionary<string, string?> { ["valor"] = "10.80" },
+            }),
+        };
+        correccionSinMotivo.Headers.TryAddWithoutValidation("If-Match", etagDirectoCompletado);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await analista.SendAsync(correccionSinMotivo)).StatusCode);
+
+        var corregir = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/api/v1/resultados/{formulario.ResultadoId}/correcciones")
+        {
+            Content = JsonContent.Create(new
+            {
+                motivo = "Transcripción verificada contra la hoja técnica sintética.",
+                valores = new Dictionary<string, string?> { ["valor"] = "10.80" },
+            }),
+        };
+        corregir.Headers.TryAddWithoutValidation("If-Match", etagDirectoCompletado);
+        var corregidoHttp = await analista.SendAsync(corregir);
+        Assert.Equal(HttpStatusCode.OK, corregidoHttp.StatusCode);
+        var corregido = (await corregidoHttp.Content.ReadFromJsonAsync<JsonFormularioResultado>())!;
+        Assert.Equal("10.80", Assert.Single(corregido.Campos).Valor);
+        var historial = Assert.Single(corregido.Correcciones);
+        Assert.Equal("Transcripción verificada contra la hoja técnica sintética.", historial.Motivo);
+        Assert.Equal("10.50", historial.ValoresAnteriores["valor"]);
+        Assert.Equal("10.80", historial.ValoresNuevos["valor"]);
+
         var ordenFinal = await analista.GetFromJsonAsync<JsonOrdenTrabajo>($"/api/v1/ot/{ordenTrabajoId}");
         Assert.Equal("Completada", ordenFinal!.Estado);
         Assert.Equal(100, ordenFinal.AvancePorcentaje);
@@ -330,7 +368,25 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.Equal(usuarioAnalistaDos.Id, resultadoFormula.EditadoPorId);
             var ordenCompletada = await db.OrdenesTrabajo.AsNoTracking().SingleAsync(x => x.Id == ordenTrabajoId);
             Assert.Equal(Domain.OrdenesTrabajo.EstadoOrdenTrabajo.Completada, ordenCompletada.Estado);
+            var correccionPersistida = await db.CorreccionesResultado.AsNoTracking()
+                .SingleAsync(x => x.ResultadoAnalisisId == formulario.ResultadoId);
+            Assert.Equal(usuarioAnalista.Id, correccionPersistida.CorregidoPorId);
+            Assert.Contains("10.50", correccionPersistida.AntesJson, StringComparison.Ordinal);
         }
+        var cierreHttp = await analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/enviar-a-informe", null);
+        Assert.Equal(HttpStatusCode.OK, cierreHttp.StatusCode);
+        var ordenCerrada = (await cierreHttp.Content.ReadFromJsonAsync<JsonOrdenTrabajo>())!;
+        Assert.Equal("EnviadaAInforme", ordenCerrada.Estado);
+        Assert.Equal(usuarioAnalista.Id, ordenCerrada.EnviadaAInformePorId);
+        Assert.NotNull(ordenCerrada.EnviadaAInformeEn);
+        Assert.Equal(HttpStatusCode.OK,
+            (await analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/enviar-a-informe", null)).StatusCode);
+        var generalCerrada = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>(
+            "/api/v1/ot/bandeja-general"))!;
+        Assert.DoesNotContain(generalCerrada, x => x.Id == ordenTrabajoId);
+        var personalCompletada = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>(
+            "/api/v1/ot/bandeja-personal?estado=completadas"))!;
+        Assert.Contains(personalCompletada, x => x.Id == ordenTrabajoId && x.Estado == "EnviadaAInforme");
         Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
         var documentoOtHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento");
         Assert.Equal(HttpStatusCode.OK, documentoOtHttp.StatusCode);
@@ -681,6 +737,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         string NumeroOrden,
         string Estado,
         Guid? DocumentoId,
+        Guid? EnviadaAInformePorId,
+        DateTime? EnviadaAInformeEn,
         int AvancePorcentaje,
         IReadOnlyList<JsonAnalistaAsignado> AnalistasAsignados,
         IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
@@ -698,13 +756,18 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonEditorResultado(Guid Id, string Nombre);
     private sealed record JsonFormulaFormulario(Guid Id);
     private sealed record JsonResultadoCalculado(string Valor, string Unidad);
+    private sealed record JsonCorreccionResultado(
+        string Motivo,
+        IReadOnlyDictionary<string, string?> ValoresAnteriores,
+        IReadOnlyDictionary<string, string?> ValoresNuevos);
     private sealed record JsonFormularioResultado(
         Guid ResultadoId,
         string TipoCaptura,
         JsonFormulaFormulario? Formula,
         IReadOnlyList<JsonCampoResultado> Campos,
         JsonResultadoCalculado? ResultadoCalculado,
-        JsonEditorResultado? EditadoPor);
+        JsonEditorResultado? EditadoPor,
+        IReadOnlyList<JsonCorreccionResultado> Correcciones);
     private sealed record JsonAnalisisCatalogo(
         Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia);
     private sealed record JsonFormulaVersion(Guid Id);

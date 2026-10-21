@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AssayLab.Domain.Common;
 using AssayLab.Domain.OrdenesTrabajo;
 
@@ -45,6 +46,7 @@ public sealed class ResultadoAnalisis : Entidad
     public Guid? EditadoPorId { get; private set; }
     public DateTime? EditadoEn { get; private set; }
     public ICollection<ResultadoCampo> Campos { get; } = [];
+    public ICollection<CorreccionResultado> Correcciones { get; } = [];
     public OrdenTrabajoAnalisis OrdenTrabajoAnalisis { get; private set; } = null!;
 
     public void ConfigurarFormula(
@@ -111,6 +113,46 @@ public sealed class ResultadoAnalisis : Entidad
         EditadoEn = ahoraUtc;
     }
 
+    public CorreccionResultado Corregir(
+        IReadOnlyDictionary<string, string?> valores,
+        string? valorCalculado,
+        string motivo,
+        Guid usuarioId,
+        DateTime ahoraUtc)
+    {
+        if (Estado != EstadoResultadoAnalisis.Completado)
+            throw new InvalidOperationException("Solo se puede corregir un análisis completado.");
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario corrector es obligatorio.", nameof(usuarioId));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+        ArgumentNullException.ThrowIfNull(valores);
+        var motivoLimpio = Requerido(motivo, nameof(motivo), 1000);
+
+        var porClave = Campos.ToDictionary(x => x.Clave, StringComparer.Ordinal);
+        var extras = valores.Keys.Where(x => !porClave.ContainsKey(x)).Order().ToArray();
+        if (extras.Length > 0)
+            throw new ArgumentException($"Campos no declarados: {string.Join(", ", extras)}.", nameof(valores));
+        foreach (var campo in Campos)
+        {
+            if (!valores.TryGetValue(campo.Clave, out var valor) || string.IsNullOrWhiteSpace(valor))
+                throw new ArgumentException($"El campo '{campo.Clave}' requiere un valor para corregir el análisis.", nameof(valores));
+        }
+        if (FormulaVersionId is not null && string.IsNullOrWhiteSpace(valorCalculado))
+            throw new ArgumentException("La fórmula debe calcularse correctamente para registrar una corrección.", nameof(valorCalculado));
+
+        var antesJson = CrearInstantanea(Campos, ValorCalculado);
+        foreach (var campo in Campos)
+            campo.ActualizarValor(valores[campo.Clave]);
+        ValorCalculado = Limpiar(valorCalculado, 200);
+        var despuesJson = CrearInstantanea(Campos, ValorCalculado);
+
+        var correccion = new CorreccionResultado(
+            Id, antesJson, despuesJson, motivoLimpio, usuarioId, ahoraUtc);
+        Correcciones.Add(correccion);
+        EditadoPorId = usuarioId;
+        EditadoEn = ahoraUtc;
+        return correccion;
+    }
+
     private void ConfigurarCampos(IEnumerable<DefinicionCampoResultado> definiciones)
     {
         ArgumentNullException.ThrowIfNull(definiciones);
@@ -135,6 +177,14 @@ public sealed class ResultadoAnalisis : Entidad
     private static string Requerido(string? valor, string nombre, int maximo) =>
         Limpiar(valor, maximo) ?? throw new ArgumentException("El valor es obligatorio.", nombre);
 
+    private static string CrearInstantanea(IEnumerable<ResultadoCampo> campos, string? valorCalculado) =>
+        JsonSerializer.Serialize(new
+        {
+            valores = campos.OrderBy(x => x.Orden)
+                .ToDictionary(x => x.Clave, x => x.Valor, StringComparer.Ordinal),
+            valorCalculado,
+        });
+
     private static string? Limpiar(string? valor, int maximo)
     {
         if (string.IsNullOrWhiteSpace(valor)) return null;
@@ -142,6 +192,42 @@ public sealed class ResultadoAnalisis : Entidad
         if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.");
         return limpio;
     }
+}
+
+[Auditable]
+public sealed class CorreccionResultado : Entidad
+{
+    private CorreccionResultado() { }
+
+    internal CorreccionResultado(
+        Guid resultadoAnalisisId,
+        string antesJson,
+        string despuesJson,
+        string motivo,
+        Guid corregidoPorId,
+        DateTime corregidoEn)
+    {
+        if (resultadoAnalisisId == Guid.Empty)
+            throw new ArgumentException("El resultado es obligatorio.", nameof(resultadoAnalisisId));
+        if (corregidoPorId == Guid.Empty)
+            throw new ArgumentException("El usuario corrector es obligatorio.", nameof(corregidoPorId));
+        if (corregidoEn.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("La fecha debe usar UTC.", nameof(corregidoEn));
+        ResultadoAnalisisId = resultadoAnalisisId;
+        AntesJson = antesJson;
+        DespuesJson = despuesJson;
+        Motivo = motivo;
+        CorregidoPorId = corregidoPorId;
+        CorregidoEn = corregidoEn;
+    }
+
+    public Guid ResultadoAnalisisId { get; private set; }
+    public string AntesJson { get; private set; } = null!;
+    public string DespuesJson { get; private set; } = null!;
+    public string Motivo { get; private set; } = null!;
+    public Guid CorregidoPorId { get; private set; }
+    public DateTime CorregidoEn { get; private set; }
+    public ResultadoAnalisis ResultadoAnalisis { get; private set; } = null!;
 }
 
 [Auditable]

@@ -10,7 +10,7 @@ public sealed class ResultadosOpenApiTransformer : IOpenApiOperationTransformer
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
-        if (operation.OperationId is not ("GuardarResultado" or "CompletarResultado"))
+        if (operation.OperationId is not ("GuardarResultado" or "CompletarResultado" or "CorregirResultado"))
             return Task.CompletedTask;
 
         operation.Parameters ??= new List<IOpenApiParameter>();

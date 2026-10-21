@@ -170,6 +170,7 @@ public sealed class OpenApiContratoTests
         {
             rutas.GetProperty("/api/v1/resultados/{id}").GetProperty("put"),
             rutas.GetProperty("/api/v1/ot/{ordenId}/analisis/{otAnalisisId}/completar").GetProperty("post"),
+            rutas.GetProperty("/api/v1/resultados/{id}/correcciones").GetProperty("post"),
         })
         {
             var ifMatch = Assert.Single(operacion.GetProperty("parameters").EnumerateArray(), parametro =>
@@ -178,6 +179,14 @@ public sealed class OpenApiContratoTests
             Assert.True(ifMatch.GetProperty("required").GetBoolean());
             Assert.True(operacion.GetProperty("responses").TryGetProperty("412", out _));
         }
+
+        var corregir = rutas.GetProperty("/api/v1/resultados/{id}/correcciones").GetProperty("post");
+        foreach (var estado in new[] { "200", "401", "403", "404", "409", "412", "422" })
+            Assert.True(corregir.GetProperty("responses").TryGetProperty(estado, out _));
+
+        var cerrar = rutas.GetProperty("/api/v1/ot/{id}/enviar-a-informe").GetProperty("post");
+        foreach (var estado in new[] { "200", "401", "403", "404", "409", "412" })
+            Assert.True(cerrar.GetProperty("responses").TryGetProperty(estado, out _));
     }
 
     [Fact]

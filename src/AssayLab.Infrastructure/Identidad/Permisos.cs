@@ -17,6 +17,8 @@ public static class Permisos
     public const string PagoRegistrar = "PAGO_REGISTRAR";
     public const string OtBandeja = "OT_BANDEJA";
     public const string ResultadoRegistrar = "RESULTADO_REGISTRAR";
+    public const string ResultadoCorregir = "RESULTADO_CORREGIR";
+    public const string OtCerrar = "OT_CERRAR";
     public const string CorreosReintentar = "CORREOS_REINTENTAR";
     public const string PlantillasGestionar = "PLANTILLAS_GESTIONAR";
 
@@ -25,7 +27,7 @@ public static class Permisos
         GestionarUsuarios, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
         PlantillasGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
         CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, "OT_TOMAR",
-        ResultadoRegistrar, "RESULTADO_CORREGIR", "OT_CERRAR", "INFORME_REVISAR",
+        ResultadoRegistrar, ResultadoCorregir, OtCerrar, "INFORME_REVISAR",
         "INFORME_AUTORIZAR", "INFORME_FIRMAR", "VISTA_PREVIA_ENVIAR", ConsultarAuditoria,
         "NOTIFICACIONES_VER", PortalPropio,
     ];
@@ -35,7 +37,7 @@ public static class Permisos
         ["ADMIN"] = Todos,
         ["DIRECCION_TECNICA"] = Todos,
         ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar, CotizacionReenviar, ProcesosConsultar, PagoRegistrar, "VISTA_PREVIA_ENVIAR", "NOTIFICACIONES_VER"],
-        ["ANALISTA"] = [OtBandeja, "OT_TOMAR", ResultadoRegistrar, "RESULTADO_CORREGIR", "OT_CERRAR", "NOTIFICACIONES_VER"],
+        ["ANALISTA"] = [OtBandeja, "OT_TOMAR", ResultadoRegistrar, ResultadoCorregir, OtCerrar, "NOTIFICACIONES_VER"],
         ["AUDITOR"] = [ConsultarAuditoria, ProcesosConsultar],
         ["CLIENTE"] = [PortalPropio],
     };

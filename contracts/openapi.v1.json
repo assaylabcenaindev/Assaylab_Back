@@ -355,6 +355,72 @@
         ]
       }
     },
+    "/api/v1/ot/{id}/enviar-a-informe": {
+      "post": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Cierra técnicamente una orden solo cuando todos sus análisis están completados.",
+        "operationId": "EnviarOrdenTrabajoAInforme",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenTrabajoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/ot/{id}": {
       "get": {
         "tags": [
@@ -679,6 +745,107 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormularioResultadoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/resultados/{id}/correcciones": {
+      "post": {
+        "tags": [
+          "Resultados"
+        ],
+        "summary": "Corrige un resultado completado, conserva el antes/después y exige un motivo.",
+        "operationId": "CorregirResultado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "ETag vigente del resultado. Evita sobrescribir cambios de otro analista.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CorregirResultadoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -3721,6 +3888,77 @@
           null
         ]
       },
+      "CorreccionResultadoRespuesta": {
+        "required": [
+          "id",
+          "motivo",
+          "corregidoPor",
+          "corregidoEn",
+          "valoresAnteriores",
+          "valoresNuevos",
+          "valorCalculadoAnterior",
+          "valorCalculadoNuevo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "corregidoPor": {
+            "$ref": "#/components/schemas/EditorResultadoRespuesta"
+          },
+          "corregidoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valoresAnteriores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "valoresNuevos": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "valorCalculadoAnterior": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "valorCalculadoNuevo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CorregirResultadoRequest": {
+        "required": [
+          "motivo",
+          "valores"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CotizacionRespuesta": {
         "required": [
           "id",
@@ -4543,7 +4781,8 @@
           "campos",
           "resultadoCalculado",
           "editadoPor",
-          "editadoEn"
+          "editadoEn",
+          "correcciones"
         ],
         "type": "object",
         "properties": {
@@ -4616,6 +4855,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "correcciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorreccionResultadoRespuesta"
+            }
           }
         }
       },
@@ -5302,6 +5547,8 @@
           "prioridad",
           "documentoId",
           "creadaEn",
+          "enviadaAInformePorId",
+          "enviadaAInformeEn",
           "avancePorcentaje",
           "analistasAsignados",
           "analisis"
@@ -5338,6 +5585,20 @@
           },
           "creadaEn": {
             "type": "string",
+            "format": "date-time"
+          },
+          "enviadaAInformePorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "enviadaAInformeEn": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "avancePorcentaje": {

@@ -67,4 +67,34 @@ public sealed class OrdenTrabajoTests
         Assert.Equal(2, orden.Asignaciones.Count);
         Assert.Throws<ArgumentException>(() => orden.AsignarAnalista(Guid.Empty));
     }
+
+    [Fact]
+    public void EnviarAInforme_BloqueaPendientesYEsIdempotenteAlCompletar()
+    {
+        var orden = new OrdenTrabajo(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "2026-00003",
+            [new AnalisisOrdenTrabajoEntrada(
+                Guid.NewGuid(), "Muestra", Guid.NewGuid(), "ANA", "Análisis", null, null)]);
+        var detalle = Assert.Single(orden.Analisis);
+        var usuarioId = Guid.NewGuid();
+
+        Assert.Throws<InvalidOperationException>(() => orden.EnviarAInforme(usuarioId, DateTime.UtcNow));
+        detalle.Resultado.ConfigurarDirecto(string.Empty);
+        detalle.Resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "Conforme" },
+            null,
+            usuarioId,
+            DateTime.UtcNow);
+        orden.IniciarAnalisis(detalle.Id);
+        detalle.Resultado.Completar(usuarioId, DateTime.UtcNow);
+        orden.CompletarAnalisis(detalle.Id);
+
+        Assert.True(orden.EnviarAInforme(usuarioId, DateTime.UtcNow));
+        Assert.False(orden.EnviarAInforme(usuarioId, DateTime.UtcNow));
+        Assert.Equal(EstadoOrdenTrabajo.EnviadaAInforme, orden.Estado);
+        Assert.Equal(usuarioId, orden.EnviadaAInformePorId);
+        Assert.NotNull(orden.EnviadaAInformeEn);
+    }
 }

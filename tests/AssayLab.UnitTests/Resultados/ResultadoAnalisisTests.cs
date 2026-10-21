@@ -66,4 +66,39 @@ public sealed class ResultadoAnalisisTests
         Assert.NotEqual(EstadoOrdenTrabajo.EnviadaAInforme, orden.Estado);
         Assert.Equal(EstadoOrdenTrabajoAnalisis.Completado, detalle.Estado);
     }
+
+    [Fact]
+    public void Corregir_CompletadoExigeMotivoYConservaInstantaneas()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var usuarioId = Guid.NewGuid();
+        resultado.ConfigurarDirecto("mg");
+        resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "10.50" },
+            null,
+            usuarioId,
+            DateTime.UtcNow);
+        resultado.Completar(usuarioId, DateTime.UtcNow);
+
+        Assert.Throws<ArgumentException>(() => resultado.Corregir(
+            new Dictionary<string, string?> { ["valor"] = "10.80" },
+            null,
+            " ",
+            usuarioId,
+            DateTime.UtcNow));
+
+        var correccion = resultado.Corregir(
+            new Dictionary<string, string?> { ["valor"] = "10.80" },
+            null,
+            "Transcripción verificada contra la hoja técnica.",
+            usuarioId,
+            DateTime.UtcNow);
+
+        Assert.Equal(EstadoResultadoAnalisis.Completado, resultado.Estado);
+        Assert.Equal("10.80", Assert.Single(resultado.Campos).Valor);
+        Assert.Contains("10.50", correccion.AntesJson, StringComparison.Ordinal);
+        Assert.Contains("10.80", correccion.DespuesJson, StringComparison.Ordinal);
+        Assert.Equal("Transcripción verificada contra la hoja técnica.", correccion.Motivo);
+        Assert.Single(resultado.Correcciones);
+    }
 }

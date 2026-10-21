@@ -939,6 +939,14 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("documento_id");
 
+                    b.Property<DateTime?>("EnviadaAInformeEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviada_a_informe_en");
+
+                    b.Property<Guid?>("EnviadaAInformePorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enviada_a_informe_por_id");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -974,6 +982,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasIndex("DocumentoId")
                         .IsUnique()
                         .HasFilter("documento_id IS NOT NULL");
+
+                    b.HasIndex("EnviadaAInformePorId");
 
                     b.HasIndex("NumeroOrden")
                         .IsUnique();
@@ -1295,6 +1305,63 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasIndex("CuentaPortalId", "ExpiraEn");
 
                     b.ToTable("token_activacion_portal", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Resultados.CorreccionResultado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("AntesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("antes_json");
+
+                    b.Property<DateTime>("CorregidoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("corregido_en");
+
+                    b.Property<Guid>("CorregidoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corregido_por_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DespuesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("despues_json");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("motivo");
+
+                    b.Property<Guid>("ResultadoAnalisisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resultado_analisis_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorregidoPorId");
+
+                    b.HasIndex("ResultadoAnalisisId", "CorregidoEn");
+
+                    b.ToTable("correccion", "assaylab");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Resultados.ResultadoAnalisis", b =>
@@ -2576,6 +2643,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DocumentoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("EnviadaAInformePorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
                         .WithOne()
                         .HasForeignKey("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", "SolicitudId")
@@ -2667,6 +2739,23 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CuentaPortal");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Resultados.CorreccionResultado", b =>
+                {
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("CorregidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Resultados.ResultadoAnalisis", "ResultadoAnalisis")
+                        .WithMany("Correcciones")
+                        .HasForeignKey("ResultadoAnalisisId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ResultadoAnalisis");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Resultados.ResultadoAnalisis", b =>
@@ -2887,6 +2976,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AssayLab.Domain.Resultados.ResultadoAnalisis", b =>
                 {
                     b.Navigation("Campos");
+
+                    b.Navigation("Correcciones");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Solicitudes.Cliente", b =>
