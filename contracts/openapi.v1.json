@@ -477,6 +477,266 @@
         ]
       }
     },
+    "/api/v1/ot/{ordenId}/analisis/{otAnalisisId}/formulario": {
+      "get": {
+        "tags": [
+          "Resultados"
+        ],
+        "summary": "Obtiene el formulario técnico de un análisis asignado sin información comercial.",
+        "operationId": "ObtenerFormularioResultado",
+        "parameters": [
+          {
+            "name": "ordenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otAnalisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormularioResultadoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/resultados/{id}": {
+      "put": {
+        "tags": [
+          "Resultados"
+        ],
+        "summary": "Guarda un avance usando concurrencia optimista y calcula la fórmula en el servidor.",
+        "operationId": "GuardarResultado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "ETag vigente del resultado. Evita sobrescribir cambios de otro analista.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GuardarResultadoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormularioResultadoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{ordenId}/analisis/{otAnalisisId}/completar": {
+      "post": {
+        "tags": [
+          "Resultados"
+        ],
+        "summary": "Completa un análisis con todos sus campos y actualiza el avance de la orden.",
+        "operationId": "CompletarResultado",
+        "parameters": [
+          {
+            "name": "ordenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otAnalisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "ETag vigente del resultado. Evita sobrescribir cambios de otro analista.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormularioResultadoRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -3093,6 +3353,33 @@
           }
         }
       },
+      "AnalisisFormularioRespuesta": {
+        "required": [
+          "id",
+          "codigo",
+          "descripcion",
+          "metodoNorma"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AnalisisRespuesta": {
         "required": [
           "id",
@@ -3236,6 +3523,40 @@
           },
           "nuevaClave": {
             "type": "string"
+          }
+        }
+      },
+      "CampoResultadoRespuesta": {
+        "required": [
+          "clave",
+          "etiqueta",
+          "unidad",
+          "tipo",
+          "requerido",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "clave": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoCampoResultado"
+          },
+          "requerido": {
+            "type": "boolean"
+          },
+          "valor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3935,6 +4256,22 @@
           }
         }
       },
+      "EditorResultadoRespuesta": {
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "EntregaSolicitudEntrada": {
         "required": [
           "formaInforme",
@@ -4054,6 +4391,13 @@
           "retirada"
         ]
       },
+      "EstadoResultadoAnalisis": {
+        "enum": [
+          "pendiente",
+          "enProceso",
+          "completado"
+        ]
+      },
       "FormaEntregaInforme": {
         "enum": [
           "fisico",
@@ -4061,6 +4405,51 @@
           "fisicoYDigital",
           null
         ]
+      },
+      "FormulaFormularioRespuesta": {
+        "required": [
+          "id",
+          "numeroVersion",
+          "unidadResultado",
+          "escalaResultado",
+          "esPrototipo",
+          "variables"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unidadResultado": {
+            "type": "string"
+          },
+          "escalaResultado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "esPrototipo": {
+            "type": "boolean"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariableFormulaFormularioRespuesta"
+            }
+          }
+        }
       },
       "FormulaRespuesta": {
         "required": [
@@ -4136,6 +4525,118 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VariableFormulaRespuesta"
+            }
+          }
+        }
+      },
+      "FormularioResultadoRespuesta": {
+        "required": [
+          "resultadoId",
+          "ordenTrabajoId",
+          "otAnalisisId",
+          "numeroOrden",
+          "muestra",
+          "analisis",
+          "estado",
+          "tipoCaptura",
+          "formula",
+          "campos",
+          "resultadoCalculado",
+          "editadoPor",
+          "editadoEn"
+        ],
+        "type": "object",
+        "properties": {
+          "resultadoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordenTrabajoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otAnalisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "muestra": {
+            "$ref": "#/components/schemas/MuestraFormularioRespuesta"
+          },
+          "analisis": {
+            "$ref": "#/components/schemas/AnalisisFormularioRespuesta"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoResultadoAnalisis"
+          },
+          "tipoCaptura": {
+            "type": "string"
+          },
+          "formula": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormulaFormularioRespuesta"
+              }
+            ]
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoResultadoRespuesta"
+            }
+          },
+          "resultadoCalculado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResultadoCalculadoRespuesta"
+              }
+            ]
+          },
+          "editadoPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EditorResultadoRespuesta"
+              }
+            ]
+          },
+          "editadoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "GuardarResultadoRequest": {
+        "required": [
+          "formulaVersionId",
+          "valores"
+        ],
+        "type": "object",
+        "properties": {
+          "formulaVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
             }
           }
         }
@@ -4498,6 +4999,22 @@
                 "$ref": "#/components/schemas/ValidacionDesinfectanteEntrada"
               }
             ]
+          }
+        }
+      },
+      "MuestraFormularioRespuesta": {
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
           }
         }
       },
@@ -5753,6 +6270,21 @@
           }
         }
       },
+      "ResultadoCalculadoRespuesta": {
+        "required": [
+          "valor",
+          "unidad"
+        ],
+        "type": "object",
+        "properties": {
+          "valor": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          }
+        }
+      },
       "SesionRespuesta": {
         "required": [
           "accessToken",
@@ -5946,6 +6478,13 @@
           "microbiologico"
         ]
       },
+      "TipoCampoResultado": {
+        "enum": [
+          "decimal",
+          "entero",
+          "texto"
+        ]
+      },
       "TipoPlantillaDocumento": {
         "enum": [
           "cotizacion",
@@ -6079,6 +6618,29 @@
           }
         }
       },
+      "VariableFormulaFormularioRespuesta": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "tipo"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoVariableFormula"
+          }
+        }
+      },
       "VariableFormulaRequest": {
         "required": [
           "nombre",
@@ -6162,6 +6724,9 @@
     },
     {
       "name": "Procesos"
+    },
+    {
+      "name": "Resultados"
     },
     {
       "name": "Identidad"

@@ -1,4 +1,5 @@
 using AssayLab.Domain.Common;
+using AssayLab.Domain.Resultados;
 
 namespace AssayLab.Domain.OrdenesTrabajo;
 
@@ -90,6 +91,28 @@ public sealed class OrdenTrabajo : Entidad
         return true;
     }
 
+    public void IniciarAnalisis(Guid ordenTrabajoAnalisisId)
+    {
+        if (Estado is EstadoOrdenTrabajo.Completada or EstadoOrdenTrabajo.EnviadaAInforme)
+            throw new InvalidOperationException("La orden ya no admite captura de resultados.");
+        var analisis = Analisis.SingleOrDefault(x => x.Id == ordenTrabajoAnalisisId)
+            ?? throw new ArgumentException("El análisis no pertenece a la orden.", nameof(ordenTrabajoAnalisisId));
+        analisis.Iniciar();
+        if (Estado == EstadoOrdenTrabajo.Pendiente) Estado = EstadoOrdenTrabajo.EnProceso;
+    }
+
+    public void CompletarAnalisis(Guid ordenTrabajoAnalisisId)
+    {
+        if (Estado == EstadoOrdenTrabajo.EnviadaAInforme)
+            throw new InvalidOperationException("La orden ya fue enviada a informe.");
+        var analisis = Analisis.SingleOrDefault(x => x.Id == ordenTrabajoAnalisisId)
+            ?? throw new ArgumentException("El análisis no pertenece a la orden.", nameof(ordenTrabajoAnalisisId));
+        analisis.Completar();
+        Estado = Analisis.All(x => x.Estado == EstadoOrdenTrabajoAnalisis.Completado)
+            ? EstadoOrdenTrabajo.Completada
+            : EstadoOrdenTrabajo.EnProceso;
+    }
+
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
@@ -128,6 +151,7 @@ public sealed class OrdenTrabajoAnalisis : Entidad
         MetodoNorma = Limpiar(entrada.MetodoNorma);
         Unidad = Limpiar(entrada.Unidad);
         Estado = EstadoOrdenTrabajoAnalisis.Pendiente;
+        Resultado = new ResultadoAnalisis(Id);
     }
 
     public Guid OrdenTrabajoId { get; private set; }
@@ -140,6 +164,15 @@ public sealed class OrdenTrabajoAnalisis : Entidad
     public string? Unidad { get; private set; }
     public EstadoOrdenTrabajoAnalisis Estado { get; private set; }
     public OrdenTrabajo OrdenTrabajo { get; private set; } = null!;
+    public ResultadoAnalisis Resultado { get; private set; } = null!;
+
+    internal void Iniciar()
+    {
+        if (Estado == EstadoOrdenTrabajoAnalisis.Pendiente)
+            Estado = EstadoOrdenTrabajoAnalisis.EnProceso;
+    }
+
+    internal void Completar() => Estado = EstadoOrdenTrabajoAnalisis.Completado;
 
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();

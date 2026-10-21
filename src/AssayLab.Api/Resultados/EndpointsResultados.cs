@@ -1,0 +1,451 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Formulas;
+using AssayLab.Domain.OrdenesTrabajo;
+using AssayLab.Domain.Resultados;
+using AssayLab.Infrastructure.Identidad;
+using AssayLab.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AssayLab.Api.Resultados;
+
+public static partial class EndpointsResultados
+{
+    public static IEndpointRouteBuilder MapearResultados(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/v1/ot/{ordenId:guid}/analisis/{otAnalisisId:guid}/formulario", ObtenerFormulario)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Resultados")
+            .WithName("ObtenerFormularioResultado")
+            .WithSummary("Obtiene el formulario técnico de un análisis asignado sin información comercial.")
+            .Produces<FormularioResultadoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409);
+
+        app.MapPut("/api/v1/resultados/{id:guid}", Guardar)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Resultados")
+            .WithName("GuardarResultado")
+            .WithSummary("Guarda un avance usando concurrencia optimista y calcula la fórmula en el servidor.")
+            .Accepts<GuardarResultadoRequest>("application/json")
+            .Produces<FormularioResultadoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409)
+            .ProducesProblem(412).ProducesValidationProblem(422);
+
+        app.MapPost("/api/v1/ot/{ordenId:guid}/analisis/{otAnalisisId:guid}/completar", Completar)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Resultados")
+            .WithName("CompletarResultado")
+            .WithSummary("Completa un análisis con todos sus campos y actualiza el avance de la orden.")
+            .Produces<FormularioResultadoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409)
+            .ProducesProblem(412).ProducesValidationProblem(422);
+        return app;
+    }
+
+    private static async Task<IResult> ObtenerFormulario(
+        Guid ordenId,
+        Guid otAnalisisId,
+        ClaimsPrincipal principal,
+        HttpResponse response,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var contexto = await CargarPorAnalisisAsync(ordenId, otAnalisisId, db, ct);
+        if (contexto is null) return Results.NotFound();
+        if (!EstaAsignado(contexto.Orden, usuarioId)) return Results.Forbid();
+        if (contexto.AnalisisCatalogo.TieneFormula && contexto.Formula is null)
+            return Results.Conflict(new { title = "El análisis requiere una fórmula activa antes de capturar resultados." });
+        response.Headers.ETag = Etag(contexto.Resultado.Version);
+        return Results.Ok(Mapear(contexto));
+    }
+
+    private static async Task<IResult> Guardar(
+        Guid id,
+        GuardarResultadoRequest? solicitud,
+        ClaimsPrincipal principal,
+        HttpRequest request,
+        HttpResponse response,
+        AssayLabDbContext db,
+        EvaluadorFormulaDecimal evaluador,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var contexto = await CargarPorResultadoAsync(id, db, ct);
+        if (contexto is null) return Results.NotFound();
+        if (!EstaAsignado(contexto.Orden, usuarioId)) return Results.Forbid();
+        if (!CoincideIfMatch(request, contexto.Resultado.Version))
+            return Conflicto(contexto, response);
+        if (solicitud?.Valores is null)
+            return Invalido("valores", "Los valores del formulario son obligatorios.");
+        if (contexto.Resultado.Estado == EstadoResultadoAnalisis.Completado)
+            return Results.Conflict(new { title = "El análisis ya está completado; una corrección requiere el flujo correspondiente." });
+
+        try
+        {
+            string? calculado = null;
+            if (contexto.AnalisisCatalogo.TieneFormula)
+            {
+                if (solicitud.FormulaVersionId is null)
+                    return Invalido("formulaVersionId", "La versión de fórmula devuelta por el formulario es obligatoria.");
+                var formula = await ResolverFormulaParaGuardadoAsync(contexto, solicitud.FormulaVersionId, db, ct);
+                if (formula is null)
+                    return Results.Conflict(new { title = "La versión de fórmula cambió o ya no está activa. Recargue el formulario." });
+                contexto.Formula = formula;
+                var definiciones = DefinicionesFormula(formula);
+                contexto.Resultado.ConfigurarFormula(formula.Id, formula.UnidadResultado, definiciones);
+                ValidarClaves(solicitud.Valores, definiciones);
+                ValidarValoresFormula(solicitud.Valores, formula);
+                var combinados = CombinarValores(contexto.Resultado, solicitud.Valores);
+                if (formula.Variables.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor)))
+                {
+                    var decimales = formula.Variables.ToDictionary(
+                        x => x.Nombre,
+                        x => ParsearDecimal(combinados[x.Nombre]!, x.Nombre),
+                        StringComparer.Ordinal);
+                    calculado = evaluador.Evaluar(
+                            formula.Expresion,
+                            decimales,
+                            formula.EscalaResultado,
+                            formula.Variables.Select(x => x.Nombre))
+                        .ToString(CultureInfo.InvariantCulture);
+                }
+            }
+            else
+            {
+                if (solicitud.FormulaVersionId is not null)
+                    return Invalido("formulaVersionId", "Un resultado directo no admite una versión de fórmula.");
+                contexto.Resultado.ConfigurarDirecto(contexto.AnalisisOt.Unidad ?? contexto.AnalisisCatalogo.Unidad);
+                ValidarClaves(solicitud.Valores,
+                    [new DefinicionCampoResultado("valor", "Resultado", contexto.Resultado.UnidadResultado ?? string.Empty, TipoCampoResultado.Texto, 0)]);
+            }
+
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            contexto.Resultado.Guardar(solicitud.Valores, calculado, usuarioId, ahora);
+            contexto.Orden.IniciarAnalisis(contexto.AnalisisOt.Id);
+            await db.SaveChangesAsync(ct);
+            response.Headers.ETag = Etag(contexto.Resultado.Version);
+            return Results.Ok(Mapear(contexto));
+        }
+        catch (FormulaEvaluacionException ex)
+        {
+            return Results.UnprocessableEntity(new ErrorResultado(ex.Codigo, ex.Message));
+        }
+        catch (ArgumentException ex)
+        {
+            return Invalido("resultado", ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Conflict(new { title = ex.Message });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            var actual = await CargarPorResultadoAsync(id, db, ct);
+            return actual is null ? Results.NotFound() : Conflicto(actual, response);
+        }
+    }
+
+    private static async Task<IResult> Completar(
+        Guid ordenId,
+        Guid otAnalisisId,
+        ClaimsPrincipal principal,
+        HttpRequest request,
+        HttpResponse response,
+        AssayLabDbContext db,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var contexto = await CargarPorAnalisisAsync(ordenId, otAnalisisId, db, ct);
+        if (contexto is null) return Results.NotFound();
+        if (!EstaAsignado(contexto.Orden, usuarioId)) return Results.Forbid();
+        if (!CoincideIfMatch(request, contexto.Resultado.Version))
+            return Conflicto(contexto, response);
+        try
+        {
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            contexto.Resultado.Completar(usuarioId, ahora);
+            contexto.Orden.CompletarAnalisis(contexto.AnalisisOt.Id);
+            await db.SaveChangesAsync(ct);
+            response.Headers.ETag = Etag(contexto.Resultado.Version);
+            return Results.Ok(Mapear(contexto));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Invalido("resultado", ex.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            var actual = await CargarPorAnalisisAsync(ordenId, otAnalisisId, db, ct);
+            return actual is null ? Results.NotFound() : Conflicto(actual, response);
+        }
+    }
+
+    private static async Task<ContextoResultado?> CargarPorAnalisisAsync(
+        Guid ordenId,
+        Guid otAnalisisId,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        var resultadoId = await db.ResultadosAnalisis.AsNoTracking()
+            .Where(x => x.OrdenTrabajoAnalisisId == otAnalisisId
+                && x.OrdenTrabajoAnalisis.OrdenTrabajoId == ordenId)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(ct);
+        return resultadoId is null ? null : await CargarPorResultadoAsync(resultadoId.Value, db, ct);
+    }
+
+    private static async Task<ContextoResultado?> CargarPorResultadoAsync(
+        Guid resultadoId,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        var resultado = await db.ResultadosAnalisis
+            .Include(x => x.Campos)
+            .Include(x => x.OrdenTrabajoAnalisis)
+                .ThenInclude(x => x.OrdenTrabajo)
+                    .ThenInclude(x => x.Asignaciones)
+            .Include(x => x.OrdenTrabajoAnalisis)
+                .ThenInclude(x => x.OrdenTrabajo)
+                    .ThenInclude(x => x.Analisis)
+            .SingleOrDefaultAsync(x => x.Id == resultadoId, ct);
+        if (resultado is null) return null;
+        var analisisOt = resultado.OrdenTrabajoAnalisis;
+        var analisisCatalogo = await db.Analisis.AsNoTracking().SingleAsync(x => x.Id == analisisOt.AnalisisId, ct);
+        FormulaVersion? formula = null;
+        if (analisisCatalogo.TieneFormula)
+        {
+            formula = resultado.FormulaVersionId is not null
+                ? await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+                    .SingleOrDefaultAsync(x => x.Id == resultado.FormulaVersionId, ct)
+                : await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+                    .SingleOrDefaultAsync(x => x.AnalisisId == analisisOt.AnalisisId && x.Estado == EstadoFormula.Activa, ct);
+        }
+        string? nombreEditor = null;
+        if (resultado.EditadoPorId is not null)
+        {
+            nombreEditor = await db.Users.AsNoTracking()
+                .Where(x => x.Id == resultado.EditadoPorId)
+                .Select(x => x.Nombre)
+                .SingleOrDefaultAsync(ct);
+        }
+        return new ContextoResultado(resultado, analisisOt, analisisOt.OrdenTrabajo, analisisCatalogo, formula, nombreEditor);
+    }
+
+    private static async Task<FormulaVersion?> ResolverFormulaParaGuardadoAsync(
+        ContextoResultado contexto,
+        Guid? solicitada,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        if (contexto.Resultado.FormulaVersionId is not null)
+        {
+            if (solicitada != contexto.Resultado.FormulaVersionId) return null;
+            return contexto.Formula;
+        }
+        if (solicitada is null || contexto.Formula?.Id != solicitada || contexto.Formula.Estado != EstadoFormula.Activa)
+            return null;
+        return await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+            .SingleOrDefaultAsync(x => x.Id == solicitada && x.AnalisisId == contexto.AnalisisOt.AnalisisId
+                && x.Estado == EstadoFormula.Activa, ct);
+    }
+
+    private static FormularioResultadoRespuesta Mapear(ContextoResultado contexto)
+    {
+        var formula = contexto.Formula;
+        var existentes = contexto.Resultado.Campos.ToDictionary(x => x.Clave, StringComparer.Ordinal);
+        IReadOnlyList<CampoResultadoRespuesta> campos;
+        FormulaFormularioRespuesta? formulaRespuesta = null;
+        if (contexto.AnalisisCatalogo.TieneFormula && formula is not null)
+        {
+            campos = formula.Variables.OrderBy(x => x.Orden).Select(x => new CampoResultadoRespuesta(
+                x.Nombre, x.Etiqueta, x.Unidad, MapearTipo(x.Tipo),
+                true, existentes.GetValueOrDefault(x.Nombre)?.Valor)).ToArray();
+            formulaRespuesta = new FormulaFormularioRespuesta(
+                formula.Id, formula.NumeroVersion, formula.UnidadResultado,
+                formula.EscalaResultado, formula.EsPrototipo,
+                formula.Variables.OrderBy(x => x.Orden).Select(x => new VariableFormulaFormularioRespuesta(
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray());
+        }
+        else
+        {
+            var campo = existentes.GetValueOrDefault("valor");
+            campos = [new CampoResultadoRespuesta(
+                "valor", campo?.Etiqueta ?? "Resultado",
+                campo?.Unidad ?? contexto.AnalisisOt.Unidad ?? contexto.AnalisisCatalogo.Unidad,
+                TipoCampoResultado.Texto, true, campo?.Valor)];
+        }
+
+        return new FormularioResultadoRespuesta(
+            contexto.Resultado.Id,
+            contexto.Orden.Id,
+            contexto.AnalisisOt.Id,
+            contexto.Orden.NumeroOrden,
+            new MuestraFormularioRespuesta(contexto.AnalisisOt.MuestraId, contexto.AnalisisOt.MuestraNombre),
+            new AnalisisFormularioRespuesta(
+                contexto.AnalisisOt.AnalisisId,
+                contexto.AnalisisOt.CodigoAnalisis,
+                contexto.AnalisisOt.DescripcionAnalisis,
+                contexto.AnalisisOt.MetodoNorma),
+            contexto.Resultado.Estado,
+            contexto.AnalisisCatalogo.TieneFormula ? "formula" : "directa",
+            formulaRespuesta,
+            campos,
+            contexto.Resultado.ValorCalculado is null
+                ? null
+                : new ResultadoCalculadoRespuesta(contexto.Resultado.ValorCalculado, contexto.Resultado.UnidadResultado ?? string.Empty),
+            contexto.Resultado.EditadoPorId is null
+                ? null
+                : new EditorResultadoRespuesta(contexto.Resultado.EditadoPorId.Value, contexto.NombreEditor ?? "Usuario no disponible"),
+            contexto.Resultado.EditadoEn);
+    }
+
+    private static IReadOnlyList<DefinicionCampoResultado> DefinicionesFormula(FormulaVersion formula) =>
+        formula.Variables.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
+            x.Nombre, x.Etiqueta, x.Unidad, MapearTipo(x.Tipo), x.Orden)).ToArray();
+
+    private static TipoCampoResultado MapearTipo(TipoVariableFormula tipo) => tipo switch
+    {
+        TipoVariableFormula.Decimal => TipoCampoResultado.Decimal,
+        TipoVariableFormula.Entero => TipoCampoResultado.Entero,
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
+    };
+
+    private static void ValidarClaves(
+        IReadOnlyDictionary<string, string?> valores,
+        IReadOnlyList<DefinicionCampoResultado> definiciones)
+    {
+        var permitidas = definiciones.Select(x => x.Clave).ToHashSet(StringComparer.Ordinal);
+        var extras = valores.Keys.Where(x => !permitidas.Contains(x)).Order().ToArray();
+        if (extras.Length > 0)
+            throw new ArgumentException($"Campos no declarados: {string.Join(", ", extras)}.", nameof(valores));
+    }
+
+    private static void ValidarValoresFormula(
+        IReadOnlyDictionary<string, string?> valores,
+        FormulaVersion formula)
+    {
+        var tipos = formula.Variables.ToDictionary(x => x.Nombre, x => x.Tipo, StringComparer.Ordinal);
+        foreach (var (clave, texto) in valores)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) continue;
+            var valor = ParsearDecimal(texto, clave);
+            if (tipos[clave] == TipoVariableFormula.Entero && valor != decimal.Truncate(valor))
+                throw new FormulaEvaluacionException("FORMULA_ENTERO_INVALIDO", $"La variable '{clave}' requiere un número entero.");
+        }
+    }
+
+    private static decimal ParsearDecimal(string texto, string clave)
+    {
+        if (!DecimalCanonico().IsMatch(texto)
+            || !decimal.TryParse(texto,
+                NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent,
+                CultureInfo.InvariantCulture,
+                out var valor))
+            throw new FormulaEvaluacionException(
+                "FORMULA_DECIMAL_INVALIDO",
+                $"La variable '{clave}' debe usar un decimal canónico con punto como separador.");
+        return valor;
+    }
+
+    private static Dictionary<string, string?> CombinarValores(
+        ResultadoAnalisis resultado,
+        IReadOnlyDictionary<string, string?> nuevos)
+    {
+        var combinados = resultado.Campos.ToDictionary(x => x.Clave, x => x.Valor, StringComparer.Ordinal);
+        foreach (var (clave, valor) in nuevos) combinados[clave] = string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+        return combinados;
+    }
+
+    private static bool EstaAsignado(OrdenTrabajo orden, Guid usuarioId) =>
+        orden.Asignaciones.Any(x => x.UsuarioId == usuarioId);
+
+    private static bool ObtenerUsuarioId(ClaimsPrincipal principal, out Guid usuarioId) => Guid.TryParse(
+        principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out usuarioId);
+
+    private static bool CoincideIfMatch(HttpRequest request, uint version)
+    {
+        var raw = request.Headers.IfMatch.ToString().Trim();
+        raw = raw.StartsWith("W/", StringComparison.OrdinalIgnoreCase) ? raw[2..] : raw;
+        return uint.TryParse(raw.Trim('"'), out var recibida) && recibida == version;
+    }
+
+    private static IResult Conflicto(ContextoResultado contexto, HttpResponse response)
+    {
+        response.Headers.ETag = Etag(contexto.Resultado.Version);
+        return Results.Problem(
+            statusCode: StatusCodes.Status412PreconditionFailed,
+            title: "El resultado fue modificado por otro usuario.",
+            extensions: new Dictionary<string, object?>
+            {
+                ["codigo"] = "RESULTADO_CONFLICTO",
+                ["actual"] = Mapear(contexto),
+            });
+    }
+
+    private static IResult Invalido(string campo, string mensaje) => Results.ValidationProblem(
+        new Dictionary<string, string[]> { [campo] = [mensaje] }, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+    private static string Etag(uint version) => $"\"{version}\"";
+
+    [GeneratedRegex("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex DecimalCanonico();
+
+    private sealed class ContextoResultado(
+        ResultadoAnalisis resultado,
+        OrdenTrabajoAnalisis analisisOt,
+        OrdenTrabajo orden,
+        Analisis analisisCatalogo,
+        FormulaVersion? formula,
+        string? nombreEditor)
+    {
+        public ResultadoAnalisis Resultado { get; } = resultado;
+        public OrdenTrabajoAnalisis AnalisisOt { get; } = analisisOt;
+        public OrdenTrabajo Orden { get; } = orden;
+        public Analisis AnalisisCatalogo { get; } = analisisCatalogo;
+        public FormulaVersion? Formula { get; set; } = formula;
+        public string? NombreEditor { get; } = nombreEditor;
+    }
+
+    public sealed record GuardarResultadoRequest(
+        Guid? FormulaVersionId,
+        IReadOnlyDictionary<string, string?> Valores);
+
+    public sealed record FormularioResultadoRespuesta(
+        Guid ResultadoId,
+        Guid OrdenTrabajoId,
+        Guid OtAnalisisId,
+        string NumeroOrden,
+        MuestraFormularioRespuesta Muestra,
+        AnalisisFormularioRespuesta Analisis,
+        EstadoResultadoAnalisis Estado,
+        string TipoCaptura,
+        FormulaFormularioRespuesta? Formula,
+        IReadOnlyList<CampoResultadoRespuesta> Campos,
+        ResultadoCalculadoRespuesta? ResultadoCalculado,
+        EditorResultadoRespuesta? EditadoPor,
+        DateTime? EditadoEn);
+
+    public sealed record MuestraFormularioRespuesta(Guid Id, string Nombre);
+    public sealed record AnalisisFormularioRespuesta(Guid Id, string Codigo, string Descripcion, string? MetodoNorma);
+    public sealed record FormulaFormularioRespuesta(
+        Guid Id,
+        int NumeroVersion,
+        string UnidadResultado,
+        int EscalaResultado,
+        bool EsPrototipo,
+        IReadOnlyList<VariableFormulaFormularioRespuesta> Variables);
+    public sealed record VariableFormulaFormularioRespuesta(
+        string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
+    public sealed record CampoResultadoRespuesta(
+        string Clave, string Etiqueta, string Unidad, TipoCampoResultado Tipo, bool Requerido, string? Valor);
+    public sealed record EditorResultadoRespuesta(Guid Id, string Nombre);
+    public sealed record ResultadoCalculadoRespuesta(string Valor, string Unidad);
+    public sealed record ErrorResultado(string Codigo, string Mensaje);
+}

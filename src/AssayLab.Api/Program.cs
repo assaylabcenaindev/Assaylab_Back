@@ -16,6 +16,7 @@ using AssayLab.Api.OrdenesTrabajo;
 using AssayLab.Api.Pagos;
 using AssayLab.Api.Portal;
 using AssayLab.Api.Procesos;
+using AssayLab.Api.Resultados;
 using AssayLab.Api.Solicitudes;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
@@ -48,6 +49,7 @@ builder.Services.AddOpenApi(opciones =>
     opciones.AddDocumentTransformer<SeguridadOpenApiTransformer>();
     opciones.AddOperationTransformer<SeguridadOperacionOpenApiTransformer>();
     opciones.AddOperationTransformer<CotizacionesOpenApiTransformer>();
+    opciones.AddOperationTransformer<ResultadosOpenApiTransformer>();
 });
 builder.Services.ConfigureHttpJsonOptions(opciones =>
     opciones.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
@@ -163,6 +165,7 @@ app.MapearPagos();
 app.MapearOrdenesTrabajo();
 app.MapearProcesos();
 app.MapearFormulas();
+app.MapearResultados();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

@@ -1,0 +1,69 @@
+using AssayLab.Domain.OrdenesTrabajo;
+using AssayLab.Domain.Resultados;
+
+namespace AssayLab.UnitTests.Resultados;
+
+public sealed class ResultadoAnalisisTests
+{
+    [Fact]
+    public void GuardarFormula_CongelaDefinicionYConservaDecimalesComoTexto()
+    {
+        var formulaId = Guid.NewGuid();
+        var usuarioId = Guid.NewGuid();
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var campos = new[]
+        {
+            new DefinicionCampoResultado("masa", "Masa", "g", TipoCampoResultado.Decimal, 0),
+            new DefinicionCampoResultado("volumen", "Volumen", "mL", TipoCampoResultado.Decimal, 1),
+        };
+
+        resultado.ConfigurarFormula(formulaId, "g/mL", campos);
+        resultado.Guardar(new Dictionary<string, string?>
+        {
+            ["masa"] = "1.2300",
+            ["volumen"] = null,
+        }, null, usuarioId, DateTime.UtcNow);
+
+        Assert.Equal(EstadoResultadoAnalisis.EnProceso, resultado.Estado);
+        Assert.Equal("1.2300", Assert.Single(resultado.Campos, x => x.Clave == "masa").Valor);
+        Assert.Throws<InvalidOperationException>(() =>
+            resultado.ConfigurarFormula(Guid.NewGuid(), "g/mL", campos));
+        Assert.Throws<InvalidOperationException>(() => resultado.Completar(usuarioId, DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void CompletarFormula_ExigeTodosLosCamposYCalculo()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        resultado.ConfigurarFormula(Guid.NewGuid(), "%", [
+            new DefinicionCampoResultado("lectura", "Lectura", "mg", TipoCampoResultado.Decimal, 0),
+        ]);
+        var usuarioId = Guid.NewGuid();
+        resultado.Guardar(new Dictionary<string, string?> { ["lectura"] = "2.5" }, "25.00", usuarioId, DateTime.UtcNow);
+
+        resultado.Completar(usuarioId, DateTime.UtcNow);
+
+        Assert.Equal(EstadoResultadoAnalisis.Completado, resultado.Estado);
+        Assert.Equal("25.00", resultado.ValorCalculado);
+    }
+
+    [Fact]
+    public void CompletarAnalisis_AvanzaOrdenSinEnviarlaAInforme()
+    {
+        var orden = new OrdenTrabajo(Guid.NewGuid(), Guid.NewGuid(), "2026-00001", [
+            new AnalisisOrdenTrabajoEntrada(Guid.NewGuid(), "Muestra", Guid.NewGuid(), "ANA", "Análisis", null, "mg"),
+        ]);
+        var detalle = Assert.Single(orden.Analisis);
+        var usuarioId = Guid.NewGuid();
+        detalle.Resultado.ConfigurarDirecto("mg");
+        detalle.Resultado.Guardar(new Dictionary<string, string?> { ["valor"] = "10.50" }, null, usuarioId, DateTime.UtcNow);
+
+        orden.IniciarAnalisis(detalle.Id);
+        detalle.Resultado.Completar(usuarioId, DateTime.UtcNow);
+        orden.CompletarAnalisis(detalle.Id);
+
+        Assert.Equal(EstadoOrdenTrabajo.Completada, orden.Estado);
+        Assert.NotEqual(EstadoOrdenTrabajo.EnviadaAInforme, orden.Estado);
+        Assert.Equal(EstadoOrdenTrabajoAnalisis.Completado, detalle.Estado);
+    }
+}

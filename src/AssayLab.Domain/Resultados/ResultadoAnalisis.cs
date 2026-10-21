@@ -1,0 +1,192 @@
+using AssayLab.Domain.Common;
+using AssayLab.Domain.OrdenesTrabajo;
+
+namespace AssayLab.Domain.Resultados;
+
+public enum EstadoResultadoAnalisis
+{
+    Pendiente,
+    EnProceso,
+    Completado,
+}
+
+public enum TipoCampoResultado
+{
+    Decimal,
+    Entero,
+    Texto,
+}
+
+public sealed record DefinicionCampoResultado(
+    string Clave,
+    string Etiqueta,
+    string Unidad,
+    TipoCampoResultado Tipo,
+    int Orden);
+
+[Auditable]
+public sealed class ResultadoAnalisis : Entidad
+{
+    private ResultadoAnalisis() { }
+
+    public ResultadoAnalisis(Guid ordenTrabajoAnalisisId)
+    {
+        if (ordenTrabajoAnalisisId == Guid.Empty)
+            throw new ArgumentException("El análisis de la orden es obligatorio.", nameof(ordenTrabajoAnalisisId));
+        OrdenTrabajoAnalisisId = ordenTrabajoAnalisisId;
+        Estado = EstadoResultadoAnalisis.Pendiente;
+    }
+
+    public Guid OrdenTrabajoAnalisisId { get; private set; }
+    public Guid? FormulaVersionId { get; private set; }
+    public EstadoResultadoAnalisis Estado { get; private set; }
+    public string? ValorCalculado { get; private set; }
+    public string? UnidadResultado { get; private set; }
+    public Guid? EditadoPorId { get; private set; }
+    public DateTime? EditadoEn { get; private set; }
+    public ICollection<ResultadoCampo> Campos { get; } = [];
+    public OrdenTrabajoAnalisis OrdenTrabajoAnalisis { get; private set; } = null!;
+
+    public void ConfigurarFormula(
+        Guid formulaVersionId,
+        string unidadResultado,
+        IEnumerable<DefinicionCampoResultado> definiciones)
+    {
+        if (formulaVersionId == Guid.Empty)
+            throw new ArgumentException("La versión de fórmula es obligatoria.", nameof(formulaVersionId));
+        if (FormulaVersionId is not null && FormulaVersionId != formulaVersionId)
+            throw new InvalidOperationException("La versión de fórmula de un resultado iniciado es inmutable.");
+        ConfigurarCampos(definiciones);
+        FormulaVersionId = formulaVersionId;
+        UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
+    }
+
+    public void ConfigurarDirecto(string unidad, string etiqueta = "Resultado")
+    {
+        if (FormulaVersionId is not null)
+            throw new InvalidOperationException("Un resultado asociado a una fórmula no puede convertirse en directo.");
+        ConfigurarCampos([
+            new DefinicionCampoResultado("valor", etiqueta, Limpiar(unidad, 50) ?? string.Empty, TipoCampoResultado.Texto, 0),
+        ]);
+        UnidadResultado = Limpiar(unidad, 50);
+    }
+
+    public void Guardar(
+        IReadOnlyDictionary<string, string?> valores,
+        string? valorCalculado,
+        Guid usuarioId,
+        DateTime ahoraUtc)
+    {
+        if (Estado == EstadoResultadoAnalisis.Completado)
+            throw new InvalidOperationException("El análisis ya está completado; las correcciones pertenecen al flujo de cierre técnico.");
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario editor es obligatorio.", nameof(usuarioId));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+        ArgumentNullException.ThrowIfNull(valores);
+
+        var porClave = Campos.ToDictionary(x => x.Clave, StringComparer.Ordinal);
+        foreach (var (clave, valor) in valores)
+        {
+            if (!porClave.TryGetValue(clave, out var campo))
+                throw new ArgumentException($"El campo '{clave}' no pertenece al formulario.", nameof(valores));
+            campo.ActualizarValor(valor);
+        }
+
+        ValorCalculado = Limpiar(valorCalculado, 200);
+        EditadoPorId = usuarioId;
+        EditadoEn = ahoraUtc;
+        Estado = EstadoResultadoAnalisis.EnProceso;
+    }
+
+    public void Completar(Guid usuarioId, DateTime ahoraUtc)
+    {
+        if (Estado == EstadoResultadoAnalisis.Completado) return;
+        if (Campos.Count == 0 || Campos.Any(x => string.IsNullOrWhiteSpace(x.Valor)))
+            throw new InvalidOperationException("Todos los campos del análisis deben tener un valor antes de completarlo.");
+        if (FormulaVersionId is not null && string.IsNullOrWhiteSpace(ValorCalculado))
+            throw new InvalidOperationException("La fórmula debe calcularse correctamente antes de completar el análisis.");
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario editor es obligatorio.", nameof(usuarioId));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+        Estado = EstadoResultadoAnalisis.Completado;
+        EditadoPorId = usuarioId;
+        EditadoEn = ahoraUtc;
+    }
+
+    private void ConfigurarCampos(IEnumerable<DefinicionCampoResultado> definiciones)
+    {
+        ArgumentNullException.ThrowIfNull(definiciones);
+        var arreglo = definiciones.OrderBy(x => x.Orden).ToArray();
+        if (arreglo.Length == 0) throw new ArgumentException("El formulario debe declarar al menos un campo.", nameof(definiciones));
+        if (arreglo.Select(x => x.Clave).Distinct(StringComparer.Ordinal).Count() != arreglo.Length)
+            throw new ArgumentException("Las claves del formulario no se pueden repetir.", nameof(definiciones));
+
+        if (Campos.Count == 0)
+        {
+            foreach (var definicion in arreglo)
+                Campos.Add(new ResultadoCampo(Id, definicion));
+            return;
+        }
+
+        var actuales = Campos.OrderBy(x => x.Orden).ToArray();
+        if (actuales.Length != arreglo.Length || actuales.Where((campo, indice) =>
+                !campo.Coincide(arreglo[indice])).Any())
+            throw new InvalidOperationException("La definición de campos de un resultado iniciado es inmutable.");
+    }
+
+    private static string Requerido(string? valor, string nombre, int maximo) =>
+        Limpiar(valor, maximo) ?? throw new ArgumentException("El valor es obligatorio.", nombre);
+
+    private static string? Limpiar(string? valor, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.");
+        return limpio;
+    }
+}
+
+[Auditable]
+public sealed class ResultadoCampo : Entidad
+{
+    private ResultadoCampo() { }
+
+    internal ResultadoCampo(Guid resultadoAnalisisId, DefinicionCampoResultado definicion)
+    {
+        if (resultadoAnalisisId == Guid.Empty)
+            throw new ArgumentException("El resultado es obligatorio.", nameof(resultadoAnalisisId));
+        ResultadoAnalisisId = resultadoAnalisisId;
+        Clave = Requerido(definicion.Clave, nameof(definicion.Clave), 50);
+        Etiqueta = Requerido(definicion.Etiqueta, nameof(definicion.Etiqueta), 100);
+        Unidad = Limpiar(definicion.Unidad, 50) ?? string.Empty;
+        Tipo = definicion.Tipo;
+        Orden = definicion.Orden;
+    }
+
+    public Guid ResultadoAnalisisId { get; private set; }
+    public string Clave { get; private set; } = null!;
+    public string Etiqueta { get; private set; } = null!;
+    public string Unidad { get; private set; } = null!;
+    public TipoCampoResultado Tipo { get; private set; }
+    public int Orden { get; private set; }
+    public string? Valor { get; private set; }
+    public ResultadoAnalisis ResultadoAnalisis { get; private set; } = null!;
+
+    internal void ActualizarValor(string? valor) => Valor = Limpiar(valor, 4000);
+
+    internal bool Coincide(DefinicionCampoResultado definicion) =>
+        string.Equals(Clave, definicion.Clave, StringComparison.Ordinal)
+        && string.Equals(Etiqueta, definicion.Etiqueta.Trim(), StringComparison.Ordinal)
+        && string.Equals(Unidad, definicion.Unidad.Trim(), StringComparison.Ordinal)
+        && Tipo == definicion.Tipo
+        && Orden == definicion.Orden;
+
+    private static string Requerido(string? valor, string nombre, int maximo) =>
+        Limpiar(valor, maximo) ?? throw new ArgumentException("El valor es obligatorio.", nombre);
+
+    private static string? Limpiar(string? valor, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.");
+        return limpio;
+    }
+}

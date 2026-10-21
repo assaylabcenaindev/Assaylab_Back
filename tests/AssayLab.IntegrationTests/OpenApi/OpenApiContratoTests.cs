@@ -156,6 +156,31 @@ public sealed class OpenApiContratoTests
     }
 
     [Fact]
+    public async Task Resultados_DeclaranFormularioConcurrenciaYFinalizacionSeguras()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        using var documento = JsonDocument.Parse(await (await cliente.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var rutas = documento.RootElement.GetProperty("paths");
+
+        var formulario = rutas.GetProperty("/api/v1/ot/{ordenId}/analisis/{otAnalisisId}/formulario").GetProperty("get");
+        Assert.True(formulario.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+
+        foreach (var operacion in new[]
+        {
+            rutas.GetProperty("/api/v1/resultados/{id}").GetProperty("put"),
+            rutas.GetProperty("/api/v1/ot/{ordenId}/analisis/{otAnalisisId}/completar").GetProperty("post"),
+        })
+        {
+            var ifMatch = Assert.Single(operacion.GetProperty("parameters").EnumerateArray(), parametro =>
+                parametro.GetProperty("in").GetString() == "header"
+                && parametro.GetProperty("name").GetString() == "If-Match");
+            Assert.True(ifMatch.GetProperty("required").GetBoolean());
+            Assert.True(operacion.GetProperty("responses").TryGetProperty("412", out _));
+        }
+    }
+
+    [Fact]
     public async Task DocumentoPublicadoCoincideConRutasVersionadasYDeclaraSeguridad()
     {
         using var fabrica = new FabricaApi(null, "Development");

@@ -7,6 +7,7 @@ using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Pagos;
 using AssayLab.Domain.Portal;
+using AssayLab.Domain.Resultados;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Correo;
@@ -56,6 +57,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<OrdenTrabajo> OrdenesTrabajo => Set<OrdenTrabajo>();
     public DbSet<OrdenTrabajoAnalisis> OrdenesTrabajoAnalisis => Set<OrdenTrabajoAnalisis>();
     public DbSet<AsignacionOrdenTrabajo> AsignacionesOrdenTrabajo => Set<AsignacionOrdenTrabajo>();
+    public DbSet<ResultadoAnalisis> ResultadosAnalisis => Set<ResultadoAnalisis>();
+    public DbSet<ResultadoCampo> ResultadosCampos => Set<ResultadoCampo>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -412,6 +415,34 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => new { x.OrdenTrabajoId, x.UsuarioId }).IsUnique();
             e.HasIndex(x => x.UsuarioId);
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ResultadoAnalisis>(e =>
+        {
+            e.ToTable("resultado_analisis");
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.ValorCalculado).HasMaxLength(200);
+            e.Property(x => x.UnidadResultado).HasMaxLength(50);
+            e.HasIndex(x => x.OrdenTrabajoAnalisisId).IsUnique();
+            e.HasOne(x => x.OrdenTrabajoAnalisis).WithOne(x => x.Resultado)
+                .HasForeignKey<ResultadoAnalisis>(x => x.OrdenTrabajoAnalisisId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaVersionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.EditadoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Campos).WithOne(x => x.ResultadoAnalisis)
+                .HasForeignKey(x => x.ResultadoAnalisisId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ResultadoCampo>(e =>
+        {
+            e.ToTable("resultado_campo");
+            e.Property(x => x.Clave).HasMaxLength(50);
+            e.Property(x => x.Etiqueta).HasMaxLength(100);
+            e.Property(x => x.Unidad).HasMaxLength(50);
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Valor).HasMaxLength(4000);
+            e.HasIndex(x => new { x.ResultadoAnalisisId, x.Clave }).IsUnique();
+            e.HasIndex(x => new { x.ResultadoAnalisisId, x.Orden }).IsUnique();
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {

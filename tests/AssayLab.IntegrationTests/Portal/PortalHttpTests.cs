@@ -216,6 +216,55 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.Equal(2, await db.AuditoriaEventos.CountAsync(x =>
                 x.Accion == "ORDEN_TRABAJO_TOMADA" && x.EntidadId == ordenTrabajoId.ToString()));
         }
+
+        Guid otAnalisisId;
+        await using (var db = fixture.CrearContexto())
+        {
+            otAnalisisId = await db.OrdenesTrabajoAnalisis
+                .Where(x => x.OrdenTrabajoId == ordenTrabajoId)
+                .Select(x => x.Id)
+                .SingleAsync();
+        }
+        var formularioHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/analisis/{otAnalisisId}/formulario");
+        Assert.Equal(HttpStatusCode.OK, formularioHttp.StatusCode);
+        var etagInicial = formularioHttp.Headers.ETag?.Tag;
+        Assert.False(string.IsNullOrWhiteSpace(etagInicial));
+        var formulario = (await formularioHttp.Content.ReadFromJsonAsync<JsonFormularioResultado>())!;
+        Assert.Equal("directa", formulario.TipoCaptura);
+        Assert.True(Assert.Single(formulario.Campos).Requerido);
+
+        var guardar = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/resultados/{formulario.ResultadoId}")
+        {
+            Content = JsonContent.Create(new { formulaVersionId = (Guid?)null, valores = new Dictionary<string, string?> { ["valor"] = "10.50" } }),
+        };
+        guardar.Headers.TryAddWithoutValidation("If-Match", etagInicial);
+        var guardadoHttp = await analista.SendAsync(guardar);
+        Assert.Equal(HttpStatusCode.OK, guardadoHttp.StatusCode);
+        var etagGuardado = guardadoHttp.Headers.ETag?.Tag;
+        var guardado = (await guardadoHttp.Content.ReadFromJsonAsync<JsonFormularioResultado>())!;
+        Assert.Equal("10.50", Assert.Single(guardado.Campos).Valor);
+        Assert.Equal(usuarioAnalista.Id, guardado.EditadoPor?.Id);
+
+        var obsoleto = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/resultados/{formulario.ResultadoId}")
+        {
+            Content = JsonContent.Create(new { formulaVersionId = (Guid?)null, valores = new Dictionary<string, string?> { ["valor"] = "11.00" } }),
+        };
+        obsoleto.Headers.TryAddWithoutValidation("If-Match", etagInicial);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await analista.SendAsync(obsoleto)).StatusCode);
+
+        var completar = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/ot/{ordenTrabajoId}/analisis/{otAnalisisId}/completar");
+        completar.Headers.TryAddWithoutValidation("If-Match", etagGuardado);
+        Assert.Equal(HttpStatusCode.OK, (await analista.SendAsync(completar)).StatusCode);
+        await using (var db = fixture.CrearContexto())
+        {
+            var auditoriasCampo = await db.AuditoriaEventos.AsNoTracking()
+                .Where(x => x.TipoEntidad == "ResultadoCampo")
+                .Select(x => x.DespuesJson)
+                .ToListAsync();
+            Assert.Contains(auditoriasCampo, json => json?.Contains("10.50", StringComparison.Ordinal) == true);
+            var ordenCompletada = await db.OrdenesTrabajo.AsNoTracking().SingleAsync(x => x.Id == ordenTrabajoId);
+            Assert.Equal(Domain.OrdenesTrabajo.EstadoOrdenTrabajo.Completada, ordenCompletada.Estado);
+        }
         Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
         var documentoOtHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento");
         Assert.Equal(HttpStatusCode.OK, documentoOtHttp.StatusCode);
@@ -501,6 +550,13 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         int AvancePorcentaje,
         IReadOnlyList<JsonAnalistaAsignado> AnalistasAsignados);
     private sealed record JsonAsignacionOrden(Guid UsuarioId, string NombreAnalista, DateTime TomadaEn);
+    private sealed record JsonCampoResultado(string Clave, bool Requerido, string? Valor);
+    private sealed record JsonEditorResultado(Guid Id, string Nombre);
+    private sealed record JsonFormularioResultado(
+        Guid ResultadoId,
+        string TipoCaptura,
+        IReadOnlyList<JsonCampoResultado> Campos,
+        JsonEditorResultado? EditadoPor);
     private sealed record JsonPlantilla(Guid Id, string Tipo, int NumeroVersion, bool Activa);
     private sealed record JsonProcesoInterno(Guid SolicitudId, string EstadoProceso, bool? Pagado);
     private sealed record JsonPaginaProcesos(IReadOnlyList<JsonProcesoInterno> Items);
