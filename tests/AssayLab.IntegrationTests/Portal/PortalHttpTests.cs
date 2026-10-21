@@ -256,6 +256,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var guardado = (await guardadoHttp.Content.ReadFromJsonAsync<JsonFormularioResultado>())!;
         Assert.Equal("10.50", Assert.Single(guardado.Campos).Valor);
         Assert.Equal(usuarioAnalista.Id, guardado.EditadoPor?.Id);
+        Assert.Equal(usuarioAnalista.Nombre, guardado.EditadoPor?.Nombre);
 
         var obsoleto = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/resultados/{formulario.ResultadoId}")
         {
@@ -308,6 +309,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal("80.00", guardadoFormula.ResultadoCalculado?.Valor);
         Assert.Equal("%", guardadoFormula.ResultadoCalculado?.Unidad);
         Assert.Equal(usuarioAnalistaDos.Id, guardadoFormula.EditadoPor?.Id);
+        Assert.Equal(usuarioAnalistaDos.Nombre, guardadoFormula.EditadoPor?.Nombre);
 
         var completarFormula = new HttpRequestMessage(
             HttpMethod.Post,

@@ -127,6 +127,7 @@ public static partial class EndpointsResultados
             contexto.Resultado.Guardar(solicitud.Valores, calculado, usuarioId, ahora);
             contexto.Orden.IniciarAnalisis(contexto.AnalisisOt.Id);
             await db.SaveChangesAsync(ct);
+            contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
             response.Headers.ETag = Etag(contexto.Resultado.Version);
             return Results.Ok(Mapear(contexto));
         }
@@ -172,6 +173,7 @@ public static partial class EndpointsResultados
             contexto.Resultado.Completar(usuarioId, ahora);
             contexto.Orden.CompletarAnalisis(contexto.AnalisisOt.Id);
             await db.SaveChangesAsync(ct);
+            contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
             response.Headers.ETag = Etag(contexto.Resultado.Version);
             return Results.Ok(Mapear(contexto));
         }
@@ -237,6 +239,15 @@ public static partial class EndpointsResultados
         }
         return new ContextoResultado(resultado, analisisOt, analisisOt.OrdenTrabajo, analisisCatalogo, formula, nombreEditor);
     }
+
+    private static Task<string?> ObtenerNombreUsuarioAsync(
+        Guid usuarioId,
+        AssayLabDbContext db,
+        CancellationToken ct) =>
+        db.Users.AsNoTracking()
+            .Where(x => x.Id == usuarioId)
+            .Select(x => x.Nombre)
+            .SingleOrDefaultAsync(ct);
 
     private static async Task<FormulaVersion?> ResolverFormulaParaGuardadoAsync(
         ContextoResultado contexto,
@@ -410,7 +421,7 @@ public static partial class EndpointsResultados
         public OrdenTrabajo Orden { get; } = orden;
         public Analisis AnalisisCatalogo { get; } = analisisCatalogo;
         public FormulaVersion? Formula { get; set; } = formula;
-        public string? NombreEditor { get; } = nombreEditor;
+        public string? NombreEditor { get; set; } = nombreEditor;
     }
 
     public sealed record GuardarResultadoRequest(
