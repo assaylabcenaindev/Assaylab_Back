@@ -641,7 +641,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Criterios / evidencias:** par `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI BE/FE, PostgreSQL 17 desde cero y recorrido Playwright 0 % → 50 % → 100 % aprobados. Ver `docs/evidencias/T-034/`.
 
 ### T-040 — Correcciones y cierre técnico
-- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** LISTA · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`
+- **Jira:** GS-30 (US 4.1) + GS-31 (Tarea 4.1.1) · Sprint 4 · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `MIGRACIONES`
 - **Resultado:** corrección de resultado con motivo obligatorio (`correccion`); bloqueo de "enviar a informe" mientras haya análisis pendientes; cierre técnico de la OT (`COMPLETADA → ENVIADA_A_INFORME`) que la saca de la bandeja general y la deja en "Completadas" de la personal.
 - **Requisitos:** REQ-RES-04, REQ-RES-05, REQ-OT-05, REQ-OT-06.
 - **Repos:** BE `Modules/Resultados`, `Modules/OrdenesTrabajo`; FE `modules/resultados` (sustituye la maqueta `correcciones-tecnicas`).

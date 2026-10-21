@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-040",
+      "jira": "GS-30, GS-31",
+      "estado": "ACTIVA",
+      "agente": "implementacion-cierre-tecnico",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261021T1932Z-cierre-tecnico",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Correcciones de resultados con motivo e historial inmutable, concurrencia y cierre tecnico de la orden al enviar a informe",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CONTRATO:ot", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-21T19:32:19Z",
+      "ultima_actividad_utc": "2026-10-21T19:32:19Z",
+      "cerrada_utc": null,
+      "nota": "Reserva publicada antes de editar. No cambia fechas, estimaciones ni sprint en Jira."
+    },
+    {
       "tarea": "T-034",
       "jira": "GS-28, GS-29",
       "estado": "COMPLETADA",

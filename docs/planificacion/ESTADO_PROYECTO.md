@@ -11,7 +11,7 @@
 | Backend | .NET 10 en `9095a46`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; R3 y autor de resultados verificados. |
 | Frontend | Angular 20 en `5206d7c`: build, seguridad y 115/115 pruebas aprobadas; bandejas, cálculo y estados legibles verificados. |
 | Jira | GS-28 y GS-29 están en Finalizada; la verificación posterior devolvió cero operaciones. Fechas, estimaciones y sprints no se modificaron. |
-| Reservas activas | T-034 libera BE, FE y CI; T-040 y T-041 quedan listas para el siguiente bloque. |
+| Reservas activas | T-040 reserva BE, FE, migraciones y contratos de resultados/OT; T-041 permanece lista. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
 
@@ -73,7 +73,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-033 | GS-64 (sub. de GS-27) | COMPLETADA_COMO_PROTOTIPO | `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente `39474769949`/`39474938663` aprobadas. Fórmulas oficiales siguen en T-000. |
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
-| T-040 | GS-30, GS-31 | LISTA | T-032 completada; implementar correcciones con motivo y cierre técnico. |
+| T-040 | GS-30, GS-31 | EN_PROGRESO | Reserva publicada; implementar correcciones con motivo, historial y cierre técnico. |
 | T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
 | T-042 | GS-35, GS-36 | PENDIENTE | T-040, T-023; formato X04 |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
