@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-032",
+  "jira": "GS-27",
+  "estado": "EN_PROGRESO",
+  "sha": "c27961e0d4bb693aa5c3e60720f712c79675145b",
+  "resumen": "Inicia el formulario dinámico de resultados apoyado en T-031 y T-033, sin modificar fechas, estimación ni sprint. Correcciones con motivo y cierre técnico permanecen fuera de alcance en T-040.",
+  "evidencia": {}
+}

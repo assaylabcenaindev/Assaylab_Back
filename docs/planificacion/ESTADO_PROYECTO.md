@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-20.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 cubren la creación, documento y bandejas colaborativas de la OT. T-033 está completada como prototipo y T-032 queda habilitada. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-21.** R1 y R2 están cerrados técnicamente. T-030, T-044, T-031, T-033 y T-032 cubren OT, documento, bandejas, fórmulas y captura de resultados; T-034 queda habilitada para la regresión R3. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -8,12 +8,12 @@
 |---|---|
 | Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 validada contra Supabase y completada. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `efa0916`: build/format, 54/54 unitarias y 76/76 integraciones PostgreSQL aprobadas; fórmulas T-033 y OpenAPI verificados. |
-| Frontend | Angular 20 en `4d2104c`: build, seguridad y 111/111 pruebas aprobadas; administración T-033 alineada al contrato. |
-| Jira | GS-14/15/17/18/19/20 ya están Finalizadas; GS-75 se concilia a Finalizada con evidencia Supabase. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-033 liberó sus recursos tras QA independiente; T-032 es el siguiente incremento. |
+| Backend | .NET 10 en `fb29e6a`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; resultados T-032 y OpenAPI verificados. |
+| Frontend | Angular 20 en `88cae30`: build, seguridad y 114/114 pruebas aprobadas; captura T-032 y estados legibles verificados. |
+| Jira | T-032 se concilia con GS-26/GS-27 después de publicar esta evidencia. Fechas, estimaciones y sprints no se modifican. |
+| Reservas activas | T-032 libera BE, FE, migraciones y contrato de resultados; T-034 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | B-02 insumos de negocio y B-04 dominio/VPS/AWS; la validación temporal en Supabase ya no está bloqueada. |
+| Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
 
 ## 2. Trabajo inmediato
 
@@ -31,7 +31,7 @@
 | 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
 | 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF prototipo, plantillas, SHA-256 y descarga aprobados; X02 oficial pendiente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada como prototipo | Fuente, generador, PDF v1 y revisión visual; capturas/URL/soporte se actualizan con T-021 |
-| 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
+| 2 | T-000 (GS-51) Insumos de negocio | Docs | Entrega parcial | Inventario sanitizado recibido; obtener clave/copia de XLS y formatos X02/X03/X04 |
 
 ## 3. Estado por tarea
 
@@ -39,7 +39,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
-| T-000 | GS-51 (sub. de GS-5) | LISTA | Sin dependencias; ejecución humana |
+| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes y una referencia XLSX revisados; 10 XLS cifrados y formatos oficiales X02/X03/X04 aún pendientes. |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
@@ -71,9 +71,9 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-044 | GS-63 (sub. de GS-22) | COMPLETADA_COMO_PROTOTIPO | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. X03 oficial permanece en T-000. |
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
 | T-033 | GS-64 (sub. de GS-27) | COMPLETADA_COMO_PROTOTIPO | `BE@bdc0602 + FE@6dc642d`; 54/76/111 pruebas y QA independiente `39474769949`/`39474938663` aprobadas. Fórmulas oficiales siguen en T-000. |
-| T-032 | GS-26, GS-27 | LISTA_TECNICAMENTE | T-031 y motor T-033 publicados; usar datos sintéticos hasta recibir T-000. |
-| T-034 | GS-28, GS-29 | PENDIENTE | R3 |
-| T-040 | GS-30, GS-31 | PENDIENTE | T-032 |
+| T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
+| T-034 | GS-28, GS-29 | LISTA | Ejecutar regresión integral R3 sobre el par publicado. |
+| T-040 | GS-30, GS-31 | LISTA | T-032 completada; implementar correcciones con motivo y cierre técnico. |
 | T-041 | GS-33, GS-34 | PENDIENTE | T-004 |
 | T-042 | GS-35, GS-36 | PENDIENTE | T-040, T-023; formato X04 |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |

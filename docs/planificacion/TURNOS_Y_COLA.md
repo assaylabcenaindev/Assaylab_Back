@@ -23,6 +23,8 @@ Vigente desde el 2026-10-10. Sustituye la rotación semanal anterior sin reescri
 | 5 | Informes | T-040, T-041, T-042, T-045, T-050, T-051, T-052 | Correcciones, auditoría, informe inmutable, QR y descarga |
 | 6 | Despliegue | T-053, T-054, T-055, T-056 | Adaptador externo, regresión final, staging, restauración, reversión y promoción autorizada |
 
+Punto de continuidad al 2026-10-21: T-032 está completada y liberada; la siguiente puerta del bloque Laboratorio es T-034. T-040 también queda técnicamente habilitada, pero debe conservarse separada de la regresión R3.
+
 ## Selección y bloqueo
 
 Una tarea está lista cuando sus dependencias técnicas están integradas, tiene criterios verificables y no existe otra reserva activa sobre el repositorio o recurso. Si faltan precios, fórmulas, formatos, dominio, VPS, AWS o aprobación humana, se registra la dependencia concreta y se continúa con datos sintéticos/prototipos sin declararlos oficiales.

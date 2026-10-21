@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tarea": "T-032",
+  "jira": "GS-27",
+  "estado": "COMPLETADA",
+  "sha": "fb29e6a1e032a8cd2ff4bdb2644f19d38d82fd34",
+  "resumen": "Formulario dinámico de resultados completado: campos directos y por fórmula, cálculo en servidor, control If-Match, auditoría, estados legibles en Angular 20 y evidencia de navegador. Reglas oficiales continúan trazadas en T-000.",
+  "evidencia": {
+    "implementador": "implementacion-resultados-dinamicos",
+    "revisor": "qa-independiente-github-actions",
+    "revision_aprobada": true,
+    "revision_referencia": "docs/evidencias/T-032/revision-independiente-final-20261021.md; CI BE 39558651114; CI FE 39599217552",
+    "pruebas_aprobadas": true,
+    "pruebas": [
+      {
+        "comando": "dotnet format --verify-no-changes; dotnet build -c Release; dotnet test -c Release",
+        "reporte": "GitHub Actions 39558651114: build, formato, 57 unitarias y 77 integraciones PostgreSQL aprobadas",
+        "repo": "BE",
+        "sha": "fb29e6a1e032a8cd2ff4bdb2644f19d38d82fd34",
+        "resultado": "APROBADA"
+      },
+      {
+        "comando": "npm run check:security; npm audit --omit=dev --audit-level=high; npm run build; npm run test:ci",
+        "reporte": "GitHub Actions 39599217552: seguridad, dependencias, build y 114 pruebas aprobadas",
+        "repo": "FE",
+        "sha": "88cae30e0e48381a2fbd18001964c9b750ba043a",
+        "resultado": "APROBADA"
+      }
+    ],
+    "integracion": {
+      "BE": "fb29e6a1e032a8cd2ff4bdb2644f19d38d82fd34",
+      "FE": "88cae30e0e48381a2fbd18001964c9b750ba043a"
+    },
+    "repos_afectados": ["BE", "FE"],
+    "rama_integracion": "developer",
+    "criterios_cumplidos": true,
+    "bloqueos_externos": []
+  }
+}

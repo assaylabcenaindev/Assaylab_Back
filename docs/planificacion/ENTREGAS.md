@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-21 — T-032 — COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261020T1832Z-resultados` / EQUIPO-01 / implementación y validación automática.
+- Resultado: formulario dinámico, borradores con concurrencia optimista, cálculo servidor, auditoría por campo y avance/completado de OT.
+- Par final publicado: `BE@fb29e6a + FE@88cae30` en `developer`.
+- Pruebas: 57/57 unitarias, 77/77 integraciones PostgreSQL, 114/114 frontend, builds y seguridad aprobados.
+- CI: backend `39558651114`, gobierno `39558651104` y frontend `39599217552`, todos aprobados.
+- Navegador: Docker limpio, analista asignado, guardado de `7.15`, completado y OT al 100 %; capturas sanitizadas en `docs/evidencias/T-032/`.
+- Límites: correcciones/cierre son T-040; regresión completa es T-034; fórmulas oficiales y formatos siguen en T-000.
+- Jira: GS-26 y GS-27 se concilian a Finalizada sin modificar fechas, estimaciones ni sprint.
+
 ## 2026-10-20 — T-033 — COMPLETADA TÉCNICAMENTE COMO PROTOTIPO
 
 - Sesión / equipo / rol: `EQUIPO-01-20261020T1736Z-formulas` / EQUIPO-01 / implementación y validación automática.

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-032",
+  "jira": "GS-26",
+  "estado": "EN_PROGRESO",
+  "sha": "c27961e0d4bb693aa5c3e60720f712c79675145b",
+  "resumen": "Inicia la captura dinámica de resultados tras completar bandejas y motor de fórmulas. Se implementarán borradores concurrentes, cálculo en servidor, auditoría por campo y avance de OT con datos sintéticos trazados.",
+  "evidencia": {}
+}

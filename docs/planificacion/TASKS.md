@@ -89,7 +89,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 ## 4. Tareas
 
 ### T-000 — Insumos de negocio de la empresa
-- **Jira:** GS-51 (Tarea en la épica GS-5, sin estimación) · Sprint 1 · **Estado:** PENDIENTE · Complejidad: M (gestión) · Riesgo: alto (bloqueante)
+- **Jira:** GS-51 (Tarea en la épica GS-5, sin estimación) · Sprint 1 · **Estado:** EN_PROGRESO / ENTREGA PARCIAL (2026-10-21) · Complejidad: M (gestión) · Riesgo: alto (bloqueante parcial)
 - **Resultado:** Carpeta privada compartida con: 10 informes de referencia, lista de precios vigente, catálogo caso de estudio → análisis → método/norma → unidad → referencia → fórmula, formatos de cotización, orden de trabajo, informe con y sin encabezado; y respuestas a D-04, D-06, D-14, D-16, D-17, D-29.
 - **Requisitos / fuentes:** S07 p.1-2; S02 l.28-32; D-05.
 - **Alcance:** solicitar, recibir, inventariar (agregar a `INVENTARIO_FUENTES.md` como S14…), extraer catálogo estructurado a una hoja de datos sin datos personales. **Exclusiones:** implementar código; versionar documentos con datos personales.
@@ -99,7 +99,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pasos:** 1) Enviar a la empresa la lista de este resultado. 2) Registrar fecha de solicitud. 3) Al recibir: inventario con hash, anonimizar, extraer catálogo a `docs/insumos/catalogo_analisis.csv` (columnas: caso, código análisis, nombre, tipo, método/norma, unidad, referencia, tiene_fórmula, variables, expresión, precio). 4) Validar con la Dra. Vivien. 5) Cerrar decisiones asociadas en `DECISIONES_Y_BLOQUEOS.md`.
 - **Reglas / datos:** no versionar cédulas, correos, firmas ni resultados de clientes reales; usar identificadores ficticios.
 - **Contratos:** el CSV es insumo de la semilla de T-010 y de las pruebas PR-RES-02.
-- **Casos:** entrega parcial → registrar qué falta y marcar las tareas afectadas como parcialmente bloqueadas.
+- **Casos:** entrega parcial → registrar qué falta y marcar las tareas afectadas como parcialmente bloqueadas. El ZIP recibido contiene 10 informes PDF, 10 XLS cifrados y una referencia XLSX de sodio; ver `docs/evidencias/T-000/README.md`.
 - **Criterios de aceptación:** los 10 informes están inventariados; el catálogo cubre todos los análisis de esos informes; D-04/D-06 respondidas.
 - **Pruebas:** revisión cruzada catálogo vs informes (manual).
 - **Evidencias:** entradas S14+ en el inventario; commit del CSV anonimizado.
@@ -617,7 +617,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-032 — Registro de resultados (formulario dinámico)
-- **Jira:** GS-26 (US 3.3) + GS-27 (Tarea 3.3.1) · Sprint 3 · **Estado:** EN_PROGRESO (`EQUIPO-01-20261020T1832Z-resultados`) · Complejidad: XL · Riesgo: alto · Recursos: `MIGRACIONES`, `CONTRATO:resultados`
+- **Jira:** GS-26 (US 3.3) + GS-27 (Tarea 3.3.1) · Sprint 3 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-21) · Complejidad: XL · Riesgo: alto · Recursos liberados
 - **Resultado:** formulario generado desde la definición del análisis (variables de la fórmula vigente o campo directo sin fórmula); cálculo en servidor; guardado de avances por línea con `If-Match`; auditoría por campo; avance % de la OT; marcar análisis completado.
 - **Requisitos:** REQ-RES-01…03, REQ-SOL-03, REQ-RNF-04.
 - **Alcance:** captura. **Exclusiones:** correcciones con motivo y cierre (T-040).
@@ -628,14 +628,14 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Casos:** edición concurrente → 412 con valores actuales (PR-RES-04); sesión cerrada a mitad → datos intactos (PR-RES-01, PR-RES-08).
 - **Criterios de aceptación:** PR-RES-01, 03, 04, 08 aprobadas.
 - **Pruebas:** U, I, A, UF, E.
-- **Evidencias:** reporte; par BE+FE.
+- **Evidencias:** `docs/evidencias/T-032/README.md`; `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI y recorrido Docker + Playwright aprobados.
 - **Riesgos:** pérdida de datos por conflicto → nunca sobrescribir sin `If-Match`.
 - **Documentación:** manual de analista.
 - **Conflictos:** `MIGRACIONES`, `CONTRATO:resultados`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-034 — Calidad MVP 3
-- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** PENDIENTE · Complejidad: M
+- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** LISTA · Complejidad: M
 - **Resultado:** R3 verificado: regresión R1–R2 + E pago → OT → bandejas con dos analistas → resultados con y sin fórmula; reporte.
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 - **Criterios / evidencias:** como T-016.

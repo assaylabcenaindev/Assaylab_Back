@@ -1,0 +1,42 @@
+# Evidencia parcial T-000 — Formatos recibidos el 2026-10-21
+
+## Inventario seguro
+
+Se recibió un archivo ZIP con SHA-256 `A1B07BEA750C2BB6642C6B401AFF74673DF7DD71580848827B4D66F12C775530`. El contenido original permanece fuera de Git porque contiene datos reales, firmas y resultados de clientes.
+
+| Grupo | Cantidad | Lectura | Utilidad |
+|---|---:|---|---|
+| Informes de resultados PDF | 10 | Completa en estructura; texto y render revisados | Referencia de X01 y X04 |
+| Registros históricos XLS | 10 | Bloqueada: archivos cifrados | Posible catálogo/formato de registro cuando se entregue la clave o una copia descifrada |
+| Cálculo de porcentaje de sodio XLSX | 1 | Completa | Referencia provisional de fórmula |
+
+## Estructura derivada de los informes
+
+Sin copiar valores, nombres, identificaciones ni firmas, se identificaron estos bloques:
+
+1. Encabezado institucional, número y título del informe.
+2. Emisión, cliente, muestra, descripción, lote, fechas y condiciones de recepción/ensayo.
+3. Tabla de parámetros con unidad, resultado, método y valor de referencia.
+4. Notas, equivalencias, observaciones y declaraciones de reproducción.
+5. Responsable, firma/sello y, cuando aplica, anexo nutricional.
+
+Esta estructura alimenta T-042 y T-050, pero no autoriza todavía una plantilla oficial: falta confirmar con el laboratorio qué campos son obligatorios, qué logos/encabezados están vigentes y cómo se emite la vista previa sin membrete.
+
+## Referencia provisional de sodio
+
+El libro legible registra el cálculo de sodio a partir de gramos de NaCl por 100 g y pesos atómicos. La relación observada es:
+
+`sodio_g = (peso_atomico_Na * NaCl_g) / (peso_atomico_Na + peso_atomico_Cl)`
+
+`sodio_mg_100g = sodio_g * 1000`
+
+Debe cargarse como una nueva versión de fórmula únicamente después de que Dirección Técnica confirme variables, unidades, redondeo y vigencia. No se presenta como fórmula oficial.
+
+## Pendientes concretos
+
+- Contraseña legítima de los 10 `.xls` o copias descifradas; no se intentará eludir el cifrado.
+- Formato oficial de cotización y lista de precios vigente (X02).
+- Formato oficial de orden de trabajo (X03).
+- Plantilla oficial editable del informe con/sin encabezado, reglas de firma y posición del QR (X04).
+- Catálogo validado de casos de estudio, análisis, métodos, unidades, referencias y fórmulas.
+- Aceptación de la empresa sobre la especificación sanitizada antes de declarar T-000 completa.

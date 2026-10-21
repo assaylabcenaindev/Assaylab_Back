@@ -5,7 +5,7 @@
     {
       "tarea": "T-032",
       "jira": "GS-26, GS-27",
-      "estado": "EN_PROGRESO",
+      "estado": "COMPLETADA",
       "agente": "implementacion-resultados-dinamicos",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261020T1832Z-resultados",
@@ -15,8 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-20T18:32:00Z",
-      "ultima_actividad_utc": "2026-10-20T18:32:00Z",
-      "nota": "Inicio tras T-031 y T-033. Los datos y formulas siguen siendo sinteticos hasta recibir T-000; correcciones con motivo y cierre tecnico pertenecen a T-040."
+      "ultima_actividad_utc": "2026-10-21T12:36:50Z",
+      "cerrada_utc": "2026-10-21T12:36:50Z",
+      "nota": "Completada en BE@fb29e6a + FE@88cae30 con 57/77/114 pruebas, CI y recorrido Docker + Playwright. Recursos liberados. Correcciones y cierre tecnico pertenecen a T-040; formulas oficiales siguen en T-000."
     },
     {
       "tarea": "T-033",
