@@ -12,7 +12,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Navegador: Docker desde base vacía y Playwright con dos analistas; capturas sanitizadas en `docs/evidencias/T-034/`.
 - Defectos corregidos: escala decimal, estado técnico sin separar y autor ausente en la respuesta inmediata de guardado.
 - Límites: formatos y fórmulas oficiales continúan en T-000; migraciones posteriores a T-007 todavía deben aplicarse al PostgreSQL compartido con credencial introducida de forma segura.
-- Jira: GS-28 y GS-29 se concilian a Finalizada sin modificar fechas, estimaciones ni sprint.
+- Jira: GS-28 y GS-29 quedaron en Finalizada; verificación posterior sin operaciones y sin modificar fechas, estimaciones ni sprint.
 
 ## 2026-10-21 — T-032 — COMPLETADA TÉCNICAMENTE
 

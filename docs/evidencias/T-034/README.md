@@ -41,6 +41,8 @@ No quedaron defectos críticos, altos ni medios abiertos dentro del alcance de T
 
 La revisión automática se ejecutó en GitHub Actions sobre los SHAs publicados y no modificó la entrega. El dictamen técnico final es **APROBADO**.
 
+Jira GS-28 y GS-29 quedaron en `Finalizada`; la relectura posterior fue idempotente y devolvió cero operaciones. Ver `jira-verificacion-final-20261021.md`.
+
 ## Recorrido real en Docker y navegador
 
 Se usó una pila descartable con PostgreSQL 17, API .NET 10 y Angular 20. La base partió vacía, se aplicaron todas las migraciones y se aprovisionaron únicamente identidades y datos ficticios de QA.

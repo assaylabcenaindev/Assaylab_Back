@@ -11,7 +11,7 @@ Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | T-008 UX | Completada. | `FE@d8acfac`; Angular 20, 70 pruebas, build, seguridad, recorrido de navegador y QA independiente `38910643835` aprobados. |
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
 | Sprint 3 / R3 | Cerrado técnicamente. | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL limpio y Playwright con dos analistas hasta 100 %. |
-| Jira | T-034 preparada para conciliación final. | GS-28/29 pasan a Finalizada mediante comentarios idempotentes; no se eliminan ni mueven tareas y se conservan fechas, sprints y estimaciones. |
+| Jira | T-034 conciliada. | GS-28/29 están en Finalizada y la verificación posterior devolvió cero operaciones; no se eliminaron ni movieron tareas y se conservaron fechas, sprints y estimaciones. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
 ## Ejecución local recomendada

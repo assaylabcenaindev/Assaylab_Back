@@ -10,7 +10,7 @@
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
 | Backend | .NET 10 en `9095a46`: build/format, 57/57 unitarias y 77/77 integraciones PostgreSQL aprobadas; R3 y autor de resultados verificados. |
 | Frontend | Angular 20 en `5206d7c`: build, seguridad y 115/115 pruebas aprobadas; bandejas, cálculo y estados legibles verificados. |
-| Jira | T-034 se concilia con GS-28/GS-29 después de publicar esta evidencia. Fechas, estimaciones y sprints no se modifican. |
+| Jira | GS-28 y GS-29 están en Finalizada; la verificación posterior devolvió cero operaciones. Fechas, estimaciones y sprints no se modificaron. |
 | Reservas activas | T-034 libera BE, FE y CI; T-040 y T-041 quedan listas para el siguiente bloque. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
