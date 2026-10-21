@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-034",
+  "jira": "GS-29",
+  "estado": "EN_PROGRESO",
+  "sha": "7add1089376cf21f51f82d041130cd750043a7ec",
+  "resumen": "Se ejecutarán builds, seguridad, suites completas, migración PostgreSQL desde cero y recorrido de navegador del MVP 3. No se alteran fechas, estimaciones ni sprint.",
+  "evidencia": {}
+}

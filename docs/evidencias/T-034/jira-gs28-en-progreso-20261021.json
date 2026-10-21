@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tarea": "T-034",
+  "jira": "GS-28",
+  "estado": "EN_PROGRESO",
+  "sha": "7add1089376cf21f51f82d041130cd750043a7ec",
+  "resumen": "Inicia la regresión integral del MVP 3 sobre los SHAs publicados: R1-R2 y recorrido pago a OT, bandejas de dos analistas y resultados directos/calculados con datos ficticios.",
+  "evidencia": {}
+}

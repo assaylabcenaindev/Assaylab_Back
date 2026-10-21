@@ -635,7 +635,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-034 — Calidad MVP 3
-- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** LISTA · Complejidad: M
+- **Jira:** GS-28 (US 3.4) + GS-29 (Tarea 3.4.1) · Sprint 3 · **Estado:** EN_PROGRESO (`EQUIPO-01-20261021T1241Z-qa-r3`) · Complejidad: M
 - **Resultado:** R3 verificado: regresión R1–R2 + E pago → OT → bandejas con dos analistas → resultados con y sin fórmula; reporte.
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 - **Criterios / evidencias:** como T-016.
