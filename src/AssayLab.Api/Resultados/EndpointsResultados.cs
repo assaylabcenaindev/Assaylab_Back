@@ -111,7 +111,7 @@ public static partial class EndpointsResultados
                             decimales,
                             formula.EscalaResultado,
                             formula.Variables.Select(x => x.Nombre))
-                        .ToString(CultureInfo.InvariantCulture);
+                        .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
                 }
             }
             else
