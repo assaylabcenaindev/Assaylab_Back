@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-000",
+      "jira": "GS-51, GS-59, GS-64",
+      "estado": "ACTIVA",
+      "agente": "integracion-insumos-oficiales",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Inspeccion segura de informes y hojas de calculo entregadas; integrar formatos, formulas y ejemplos sanitizados, mejorar vista previa documental y administracion versionada sin alterar historicos",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-22T18:57:58Z",
+      "ultima_actividad_utc": "2026-10-22T18:57:58Z",
+      "cerrada_utc": null,
+      "nota": "Jira no pudo consultarse desde la automatizacion porque el uso local del navegador esta deshabilitado; se conserva el estado y la pertenencia existentes sin cambios."
+    },
+    {
       "tarea": "T-008",
       "jira": "GS-76",
       "estado": "COMPLETADA",
