@@ -13,7 +13,7 @@
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
 | Reservas activas | Ninguna. T-040 liberó BE, FE, migraciones y contratos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |
+| Bloqueos | T-000 recibió y revisó 10 informes, 10 registros XLS y una referencia XLSX de sodio; aún faltan X02/X03/X04 editables y la validación institucional de sus campos vigentes. Dominio/VPS/AWS siguen pendientes. |
 
 ## 2. Trabajo inmediato
 
@@ -31,7 +31,7 @@
 | 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
 | 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF prototipo, plantillas, SHA-256 y descarga aprobados; X02 oficial pendiente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada como prototipo | Fuente, generador, PDF v1 y revisión visual; capturas/URL/soporte se actualizan con T-021 |
-| 2 | T-000 (GS-51) Insumos de negocio | Docs | Entrega parcial | Inventario sanitizado recibido; obtener clave/copia de XLS y formatos X02/X03/X04 |
+| 2 | T-000 (GS-51) Insumos de negocio | Docs | Entrega parcial | Inventario sanitizado y fórmulas derivadas integradas; faltan formatos X02/X03/X04 y validación institucional |
 
 ## 3. Estado por tarea
 
@@ -39,7 +39,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
-| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes y una referencia XLSX revisados; 10 XLS cifrados y formatos oficiales X02/X03/X04 aún pendientes. |
+| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes, 10 XLS y una referencia XLSX revisados; catálogo de fórmulas y vistas previas con registros integrados. Formatos oficiales X02/X03/X04 y validación institucional aún pendientes. |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |

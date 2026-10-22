@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-10-22T18:57:58Z",
+      "ultima_actividad_utc": "2026-10-22T20:02:00Z",
       "cerrada_utc": null,
-      "nota": "Jira no pudo consultarse desde la automatizacion porque el uso local del navegador esta deshabilitado; se conserva el estado y la pertenencia existentes sin cambios."
+      "nota": "Publicados BE@ae8b3fa y FE@4507c82: se revisaron 10 PDF, 10 XLS en modo lectura y un XLSX; se integraron fórmulas versionadas derivadas, catálogo actualizado y vista previa PDF con documentos registrados. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
     },
     {
       "tarea": "T-008",
