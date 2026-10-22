@@ -61,9 +61,9 @@ Las claves no son aleatorias al reiniciar. Las cuentas y hashes permanecen en Po
 - No afirmar que AWS SES está activo: el Sprint 2 usa outbox y proveedor local; SES sigue pendiente.
 - No afirmar que el PDF tiene formato oficial: X02 sigue pendiente de aceptación del laboratorio.
 - No mostrar contraseñas, tokens, enlaces de activación ni datos personales reales.
-- No decir que el contenedor visual de Jira está vacío: la API confirma ocho elementos funcionales finalizados y una épica ajena pendiente.
+- No decir que el contenedor visual de Jira está vacío: Sprint 2 está activo y la API confirma nueve de nueve elementos finalizados.
 
 ## Estado exacto de Jira para mañana
 
-Los ocho elementos funcionales GS-12/13/14/15/17/18/19/20 están en `Finalizada`. Jira conserva GS-23 pendiente dentro de Sprint 2, aunque su alcance corresponde a trabajo técnico posterior. Por la regla de no modificar sprints, esa inconsistencia quedó documentada y no se maquilló.
+Sprint 1 está completado y Sprint 2 está activo, conservando sus fechas originales. Los nueve elementos GS-23/12/13/14/15/17/18/19/20 están en `Finalizada`. La relectura Agile API devolvió `total: 9` y `done: 9`; basta actualizar el Backlog para mostrarlos dentro del bloque de Sprint 2.
 

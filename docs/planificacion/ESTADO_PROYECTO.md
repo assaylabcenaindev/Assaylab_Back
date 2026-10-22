@@ -7,10 +7,10 @@
 | Aspecto | Estado |
 |---|---|
 | Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 completada y T-041 lista. T-007 fue validada contra Supabase. |
-| Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
+| Sprint en curso (Jira) | Sprint 1 completado; Sprint 2 activo con fechas originales 12–30 oct 2026 y 9/9 elementos en Finalizada. |
 | Backend | .NET 10 en `800a152`: build/format, 59/59 unitarias y 77/77 integraciones PostgreSQL aprobadas; correcciones y cierre técnico verificados. |
 | Frontend | Angular 20 en `c6432d8`: build, seguridad y 119/119 pruebas aprobadas; historial de correcciones y envío a informe verificados. |
-| Jira | Sprint 2 conserva ocho elementos funcionales en Finalizada; GS-23 es una épica posterior asociada al contenedor. GS-30/31 se concilian con T-040 sin cambiar fechas, estimaciones ni sprints. |
+| Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
 | Reservas activas | Ninguna. T-040 liberó BE, FE, migraciones y contratos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió 10 informes y una referencia de sodio, pero 10 XLS están cifrados y aún faltan X02/X03/X04 editables; dominio/VPS/AWS siguen pendientes. La migración T-032 está probada localmente y su aplicación en Supabase requiere reintroducción segura de credencial. |

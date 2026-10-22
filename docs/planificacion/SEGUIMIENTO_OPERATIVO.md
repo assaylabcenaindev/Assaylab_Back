@@ -12,7 +12,7 @@ Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 | Sprint 2 / R2 | Cerrado técnicamente. | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026 y T-027 completas. Par `BE@dacec82 + FE@d9eb8db`, 39/72/99 pruebas, CI y recorrido Docker + Playwright hasta `Pagada`. |
 | Sprint 3 / R3 | Cerrado técnicamente. | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL limpio y Playwright con dos analistas hasta 100 %. |
 | T-040 cierre técnico | Completada técnicamente. | `BE@800a152 + FE@c6432d8`; corrección con motivo, historial antes/después y envío a informe; 59/77/119 pruebas y CI aprobados. |
-| Jira | Sprint 2 auditado y T-040 conciliada. | Ocho elementos funcionales de Sprint 2 están en Finalizada; GS-23 es una épica posterior asociada al contenedor. No se eliminaron ni movieron tareas y se conservaron fechas, sprints y estimaciones. |
+| Jira | Sprint 1 cerrado y Sprint 2 activo. | Sprint 2 contiene nueve elementos y los nueve están en Finalizada. Se cerraron las épicas únicamente después de comprobar todos sus hijos; no se eliminaron ni movieron tareas y se conservaron fechas y estimaciones. |
 | Word académico | Sin cambios. | Las evidencias versionadas alimentarán implementación, pruebas, resultados y anexos cuando corresponda. |
 
 ## Ejecución local recomendada
