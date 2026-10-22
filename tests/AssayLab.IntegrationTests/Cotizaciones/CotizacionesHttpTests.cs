@@ -277,17 +277,32 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var plantillaInicial = Assert.Single(plantillas, x => x.Tipo == "cotizacion");
         Assert.True(plantillaInicial.Activa);
 
+        foreach (var tipo in new[] { "cotizacion", "ordenTrabajo" })
+        {
+            var vistaPrevia = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento/vista-previa", new
+            {
+                nombre = $"Vista previa {tipo}",
+                tipo,
+                configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Documento de laboratorio\",\"aviso\":\"Vista previa con datos de ejemplo\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
+            });
+            Assert.Equal(HttpStatusCode.OK, vistaPrevia.StatusCode);
+            Assert.Equal("application/pdf", vistaPrevia.Content.Headers.ContentType?.MediaType);
+            var pdfVistaPrevia = await vistaPrevia.Content.ReadAsByteArrayAsync();
+            Assert.True(pdfVistaPrevia.Length > 1_000);
+            Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdfVistaPrevia, 0, 5));
+        }
+
         var invalida = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new
         {
-            nombre = "Plantilla inválida sintética",
-            configuracionJson = "{\"organizacion\":\"AssayLab\",\"titulo\":\"Cotización\",\"aviso\":\"PROTOTIPO\",\"colorPrimario\":\"#ZZZZZZ\",\"piePagina\":\"Prueba\"}",
+            nombre = "Plantilla inválida de prueba",
+            configuracionJson = "{\"organizacion\":\"AssayLab\",\"titulo\":\"Cotización\",\"aviso\":\"Configuración inválida\",\"colorPrimario\":\"#ZZZZZZ\",\"piePagina\":\"Prueba\"}",
         });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalida.StatusCode);
 
         var crearPlantilla = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new
         {
-            nombre = "Cotización prototipo azul v2",
-            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Cotización de servicios\",\"aviso\":\"PROTOTIPO - NO VÁLIDO PARA EMISIÓN\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla sintética v2 para pruebas.\"}",
+            nombre = "Cotización institucional azul v2",
+            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Cotización de servicios\",\"aviso\":\"Documento de prueba automatizada\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla v2 para pruebas.\"}",
         });
         Assert.Equal(HttpStatusCode.Created, crearPlantilla.StatusCode);
         var plantillaV2 = (await crearPlantilla.Content.ReadFromJsonAsync<JsonPlantilla>())!;

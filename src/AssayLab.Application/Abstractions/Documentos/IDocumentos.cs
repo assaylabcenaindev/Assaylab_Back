@@ -7,12 +7,14 @@ namespace AssayLab.Application.Abstractions.Documentos;
 public interface IGeneradorPdfCotizacion
 {
     void ValidarConfiguracion(string configuracionJson);
+    byte[] GenerarVistaPrevia(string configuracionJson);
     byte[] Generar(Cotizacion cotizacion, PlantillaDocumento plantilla);
 }
 
 public interface IGeneradorPdfOrdenTrabajo
 {
     void ValidarConfiguracion(string configuracionJson);
+    byte[] GenerarVistaPrevia(string configuracionJson);
     byte[] Generar(OrdenTrabajo ordenTrabajo, PlantillaDocumento plantilla);
 }
 

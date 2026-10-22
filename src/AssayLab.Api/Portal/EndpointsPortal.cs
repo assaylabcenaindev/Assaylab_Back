@@ -79,9 +79,9 @@ public static class EndpointsPortal
 
     private static IResult DescargarManual()
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "manuales", "manual-cliente-v1-prototipo.pdf");
+        var ruta = Path.Combine(AppContext.BaseDirectory, "manuales", "manual-cliente-v1.pdf");
         return File.Exists(ruta)
-            ? Results.File(ruta, "application/pdf", "manual-cliente-v1-prototipo.pdf", enableRangeProcessing: false)
+            ? Results.File(ruta, "application/pdf", "manual-cliente-v1.pdf", enableRangeProcessing: false)
             : Results.NotFound();
     }
 

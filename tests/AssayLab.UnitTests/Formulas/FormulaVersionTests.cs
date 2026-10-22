@@ -5,11 +5,10 @@ namespace AssayLab.UnitTests.Formulas;
 public sealed class FormulaVersionTests
 {
     [Fact]
-    public void Crear_ConservaDefinicionSinteticaYOrdenDeVariables()
+    public void Crear_ConservaDefinicionYOrdenDeVariables()
     {
         var formula = Crear();
 
-        Assert.True(formula.EsPrototipo);
         Assert.Equal(EstadoFormula.Borrador, formula.Estado);
         Assert.Equal(["masa_inicial", "masa_final"], formula.Variables.OrderBy(x => x.Orden).Select(x => x.Nombre));
         Assert.All(formula.Variables, x => Assert.False(string.IsNullOrWhiteSpace(x.Etiqueta)));

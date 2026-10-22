@@ -102,7 +102,7 @@ public sealed class GeneradorPdfOrdenTrabajoQuest : IGeneradorPdfOrdenTrabajo
                     }
 
                     columna.Item().Background(Colors.Grey.Lighten3).Padding(8)
-                        .Text("Documento operativo sin precios, resultados, firmas ni reglas de negocio oficiales.");
+                        .Text("Orden operativa para el registro y seguimiento de los análisis solicitados.");
                 });
                 pagina.Footer().Row(fila =>
                 {
@@ -121,6 +121,14 @@ public sealed class GeneradorPdfOrdenTrabajoQuest : IGeneradorPdfOrdenTrabajo
     }
 
     public void ValidarConfiguracion(string configuracionJson) => ObtenerConfiguracion(configuracionJson);
+
+    public byte[] GenerarVistaPrevia(string configuracionJson)
+    {
+        var config = ObtenerConfiguracion(configuracionJson);
+        return VistaPreviaDocumentoQuest.Generar(
+            TipoPlantillaDocumento.OrdenTrabajo,
+            config.Organizacion, config.Titulo, config.Aviso, config.ColorPrimario, config.PiePagina);
+    }
 
     private static ConfiguracionPlantillaOrdenTrabajo ObtenerConfiguracion(string configuracionJson)
     {

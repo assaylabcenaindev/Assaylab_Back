@@ -732,10 +732,6 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<bool>("EsPrototipo")
-                        .HasColumnType("boolean")
-                        .HasColumnName("es_prototipo");
-
                     b.Property<int>("EscalaResultado")
                         .HasColumnType("integer")
                         .HasColumnName("escala_resultado");

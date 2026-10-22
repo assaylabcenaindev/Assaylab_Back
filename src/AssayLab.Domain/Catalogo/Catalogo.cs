@@ -12,6 +12,7 @@ public sealed class CasoEstudio : Entidad
     public string Nombre { get; private set; } = null!;
     public bool Activo { get; private set; } = true;
     public ICollection<CasoEstudioAnalisis> Analisis { get; } = [];
+    public void Desactivar() => Activo = false;
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
 
@@ -30,6 +31,7 @@ public sealed class Analisis : Entidad
     public bool Activo { get; private set; } = true;
     public ICollection<CasoEstudioAnalisis> CasosEstudio { get; } = [];
     public ICollection<PrecioAnalisis> Precios { get; } = [];
+    public void Desactivar() => Activo = false;
     public void Actualizar(string nombre, TipoAnalisis tipo, string metodoNorma, string unidad, string referencia, bool tieneFormula)
     { Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();

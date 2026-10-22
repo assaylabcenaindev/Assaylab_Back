@@ -27,7 +27,7 @@ from reportlab.platypus import (
 
 AZUL = colors.HexColor("#17365D")
 AZUL_CLARO = colors.HexColor("#EAF1F8")
-ROJO = colors.HexColor("#A61B1B")
+VERDE = colors.HexColor("#718700")
 GRIS = colors.HexColor("#4B5563")
 
 
@@ -91,9 +91,9 @@ def estilos():
             fontName="Helvetica-Bold",
             fontSize=9.5,
             leading=14,
-            textColor=ROJO,
-            backColor=colors.HexColor("#FDECEC"),
-            borderColor=colors.HexColor("#E7A8A8"),
+            textColor=AZUL,
+            backColor=AZUL_CLARO,
+            borderColor=colors.HexColor("#AAB7C4"),
             borderWidth=0.7,
             borderPadding=7,
             spaceAfter=5 * mm,
@@ -142,11 +142,11 @@ def pie_pagina(canvas, documento):
     canvas.setStrokeColor(colors.HexColor("#CBD5E1"))
     canvas.line(18 * mm, 14 * mm, ancho - 18 * mm, 14 * mm)
     canvas.setFont("Helvetica-Bold", 7.5)
-    canvas.setFillColor(ROJO)
-    canvas.drawString(18 * mm, 9 * mm, "PROTOTIPO — NO VÁLIDO PARA ENTREGA FINAL")
+    canvas.setFillColor(VERDE)
+    canvas.drawString(18 * mm, 9 * mm, "MANUAL DE USO DEL PORTAL CLIENTE")
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(GRIS)
-    canvas.drawRightString(ancho - 18 * mm, 9 * mm, f"AssayLab · Manual v1.1-prototipo · Página {documento.page}")
+    canvas.drawRightString(ancho - 18 * mm, 9 * mm, f"AssayLab · Manual v1.2 · Página {documento.page}")
     canvas.restoreState()
 
 
@@ -288,9 +288,9 @@ def generar(origen: Path, destino: Path) -> None:
         leftMargin=18 * mm,
         topMargin=18 * mm,
         bottomMargin=20 * mm,
-        title="Manual guía del cliente AssayLab v1.1-prototipo",
+        title="Manual de uso del portal cliente AssayLab v1.2",
         author="Equipo AssayLab",
-        subject="Guía provisional de acceso y cotizaciones",
+        subject="Guía de acceso, procesos y cotizaciones",
         creator="AssayLab",
     )
     elementos = construir_elementos(texto, documento.width, origen.parent)
@@ -300,7 +300,7 @@ def generar(origen: Path, destino: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Genera el manual de cliente en PDF.")
     parser.add_argument("--origen", type=Path, default=Path(__file__).with_name("manual-cliente-v1.md"))
-    parser.add_argument("--salida", type=Path, default=Path(__file__).with_name("manual-cliente-v1-prototipo.pdf"))
+    parser.add_argument("--salida", type=Path, default=Path(__file__).with_name("manual-cliente-v1.pdf"))
     args = parser.parse_args()
     generar(args.origen, args.salida)
     print(args.salida)

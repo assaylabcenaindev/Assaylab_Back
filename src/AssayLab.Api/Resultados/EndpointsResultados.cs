@@ -385,7 +385,7 @@ public static partial class EndpointsResultados
                 true, existentes.GetValueOrDefault(x.Nombre)?.Valor)).ToArray();
             formulaRespuesta = new FormulaFormularioRespuesta(
                 formula.Id, formula.NumeroVersion, formula.UnidadResultado,
-                formula.EscalaResultado, formula.EsPrototipo,
+                formula.EscalaResultado,
                 formula.Variables.OrderBy(x => x.Orden).Select(x => new VariableFormulaFormularioRespuesta(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray());
         }
@@ -597,7 +597,6 @@ public static partial class EndpointsResultados
         int NumeroVersion,
         string UnidadResultado,
         int EscalaResultado,
-        bool EsPrototipo,
         IReadOnlyList<VariableFormulaFormularioRespuesta> Variables);
     public sealed record VariableFormulaFormularioRespuesta(
         string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);

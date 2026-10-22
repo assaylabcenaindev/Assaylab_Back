@@ -42,12 +42,43 @@ public static class EndpointsDocumentos
             .Produces<PlantillaDocumentoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        plantillas.MapPost("/vista-previa", VistaPreviaPlantilla)
+            .WithName("VistaPreviaPlantillaDocumento")
+            .Accepts<CrearPlantillaDocumentoRequest>("application/json")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         plantillas.MapPost("/{id:guid}/activar", ActivarPlantilla)
             .WithName("ActivarPlantillaDocumento")
             .Produces<PlantillaDocumentoRespuesta>()
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
         return app;
+    }
+
+    private static IResult VistaPreviaPlantilla(
+        CrearPlantillaDocumentoRequest? request,
+        IGeneradorPdfCotizacion generadorCotizacion,
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.ConfiguracionJson))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["La configuración es obligatoria."] }, statusCode: 422);
+        try
+        {
+            var contenido = request.Tipo switch
+            {
+                TipoPlantillaDocumento.Cotizacion => generadorCotizacion.GenerarVistaPrevia(request.ConfiguracionJson),
+                TipoPlantillaDocumento.OrdenTrabajo => generadorOrdenTrabajo.GenerarVistaPrevia(request.ConfiguracionJson),
+                _ => throw new InvalidOperationException("El tipo de plantilla no es compatible."),
+            };
+            var nombre = request.Tipo == TipoPlantillaDocumento.Cotizacion
+                ? "vista-previa-cotizacion.pdf"
+                : "vista-previa-orden-trabajo.pdf";
+            return Results.File(contenido, "application/pdf", nombre, enableRangeProcessing: false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["configuracionJson"] = [ex.Message] }, statusCode: 422);
+        }
     }
 
     private static async Task<IResult> DescargarCotizacion(

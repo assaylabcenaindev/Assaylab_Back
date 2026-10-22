@@ -28,7 +28,7 @@ public static class EndpointsFormulas
 
         grupo.MapPost("", Crear)
             .WithName("CrearFormula")
-            .WithSummary("Crea una versión inmutable de fórmula marcada como prototipo.")
+            .WithSummary("Crea una versión inmutable de fórmula en estado borrador.")
             .Produces<FormulaRespuesta>(201)
             .ProducesValidationProblem()
             .Produces(401).Produces(403).Produces(409).Produces(422);
@@ -93,8 +93,7 @@ public static class EndpointsFormulas
                 solicitud.Expresion,
                 solicitud.UnidadResultado,
                 solicitud.EscalaResultado,
-                solicitud.Variables.Select(x => new VariableFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)),
-                esPrototipo: true);
+                solicitud.Variables.Select(x => new VariableFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)));
         }
         catch (ArgumentException ex)
         {
@@ -160,8 +159,7 @@ public static class EndpointsFormulas
                 formula.Id,
                 resultado.ToString(CultureInfo.InvariantCulture),
                 formula.UnidadResultado,
-                formula.EscalaResultado,
-                formula.EsPrototipo));
+                formula.EscalaResultado));
         }
         catch (FormulaEvaluacionException ex)
         {
@@ -215,7 +213,6 @@ public static class EndpointsFormulas
         formula.Id, formula.AnalisisId, formula.NumeroVersion, formula.Expresion,
         formula.UnidadResultado, formula.EscalaResultado, formula.Estado,
         formula.Estado == EstadoFormula.Activa, formula.VigenteDesde, formula.VigenteHasta,
-        formula.EsPrototipo,
         formula.Variables.OrderBy(x => x.Orden)
             .Select(x => new VariableFormulaRespuesta(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray());
 
@@ -233,8 +230,8 @@ public static class EndpointsFormulas
     public sealed record FormulaRespuesta(
         Guid Id, Guid AnalisisId, int NumeroVersion, string Expresion, string UnidadResultado,
         int EscalaResultado, EstadoFormula Estado, bool Activa, DateTime? VigenteDesde,
-        DateTime? VigenteHasta, bool EsPrototipo, IReadOnlyList<VariableFormulaRespuesta> Variables);
+        DateTime? VigenteHasta, IReadOnlyList<VariableFormulaRespuesta> Variables);
     public sealed record VariableFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
-    public sealed record PruebaFormulaRespuesta(Guid FormulaVersionId, string Resultado, string Unidad, int Escala, bool EsPrototipo);
+    public sealed record PruebaFormulaRespuesta(Guid FormulaVersionId, string Resultado, string Unidad, int Escala);
     public sealed record ErrorFormula(string Codigo, string Mensaje);
 }

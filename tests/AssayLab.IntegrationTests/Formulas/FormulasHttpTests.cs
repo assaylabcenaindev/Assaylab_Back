@@ -29,7 +29,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         using (var alcance = fabrica.Services.CreateScope())
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var analisis = new Analisis($"FORM-{Guid.CreateVersion7():N}"[..20], "Humedad sintética", TipoAnalisis.Fisicoquimico, "MÉTODO SINTÉTICO", "%", "PROTOTIPO — NO VÁLIDO PARA EMISIÓN", true);
+            var analisis = new Analisis($"FORM-{Guid.CreateVersion7():N}"[..20], "Humedad", TipoAnalisis.Fisicoquimico, "NTE INEN 265", "%", "Máx. 5,0", true);
             db.Analisis.Add(analisis);
             await db.SaveChangesAsync();
             analisisId = analisis.Id;
@@ -41,7 +41,6 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         await AutenticarAsync(cliente, administrador.Email!);
         var v1 = await CrearFormulaAsync(cliente, analisisId, "(masa_inicial-masa_final)/masa_inicial*100");
         Assert.Equal(1, v1.NumeroVersion);
-        Assert.True(v1.EsPrototipo);
         Assert.Equal("Masa inicial", Assert.Single(v1.Variables, x => x.Nombre == "masa_inicial").Etiqueta);
 
         var prueba = await cliente.PostAsJsonAsync($"/api/v1/formulas/{v1.Id}/probar", new
@@ -52,7 +51,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         using (var json = JsonDocument.Parse(await prueba.Content.ReadAsStringAsync()))
         {
             Assert.Equal("33.33", json.RootElement.GetProperty("resultado").GetString());
-            Assert.True(json.RootElement.GetProperty("esPrototipo").GetBoolean());
+            Assert.False(json.RootElement.TryGetProperty("esPrototipo", out _));
         }
         Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync($"/api/v1/formulas/{v1.Id}/activar", null)).StatusCode);
 
@@ -158,6 +157,6 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
     private sealed record FormulaDto(
         Guid Id, Guid AnalisisId, int NumeroVersion, string Expresion, string UnidadResultado,
         int EscalaResultado, string Estado, bool Activa, DateTime? VigenteDesde, DateTime? VigenteHasta,
-        bool EsPrototipo, VariableDto[] Variables);
+        VariableDto[] Variables);
     private sealed record VariableDto(string Nombre, string Etiqueta, string Unidad, string Tipo);
 }

@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AssayLab.Api.Correo;
 using AssayLab.Api.Identidad;
+using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Portal;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
@@ -51,9 +52,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.True(plantillaOtInicial.Activa);
         var crearPlantillaOt = await direccion.PostAsJsonAsync("/api/v1/plantillas-documento", new
         {
-            nombre = "Orden de trabajo prototipo QA v2",
+            nombre = "Orden de trabajo institucional QA v2",
             tipo = "ordenTrabajo",
-            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"PROTOTIPO - NO VÁLIDO PARA EMISIÓN\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla sintética v2 para pruebas.\"}",
+            configuracionJson = "{\"organizacion\":\"AssayLab QA\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"Documento de prueba automatizada\",\"colorPrimario\":\"#164E63\",\"piePagina\":\"Plantilla v2 para pruebas.\"}",
         });
         Assert.Equal(HttpStatusCode.Created, crearPlantillaOt.StatusCode);
         var plantillaOtV2 = (await crearPlantillaOt.Content.ReadFromJsonAsync<JsonPlantilla>())!;
@@ -576,10 +577,22 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             }
             else
             {
-                var relacion = await db.CasoEstudioAnalisis.AsNoTracking().FirstAsync();
+                var relacion = await db.CasoEstudioAnalisis.AsNoTracking()
+                    .Where(x => x.CasoEstudio.Activo)
+                    .FirstAsync();
                 casoEstudioId = relacion.CasoEstudioId;
                 analisisIds = [relacion.AnalisisId];
             }
+
+            var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+            foreach (var actual in await db.ListasPrecio.Where(x => x.Activa).ToListAsync())
+                actual.Desactivar(hoy.AddDays(-1));
+            var lista = new ListaPrecio($"Lista de prueba {Guid.CreateVersion7()}", hoy);
+            foreach (var analisisId in analisisIds)
+                lista.Precios.Add(new PrecioAnalisis(lista.Id, analisisId, 10m));
+            lista.Activar();
+            db.ListasPrecio.Add(lista);
+            await db.SaveChangesAsync();
         }
         var crear = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
         {
@@ -612,6 +625,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
             var caso = await db.CasoEstudioAnalisis.AsNoTracking()
+                .Where(x => x.CasoEstudio.Activo)
                 .GroupBy(x => x.CasoEstudioId)
                 .Where(x => x.Count() >= 2)
                 .Select(x => new { CasoEstudioId = x.Key, AnalisisIds = x.Select(y => y.AnalisisId).Take(2).ToArray() })
@@ -644,7 +658,6 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             expresion = "(masa_inicial-masa_final)/masa_inicial*100",
             unidadResultado = "%",
             escalaResultado = 2,
-            esPrototipo = true,
             variables = new[]
             {
                 new { nombre = "masa_inicial", etiqueta = "Masa inicial", unidad = "g", tipo = "Decimal" },

@@ -2583,6 +2583,56 @@
         ]
       }
     },
+    "/api/v1/plantillas-documento/vista-previa": {
+      "post": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "VistaPreviaPlantillaDocumento",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CrearPlantillaDocumentoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/plantillas-documento/{id}/activar": {
       "post": {
         "tags": [
@@ -3208,7 +3258,7 @@
         "tags": [
           "Fórmulas"
         ],
-        "summary": "Crea una versión inmutable de fórmula marcada como prototipo.",
+        "summary": "Crea una versión inmutable de fórmula en estado borrador.",
         "operationId": "CrearFormula",
         "requestBody": {
           "content": {
@@ -4650,7 +4700,6 @@
           "numeroVersion",
           "unidadResultado",
           "escalaResultado",
-          "esPrototipo",
           "variables"
         ],
         "type": "object",
@@ -4678,9 +4727,6 @@
             ],
             "format": "int32"
           },
-          "esPrototipo": {
-            "type": "boolean"
-          },
           "variables": {
             "type": "array",
             "items": {
@@ -4701,7 +4747,6 @@
           "activa",
           "vigenteDesde",
           "vigenteHasta",
-          "esPrototipo",
           "variables"
         ],
         "type": "object",
@@ -4755,9 +4800,6 @@
               "string"
             ],
             "format": "date-time"
-          },
-          "esPrototipo": {
-            "type": "boolean"
           },
           "variables": {
             "type": "array",
@@ -6370,8 +6412,7 @@
           "formulaVersionId",
           "resultado",
           "unidad",
-          "escala",
-          "esPrototipo"
+          "escala"
         ],
         "type": "object",
         "properties": {
@@ -6392,9 +6433,6 @@
               "string"
             ],
             "format": "int32"
-          },
-          "esPrototipo": {
-            "type": "boolean"
           }
         }
       },

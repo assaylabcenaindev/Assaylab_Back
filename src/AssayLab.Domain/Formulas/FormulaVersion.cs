@@ -33,8 +33,7 @@ public sealed class FormulaVersion : Entidad
         string expresion,
         string unidadResultado,
         int escalaResultado,
-        IEnumerable<VariableFormulaEntrada> variables,
-        bool esPrototipo = true)
+        IEnumerable<VariableFormulaEntrada> variables)
     {
         if (analisisId == Guid.Empty) throw new ArgumentException("El análisis es obligatorio.", nameof(analisisId));
         if (numeroVersion <= 0) throw new ArgumentOutOfRangeException(nameof(numeroVersion));
@@ -47,7 +46,6 @@ public sealed class FormulaVersion : Entidad
         UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
         EscalaResultado = escalaResultado;
         Estado = EstadoFormula.Borrador;
-        EsPrototipo = esPrototipo;
 
         ArgumentNullException.ThrowIfNull(variables);
         var definiciones = variables.ToArray();
@@ -73,7 +71,6 @@ public sealed class FormulaVersion : Entidad
     public EstadoFormula Estado { get; private set; }
     public DateTime? VigenteDesde { get; private set; }
     public DateTime? VigenteHasta { get; private set; }
-    public bool EsPrototipo { get; private set; }
     public ICollection<FormulaVariable> Variables { get; } = [];
 
     public void Activar(DateTime ahoraUtc)
