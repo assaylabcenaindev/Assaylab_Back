@@ -122,14 +122,6 @@ public sealed class GeneradorPdfOrdenTrabajoQuest : IGeneradorPdfOrdenTrabajo
 
     public void ValidarConfiguracion(string configuracionJson) => ObtenerConfiguracion(configuracionJson);
 
-    public byte[] GenerarVistaPrevia(string configuracionJson)
-    {
-        var config = ObtenerConfiguracion(configuracionJson);
-        return VistaPreviaDocumentoQuest.Generar(
-            TipoPlantillaDocumento.OrdenTrabajo,
-            config.Organizacion, config.Titulo, config.Aviso, config.ColorPrimario, config.PiePagina);
-    }
-
     private static ConfiguracionPlantillaOrdenTrabajo ObtenerConfiguracion(string configuracionJson)
     {
         try

@@ -7,7 +7,7 @@ Se recibió un archivo ZIP con SHA-256 `A1B07BEA750C2BB6642C6B401AFF74673DF7DD71
 | Grupo | Cantidad | Lectura | Utilidad |
 |---|---:|---|---|
 | Informes de resultados PDF | 10 | Completa en estructura; texto y render revisados | Referencia de X01 y X04 |
-| Registros históricos XLS | 10 | Bloqueada: archivos cifrados | Posible catálogo/formato de registro cuando se entregue la clave o una copia descifrada |
+| Registros históricos XLS | 10 | Revisados en modo lectura | Referencia de cálculos, variables, unidades y secuencia de registro |
 | Cálculo de porcentaje de sodio XLSX | 1 | Completa | Referencia provisional de fórmula |
 
 ## Estructura derivada de los informes
@@ -22,19 +22,18 @@ Sin copiar valores, nombres, identificaciones ni firmas, se identificaron estos 
 
 Esta estructura alimenta T-042 y T-050, pero no autoriza todavía una plantilla oficial: falta confirmar con el laboratorio qué campos son obligatorios, qué logos/encabezados están vigentes y cómo se emite la vista previa sin membrete.
 
-## Referencia provisional de sodio
+## Fórmulas y estructura derivadas
 
-El libro legible registra el cálculo de sodio a partir de gramos de NaCl por 100 g y pesos atómicos. La relación observada es:
+Los registros contienen los cálculos de humedad, cenizas, proteína, grasa, fibra, carbohidratos y energía. El libro XLSX registra el cálculo de sodio a partir de gramos de NaCl por 100 g y pesos atómicos. La relación observada es:
 
 `sodio_g = (peso_atomico_Na * NaCl_g) / (peso_atomico_Na + peso_atomico_Cl)`
 
 `sodio_mg_100g = sodio_g * 1000`
 
-Debe cargarse como una nueva versión de fórmula únicamente después de que Dirección Técnica confirme variables, unidades, redondeo y vigencia. No se presenta como fórmula oficial.
+La semilla del catálogo incorpora estas relaciones como versiones trazables y editables. Cada ajuste posterior crea una versión nueva y los resultados ya registrados conservan su versión histórica.
 
 ## Pendientes concretos
 
-- Contraseña legítima de los 10 `.xls` o copias descifradas; no se intentará eludir el cifrado.
 - Formato oficial de cotización y lista de precios vigente (X02).
 - Formato oficial de orden de trabajo (X03).
 - Plantilla oficial editable del informe con/sin encabezado, reglas de firma y posición del QR (X04).

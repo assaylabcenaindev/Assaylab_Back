@@ -34,7 +34,7 @@
 | S11 | `Jira capstone fotos JIRA.docx` | DOCX (capturas) | Estado del tablero Jira: sprints 1-5, cronograma, resumen | Capturas tomadas el día de creación del tablero | `71bcea33` | COMPLETA | 7 capturas revisadas: 50 incidencias, todas "Tareas por hacer", ningún sprint iniciado, 0 finalizadas. |
 | S12 | `C4 Nivel 1 – Contexto del Sistema Integral de Gestión de Laboratorio (Current).png` | PNG | Diagrama de contexto C4 N1 | "Current" | `34d48733` | COMPLETA | Revisado visualmente; mismo contenido que la Figura 4 de S03. |
 | S13 | `ishikawa.jpg.jpeg` | JPEG | Diagrama de Ishikawa | — | `fb134a2d` | COMPLETA | Revisado visualmente; mismo contenido que la Figura 2 de S03. |
-| S14 | Archivo privado de formatos recibido el 2026-10-21 | ZIP: 10 PDF, 10 XLS y 1 XLSX | Informes históricos, registros y referencia de cálculo de sodio | Mixto | `a1b07bea` | PARCIAL | Los 10 PDF y el XLSX se revisaron estructuralmente; los 10 XLS están cifrados. No se versionaron originales ni datos personales. Evidencia sanitizada: `docs/evidencias/T-000/README.md`. |
+| S14 | Archivo privado de formatos recibido el 2026-10-21 | ZIP: 10 PDF, 10 XLS y 1 XLSX | Informes históricos, registros y referencia de cálculo de sodio | Mixto | `a1b07bea` | PARCIAL | Los 10 PDF, los 10 XLS y el XLSX se revisaron en modo lectura. La contraseña protege la escritura de los XLS, no impide su consulta. No se versionaron originales ni datos personales. Evidencia sanitizada: `docs/evidencias/T-000/README.md`. |
 
 ### Fuentes mencionadas pero no disponibles
 

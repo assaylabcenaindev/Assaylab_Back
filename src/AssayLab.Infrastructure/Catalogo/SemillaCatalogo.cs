@@ -32,12 +32,13 @@ public static class SemillaCatalogo
 
         var definiciones = new[]
         {
-            new DefinicionAnalisis("HUMEDAD", "Humedad", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 265", "g/100 g", "Según especificación del producto", false),
-            new DefinicionAnalisis("CENIZAS", "Cenizas", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 520", "g/100 g", "Según especificación del producto", false),
-            new DefinicionAnalisis("GRASA-TOTAL", "Grasa total", TipoAnalisis.Fisicoquimico, "Extracción Soxhlet · NTE INEN 523", "g/100 g", "Según especificación del producto", false),
-            new DefinicionAnalisis("PROTEINA", "Proteína", TipoAnalisis.Fisicoquimico, "Kjeldahl · NTE INEN 519", "g/100 g", "Según especificación del producto", false),
-            new DefinicionAnalisis("FIBRA", "Fibra", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 522", "g/100 g", "Según especificación del producto", false),
-            new DefinicionAnalisis("CARBOHIDRATOS", "Carbohidratos totales", TipoAnalisis.Fisicoquimico, "Cálculo por diferencia a 100", "g/100 g", "Según especificación del producto", false),
+            new DefinicionAnalisis("HUMEDAD", "Humedad", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 265", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("CENIZAS", "Cenizas", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 520", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("GRASA-TOTAL", "Grasa total", TipoAnalisis.Fisicoquimico, "Extracción Soxhlet · NTE INEN 523", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("PROTEINA", "Proteína", TipoAnalisis.Fisicoquimico, "Kjeldahl · NTE INEN 519", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("FIBRA", "Fibra", TipoAnalisis.Fisicoquimico, "Gravimetría · NTE INEN 522", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("CARBOHIDRATOS", "Carbohidratos totales", TipoAnalisis.Fisicoquimico, "Cálculo por diferencia a 100", "g/100 g", "Según especificación del producto", true),
+            new DefinicionAnalisis("ENERGIA", "Energía", TipoAnalisis.Fisicoquimico, "Cálculo a partir de macronutrientes", "kcal/100 g", "Según especificación del producto", true),
             new DefinicionAnalisis("SODIO", "Sodio", TipoAnalisis.Fisicoquimico, "Volumetría · NTE INEN 163 y cálculo", "mg/100 g", "Según especificación del producto", true),
             new DefinicionAnalisis("AZUCARES-TOTALES", "Azúcares totales", TipoAnalisis.Fisicoquimico, "Método de Lane y Eynon · AOAC", "g/100 g", "Según especificación del producto", false),
             new DefinicionAnalisis("COLESTEROL", "Colesterol", TipoAnalisis.Fisicoquimico, "Espectrofotometría · NTE INEN 729", "mg/100 g", "Según especificación del producto", false),
@@ -60,6 +61,16 @@ public static class SemillaCatalogo
                 analisis = new Analisis(definicion.Codigo, definicion.Nombre, definicion.Tipo, definicion.Metodo, definicion.Unidad, definicion.Referencia, definicion.TieneFormula);
                 db.Analisis.Add(analisis);
                 existentes[definicion.Codigo] = analisis;
+            }
+            else
+            {
+                analisis.Actualizar(
+                    definicion.Nombre,
+                    definicion.Tipo,
+                    definicion.Metodo,
+                    definicion.Unidad,
+                    definicion.Referencia,
+                    definicion.TieneFormula);
             }
 
             if (caso.Analisis.All(x => x.AnalisisId != analisis.Id))
@@ -103,20 +114,48 @@ public static class SemillaCatalogo
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.OrdenTrabajo, "Orden de trabajo institucional", configuracionOrden);
         await db.SaveChangesAsync();
 
-        var sodio = existentes["SODIO"];
-        if (!await db.FormulasVersion.AnyAsync(x => x.AnalisisId == sodio.Id))
+        var formulas = new[]
         {
-            var formula = new FormulaVersion(
-                sodio.Id,
-                1,
-                "(cloruro_sodio*22.99/58.443)*1000",
-                "mg/100 g",
-                2,
-                [new VariableFormulaEntrada("cloruro_sodio", "Cloruro de sodio en 100 g de muestra", "g NaCl/100 g", TipoVariableFormula.Decimal)]);
-            formula.Activar(DateTime.UtcNow);
-            db.FormulasVersion.Add(formula);
-            await db.SaveChangesAsync();
-        }
+            new DefinicionFormula("HUMEDAD", "((peso_caja+peso_muestra)-peso_caja_residuo)/peso_muestra*100", "g/100 g", 2,
+                [V("peso_caja", "Peso de caja", "g"), V("peso_muestra", "Peso de muestra", "g"), V("peso_caja_residuo", "Peso de caja con residuo", "g")]),
+            new DefinicionFormula("CENIZAS", "(peso_crisol_residuo-peso_crisol)/peso_muestra*100", "g/100 g", 2,
+                [V("peso_crisol", "Peso de crisol", "g"), V("peso_muestra", "Peso de muestra", "g"), V("peso_crisol_residuo", "Peso de crisol con residuo", "g")]),
+            new DefinicionFormula("PROTEINA", "((volumen_h2so4*normalidad_h2so4)-((volumen_naoh_final-volumen_naoh_inicial)*normalidad_naoh)-meq_blanco)*1.4*factor/peso_muestra", "g/100 g", 2,
+                [V("volumen_h2so4", "Volumen de H2SO4", "mL"), V("normalidad_h2so4", "Normalidad de H2SO4", "N"), V("volumen_naoh_inicial", "Volumen inicial de NaOH", "mL"), V("volumen_naoh_final", "Volumen final de NaOH", "mL"), V("normalidad_naoh", "Normalidad de NaOH", "N"), V("meq_blanco", "Miliequivalentes del blanco", "meq"), V("factor", "Factor de proteína", "factor"), V("peso_muestra", "Peso de muestra", "g")]),
+            new DefinicionFormula("GRASA-TOTAL", "(peso_balon_residuo-peso_balon)/peso_muestra_corregida*100", "g/100 g", 2,
+                [V("peso_balon", "Peso de balón", "g"), V("peso_balon_residuo", "Peso de balón con residuo", "g"), V("peso_muestra_corregida", "Peso de muestra corregida", "g")]),
+            new DefinicionFormula("FIBRA", "(peso_residuo-peso_soporte)/peso_muestra_corregida*100", "g/100 g", 2,
+                [V("peso_residuo", "Peso de soporte con residuo", "g"), V("peso_soporte", "Peso de soporte o residuo de cenizas", "g"), V("peso_muestra_corregida", "Peso de muestra corregida", "g")]),
+            new DefinicionFormula("CARBOHIDRATOS", "100-humedad-cenizas-proteina-grasa-fibra", "g/100 g", 2,
+                [V("humedad", "Humedad", "g/100 g"), V("cenizas", "Cenizas", "g/100 g"), V("proteina", "Proteína", "g/100 g"), V("grasa", "Grasa", "g/100 g"), V("fibra", "Fibra", "g/100 g")]),
+            new DefinicionFormula("ENERGIA", "carbohidratos*4+proteina*4+grasa*9", "kcal/100 g", 2,
+                [V("carbohidratos", "Carbohidratos totales", "g/100 g"), V("proteina", "Proteína", "g/100 g"), V("grasa", "Grasa", "g/100 g")]),
+            new DefinicionFormula("SODIO", "(cloruro_sodio*22.99/58.443)*1000", "mg/100 g", 2,
+                [V("cloruro_sodio", "Cloruro de sodio en 100 g de muestra", "g NaCl/100 g")]),
+        };
+        foreach (var definicion in formulas)
+            await AsegurarFormulaAsync(db, existentes[definicion.Codigo], definicion);
+        await db.SaveChangesAsync();
+    }
+
+    private static VariableFormulaEntrada V(string nombre, string etiqueta, string unidad) =>
+        new(nombre, etiqueta, unidad, TipoVariableFormula.Decimal);
+
+    private static async Task AsegurarFormulaAsync(
+        AssayLabDbContext db,
+        Analisis analisis,
+        DefinicionFormula definicion)
+    {
+        if (await db.FormulasVersion.AnyAsync(x => x.AnalisisId == analisis.Id)) return;
+        var formula = new FormulaVersion(
+            analisis.Id,
+            1,
+            definicion.Expresion,
+            definicion.UnidadResultado,
+            definicion.EscalaResultado,
+            definicion.Variables);
+        formula.Activar(DateTime.UtcNow);
+        db.FormulasVersion.Add(formula);
     }
 
     private static async Task AsegurarPlantillaAsync(
@@ -145,4 +184,11 @@ public static class SemillaCatalogo
         string Unidad,
         string Referencia,
         bool TieneFormula);
+
+    private sealed record DefinicionFormula(
+        string Codigo,
+        string Expresion,
+        string UnidadResultado,
+        int EscalaResultado,
+        IReadOnlyList<VariableFormulaEntrada> Variables);
 }

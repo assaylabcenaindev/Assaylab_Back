@@ -277,20 +277,25 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var plantillaInicial = Assert.Single(plantillas, x => x.Tipo == "cotizacion");
         Assert.True(plantillaInicial.Activa);
 
-        foreach (var tipo in new[] { "cotizacion", "ordenTrabajo" })
+        var vistaPrevia = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento/vista-previa", new
         {
-            var vistaPrevia = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento/vista-previa", new
-            {
-                nombre = $"Vista previa {tipo}",
-                tipo,
-                configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Documento de laboratorio\",\"aviso\":\"Vista previa con datos de ejemplo\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
-            });
-            Assert.Equal(HttpStatusCode.OK, vistaPrevia.StatusCode);
-            Assert.Equal("application/pdf", vistaPrevia.Content.Headers.ContentType?.MediaType);
-            var pdfVistaPrevia = await vistaPrevia.Content.ReadAsByteArrayAsync();
-            Assert.True(pdfVistaPrevia.Length > 1_000);
-            Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdfVistaPrevia, 0, 5));
-        }
+            nombre = "Vista previa de cotización",
+            tipo = "cotizacion",
+            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Documento de laboratorio\",\"aviso\":\"Documento generado por AssayLab\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
+        });
+        Assert.Equal(HttpStatusCode.OK, vistaPrevia.StatusCode);
+        Assert.Equal("application/pdf", vistaPrevia.Content.Headers.ContentType?.MediaType);
+        var pdfVistaPrevia = await vistaPrevia.Content.ReadAsByteArrayAsync();
+        Assert.True(pdfVistaPrevia.Length > 1_000);
+        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdfVistaPrevia, 0, 5));
+
+        var vistaPreviaOrdenSinRegistro = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento/vista-previa", new
+        {
+            nombre = "Vista previa de orden",
+            tipo = "ordenTrabajo",
+            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"Documento interno\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
+        });
+        Assert.Equal(HttpStatusCode.Conflict, vistaPreviaOrdenSinRegistro.StatusCode);
 
         var invalida = await cliente.PostAsJsonAsync("/api/v1/plantillas-documento", new
         {

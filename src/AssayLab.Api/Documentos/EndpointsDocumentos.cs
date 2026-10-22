@@ -1,7 +1,9 @@
 using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Documentos;
+using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Infrastructure.Documentos;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -46,7 +48,8 @@ public static class EndpointsDocumentos
             .WithName("VistaPreviaPlantillaDocumento")
             .Accepts<CrearPlantillaDocumentoRequest>("application/json")
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
-            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         plantillas.MapPost("/{id:guid}/activar", ActivarPlantilla)
             .WithName("ActivarPlantillaDocumento")
             .Produces<PlantillaDocumentoRespuesta>()
@@ -55,24 +58,56 @@ public static class EndpointsDocumentos
         return app;
     }
 
-    private static IResult VistaPreviaPlantilla(
+    private static async Task<IResult> VistaPreviaPlantilla(
         CrearPlantillaDocumentoRequest? request,
         IGeneradorPdfCotizacion generadorCotizacion,
-        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo)
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
+        AssayLabDbContext db,
+        CancellationToken ct)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.ConfiguracionJson))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["La configuración es obligatoria."] }, statusCode: 422);
         try
         {
-            var contenido = request.Tipo switch
+            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
+            var plantilla = new PlantillaDocumento(
+                request.Tipo,
+                1,
+                string.IsNullOrWhiteSpace(request.Nombre) ? "Vista previa" : request.Nombre,
+                request.ConfiguracionJson);
+
+            byte[] contenido;
+            string nombre;
+            switch (request.Tipo)
             {
-                TipoPlantillaDocumento.Cotizacion => generadorCotizacion.GenerarVistaPrevia(request.ConfiguracionJson),
-                TipoPlantillaDocumento.OrdenTrabajo => generadorOrdenTrabajo.GenerarVistaPrevia(request.ConfiguracionJson),
-                _ => throw new InvalidOperationException("El tipo de plantilla no es compatible."),
-            };
-            var nombre = request.Tipo == TipoPlantillaDocumento.Cotizacion
-                ? "vista-previa-cotizacion.pdf"
-                : "vista-previa-orden-trabajo.pdf";
+                case TipoPlantillaDocumento.Cotizacion:
+                    {
+                        var cotizacion = await db.Cotizaciones.AsNoTracking()
+                            .Include(x => x.Lineas)
+                            .Where(x => x.Estado == EstadoCotizacion.Emitida)
+                            .OrderByDescending(x => x.EmitidaEn)
+                            .FirstOrDefaultAsync(ct);
+                        if (cotizacion is null)
+                            return Results.Conflict(new { title = "No existe una cotización emitida para generar la vista previa." });
+                        contenido = generadorCotizacion.Generar(cotizacion, plantilla);
+                        nombre = $"vista-previa-{cotizacion.NumeroOrden}-v{cotizacion.NumeroVersion}.pdf";
+                        break;
+                    }
+                case TipoPlantillaDocumento.OrdenTrabajo:
+                    {
+                        var orden = await db.OrdenesTrabajo.AsNoTracking()
+                            .Include(x => x.Analisis)
+                            .OrderByDescending(x => x.CreadoEn)
+                            .FirstOrDefaultAsync(ct);
+                        if (orden is null)
+                            return Results.Conflict(new { title = "No existe una orden de trabajo para generar la vista previa." });
+                        contenido = generadorOrdenTrabajo.Generar(orden, plantilla);
+                        nombre = $"vista-previa-{orden.NumeroOrden}.pdf";
+                        break;
+                    }
+                default:
+                    throw new InvalidOperationException("El tipo de plantilla no es compatible.");
+            }
             return Results.File(contenido, "application/pdf", nombre, enableRangeProcessing: false);
         }
         catch (InvalidOperationException ex)
