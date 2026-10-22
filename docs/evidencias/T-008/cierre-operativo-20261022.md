@@ -27,8 +27,13 @@ El incremento incorpora:
 - `npm run build`: correcto.
 - `npm run test:ci`: 120/120 correctas.
 - `npm run check:security`: correcto.
+- migración aplicada en Supabase y permisos finales reaplicados: correcto.
+- `GET /health/live`: `Healthy`.
+- `GET /health/ready`: `Healthy`.
+- frontend local `http://127.0.0.1:4600/login`: HTTP 200.
+- contrato publicado incluye `POST /api/v1/plantillas-documento/vista-previa`.
 
-La prueba integrada con PostgreSQL descartable no se ejecutó porque Docker Desktop estaba apagado. Esta limitación corresponde solamente al entorno temporal de pruebas; la validación definitiva de persistencia se realiza contra Supabase después de aplicar la migración interactiva.
+La prueba integrada con PostgreSQL descartable no se ejecutó porque Docker Desktop estaba apagado. Esta limitación corresponde solamente al entorno temporal de pruebas; la persistencia real fue validada contra Supabase al iniciar la API, ejecutar la semilla idempotente y comprobar los dos endpoints de salud.
 
 ## Límites que se mantienen
 
