@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-008",
+      "jira": "GS-76",
+      "estado": "ACTIVA",
+      "agente": "correccion-ux-operativa",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261022T1752Z-ux-real",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Correccion posterior a entrega del lenguaje y jerarquia visual; eliminar textos de prototipo y preparar carga segura de insumos reales verificados",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "SHARED-FE", "PLANTILLAS", "CONTRATO:formulas", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-22T17:52:42Z",
+      "ultima_actividad_utc": "2026-10-22T17:52:42Z",
+      "cerrada_utc": null,
+      "nota": "Seguimiento solicitado por el usuario tras revisar la UI publicada. Jira GS-76 permanece Finalizada y no se alteran fechas, sprint ni estimacion; la reserva cubre una correccion post-entrega y validacion de insumos entregados."
+    },
+    {
       "tarea": "T-040",
       "jira": "GS-30, GS-31",
       "estado": "COMPLETADA",
