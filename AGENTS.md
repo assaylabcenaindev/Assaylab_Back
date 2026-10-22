@@ -29,6 +29,7 @@ Repositorio: `Assaylab_Back` (API .NET 10). La planificación autoritativa está
 - Toda validación integrada registra el par exacto `BE@sha + FE@sha`.
 - Los artefactos crudos de navegador se guardan en `output/playwright/T-xxx/`; solo capturas seleccionadas, sanitizadas y reproducibles pasan a `docs/evidencias/T-xxx/`.
 - Actualizar `ENTREGAS.md`, evidencia, estado y Jira solo con resultados comprobados. Un workflow verde cubre únicamente las pruebas que ejecutó.
-- Fechas, estimaciones y sprints de Jira nunca se cambian. La aceptación del laboratorio sigue siendo humana.
+- Fechas, estimaciones y pertenencia a sprints de Jira nunca se cambian. Una incidencia permanece vinculada a su sprint original y solo cambia al estado real `Tareas por hacer`, `En curso` o `Finalizada`; nunca se elimina, retira del sprint, reabre ni falsea para modificar su visibilidad.
+- El ciclo del sprint se gestiona por estado real: futuro hasta su inicio, activo mientras se ejecuta y cerrado cuando termina. Jira oculta por diseño los elementos `Finalizada` de sprints futuros y retira los sprints cerrados del Backlog; se consultan en **Lista/Informes** o con JQL, sin alterar estados, columnas ni pertenencia para hacerlos aparecer.
 
 El procedimiento completo está en `docs/planificacion/PROTOCOLO_MULTIAGENTE.md` y `CONTRIBUTING.md`.

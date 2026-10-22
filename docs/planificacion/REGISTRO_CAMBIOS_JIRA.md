@@ -43,7 +43,8 @@ Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). In
 
 ## 1. Restricciones
 
-- No modificar: estimación original, fechas de vencimiento, sprint, fechas de sprint (D-18). No modificar workflow, permisos ni otros proyectos. No eliminar incidencias. No cerrar sin evidencia.
+- No modificar: estimación original, fechas de vencimiento, pertenencia a sprint o fechas de sprint (D-18). No modificar workflow, permisos ni otros proyectos. No eliminar incidencias. No cerrar sin evidencia.
+- Cada incidencia permanece vinculada a su sprint original y solo cambia al estado que corresponda a la evidencia. No reabrir, mover, retirar ni degradar una incidencia para hacerla visible. Los sprints cerrados se consultan en Informes y los tres primeros juntos mediante `project = GS AND Sprint in (130, 131, 132) ORDER BY Sprint ASC, key ASC`.
 - Conservar la información existente: las descripciones se **amplían** con una sección "Plan técnico"; no se reemplaza texto previo.
 - Antes de escribir cada incidencia: leer su versión actual y su historial reciente (`GET /rest/api/3/issue/{key}?expand=changelog`); si otra persona la cambió después de esta instantánea, conciliar antes de escribir.
 - Las subtareas nuevas se crean **sin estimación** para no alterar las 616 h.

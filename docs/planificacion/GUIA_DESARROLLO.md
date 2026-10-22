@@ -27,7 +27,9 @@ Los commits son coherentes, probados, Conventional Commits en español y llevan 
 
 ## Scrum y terminado
 
-El objetivo del producto es dar trazabilidad al ciclo solicitud → informe. Jira conserva fechas, sprints y estimaciones originales. Adelantar una tarea técnicamente lista está permitido.
+El objetivo del producto es dar trazabilidad al ciclo solicitud → informe. Jira conserva fechas, pertenencia a sprints y estimaciones originales. Las incidencias nunca se eliminan ni se sacan del sprint: se mantienen con su estado real `Tareas por hacer`, `En curso` o `Finalizada`. Adelantar una tarea técnicamente lista está permitido.
+
+La visibilidad no gobierna el estado. No reabrir tareas, no moverlas de sprint y no alterar la columna finalizada para hacerlas aparecer. En un tablero Scrum de Jira, las finalizadas de un sprint futuro pueden quedar ocultas y un sprint cerrado se consulta en **Informes**, no en Backlog. Para revisar Sprint 1, 2 y 3 juntos usar **Lista** con `project = GS AND Sprint in (130, 131, 132) ORDER BY Sprint ASC, key ASC`.
 
 Una tarea está preparada cuando tiene criterios verificables, dependencias técnicas resueltas o prototipo explícito, contrato cuando aplique, datos de prueba y reserva libre.
 

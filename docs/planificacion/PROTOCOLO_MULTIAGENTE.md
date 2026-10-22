@@ -161,7 +161,8 @@ Playwright guarda crudos en `output/playwright/T-xxx/`. La evidencia seleccionad
 
 Antes de escribir, leer el elemento y su estado. Reglas:
 
-- no cambiar fechas, sprints ni estimaciones;
+- no cambiar fechas, estimaciones ni pertenencia a sprints;
+- conservar cada incidencia en su sprint original y cambiar únicamente su estado real; nunca eliminarla, retirarla del sprint, reabrirla ni moverla para forzar que aparezca en el Backlog;
 - inicio real → `En curso`;
 - entrega → comentario de revisión/QA;
 - criterios completos → `Done`;
@@ -169,6 +170,14 @@ Antes de escribir, leer el elemento y su estado. Reglas:
 - comentarios idempotentes con tarea, SHAs, pruebas, capturas y límites;
 - tras timeout, volver a leer antes de reintentar;
 - nunca cerrar una historia agrupada por completar solo backend, UI o prototipo.
+
+El estado del contenedor Scrum también debe ser real: `future` antes del inicio, `active` durante la ejecución y `closed` al terminar. No se inicia ni se mantiene abierto un sprint solo para visualizar tareas. Jira oculta los elementos `Done` de un sprint futuro y deja de mostrar un sprint cerrado en Backlog; esto no significa que se eliminaron. La consulta histórica se hace en **Informes**, y la vista transversal en **Lista** con JQL:
+
+```text
+project = GS AND Sprint in (130, 131, 132) ORDER BY Sprint ASC, key ASC
+```
+
+Antes de cerrar un sprint: comprobar que historias, tareas, subtareas y épicas del alcance están en `Done`, capturar evidencia, cerrar sin trasladar elementos y verificar por API. Si existen elementos incompletos, el sprint no se cierra automáticamente.
 
 ## 11. Sincronización al frontend
 
