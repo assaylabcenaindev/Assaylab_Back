@@ -9,6 +9,7 @@ using AssayLab.Api.Cotizaciones;
 using AssayLab.Api.Documentos;
 using AssayLab.Api.Formulas;
 using AssayLab.Api.Identidad;
+using AssayLab.Api.Informes;
 using AssayLab.Api.Middleware;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Api.OpenApi;
@@ -69,6 +70,7 @@ builder.Services.AddScoped<ProcesadorCorreo>();
 builder.Services.AddSingleton<IProveedorCorreo, ProveedorCorreoArchivoLocal>();
 builder.Services.AddSingleton<IGeneradorPdfCotizacion, GeneradorPdfCotizacionQuest>();
 builder.Services.AddSingleton<IGeneradorPdfOrdenTrabajo, GeneradorPdfOrdenTrabajoQuest>();
+builder.Services.AddSingleton<IGeneradorPdfInformeResultados, GeneradorPdfInformeResultadosQuest>();
 var directorioDocumentos = builder.Configuration["Documentos:Directorio"];
 if (string.IsNullOrWhiteSpace(directorioDocumentos))
     directorioDocumentos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "archivos");
@@ -76,6 +78,7 @@ builder.Services.AddSingleton<IAlmacenamientoArchivos>(new AlmacenamientoArchivo
 builder.Services.AddScoped<ServicioArchivosDocumento>();
 builder.Services.AddScoped<ServicioDocumentosCotizacion>();
 builder.Services.AddScoped<ServicioDocumentosOrdenTrabajo>();
+builder.Services.AddScoped<ServicioInformesResultados>();
 builder.Services.AddScoped<ServicioPortalCliente>();
 builder.Services.AddScoped<ServicioNotificaciones>();
 builder.Services.AddSingleton<EvaluadorFormulaDecimal>();
@@ -166,6 +169,7 @@ app.MapearOrdenesTrabajo();
 app.MapearProcesos();
 app.MapearFormulas();
 app.MapearResultados();
+app.MapearInformes();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

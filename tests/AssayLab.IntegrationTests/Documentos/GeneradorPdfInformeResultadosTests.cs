@@ -1,0 +1,80 @@
+using AssayLab.Application.Abstractions.Documentos;
+using AssayLab.Domain.Documentos;
+using AssayLab.Infrastructure.Documentos;
+
+namespace AssayLab.IntegrationTests.Documentos;
+
+public sealed class GeneradorPdfInformeResultadosTests
+{
+    private const string Configuracion = """
+        {
+          "organizacion": "Laboratorio CENAIN AssayLab Cía. Ltda.",
+          "titulo": "INFORME DE RESULTADOS",
+          "subtitulo": "Laboratorio de ensayo",
+          "colorPrimario": "#718700",
+          "piePagina": "Quito, Ecuador",
+          "responsable": "Dirección Técnica",
+          "cargoResponsable": "Responsable autorizado"
+        }
+        """;
+
+    [Fact]
+    public void Genera_pdf_final_y_vista_previa_desde_datos_reales()
+    {
+        var plantilla = new PlantillaDocumento(
+            TipoPlantillaDocumento.InformeResultados,
+            1,
+            "Informe institucional",
+            Configuracion,
+            activa: true);
+        var datos = new InformeResultadosDatos(
+            "AL-2026-00001",
+            new DateOnly(2026, 10, 23),
+            "Cliente real",
+            "Quito",
+            "Muestra 1",
+            "Harina",
+            "L-001",
+            "20-10-2026",
+            "20-11-2026",
+            "21-10-2026",
+            "Temperatura ambiente",
+            "250 g",
+            "248 g",
+            "Bolsa sellada",
+            [new InformeResultadoFila("Muestra 1", "Sodio", "mg/100 g", "125.40", "NTE INEN 51", "Máximo 200")],
+            "Muestra apta",
+            "Sin observaciones",
+            "Dirección Técnica",
+            "Responsable autorizado");
+        var generador = new GeneradorPdfInformeResultadosQuest();
+
+        var final = generador.Generar(datos, plantilla, vistaPrevia: false);
+        var vistaPrevia = generador.Generar(datos, plantilla, vistaPrevia: true);
+
+        Assert.True(final.Length > 1_000);
+        Assert.True(vistaPrevia.Length > 1_000);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(final, 0, 4));
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(vistaPrevia, 0, 4));
+        Assert.NotEqual(final, vistaPrevia);
+    }
+
+    [Fact]
+    public void Rechaza_una_plantilla_de_otro_tipo()
+    {
+        var plantilla = new PlantillaDocumento(
+            TipoPlantillaDocumento.Cotizacion,
+            1,
+            "Cotización",
+            Configuracion,
+            activa: true);
+        var datos = new InformeResultadosDatos(
+            "AL-1", DateOnly.FromDateTime(DateTime.UtcNow), "Cliente", null, "Muestra", null, null,
+            null, null, null, null, null, null, null,
+            [new InformeResultadoFila("Muestra", "pH", "-", "7.0", "Método", "Referencia")],
+            null, null, "Responsable", "Cargo");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            new GeneradorPdfInformeResultadosQuest().Generar(datos, plantilla, vistaPrevia: false));
+    }
+}

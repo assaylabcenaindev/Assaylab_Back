@@ -8,12 +8,12 @@
 |---|---|
 | Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 completada y T-041 lista. T-007 fue validada contra Supabase. |
 | Sprint en curso (Jira) | Sprint 1 completado; Sprint 2 activo con fechas originales 12–30 oct 2026 y 9/9 elementos en Finalizada. |
-| Backend | .NET 10 en `800a152`: build/format, 59/59 unitarias y 77/77 integraciones PostgreSQL aprobadas; correcciones y cierre técnico verificados. |
-| Frontend | Angular 20 en `c6432d8`: build, seguridad y 119/119 pruebas aprobadas; historial de correcciones y envío a informe verificados. |
+| Backend | .NET 10: build y 59/59 unitarias aprobadas; se añadió generación de informe desde OT/resultados, plantilla versionada, SHA-256 y descarga verificada. Las integraciones PostgreSQL completas requieren Docker encendido. |
+| Frontend | Angular 20: build y 126/126 pruebas aprobadas; bandeja real de informes, vista previa, emisión/descarga y plantilla de informe disponibles por permiso. |
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
 | Reservas activas | T-000 está activa para integrar y trazar los insumos recibidos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | T-000 recibió, revisó e importó en la biblioteca interna 10 informes PDF, 10 registros XLS y una referencia XLSX de sodio. La metadata está en Supabase y los 21 binarios permanecen en el almacenamiento privado local, fuera de Git, con SHA-256 individual. Aún faltan X02/X03/X04 editables y la validación institucional de sus campos vigentes. Dominio/VPS/AWS siguen pendientes. |
+| Bloqueos | Los 10 PDF y la referencia XLSX legible se usaron como especificación para catálogo, fórmulas y estructura del informe; la biblioteca de referencias fue retirada del producto y se deshabilitó la importación futura. Los 10 XLS cifrados no se incorporan aún al flujo estructurado porque requieren apertura segura y validación institucional. Firma/QR, correo final, portal de informes y dominio/VPS/AWS siguen pendientes. |
 
 ## 2. Trabajo inmediato
 
@@ -31,7 +31,7 @@
 | 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
 | 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF prototipo, plantillas, SHA-256 y descarga aprobados; X02 oficial pendiente |
 | 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada como prototipo | Fuente, generador, PDF v1 y revisión visual; capturas/URL/soporte se actualizan con T-021 |
-| 2 | T-000 (GS-51) Insumos de negocio | Docs | Entrega parcial | Inventario sanitizado y fórmulas derivadas integradas; faltan formatos X02/X03/X04 y validación institucional |
+| 2 | T-000 (GS-51) Insumos de negocio | BE/FE/Docs | Entrega parcial | Las fuentes se usan como especificación, no como biblioteca visible; catálogo, fórmulas legibles y formato de informe integrados; 10 XLS cifrados y validación institucional pendientes |
 
 ## 3. Estado por tarea
 
@@ -39,7 +39,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
-| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes, 10 XLS y una referencia XLSX revisados e importados: 21/21 archivos no vacíos, 21 huellas únicas y metadata persistida en Supabase. Biblioteca interna con carga, edición de metadatos y descarga protegida disponible. Formatos oficiales X02/X03/X04 y validación institucional aún pendientes. |
+| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | Los PDF y el XLSX legible se convirtieron en reglas estructuradas: catálogo, fórmulas y plantilla de informe. La ruta, interfaz e importador de referencias fueron retirados. Los 10 XLS cifrados y la validación institucional de campos/formato siguen pendientes. |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
@@ -75,10 +75,10 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
 | T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
-| T-042 | GS-35, GS-36 | PENDIENTE | T-023 está completada técnicamente; falta el formato X04 externo. |
+| T-042 | GS-35, GS-36 | EN_PROGRESO / PARCIAL | Bandeja, validación de resultados completos y vista previa PDF con datos reales implementadas; falta ciclo de corrección/revisión técnica y envío de vista previa. |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |
-| T-050 | GS-39, GS-40, GS-41 | PENDIENTE | T-042; D-14 |
+| T-050 | GS-39, GS-40, GS-41 | EN_PROGRESO / PARCIAL | PDF inmutable, huella SHA-256, permiso de firma y descarga implementados; faltan autorización explícita, imagen de firma, QR, anulación/versionado, correo y portal. |
 | T-051 | GS-42, GS-43 | PENDIENTE | T-022; T-056 |
 | T-052 | GS-44, GS-45 | PENDIENTE | T-050, T-021 |
 | T-053 | GS-46 | PENDIENTE | R5 |

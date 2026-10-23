@@ -23,21 +23,8 @@ if ((await db.Database.GetPendingMigrationsAsync()).Any())
     throw new InvalidOperationException("Existen migraciones pendientes. Ejecute AssayLab.DatabaseMigrator antes de aprovisionar datos.");
 
 var accion = args.FirstOrDefault();
-if (accion is "documentos-importar")
-{
-    var parametrosImportacion = ArgumentosImportacion.Parsear(args);
-    var resultado = await ImportadorDocumentosReferencia.ImportarAsync(
-        parametrosImportacion.Zip,
-        parametrosImportacion.CreadorEmail,
-        configuracion,
-        alcance.ServiceProvider,
-        CancellationToken.None);
-    Console.WriteLine($"Documentos de referencia procesados: {resultado.Procesados}. Creados: {resultado.Creados}. Ya existentes: {resultado.Omitidos}.");
-    return;
-}
-
 if (accion is not "admin-crear")
-    throw new InvalidOperationException("Uso: admin-crear --email correo --nombre nombre | documentos-importar --zip ruta --creador-email correo");
+    throw new InvalidOperationException("Uso: admin-crear --email correo --nombre nombre");
 
 var parametros = Argumentos.Parsear(args);
 var clave = Environment.GetEnvironmentVariable("ASSAYLAB_ADMIN_PASSWORD");

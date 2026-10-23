@@ -16,6 +16,41 @@ public interface IGeneradorPdfOrdenTrabajo
     byte[] Generar(OrdenTrabajo ordenTrabajo, PlantillaDocumento plantilla);
 }
 
+public sealed record InformeResultadoFila(
+    string Muestra,
+    string Parametro,
+    string Unidad,
+    string Resultado,
+    string Metodo,
+    string Referencia);
+
+public sealed record InformeResultadosDatos(
+    string NumeroInforme,
+    DateOnly FechaEmision,
+    string Cliente,
+    string? DireccionCliente,
+    string Muestra,
+    string? Descripcion,
+    string? Lote,
+    string? FechaElaboracion,
+    string? FechaVencimiento,
+    string? FechaRecepcion,
+    string? CondicionRecepcion,
+    string? ContenidoDeclarado,
+    string? ContenidoEncontrado,
+    string? TipoEnvase,
+    IReadOnlyList<InformeResultadoFila> Resultados,
+    string? Notas,
+    string? Comentarios,
+    string Responsable,
+    string CargoResponsable);
+
+public interface IGeneradorPdfInformeResultados
+{
+    void ValidarConfiguracion(string configuracionJson);
+    byte[] Generar(InformeResultadosDatos datos, PlantillaDocumento plantilla, bool vistaPrevia);
+}
+
 public interface IAlmacenamientoArchivos
 {
     Task GuardarAsync(string rutaRelativa, ReadOnlyMemory<byte> contenido, CancellationToken cancellationToken);

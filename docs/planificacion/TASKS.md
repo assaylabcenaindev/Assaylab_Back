@@ -670,7 +670,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-042 — Vista previa del informe y revisión técnica
-- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** PENDIENTE (T-023 completada técnicamente; formato X04 externo) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
+- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** EN_PROGRESO / PARCIAL (bandeja y vista previa real implementadas; revisión/corrección y correo pendientes) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** `informe` (tipo PREVIO/FINAL) con `datos_snapshot`; PDF de vista previa **sin encabezado ni logos**; envío por correo solo a pedido (queda evidencia; no se publica en el portal); revisión `EN_REVISION ⇄ CORRECCION_SOLICITADA` por la Dirección Técnica; los valores sin fórmula se imprimen tal cual.
 - **Requisitos:** REQ-INF-01, REQ-INF-02, REQ-SOL-03; D-15.
 - **Repos:** BE `Modules/Informes`; FE `modules/informes` (sustituye la maqueta `autorizacion-informe`).
@@ -699,7 +699,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 
 ### T-050 — Informe final: autorización, firma, QR y emisión inmutable
-- **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** PENDIENTE (T-042; D-14; formato X04) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
+- **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** EN_PROGRESO / PARCIAL (PDF inmutable, SHA-256 y descarga implementados; autorización explícita, firma, QR, anulación, correo y portal pendientes) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** gestión de la imagen de firma por su titular (`firma_usuario`); autorización del informe por Dirección Técnica; emisión: snapshot final, PDF con encabezado, firma y QR (`qr_token` opaco que abre el portal), SHA-256, estado `EMITIDO` inmutable; anulación con motivo que crea nueva versión; encolado del correo "informe final" y publicación en el portal.
 - **Requisitos:** REQ-INF-02…06, REQ-ADM-04; D-13, D-14, D-19.
 - **Repos:** BE `Modules/Informes`, `Infrastructure/Qr`; FE `modules/informes`, `modules/admin/firma` (sustituye la maqueta `informe-final`).

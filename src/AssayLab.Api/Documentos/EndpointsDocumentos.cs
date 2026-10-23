@@ -1,6 +1,6 @@
-using System.Text.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Cotizaciones;
@@ -58,27 +58,6 @@ public static class EndpointsDocumentos
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        var referencias = app.MapGroup("/api/v1/documentos-referencia")
-            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
-            .WithTags("Documentos de referencia");
-        referencias.MapGet("", ListarReferencias)
-            .WithName("ListarDocumentosReferencia")
-            .Produces<IReadOnlyList<DocumentoReferenciaRespuesta>>();
-        referencias.MapPost("", CargarReferencias)
-            .WithName("CargarDocumentosReferencia")
-            .Accepts<IFormFileCollection>("multipart/form-data")
-            .Produces<IReadOnlyList<DocumentoReferenciaRespuesta>>(StatusCodes.Status201Created)
-            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
-        referencias.MapPut("/{id:guid}", ActualizarReferencia)
-            .WithName("ActualizarDocumentoReferencia")
-            .Accepts<ActualizarDocumentoReferenciaRequest>("application/json")
-            .Produces<DocumentoReferenciaRespuesta>()
-            .Produces(StatusCodes.Status404NotFound);
-        referencias.MapGet("/{id:guid}/archivo", DescargarReferencia)
-            .WithName("DescargarDocumentoReferencia")
-            .Produces(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
         return app;
     }
 
@@ -220,6 +199,7 @@ public static class EndpointsDocumentos
         CrearPlantillaDocumentoRequest? request,
         IGeneradorPdfCotizacion generadorCotizacion,
         IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
+        IGeneradorPdfInformeResultados generadorInforme,
         AssayLabDbContext db,
         CancellationToken ct)
     {
@@ -227,7 +207,7 @@ public static class EndpointsDocumentos
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["La configuración es obligatoria."] }, statusCode: 422);
         try
         {
-            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
+            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
             var plantilla = new PlantillaDocumento(
                 request.Tipo,
                 1,
@@ -263,6 +243,8 @@ public static class EndpointsDocumentos
                         nombre = $"vista-previa-{orden.NumeroOrden}.pdf";
                         break;
                     }
+                case TipoPlantillaDocumento.InformeResultados:
+                    return Results.Conflict(new { title = "La vista previa del informe se genera desde la bandeja de informes con datos completos de una orden." });
                 default:
                     throw new InvalidOperationException("El tipo de plantilla no es compatible.");
             }
@@ -346,6 +328,7 @@ public static class EndpointsDocumentos
         AssayLabDbContext db,
         IGeneradorPdfCotizacion generadorCotizacion,
         IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
+        IGeneradorPdfInformeResultados generadorInforme,
         IAuditoria auditoria,
         CancellationToken ct)
     {
@@ -353,7 +336,7 @@ public static class EndpointsDocumentos
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["Nombre y configuración son obligatorios."] }, statusCode: 422);
         try
         {
-            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
+            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
             var ultimo = await db.PlantillasDocumento
                 .Where(x => x.Tipo == request.Tipo)
                 .Select(x => (int?)x.NumeroVersion)
@@ -383,6 +366,7 @@ public static class EndpointsDocumentos
         AssayLabDbContext db,
         IGeneradorPdfCotizacion generadorCotizacion,
         IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
+        IGeneradorPdfInformeResultados generadorInforme,
         IAuditoria auditoria,
         CancellationToken ct)
     {
@@ -391,7 +375,7 @@ public static class EndpointsDocumentos
         if (objetivo is null) return Results.NotFound();
         try
         {
-            ValidarConfiguracion(objetivo.Tipo, objetivo.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo);
+            ValidarConfiguracion(objetivo.Tipo, objetivo.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
         }
         catch (InvalidOperationException ex)
         {
@@ -422,7 +406,8 @@ public static class EndpointsDocumentos
         TipoPlantillaDocumento tipo,
         string configuracionJson,
         IGeneradorPdfCotizacion generadorCotizacion,
-        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo)
+        IGeneradorPdfOrdenTrabajo generadorOrdenTrabajo,
+        IGeneradorPdfInformeResultados generadorInforme)
     {
         switch (tipo)
         {
@@ -431,6 +416,9 @@ public static class EndpointsDocumentos
                 break;
             case TipoPlantillaDocumento.OrdenTrabajo:
                 generadorOrdenTrabajo.ValidarConfiguracion(configuracionJson);
+                break;
+            case TipoPlantillaDocumento.InformeResultados:
+                generadorInforme.ValidarConfiguracion(configuracionJson);
                 break;
             default:
                 throw new InvalidOperationException("El tipo de plantilla no es compatible.");

@@ -110,8 +110,19 @@ public static class SemillaCatalogo
             colorPrimario = "#718700",
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
         });
+        var configuracionInforme = JsonSerializer.Serialize(new
+        {
+            organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
+            titulo = "INFORME DE RESULTADOS",
+            subtitulo = "Análisis físico-químico y microbiológico de alimentos, aguas y afines",
+            colorPrimario = "#718700",
+            piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
+            responsable = "Dirección Técnica",
+            cargoResponsable = "Responsable autorizado del laboratorio",
+        });
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Cotizacion, "Cotización institucional", configuracionCotizacion);
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.OrdenTrabajo, "Orden de trabajo institucional", configuracionOrden);
+        await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.InformeResultados, "Informe de resultados institucional", configuracionInforme);
         await db.SaveChangesAsync();
 
         var formulas = new[]

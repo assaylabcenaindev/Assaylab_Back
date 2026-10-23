@@ -6,12 +6,14 @@ public enum TipoPlantillaDocumento
 {
     Cotizacion,
     OrdenTrabajo,
+    InformeResultados,
 }
 
 public enum CategoriaDocumento
 {
     Cotizacion,
     OrdenTrabajo,
+    InformeResultados,
     Referencia,
 }
 

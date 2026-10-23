@@ -2,6 +2,17 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-23 — T-000 / T-042 / T-050 — FUENTES CONVERTIDAS A FLUJO OPERATIVO
+
+- Resultado: los documentos recibidos dejaron de tratarse como una biblioteca visible y pasan a funcionar como especificación del producto. Se retiraron la ruta, interfaz e importador de documentos de referencia.
+- Flujo implementado: OT enviada a informe → verificación de resultados completos → bandeja de informes → vista previa PDF con datos reales → emisión inmutable → almacenamiento privado, SHA-256 y descarga verificada.
+- Configuración: plantilla versionada para informe de resultados; catálogo con 18 análisis; ocho fórmulas iniciales, incluida la fórmula de sodio comprobada contra el XLSX legible; captura directa permanece disponible para análisis sin fórmula.
+- Históricos: los resultados conservan la versión de fórmula utilizada; las cotizaciones conservan precio e IVA; los documentos emitidos conservan su plantilla y archivo original.
+- Interfaz: módulo Informes de resultados, acceso desde menú/dashboard, configuración de plantilla de informe y etiqueta explícita IVA (%); no se muestra lenguaje de prototipo.
+- Verificación: build .NET sin advertencias; 59/59 unitarias, 2/2 pruebas específicas de PDF y 126/126 Angular aprobadas; OpenAPI actualizado. La regresión PostgreSQL completa no se ejecutó porque Docker/Testcontainers estaba apagado.
+- Límites: 10 XLS cifrados requieren apertura segura y validación institucional antes de estructurar sus fórmulas/campos. Revisión/corrección, firma, QR, anulación, correo y publicación en portal continúan pendientes; T-042 y T-050 quedan parciales.
+- Jira: no se modificaron incidencias, fechas, estimaciones, sprints ni estados desde esta sesión.
+
 ## 2026-10-23 — T-000 — FUENTES REALES IMPORTADAS
 
 - Sesión / equipo / rol: `EQUIPO-01-20261022T1857Z-insumos-oficiales` / EQUIPO-01 / implementación.
