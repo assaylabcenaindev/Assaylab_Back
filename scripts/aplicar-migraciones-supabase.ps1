@@ -28,16 +28,24 @@ function New-ConnectionBuilder([string]$user, [string]$password) {
 $adminPassword = $null
 $migratorPassword = $null
 try {
-    $adminPassword = Read-SecretText 'Clave actual de la base de datos Supabase'
+    $adminConnection = $null
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $adminPassword = Read-SecretText "Clave actual de la base de datos Supabase (intento $attempt de 3)"
+        $candidateConnection = New-ConnectionBuilder "postgres.$SupabaseProjectRef" $adminPassword
+        $env:ConnectionStrings__AssayLab = $candidateConnection.ConnectionString
+        dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-verificar
+        if ($LASTEXITCODE -eq 0) {
+            $adminConnection = $candidateConnection
+            break
+        }
+        Write-Warning 'Supabase rechazó la clave. Usa la contraseña PostgreSQL del proyecto, no la contraseña del usuario de la aplicación.'
+    }
+    if ($null -eq $adminConnection) { throw 'Supabase rechazó la clave en los tres intentos.' }
+
     $migratorPassword = Read-SecretText 'Clave actual de assaylab_migrator'
-    $adminConnection = New-ConnectionBuilder "postgres.$SupabaseProjectRef" $adminPassword
     $migratorConnection = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
     $migratorOwnershipConnection = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
     $migratorConnection['Options'] = '-c role=assaylab_owner'
-
-    $env:ConnectionStrings__AssayLab = $adminConnection.ConnectionString
-    dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-verificar
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo verificar la conexión administrativa con Supabase.' }
 
     $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.ConnectionString
     dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-esperar
