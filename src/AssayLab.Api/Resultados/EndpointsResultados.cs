@@ -398,6 +398,10 @@ public static partial class EndpointsResultados
                 TipoCampoResultado.Texto, true, campo?.Valor)];
         }
 
+        var valorResultado = contexto.Resultado.ValorCalculado
+            ?? (!contexto.AnalisisCatalogo.TieneFormula
+                ? existentes.GetValueOrDefault("valor")?.Valor
+                : null);
         return new FormularioResultadoRespuesta(
             contexto.Resultado.Id,
             contexto.Orden.Id,
@@ -413,9 +417,9 @@ public static partial class EndpointsResultados
             contexto.AnalisisCatalogo.TieneFormula ? "formula" : "directa",
             formulaRespuesta,
             campos,
-            contexto.Resultado.ValorCalculado is null
+            valorResultado is null
                 ? null
-                : new ResultadoCalculadoRespuesta(contexto.Resultado.ValorCalculado, contexto.Resultado.UnidadResultado ?? string.Empty),
+                : new ResultadoCalculadoRespuesta(valorResultado, contexto.Resultado.UnidadResultado ?? string.Empty),
             contexto.Resultado.EditadoPorId is null
                 ? null
                 : new EditorResultadoRespuesta(contexto.Resultado.EditadoPorId.Value, contexto.NombreEditor ?? "Usuario no disponible"),

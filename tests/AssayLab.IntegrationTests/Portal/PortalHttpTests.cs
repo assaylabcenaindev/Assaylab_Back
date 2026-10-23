@@ -360,6 +360,13 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal("Completada", ordenFinal!.Estado);
         Assert.Equal(100, ordenFinal.AvancePorcentaje);
         Assert.All(ordenFinal.Analisis, x => Assert.Equal("Completado", x.Estado));
+        var analisisDirectoFinal = Assert.Single(ordenFinal.Analisis, x => x.AnalisisId == configuracionResultados.AnalisisDirectoId);
+        Assert.Equal("directa", analisisDirectoFinal.TipoCaptura);
+        Assert.Equal("10.80", analisisDirectoFinal.ValorResultado);
+        var analisisFormulaFinal = Assert.Single(ordenFinal.Analisis, x => x.AnalisisId == configuracionResultados.AnalisisFormulaId);
+        Assert.Equal("formula", analisisFormulaFinal.TipoCaptura);
+        Assert.Equal(1, analisisFormulaFinal.FormulaVersion);
+        Assert.Equal("80.00", analisisFormulaFinal.ValorResultado);
         await using (var db = fixture.CrearContexto())
         {
             var resultadoFormula = await db.ResultadosAnalisis.AsNoTracking()
@@ -755,7 +762,13 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         int AvancePorcentaje,
         IReadOnlyList<JsonAnalistaAsignado> AnalistasAsignados,
         IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
-    private sealed record JsonOrdenTrabajoAnalisis(Guid MuestraId, Guid AnalisisId, string Estado);
+    private sealed record JsonOrdenTrabajoAnalisis(
+        Guid MuestraId,
+        Guid AnalisisId,
+        string Estado,
+        string TipoCaptura,
+        int? FormulaVersion,
+        string? ValorResultado);
     private sealed record JsonAnalistaAsignado(Guid UsuarioId, string Nombre, DateTime TomadaEn);
     private sealed record JsonOrdenBandeja(
         Guid Id,

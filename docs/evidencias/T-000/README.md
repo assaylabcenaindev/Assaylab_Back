@@ -32,6 +32,15 @@ Los registros contienen los cálculos de humedad, cenizas, proteína, grasa, fib
 
 La semilla del catálogo incorpora estas relaciones como versiones trazables y editables. Cada ajuste posterior crea una versión nueva y los resultados ya registrados conservan su versión histórica.
 
+## Flujo operativo integrado
+
+La consulta de una orden muestra por cada análisis el tipo de captura que se aplicó:
+
+- **Cálculo con fórmula Vn:** el analista registra las mediciones; el servidor calcula el resultado y conserva la versión de fórmula usada.
+- **Valor directo:** el analista registra el valor final validado; no se aplica una fórmula automática.
+
+Al completar todos los análisis, la orden pasa a la bandeja de completadas y se puede enviar a informe. La vista conserva el último valor registrado, la unidad y la versión de fórmula cuando corresponde; una corrección exige motivo y conserva el historial anterior. No se modifican resultados ni fórmulas ya usados.
+
 ## Pendientes concretos
 
 - Formato oficial de cotización y lista de precios vigente (X02).

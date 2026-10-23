@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-21.** R1, R2 y R3 están cerrados técnicamente y T-040 completó correcciones y cierre técnico. El flujo llega desde login, solicitud y cotización hasta pago, OT, resultados, corrección auditada y envío a informe. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-23.** R1, R2 y R3 están cerrados técnicamente y T-040 completó correcciones y cierre técnico. El flujo llega desde login, solicitud y cotización hasta pago, OT, resultados, corrección auditada y envío a informe. La operación distingue captura directa y cálculos con fórmula versionada sin modificar resultados históricos. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
@@ -11,7 +11,7 @@
 | Backend | .NET 10 en `800a152`: build/format, 59/59 unitarias y 77/77 integraciones PostgreSQL aprobadas; correcciones y cierre técnico verificados. |
 | Frontend | Angular 20 en `c6432d8`: build, seguridad y 119/119 pruebas aprobadas; historial de correcciones y envío a informe verificados. |
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
-| Reservas activas | Ninguna. T-040 liberó BE, FE, migraciones y contratos; T-041 queda lista. |
+| Reservas activas | T-000 está activa para integrar y trazar los insumos recibidos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | T-000 recibió y revisó 10 informes, 10 registros XLS y una referencia XLSX de sodio; aún faltan X02/X03/X04 editables y la validación institucional de sus campos vigentes. Dominio/VPS/AWS siguen pendientes. |
 
