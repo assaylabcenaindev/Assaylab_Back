@@ -13,7 +13,7 @@
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
 | Reservas activas | T-000 está activa para integrar y trazar los insumos recibidos; T-041 queda lista. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | T-000 recibió y revisó 10 informes, 10 registros XLS y una referencia XLSX de sodio; aún faltan X02/X03/X04 editables y la validación institucional de sus campos vigentes. Dominio/VPS/AWS siguen pendientes. |
+| Bloqueos | T-000 recibió y revisó 10 informes, 10 registros XLS y una referencia XLSX de sodio. La biblioteca interna de carga y consulta está implementada, pero requiere aplicar la migración `DocumentosReferenciaPrivadosT000` contra Supabase antes de importar originales. Aún faltan X02/X03/X04 editables y la validación institucional de sus campos vigentes. Dominio/VPS/AWS siguen pendientes. |
 
 ## 2. Trabajo inmediato
 
@@ -39,7 +39,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
-| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes, 10 XLS y una referencia XLSX revisados; catálogo de fórmulas y vistas previas con registros integrados. Formatos oficiales X02/X03/X04 y validación institucional aún pendientes. |
+| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / PARCIAL | 10 informes, 10 XLS y una referencia XLSX revisados; catálogo de fórmulas y vistas previas con registros integrados. Biblioteca interna con carga, edición de metadatos y descarga verificada lista para migrar e importar. Formatos oficiales X02/X03/X04 y validación institucional aún pendientes. |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |

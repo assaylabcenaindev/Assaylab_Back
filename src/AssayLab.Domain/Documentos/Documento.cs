@@ -12,6 +12,15 @@ public enum CategoriaDocumento
 {
     Cotizacion,
     OrdenTrabajo,
+    Referencia,
+}
+
+public enum TipoDocumentoReferencia
+{
+    Informe,
+    HojaCalculo,
+    Formato,
+    Otro,
 }
 
 public sealed class PlantillaDocumento : Entidad
@@ -60,7 +69,7 @@ public sealed class ArchivoDocumento : Entidad
         string entidadTipo,
         Guid entidadId,
         Guid creadoPor,
-        Guid plantillaDocumentoId,
+        Guid? plantillaDocumentoId,
         string nombre,
         string tipoContenido,
         string rutaRelativa,
@@ -69,7 +78,7 @@ public sealed class ArchivoDocumento : Entidad
     {
         if (entidadId == Guid.Empty) throw new ArgumentException("La entidad propietaria es obligatoria.", nameof(entidadId));
         if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
-        if (plantillaDocumentoId == Guid.Empty) throw new ArgumentException("La plantilla es obligatoria.", nameof(plantillaDocumentoId));
+        if (plantillaDocumentoId == Guid.Empty) throw new ArgumentException("La plantilla indicada no es válida.", nameof(plantillaDocumentoId));
         if (tamanoBytes <= 0) throw new ArgumentOutOfRangeException(nameof(tamanoBytes));
         if (sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
             throw new ArgumentException("La huella SHA-256 debe contener exactamente 64 caracteres hexadecimales.", nameof(sha256));
@@ -89,8 +98,8 @@ public sealed class ArchivoDocumento : Entidad
     public string EntidadTipo { get; private set; } = null!;
     public Guid EntidadId { get; private set; }
     public Guid CreadoPor { get; private set; }
-    public Guid PlantillaDocumentoId { get; private set; }
-    public PlantillaDocumento Plantilla { get; private set; } = null!;
+    public Guid? PlantillaDocumentoId { get; private set; }
+    public PlantillaDocumento? Plantilla { get; private set; }
     public string Nombre { get; private set; } = null!;
     public string TipoContenido { get; private set; } = null!;
     public string RutaRelativa { get; private set; } = null!;
@@ -100,6 +109,65 @@ public sealed class ArchivoDocumento : Entidad
     private static string Requerido(string? valor, string nombre, int maximo)
     {
         if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+}
+
+/// <summary>
+/// Registra evidencia documental recibida sin convertirla en un documento emitido
+/// ni hacerla visible para cuentas de cliente.
+/// </summary>
+public sealed class DocumentoReferencia : Entidad
+{
+    private DocumentoReferencia() { }
+
+    public DocumentoReferencia(
+        Guid creadoPor,
+        string titulo,
+        TipoDocumentoReferencia tipo,
+        string? observaciones = null,
+        Guid? ordenTrabajoId = null)
+    {
+        if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
+        CreadoPor = creadoPor;
+        ActualizarInformacion(titulo, tipo, observaciones, ordenTrabajoId);
+    }
+
+    public Guid? ArchivoId { get; private set; }
+    public Guid CreadoPor { get; private set; }
+    public string Titulo { get; private set; } = null!;
+    public TipoDocumentoReferencia Tipo { get; private set; }
+    public string? Observaciones { get; private set; }
+    public Guid? OrdenTrabajoId { get; private set; }
+
+    public void ActualizarInformacion(string titulo, TipoDocumentoReferencia tipo, string? observaciones, Guid? ordenTrabajoId)
+    {
+        Titulo = Requerido(titulo, nameof(titulo), 250);
+        Tipo = tipo;
+        Observaciones = Opcional(observaciones, nameof(observaciones), 2000);
+        OrdenTrabajoId = ordenTrabajoId;
+    }
+
+    public void AsociarArchivo(Guid archivoId)
+    {
+        if (archivoId == Guid.Empty) throw new ArgumentException("El archivo es obligatorio.", nameof(archivoId));
+        if (ArchivoId is not null) throw new InvalidOperationException("El documento ya tiene un archivo inmutable asociado.");
+        ArchivoId = archivoId;
+    }
+
+    private static string Requerido(string? valor, string nombre, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+
+    private static string? Opcional(string? valor, string nombre, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
         var limpio = valor.Trim();
         if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
         return limpio;

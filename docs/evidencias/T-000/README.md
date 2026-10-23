@@ -43,6 +43,8 @@ Al completar todos los análisis, la orden pasa a la bandeja de completadas y se
 
 ## Pendientes concretos
 
+- Biblioteca interna de documentos: el contrato de carga, edición de metadatos, descarga autenticada y verificación SHA-256 quedó implementado para informes, hojas de cálculo y formatos. La migración `DocumentosReferenciaPrivadosT000` debe aplicarse contra Supabase antes de importar los originales. Los binarios originales no se incluyen en Git ni se exponen a cuentas CLIENTE.
+
 - Formato oficial de cotización y lista de precios vigente (X02).
 - Formato oficial de orden de trabajo (X03).
 - Plantilla oficial editable del informe con/sin encabezado, reglas de firma y posición del QR (X04).

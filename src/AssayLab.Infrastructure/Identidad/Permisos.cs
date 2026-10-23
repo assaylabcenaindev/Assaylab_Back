@@ -21,11 +21,12 @@ public static class Permisos
     public const string OtCerrar = "OT_CERRAR";
     public const string CorreosReintentar = "CORREOS_REINTENTAR";
     public const string PlantillasGestionar = "PLANTILLAS_GESTIONAR";
+    public const string DocumentosReferenciaGestionar = "DOCUMENTOS_REFERENCIA_GESTIONAR";
 
     public static readonly string[] Todos =
     [
         GestionarUsuarios, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
-        PlantillasGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
+        PlantillasGestionar, DocumentosReferenciaGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
         CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, "OT_TOMAR",
         ResultadoRegistrar, ResultadoCorregir, OtCerrar, "INFORME_REVISAR",
         "INFORME_AUTORIZAR", "INFORME_FIRMAR", "VISTA_PREVIA_ENVIAR", ConsultarAuditoria,

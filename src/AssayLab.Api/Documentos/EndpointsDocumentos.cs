@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Security.Claims;
+using System.Security.Cryptography;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Cotizaciones;
@@ -55,8 +57,164 @@ public static class EndpointsDocumentos
             .Produces<PlantillaDocumentoRespuesta>()
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var referencias = app.MapGroup("/api/v1/documentos-referencia")
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
+            .WithTags("Documentos de referencia");
+        referencias.MapGet("", ListarReferencias)
+            .WithName("ListarDocumentosReferencia")
+            .Produces<IReadOnlyList<DocumentoReferenciaRespuesta>>();
+        referencias.MapPost("", CargarReferencias)
+            .WithName("CargarDocumentosReferencia")
+            .Accepts<IFormFileCollection>("multipart/form-data")
+            .Produces<IReadOnlyList<DocumentoReferenciaRespuesta>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+        referencias.MapPut("/{id:guid}", ActualizarReferencia)
+            .WithName("ActualizarDocumentoReferencia")
+            .Accepts<ActualizarDocumentoReferenciaRequest>("application/json")
+            .Produces<DocumentoReferenciaRespuesta>()
+            .Produces(StatusCodes.Status404NotFound);
+        referencias.MapGet("/{id:guid}/archivo", DescargarReferencia)
+            .WithName("DescargarDocumentoReferencia")
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return app;
     }
+
+    private static async Task<IResult> ListarReferencias(AssayLabDbContext db, CancellationToken ct)
+    {
+        var documentos = await db.DocumentosReferencia.AsNoTracking()
+            .Join(db.ArchivosDocumento.AsNoTracking(), documento => documento.ArchivoId, archivo => archivo.Id,
+                (documento, archivo) => new DocumentoReferenciaRespuesta(
+                    documento.Id, documento.Titulo, documento.Tipo, documento.Observaciones, documento.OrdenTrabajoId,
+                    archivo.Nombre, archivo.TipoContenido, archivo.TamanoBytes, documento.CreadoEn, documento.ActualizadoEn))
+            .OrderByDescending(x => x.CreadoEn)
+            .ToListAsync(ct);
+        return Results.Ok(documentos);
+    }
+
+    private static async Task<IResult> CargarReferencias(
+        IFormFileCollection archivos,
+        TipoDocumentoReferencia tipo,
+        string? observaciones,
+        Guid? ordenTrabajoId,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        ServicioArchivosDocumento almacenamiento,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        if (archivos.Count == 0) return Results.ValidationProblem(new Dictionary<string, string[]> { ["archivos"] = ["Selecciona al menos un archivo."] }, statusCode: 422);
+        if (ordenTrabajoId is not null && !await db.OrdenesTrabajo.AnyAsync(x => x.Id == ordenTrabajoId, ct))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["ordenTrabajoId"] = ["La orden de trabajo indicada no existe."] }, statusCode: 422);
+
+        const long maximoBytes = 25L * 1024 * 1024;
+        foreach (var archivoSubido in archivos)
+        {
+            if (archivoSubido.Length is <= 0 or > maximoBytes)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["archivos"] = ["Cada archivo debe tener entre 1 byte y 25 MB."] }, statusCode: 422);
+            if (TipoContenidoPermitido(Path.GetExtension(archivoSubido.FileName).ToLowerInvariant()) is null)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["archivos"] = ["Solo se aceptan PDF, XLS y XLSX."] }, statusCode: 422);
+        }
+        var creados = new List<(DocumentoReferencia Documento, ArchivoDocumento Archivo)>();
+        try
+        {
+            foreach (var archivoSubido in archivos)
+            {
+                var extension = Path.GetExtension(archivoSubido.FileName).ToLowerInvariant();
+                var tipoContenido = TipoContenidoPermitido(extension)!;
+
+                await using var origen = archivoSubido.OpenReadStream();
+                await using var buffer = new MemoryStream();
+                await origen.CopyToAsync(buffer, ct);
+                var contenido = buffer.ToArray();
+                var documento = new DocumentoReferencia(usuarioId, TituloDesdeNombre(archivoSubido.FileName), tipo, observaciones, ordenTrabajoId);
+                var archivo = new ArchivoDocumento(
+                    CategoriaDocumento.Referencia, nameof(DocumentoReferencia), documento.Id, usuarioId, null,
+                    NombreSeguro(archivoSubido.FileName, extension), tipoContenido,
+                    $"referencias/{documento.Id:N}/{Guid.CreateVersion7():N}{extension}",
+                    Convert.ToHexStringLower(SHA256.HashData(contenido)), contenido.LongLength);
+                documento.AsociarArchivo(archivo.Id);
+                await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+                db.DocumentosReferencia.Add(documento);
+                db.ArchivosDocumento.Add(archivo);
+                creados.Add((documento, archivo));
+                auditoria.Registrar(new EventoAuditoriaNegocio("DocumentoReferencia", documento.Id.ToString(), "DOCUMENTO_REFERENCIA_CARGADO", "OK"));
+            }
+            await db.SaveChangesAsync(ct);
+            return Results.Created("/api/v1/documentos-referencia", creados.Select(x => Respuesta(x.Documento, x.Archivo)).ToArray());
+        }
+        catch (ArgumentException ex)
+        {
+            foreach (var (_, archivo) in creados) await almacenamiento.EliminarSiExisteAsync(archivo, ct);
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["documento"] = [ex.Message] }, statusCode: 422);
+        }
+        catch
+        {
+            foreach (var (_, archivo) in creados) await almacenamiento.EliminarSiExisteAsync(archivo, ct);
+            throw;
+        }
+    }
+
+    private static async Task<IResult> ActualizarReferencia(
+        Guid id,
+        ActualizarDocumentoReferenciaRequest request,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        var documento = await db.DocumentosReferencia.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (documento is null) return Results.NotFound();
+        if (request.OrdenTrabajoId is not null && !await db.OrdenesTrabajo.AnyAsync(x => x.Id == request.OrdenTrabajoId, ct))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["ordenTrabajoId"] = ["La orden de trabajo indicada no existe."] }, statusCode: 422);
+        try
+        {
+            documento.ActualizarInformacion(request.Titulo, request.Tipo, request.Observaciones, request.OrdenTrabajoId);
+            auditoria.Registrar(new EventoAuditoriaNegocio("DocumentoReferencia", id.ToString(), "DOCUMENTO_REFERENCIA_EDITADO", "OK"));
+            await db.SaveChangesAsync(ct);
+            var archivo = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == documento.ArchivoId, ct);
+            return Results.Ok(Respuesta(documento, archivo));
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["documento"] = [ex.Message] }, statusCode: 422);
+        }
+    }
+
+    private static async Task<IResult> DescargarReferencia(Guid id, AssayLabDbContext db, ServicioArchivosDocumento documentos, CancellationToken ct)
+    {
+        var archivoId = await db.DocumentosReferencia.AsNoTracking().Where(x => x.Id == id).Select(x => x.ArchivoId).SingleOrDefaultAsync(ct);
+        if (archivoId is null) return Results.NotFound();
+        try
+        {
+            var resultado = await documentos.LeerVerificadoAsync(archivoId.Value, ct);
+            return resultado is null ? Results.NotFound() : Results.File(resultado.Value.Contenido, resultado.Value.Archivo.TipoContenido, resultado.Value.Archivo.Nombre, enableRangeProcessing: false);
+        }
+        catch (InvalidDataException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "El documento no superó la verificación de integridad.");
+        }
+    }
+
+    private static DocumentoReferenciaRespuesta Respuesta(DocumentoReferencia documento, ArchivoDocumento archivo) =>
+        new(documento.Id, documento.Titulo, documento.Tipo, documento.Observaciones, documento.OrdenTrabajoId,
+            archivo.Nombre, archivo.TipoContenido, archivo.TamanoBytes, documento.CreadoEn, documento.ActualizadoEn);
+
+    private static bool ObtenerUsuarioId(ClaimsPrincipal principal, out Guid usuarioId) => Guid.TryParse(
+        principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out usuarioId);
+
+    private static string? TipoContenidoPermitido(string extension) => extension switch
+    {
+        ".pdf" => "application/pdf",
+        ".xls" => "application/vnd.ms-excel",
+        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _ => null,
+    };
+
+    private static string TituloDesdeNombre(string nombre) => Path.GetFileNameWithoutExtension(nombre).Replace('_', ' ').Trim();
+    private static string NombreSeguro(string nombre, string extension) => string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(nombre)) ? $"documento{extension}" : Path.GetFileName(nombre);
 
     private static async Task<IResult> VistaPreviaPlantilla(
         CrearPlantillaDocumentoRequest? request,
@@ -285,3 +443,15 @@ public sealed record CrearPlantillaDocumentoRequest(
     string ConfiguracionJson,
     TipoPlantillaDocumento Tipo = TipoPlantillaDocumento.Cotizacion);
 public sealed record PlantillaDocumentoRespuesta(Guid Id, TipoPlantillaDocumento Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version);
+public sealed record ActualizarDocumentoReferenciaRequest(string Titulo, TipoDocumentoReferencia Tipo, string? Observaciones, Guid? OrdenTrabajoId);
+public sealed record DocumentoReferenciaRespuesta(
+    Guid Id,
+    string Titulo,
+    TipoDocumentoReferencia Tipo,
+    string? Observaciones,
+    Guid? OrdenTrabajoId,
+    string NombreArchivo,
+    string TipoContenido,
+    long TamanoBytes,
+    DateTime CreadoEn,
+    DateTime ActualizadoEn);

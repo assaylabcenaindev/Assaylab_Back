@@ -47,6 +47,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<NotificacionCorreoFallido> NotificacionesCorreoFallido => Set<NotificacionCorreoFallido>();
     public DbSet<PlantillaDocumento> PlantillasDocumento => Set<PlantillaDocumento>();
     public DbSet<ArchivoDocumento> ArchivosDocumento => Set<ArchivoDocumento>();
+    public DbSet<DocumentoReferencia> DocumentosReferencia => Set<DocumentoReferencia>();
     public DbSet<CuentaPortal> CuentasPortal => Set<CuentaPortal>();
     public DbSet<CuentaPortalCliente> CuentasPortalClientes => Set<CuentaPortalCliente>();
     public DbSet<TokenActivacionPortal> TokensActivacionPortal => Set<TokenActivacionPortal>();
@@ -310,6 +311,18 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.Sha256);
             e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria }).IsUnique();
             e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<DocumentoReferencia>(e =>
+        {
+            e.ToTable("documento_referencia");
+            e.Property(x => x.Titulo).HasMaxLength(250);
+            e.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(50);
+            e.Property(x => x.Observaciones).HasMaxLength(2000);
+            e.HasIndex(x => x.ArchivoId).IsUnique();
+            e.HasIndex(x => new { x.Tipo, x.CreadoEn });
+            e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.ArchivoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<OrdenTrabajo>().WithMany().HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CreadoPor).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<CuentaPortal>(e =>
         {

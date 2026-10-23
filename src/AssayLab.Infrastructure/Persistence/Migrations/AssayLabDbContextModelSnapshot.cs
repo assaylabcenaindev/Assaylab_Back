@@ -547,7 +547,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("nombre");
 
-                    b.Property<Guid>("PlantillaDocumentoId")
+                    b.Property<Guid?>("PlantillaDocumentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("plantilla_documento_id");
 
@@ -592,6 +592,69 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("archivo_documento", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Documentos.DocumentoReferencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("ArchivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("archivo_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("observaciones");
+
+                    b.Property<Guid?>("OrdenTrabajoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("orden_trabajo_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("titulo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArchivoId")
+                        .IsUnique();
+
+                    b.HasIndex("CreadoPor");
+
+                    b.HasIndex("OrdenTrabajoId");
+
+                    b.HasIndex("Tipo", "CreadoEn");
+
+                    b.ToTable("documento_referencia", "assaylab");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Documentos.PlantillaDocumento", b =>
@@ -2566,10 +2629,28 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasOne("AssayLab.Domain.Documentos.PlantillaDocumento", "Plantilla")
                         .WithMany()
                         .HasForeignKey("PlantillaDocumentoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Plantilla");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Documentos.DocumentoReferencia", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Documentos.ArchivoDocumento", null)
+                        .WithMany()
+                        .HasForeignKey("ArchivoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPor")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Plantilla");
+                    b.HasOne("AssayLab.Domain.OrdenesTrabajo.OrdenTrabajo", null)
+                        .WithMany()
+                        .HasForeignKey("OrdenTrabajoId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Formulas.FormulaVariable", b =>
