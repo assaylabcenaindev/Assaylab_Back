@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-10-23T00:00:00Z",
+      "ultima_actividad_utc": "2026-10-23T17:00:00Z",
       "cerrada_utc": null,
-      "nota": "Publicados BE@ae8b3fa y FE@4507c82: se revisaron 10 PDF, 10 XLS en modo lectura y un XLSX; se integraron fórmulas versionadas derivadas, catálogo actualizado y vista previa PDF con documentos registrados. Continúa la mejora de trazabilidad de captura directa/calculada y órdenes completas sin alterar históricos. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
+      "nota": "La migración DocumentosReferenciaPrivadosT000 quedó aplicada en Supabase y se importaron 21/21 fuentes: 10 PDF, 10 XLS y un XLSX, sin duplicados y con SHA-256 individual. Los binarios permanecen en almacenamiento privado local fuera de Git; la metadata está en Supabase. Continúa la integración funcional sin alterar históricos. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
     },
     {
       "tarea": "T-008",

@@ -5,14 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-var parametros = Argumentos.Parsear(args);
-if (parametros.Accion is not "admin-crear")
-    throw new InvalidOperationException("Uso: dotnet run --project src/AssayLab.Provisioning -- admin-crear --email correo --nombre nombre");
-
-var clave = Environment.GetEnvironmentVariable("ASSAYLAB_ADMIN_PASSWORD");
-if (string.IsNullOrWhiteSpace(clave))
-    throw new InvalidOperationException("Defina ASSAYLAB_ADMIN_PASSWORD solo para este proceso. La clave no se acepta como argumento ni se imprime.");
-
 var configuracion = new ConfigurationBuilder()
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables()
@@ -28,7 +20,29 @@ await using var proveedor = servicios.BuildServiceProvider(validateScopes: true)
 await using var alcance = proveedor.CreateAsyncScope();
 var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
 if ((await db.Database.GetPendingMigrationsAsync()).Any())
-    throw new InvalidOperationException("Existen migraciones pendientes. Ejecute AssayLab.DatabaseMigrator antes de aprovisionar usuarios.");
+    throw new InvalidOperationException("Existen migraciones pendientes. Ejecute AssayLab.DatabaseMigrator antes de aprovisionar datos.");
+
+var accion = args.FirstOrDefault();
+if (accion is "documentos-importar")
+{
+    var parametrosImportacion = ArgumentosImportacion.Parsear(args);
+    var resultado = await ImportadorDocumentosReferencia.ImportarAsync(
+        parametrosImportacion.Zip,
+        parametrosImportacion.CreadorEmail,
+        configuracion,
+        alcance.ServiceProvider,
+        CancellationToken.None);
+    Console.WriteLine($"Documentos de referencia procesados: {resultado.Procesados}. Creados: {resultado.Creados}. Ya existentes: {resultado.Omitidos}.");
+    return;
+}
+
+if (accion is not "admin-crear")
+    throw new InvalidOperationException("Uso: admin-crear --email correo --nombre nombre | documentos-importar --zip ruta --creador-email correo");
+
+var parametros = Argumentos.Parsear(args);
+var clave = Environment.GetEnvironmentVariable("ASSAYLAB_ADMIN_PASSWORD");
+if (string.IsNullOrWhiteSpace(clave))
+    throw new InvalidOperationException("Defina ASSAYLAB_ADMIN_PASSWORD solo para este proceso. La clave no se acepta como argumento ni se imprime.");
 
 await SemillaIdentidad.AplicarRolesAsync(proveedor);
 var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();

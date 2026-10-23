@@ -2,6 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-23 — T-000 — FUENTES REALES IMPORTADAS
+
+- Sesión / equipo / rol: `EQUIPO-01-20261022T1857Z-insumos-oficiales` / EQUIPO-01 / implementación.
+- Resultado: migración `DocumentosReferenciaPrivadosT000` aplicada en Supabase; biblioteca interna habilitada e importación idempotente de las fuentes recibidas.
+- Datos importados: 21/21 documentos creados, sin duplicados: 10 PDF, 10 XLS y 1 XLSX; 7.874.226 bytes, 21 archivos no vacíos y 21 huellas SHA-256 únicas.
+- Seguridad: la contraseña se solicitó como entrada oculta y se eliminó del proceso; los documentos originales no ingresaron a Git. La metadata reside en Supabase y los binarios en el almacenamiento privado local configurado para la API.
+- Verificación: `AssayLab.Provisioning` compiló sin advertencias ni errores; 59/59 pruebas unitarias aprobadas; el importador informó 21 creados y 0 existentes.
+- Estado real: T-000 continúa parcial porque faltan X02/X03/X04 editables y la validación institucional de sus campos; la carga de las 21 fuentes recibidas sí está completada.
+- Jira: sin modificar fechas, estimaciones, sprint ni estado.
+
 ## 2026-10-21 — T-040 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261021T1932Z-cierre-tecnico` / EQUIPO-01 / implementación, QA automática y coordinación.
