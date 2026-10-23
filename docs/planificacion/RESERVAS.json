@@ -10,14 +10,14 @@
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales",
       "rol": "IMPLEMENTACION",
-      "alcance": "Inspeccion segura de informes y hojas de calculo entregadas; integrar formatos, formulas y ejemplos sanitizados, mejorar vista previa documental y administracion versionada sin alterar historicos",
+      "alcance": "Inspeccion segura de informes y hojas de calculo entregadas; integrar formatos, formulas y ejemplos sanitizados, mejorar la trazabilidad operativa de captura directa y calculada, vista previa documental y administracion versionada sin alterar historicos",
       "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-10-22T20:02:00Z",
+      "ultima_actividad_utc": "2026-10-23T00:00:00Z",
       "cerrada_utc": null,
-      "nota": "Publicados BE@ae8b3fa y FE@4507c82: se revisaron 10 PDF, 10 XLS en modo lectura y un XLSX; se integraron fórmulas versionadas derivadas, catálogo actualizado y vista previa PDF con documentos registrados. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
+      "nota": "Publicados BE@ae8b3fa y FE@4507c82: se revisaron 10 PDF, 10 XLS en modo lectura y un XLSX; se integraron fórmulas versionadas derivadas, catálogo actualizado y vista previa PDF con documentos registrados. Continúa la mejora de trazabilidad de captura directa/calculada y órdenes completas sin alterar históricos. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
     },
     {
       "tarea": "T-008",
