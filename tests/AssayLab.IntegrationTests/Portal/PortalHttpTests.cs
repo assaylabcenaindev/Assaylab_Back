@@ -631,20 +631,31 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using (var alcance = servicios.CreateScope())
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var caso = await db.CasoEstudioAnalisis.AsNoTracking()
+            var casoEstudioId = await db.CasoEstudioAnalisis.AsNoTracking()
                 .Where(x => x.CasoEstudio.Activo)
                 .GroupBy(x => x.CasoEstudioId)
-                .Where(x => x.Count() >= 2)
-                .Select(x => new { CasoEstudioId = x.Key, AnalisisIds = x.Select(y => y.AnalisisId).Take(2).ToArray() })
+                .Where(x => x.Count() >= 2 && x.Any(y => !y.Analisis.TieneFormula))
+                .Select(x => x.Key)
                 .FirstAsync();
-            var analisis = await db.Analisis.AsNoTracking()
-                .Where(x => caso.AnalisisIds.Contains(x.Id))
-                .OrderBy(x => x.Codigo)
-                .Select(x => new JsonAnalisisCatalogo(
-                    x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia))
+            var analisis = await db.CasoEstudioAnalisis.AsNoTracking()
+                .Where(x => x.CasoEstudioId == casoEstudioId)
+                .OrderBy(x => x.Analisis.Codigo)
+                .Select(x => new
+                {
+                    Catalogo = new JsonAnalisisCatalogo(
+                        x.Analisis.Id,
+                        x.Analisis.Codigo,
+                        x.Analisis.Nombre,
+                        x.Analisis.Tipo.ToString(),
+                        x.Analisis.MetodoNorma,
+                        x.Analisis.Unidad,
+                        x.Analisis.Referencia),
+                    x.Analisis.TieneFormula,
+                })
                 .ToListAsync();
-            analisisDirectoId = analisis[0].Id;
-            analisisFormula = analisis[1];
+            var analisisDirecto = analisis.First(x => !x.TieneFormula).Catalogo;
+            analisisDirectoId = analisisDirecto.Id;
+            analisisFormula = analisis.First(x => x.Catalogo.Id != analisisDirectoId).Catalogo;
         }
 
         var actualizar = await direccion.PutAsJsonAsync($"/api/v1/catalogo/analisis/{analisisFormula.Id}", new
