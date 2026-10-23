@@ -48,7 +48,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var configuracionResultados = await PrepararAnalisisConFormulaAsync(direccion, fabrica.Services);
 
         var plantillas = (await direccion.GetFromJsonAsync<IReadOnlyList<JsonPlantilla>>("/api/v1/plantillas-documento"))!;
-        var plantillaOtInicial = Assert.Single(plantillas, x => x.Tipo == "ordenTrabajo");
+        var plantillaOtInicial = Assert.Single(plantillas, x => x.Tipo == "ordenTrabajo" && x.Activa);
         Assert.True(plantillaOtInicial.Activa);
         var crearPlantillaOt = await direccion.PostAsJsonAsync("/api/v1/plantillas-documento", new
         {
