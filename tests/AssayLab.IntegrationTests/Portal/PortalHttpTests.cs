@@ -58,7 +58,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         });
         Assert.Equal(HttpStatusCode.Created, crearPlantillaOt.StatusCode);
         var plantillaOtV2 = (await crearPlantillaOt.Content.ReadFromJsonAsync<JsonPlantilla>())!;
-        Assert.Equal(2, plantillaOtV2.NumeroVersion);
+        Assert.Equal(plantillaOtInicial.NumeroVersion + 1, plantillaOtV2.NumeroVersion);
         Assert.Equal(HttpStatusCode.OK, (await direccion.PostAsync($"/api/v1/plantillas-documento/{plantillaOtV2.Id}/activar", null)).StatusCode);
 
         var procesoA = await CrearYEmitirAsync(

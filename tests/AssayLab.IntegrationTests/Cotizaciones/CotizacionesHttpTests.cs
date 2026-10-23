@@ -311,7 +311,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         });
         Assert.Equal(HttpStatusCode.Created, crearPlantilla.StatusCode);
         var plantillaV2 = (await crearPlantilla.Content.ReadFromJsonAsync<JsonPlantilla>())!;
-        Assert.Equal(2, plantillaV2.NumeroVersion);
+        Assert.Equal(plantillaInicial.NumeroVersion + 1, plantillaV2.NumeroVersion);
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/v1/plantillas-documento/{plantillaV2.Id}/activar", null)).StatusCode);
 
         await AutenticarAsync(cliente, secretaria.Email!);
