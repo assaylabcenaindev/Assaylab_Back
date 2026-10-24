@@ -3,21 +3,21 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-000",
-      "jira": "GS-51, GS-59, GS-64",
+      "tarea": "T-000, T-042, T-050, T-052",
+      "jira": "GS-35, GS-36, GS-39, GS-40, GS-41, GS-44, GS-45, GS-51, GS-59, GS-64",
       "estado": "ACTIVA",
       "agente": "integracion-insumos-oficiales",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales",
       "rol": "IMPLEMENTACION",
-      "alcance": "Inspeccion segura de informes y hojas de calculo entregadas; integrar formatos, formulas y ejemplos sanitizados, mejorar la trazabilidad operativa de captura directa y calculada, vista previa documental y administracion versionada sin alterar historicos",
+      "alcance": "Integracion funcional de los 21 insumos oficiales en catalogo, formulas y flujo de resultados; revision tecnica, firma propia, autorizacion, emision final inmutable con QR, anulacion versionada, correo local seguro y descarga aislada en portal sin alterar historicos",
       "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CI:BE", "CI:FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CONTRATO:informes", "CONTRATO:portal", "CONTRATO:correo", "SHARED-BE", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-10-23T17:00:00Z",
+      "ultima_actividad_utc": "2026-10-24T00:47:33Z",
       "cerrada_utc": null,
-      "nota": "La migración DocumentosReferenciaPrivadosT000 quedó aplicada en Supabase y se importaron 21/21 fuentes: 10 PDF, 10 XLS y un XLSX, sin duplicados y con SHA-256 individual. Los binarios permanecen en almacenamiento privado local fuera de Git; la metadata está en Supabase. Continúa la integración funcional sin alterar históricos. Faltan formatos institucionales editables X02/X03/X04 y su validación; Jira conserva estado, fechas y pertenencia sin cambios."
+      "nota": "Los 21/21 insumos fueron inspeccionados en modo lectura y su estructura quedó derivada sin versionar binarios ni datos personales. La biblioteca de referencia se retiró del producto; continúa su integración funcional en el flujo real de informes. Jira no estuvo accesible desde las superficies conectadas el 2026-10-24; no se alteran estados, fechas, estimaciones ni sprints. Faltan formatos institucionales editables X02/X03/X04, validación institucional y dependencias externas de SES/dominio."
     },
     {
       "tarea": "T-008",
