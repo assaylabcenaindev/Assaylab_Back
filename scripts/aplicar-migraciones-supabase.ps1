@@ -42,14 +42,25 @@ try {
     }
     if ($null -eq $adminConnection) { throw 'Supabase rechazó la clave en los tres intentos.' }
 
-    $migratorPassword = Read-SecretText 'Clave actual de assaylab_migrator'
-    $migratorConnection = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
-    $migratorOwnershipConnection = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
-    $migratorConnection['Options'] = '-c role=assaylab_owner'
+    $migratorConnection = $null
+    $migratorOwnershipConnection = $null
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $migratorPassword = Read-SecretText "Clave actual de assaylab_migrator (intento $attempt de 3)"
+        $candidateOwnership = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
+        $env:ConnectionStrings__AssayLab = $candidateOwnership.ConnectionString
+        dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-esperar
+        if ($LASTEXITCODE -eq 0) {
+            $migratorOwnershipConnection = $candidateOwnership
+            $migratorConnection = New-ConnectionBuilder "assaylab_migrator.$SupabaseProjectRef" $migratorPassword
+            $migratorConnection['Options'] = '-c role=assaylab_owner'
+            break
+        }
+        $migratorPassword = $null
+        if ($attempt -eq 3) { throw 'No fue posible autenticar assaylab_migrator después de tres intentos.' }
+        Write-Warning 'No se pudo autenticar assaylab_migrator. Comprueba la clave actual; no se han aplicado migraciones nuevas.'
+    }
 
     $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.ConnectionString
-    dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-esperar
-    if ($LASTEXITCODE -ne 0) { throw 'No está disponible el rol assaylab_migrator.' }
     dotnet run --project src/AssayLab.DatabaseMigrator -- propiedad-normalizar
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo normalizar la propiedad de objetos del migrador.' }
 

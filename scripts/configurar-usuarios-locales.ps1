@@ -20,6 +20,28 @@ function Read-SecretText {
     }
 }
 
+function Read-ValidatedSecretText {
+    param(
+        [Parameter(Mandatory)][string]$Prompt,
+        [Parameter(Mandatory)][int]$MinimumLength,
+        [switch]$RequireComplexity,
+        [string]$DifferentFrom
+    )
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $candidate = Read-SecretText "$Prompt (intento $attempt de 3)"
+        $valid = $candidate.Length -ge $MinimumLength -and
+            (-not $DifferentFrom -or $candidate -ne $DifferentFrom)
+        if ($RequireComplexity) {
+            $valid = $valid -and $candidate -cmatch '[a-z]' -and $candidate -cmatch '[A-Z]' -and
+                $candidate -match '[0-9]' -and $candidate -match '[^a-zA-Z0-9]'
+        }
+        if ($valid) { return $candidate }
+        $candidate = $null
+        if ($attempt -eq 3) { throw "$Prompt no cumple los requisitos después de tres intentos." }
+        Write-Warning "$Prompt no cumple los requisitos. No se ha modificado la base de datos."
+    }
+}
+
 Write-Warning "Este comando ya no crea usuarios locales ni restablece claves al iniciar la API."
 if ($SupabaseProjectRef) {
     $adminConnection = $null
@@ -49,12 +71,25 @@ if ($SupabaseProjectRef) {
     }
 }
 else {
-    $adminConnection = Read-SecretText "Connection string Npgsql administrativa (formato Host=...; no URL)"
+    $adminConnection = $null
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $candidateConnection = Read-SecretText "Connection string Npgsql administrativa (intento $attempt de 3; formato Host=...; no URL)"
+        $env:ConnectionStrings__AssayLab = $candidateConnection
+        dotnet run --project src/AssayLab.DatabaseMigrator -- conexion-verificar
+        Remove-Item Env:ConnectionStrings__AssayLab -ErrorAction SilentlyContinue
+        if ($LASTEXITCODE -eq 0) {
+            $adminConnection = $candidateConnection
+            break
+        }
+        $candidateConnection = $null
+        if ($attempt -eq 3) { throw 'No fue posible autenticar la conexión administrativa después de tres intentos.' }
+        Write-Warning 'La conexión fue rechazada. Comprueba host, usuario y clave antes del siguiente intento.'
+    }
 }
-$jwt = Read-SecretText "Clave JWT aleatoria (minimo 32 caracteres)"
-$migratorPassword = Read-SecretText "Clave nueva del rol assaylab_migrator"
-$appPassword = Read-SecretText "Clave nueva del rol assaylab_app"
-$adminPassword = Read-SecretText "Clave inicial segura del administrador"
+$jwt = Read-ValidatedSecretText "Clave JWT aleatoria" 32
+$migratorPassword = Read-ValidatedSecretText "Clave nueva del rol assaylab_migrator" 16
+$appPassword = Read-ValidatedSecretText "Clave nueva del rol assaylab_app" 16 -DifferentFrom $migratorPassword
+$adminPassword = Read-ValidatedSecretText "Clave inicial segura del administrador" 12 -RequireComplexity
 if ([string]::IsNullOrWhiteSpace($adminConnection) -or [string]::IsNullOrWhiteSpace($jwt) -or
     [string]::IsNullOrWhiteSpace($migratorPassword) -or [string]::IsNullOrWhiteSpace($appPassword) -or
     [string]::IsNullOrWhiteSpace($adminPassword)) {

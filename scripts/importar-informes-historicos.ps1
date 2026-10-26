@@ -1,7 +1,8 @@
 param(
     [string]$Manifest = 'output/private-informes/manifest.json',
     [string]$ApiBase = 'http://127.0.0.1:5087',
-    [string]$CorreoAdmin
+    [string]$CorreoAdmin,
+    [ValidateRange(1, 3)][int]$MaxIntentosLogin = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,15 +18,45 @@ if ($uriBase.Scheme -ne 'https' -and -not ($uriBase.Scheme -eq 'http' -and $uriB
 $registros = @(Get-Content -LiteralPath $rutaManifest -Raw -Encoding utf8 | ConvertFrom-Json)
 if ($registros.Count -eq 0) { throw 'El manifiesto está vacío.' }
 if (-not $CorreoAdmin) { $CorreoAdmin = Read-Host 'Correo de administrador de AssayLab' }
-$claveSegura = Read-Host 'Clave del administrador (no se muestra)' -AsSecureString
-$puntero = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($claveSegura)
+
 try {
-    $clave = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($puntero)
-    $login = Invoke-RestMethod -Method Post -Uri "$ApiBase/api/v1/auth/login" -ContentType 'application/json' -Body (@{ email = $CorreoAdmin; clave = $clave } | ConvertTo-Json -Compress)
+    Invoke-WebRequest -Method Get -Uri "$ApiBase/health/ready" -TimeoutSec 15 | Out-Null
 }
-finally {
-    $clave = $null
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($puntero)
+catch {
+    throw 'La API todavía no está lista. Verifica las migraciones y /health/ready antes de importar.'
+}
+
+$login = $null
+for ($intento = 1; $intento -le $MaxIntentosLogin; $intento++) {
+    $claveSegura = Read-Host "Clave del administrador (intento $intento de $MaxIntentosLogin; no se muestra)" -AsSecureString
+    $puntero = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($claveSegura)
+    try {
+        $clave = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($puntero)
+        $login = Invoke-RestMethod -Method Post -Uri "$ApiBase/api/v1/auth/login" -ContentType 'application/json' `
+            -Body (@{ email = $CorreoAdmin; clave = $clave } | ConvertTo-Json -Compress) -TimeoutSec 15
+        break
+    }
+    catch {
+        $codigo = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+        if ($codigo -ne 401) {
+            throw "No se pudo iniciar sesión (HTTP $codigo). No se importó ningún informe."
+        }
+        if ($intento -eq $MaxIntentosLogin) {
+            throw "Credenciales rechazadas en $MaxIntentosLogin intentos. No se importó ningún informe; evita nuevos intentos seguidos si la cuenta está bloqueada."
+        }
+        $restantes = $MaxIntentosLogin - $intento
+        $unidad = if ($restantes -eq 1) { 'intento' } else { 'intentos' }
+        Write-Warning "Credenciales no válidas. Quedan $restantes $unidad; todavía no se importó ningún informe."
+    }
+    finally {
+        $clave = $null
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($puntero)
+        $claveSegura.Dispose()
+    }
+}
+if (-not $login.accessToken) { throw 'La API no entregó una sesión válida. No se importó ningún informe.' }
+if ($login.usuario.roles -notcontains 'ADMIN' -or $login.usuario.permisos -notcontains 'DOCUMENTOS_REFERENCIA_GESTIONAR') {
+    throw 'La cuenta autenticada no tiene permisos para importar informes históricos.'
 }
 $cabeceras = @{ Authorization = "Bearer $($login.accessToken)" }
 $creados = 0
