@@ -17,6 +17,7 @@ public sealed class AuditoriaInterceptor(
     private static readonly string[] CamposSensiblesExcluidos =
     [
         "contrasena", "password", "token", "secret", "apikey", "clave", "firma", "securitystamp", "concurrencystamp",
+        "pdforiginal", "datostranscritosjson", "datosantesjson", "datosdespuesjson",
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web)

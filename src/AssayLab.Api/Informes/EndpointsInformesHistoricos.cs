@@ -1,0 +1,263 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AssayLab.Domain.Informes;
+using AssayLab.Domain.Portal;
+using AssayLab.Domain.Solicitudes;
+using AssayLab.Infrastructure.Identidad;
+using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace AssayLab.Api.Informes;
+
+public static class EndpointsInformesHistoricos
+{
+    public static IEndpointRouteBuilder MapearInformesHistoricos(this IEndpointRouteBuilder app)
+    {
+        var internos = app.MapGroup("/api/v1/informes-historicos").WithTags("Informes históricos");
+        internos.MapGet("", Listar).RequireAuthorization("INFORME_REVISAR");
+        internos.MapGet("/{id:guid}", Obtener).RequireAuthorization("INFORME_REVISAR");
+        internos.MapGet("/{id:guid}/revisiones", ListarRevisiones).RequireAuthorization("INFORME_REVISAR");
+        internos.MapGet("/{id:guid}/documento", Descargar).RequireAuthorization("INFORME_REVISAR");
+        internos.MapPost("", Importar)
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
+            .DisableAntiforgery();
+        internos.MapPut("/{id:guid}/transcripcion", ActualizarTranscripcion)
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
+        app.MapPost("/api/v1/clientes-historicos", CrearClienteHistorico)
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
+            .WithTags("Informes históricos");
+        app.MapGet("/api/v1/clientes-historicos", async (AssayLabDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.Clientes.AsNoTracking().Where(x => x.IdentificacionSimulada)
+                .OrderBy(x => x.RazonSocial)
+                .Select(x => new { x.Id, x.RazonSocial })
+                .ToListAsync(ct)))
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
+            .WithTags("Informes históricos");
+
+        var portal = app.MapGroup("/api/v1/portal/informes-historicos")
+            .RequireAuthorization(Permisos.PortalPropio)
+            .RequireAuthorization(p => p.RequireRole("CLIENTE"))
+            .WithTags("Portal");
+        portal.MapGet("", ListarPortal);
+        portal.MapGet("/{id:guid}/documento", DescargarPortal);
+        return app;
+    }
+
+    private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
+    {
+        var informes = await db.InformesHistoricos.AsNoTracking()
+            .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id,
+                (i, c) => new InformeHistoricoResumen(i.Id, i.NumeroOriginal, i.FechaEmisionOriginal,
+                    i.Muestra, c.Id, c.RazonSocial, c.IdentificacionSimulada, i.DatosVerificados, i.PdfSha256))
+            .OrderByDescending(x => x.FechaEmisionOriginal)
+            .ToListAsync(ct);
+        return Results.Ok(informes);
+    }
+
+    private static async Task<IResult> Obtener(Guid id, AssayLabDbContext db, CancellationToken ct)
+    {
+        var informe = await db.InformesHistoricos.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new InformeHistoricoDetalle(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal,
+                x.Muestra, x.ClienteId, x.DatosTranscritosJson, x.DatosVerificados, x.PdfSha256))
+            .SingleOrDefaultAsync(ct);
+        return informe is null ? Results.NotFound() : Results.Ok(informe);
+    }
+
+    private static async Task<IResult> ListarRevisiones(Guid id, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (!await db.InformesHistoricos.AnyAsync(x => x.Id == id, ct)) return Results.NotFound();
+        return Results.Ok(await db.RevisionesInformesHistoricos.AsNoTracking()
+            .Where(x => x.InformeHistoricoId == id)
+            .OrderByDescending(x => x.CreadoEn)
+            .Select(x => new RevisionHistoricaResumen(x.CreadoEn, x.Motivo))
+            .ToListAsync(ct));
+    }
+
+    private static async Task<IResult> Importar(HttpRequest request, ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (!UsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        if (!request.HasFormContentType) return Results.BadRequest();
+        var form = await request.ReadFormAsync(ct);
+        var archivo = form.Files.GetFile("archivo");
+        if (!Guid.TryParse(form["clienteId"], out var clienteId)
+            || !DateOnly.TryParseExact(form["fechaEmisionOriginal"], "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
+            || archivo is null || archivo.Length is < 100 or > 10_000_000)
+            return Invalido("Faltan cliente, fecha o un PDF válido de hasta 10 MB.");
+        if (!await db.Clientes.AnyAsync(x => x.Id == clienteId, ct)) return Invalido("El cliente indicado no existe.");
+        await using var stream = archivo.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        if (await db.InformesHistoricos.AnyAsync(x => x.PdfSha256 == hash, ct))
+            return Results.Conflict(new { title = "El PDF original ya fue importado." });
+        try
+        {
+            var datos = form["datosTranscritosJson"].ToString();
+            if (string.IsNullOrWhiteSpace(datos)) datos = "{}";
+            using var json = JsonDocument.Parse(datos);
+            if (json.RootElement.ValueKind != JsonValueKind.Object) return Invalido("La transcripción debe ser un objeto JSON.");
+            var informe = new InformeHistorico(clienteId, form["numeroOriginal"].ToString(), fecha,
+                form["muestra"].ToString(), bytes, usuarioId, datos);
+            db.InformesHistoricos.Add(informe);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/informes-historicos/{informe.Id}", new { informe.Id, informe.PdfSha256 });
+        }
+        catch (Exception ex) when (ex is ArgumentException or JsonException)
+        {
+            return Invalido("Los metadatos del informe no son válidos.");
+        }
+        catch (DbUpdateException)
+        {
+            return Results.Conflict(new { title = "El PDF original ya fue importado." });
+        }
+    }
+
+    private static async Task<IResult> ActualizarTranscripcion(Guid id, TranscripcionHistoricaRequest request,
+        ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (!UsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var informe = await db.InformesHistoricos.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (informe is null) return Results.NotFound();
+        try
+        {
+            using var json = JsonDocument.Parse(request.DatosTranscritosJson);
+            if (json.RootElement.ValueKind != JsonValueKind.Object) return Invalido("La transcripción debe ser un objeto JSON.");
+            if (request.Verificados && (!json.RootElement.TryGetProperty("resultados", out var resultados)
+                || resultados.ValueKind != JsonValueKind.Array || resultados.GetArrayLength() == 0))
+                return Invalido("Registra al menos un resultado antes de confirmar la transcripción.");
+            var anterior = informe.DatosTranscritosJson;
+            informe.ActualizarTranscripcion(request.DatosTranscritosJson, request.Verificados);
+            db.RevisionesInformesHistoricos.Add(new RevisionInformeHistorico(id, usuarioId, anterior,
+                request.DatosTranscritosJson, request.Motivo));
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        }
+        catch (Exception ex) when (ex is ArgumentException or JsonException)
+        {
+            return Invalido("La transcripción o el motivo no son válidos.");
+        }
+    }
+
+    private static async Task<IResult> CrearClienteHistorico(ClienteHistoricoRequest request,
+        AssayLabDbContext db, UserManager<UsuarioAssayLab> usuarios, CancellationToken ct)
+    {
+        var nombre = request.RazonSocial?.Trim();
+        if (string.IsNullOrWhiteSpace(nombre) || nombre.Length > 250)
+            return Invalido("El nombre del cliente debe tener entre 1 y 250 caracteres.");
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(nombre.ToUpperInvariant()));
+        var identificacion = "999" + (BitConverter.ToUInt64(hash, 0) % 10_000_000_000UL).ToString("D10");
+        var cliente = await db.Clientes.SingleOrDefaultAsync(x => x.Identificacion == identificacion, ct);
+        if (cliente is not null && (!cliente.IdentificacionSimulada
+            || !string.Equals(cliente.RazonSocial, nombre, StringComparison.OrdinalIgnoreCase)))
+            return Results.Conflict(new { title = "El identificador de demostración ya está ocupado." });
+
+        UsuarioAssayLab? usuario = null;
+        if (!string.IsNullOrWhiteSpace(request.CorreoCuentaPortal))
+        {
+            usuario = await usuarios.FindByEmailAsync(request.CorreoCuentaPortal.Trim());
+            if (usuario is null || !usuario.EmailConfirmed || usuario.PasswordHash is null)
+                return Invalido("La cuenta de portal indicada no está activa como cliente.");
+            var roles = await usuarios.GetRolesAsync(usuario);
+            if (roles.Count != 1 || roles[0] != "CLIENTE")
+                return Invalido("La cuenta debe tener únicamente el rol CLIENTE.");
+        }
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        if (cliente is null)
+        {
+            cliente = new Cliente(identificacion, nombre,
+                $"historico-{Convert.ToHexStringLower(hash.AsSpan(0, 6))}@example.invalid",
+                identificacionSimulada: true);
+            db.Clientes.Add(cliente);
+            await db.SaveChangesAsync(ct);
+        }
+        if (usuario is not null)
+        {
+            var cuenta = await db.CuentasPortal.SingleOrDefaultAsync(x => x.UsuarioId == usuario.Id, ct);
+            if (cuenta is null)
+            {
+                cuenta = new CuentaPortal(usuario.Id);
+                db.CuentasPortal.Add(cuenta);
+            }
+            cuenta.Activar(DateTime.UtcNow);
+            await db.SaveChangesAsync(ct);
+            if (!await db.CuentasPortalClientes.AnyAsync(x => x.CuentaPortalId == cuenta.Id && x.ClienteId == cliente.Id, ct))
+                db.CuentasPortalClientes.Add(new CuentaPortalCliente(cuenta.Id, cliente.Id));
+        }
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+        return Results.Ok(new
+        {
+            cliente.Id,
+            cliente.RazonSocial,
+            cliente.IdentificacionSimulada,
+            PortalAsociado = usuario is not null
+        });
+    }
+
+    private static async Task<IResult> Descargar(Guid id, AssayLabDbContext db, CancellationToken ct) =>
+        await Archivo(id, db, ct, clienteIds: null);
+
+    private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    {
+        var clienteIds = await ClientesPortal(principal, db, ct);
+        if (clienteIds is null) return Results.Unauthorized();
+        var informes = await db.InformesHistoricos.AsNoTracking()
+            .Where(x => clienteIds.Contains(x.ClienteId))
+            .OrderByDescending(x => x.FechaEmisionOriginal)
+            .Select(x => new InformeHistoricoPortal(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal, x.Muestra))
+            .ToListAsync(ct);
+        return Results.Ok(informes);
+    }
+
+    private static async Task<IResult> DescargarPortal(Guid id, ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    {
+        var clienteIds = await ClientesPortal(principal, db, ct);
+        return clienteIds is null ? Results.Unauthorized() : await Archivo(id, db, ct, clienteIds);
+    }
+
+    private static async Task<IResult> Archivo(Guid id, AssayLabDbContext db, CancellationToken ct, Guid[]? clienteIds)
+    {
+        var consulta = db.InformesHistoricos.AsNoTracking().Where(x => x.Id == id);
+        if (clienteIds is not null) consulta = consulta.Where(x => clienteIds.Contains(x.ClienteId));
+        var informe = await consulta.SingleOrDefaultAsync(ct);
+        if (informe is null) return Results.NotFound();
+        if (!CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(informe.PdfSha256), SHA256.HashData(informe.PdfOriginal)))
+            return Results.Problem(statusCode: 409, title: "El documento no superó la verificación de integridad.");
+        return Results.File(informe.PdfOriginal, "application/pdf", $"informe-historico-{informe.Id:N}.pdf",
+            enableRangeProcessing: false);
+    }
+
+    private static async Task<Guid[]?> ClientesPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (!UsuarioId(principal, out var usuarioId)) return null;
+        var cuenta = await db.CuentasPortal.AsNoTracking()
+            .Where(x => x.UsuarioId == usuarioId && x.ActivadaEn != null)
+            .Select(x => (Guid?)x.Id).SingleOrDefaultAsync(ct);
+        return cuenta is null ? null : await db.CuentasPortalClientes.AsNoTracking()
+            .Where(x => x.CuentaPortalId == cuenta.Value).Select(x => x.ClienteId).ToArrayAsync(ct);
+    }
+
+    private static bool UsuarioId(ClaimsPrincipal principal, out Guid id) => Guid.TryParse(
+        principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out id);
+
+    private static IResult Invalido(string mensaje) => Results.ValidationProblem(
+        new Dictionary<string, string[]> { ["informe"] = [mensaje] }, statusCode: 422);
+}
+
+public sealed record InformeHistoricoResumen(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal,
+    string Muestra, Guid ClienteId, string ClienteNombre, bool IdentificacionSimulada, bool DatosVerificados, string PdfSha256);
+public sealed record InformeHistoricoDetalle(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal,
+    string Muestra, Guid ClienteId, string DatosTranscritosJson, bool DatosVerificados, string PdfSha256);
+public sealed record InformeHistoricoPortal(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal, string Muestra);
+public sealed record TranscripcionHistoricaRequest(string DatosTranscritosJson, bool Verificados, string Motivo);
+public sealed record ClienteHistoricoRequest(string RazonSocial, string? CorreoCuentaPortal);
+public sealed record RevisionHistoricaResumen(DateTime CreadaEn, string Motivo);

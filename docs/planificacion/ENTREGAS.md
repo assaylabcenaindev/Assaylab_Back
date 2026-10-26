@@ -2,6 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-25 — T-000 / T-050 / T-052 — IMPORTACIÓN HISTÓRICA PREPARADA
+
+- Se implementó un registro separado para informes originales emitidos fuera de AssayLab: PDF en PostgreSQL con SHA-256, fecha/número/muestra originales y cliente asociado. La transcripción de resultados se puede corregir con motivo e historial; el PDF original permanece inmutable.
+- La interfaz interna permite registrar clientes con identificación simulada explícita cuando la fuente carece de una verificable, asociar una cuenta CLIENTE ya existente, importar el PDF y editar resultados. El portal solo consulta y descarga informes vinculados a su propia cuenta.
+- Se preparó un manifiesto **privado local** de diez informes originales recibidos. Los PDF, nombres y metadatos no forman parte del repositorio ni de esta evidencia. La migración y la importación en Supabase siguen pendientes de ejecución con las credenciales administrativas del usuario; no se afirma que los diez registros estén cargados.
+- Verificación local: compilación .NET Release sin errores, 62 pruebas unitarias, compilación Angular, 130 pruebas de frontend, formato .NET, migración EF sin cambios pendientes y control preventivo de seguridad. La prueba de integración de PostgreSQL para aislamiento del portal está implementada, pero no se pudo ejecutar localmente porque Testcontainers requiere un motor Docker disponible.
+- Alcance: los PDF históricos conservan su procedencia original. Su registro no equivale a órdenes, resultados o informes emitidos dentro del flujo de AssayLab. La reconstrucción estructurada de cada proceso y la validación humana de resultados/formulaciones permanecen pendientes.
+
 ## 2026-10-23 — T-000 / T-042 / T-050 — FUENTES CONVERTIDAS A FLUJO OPERATIVO
 
 - Resultado: los documentos recibidos dejaron de tratarse como una biblioteca visible y pasan a funcionar como especificación del producto. Se retiraron la ruta, interfaz e importador de documentos de referencia.

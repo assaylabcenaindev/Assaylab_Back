@@ -11,14 +11,15 @@ public enum TipoSuperficie { Viva, Inerte }
 public sealed class Cliente : Entidad
 {
     private Cliente() { }
-    public Cliente(string identificacion, string razonSocial, string? email = null, string? telefono = null, string? direccion = null, string? celular = null)
-    { Identificacion = Normalizar(identificacion); RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = Limpiar(email); Telefono = Limpiar(telefono); Direccion = Limpiar(direccion); Celular = Limpiar(celular); }
+    public Cliente(string identificacion, string razonSocial, string? email = null, string? telefono = null, string? direccion = null, string? celular = null, bool identificacionSimulada = false)
+    { Identificacion = Normalizar(identificacion); RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = Limpiar(email); Telefono = Limpiar(telefono); Direccion = Limpiar(direccion); Celular = Limpiar(celular); IdentificacionSimulada = identificacionSimulada; }
     public string Identificacion { get; private set; } = null!;
     public string RazonSocial { get; private set; } = null!;
     public string? Email { get; private set; }
     public string? Telefono { get; private set; }
     public string? Direccion { get; private set; }
     public string? Celular { get; private set; }
+    public bool IdentificacionSimulada { get; private set; }
     public ICollection<Solicitud> Solicitudes { get; } = [];
     public void Actualizar(string razonSocial, string? email, string? telefono, string? direccion, string? celular = null) { RazonSocial = Requerido(razonSocial, nameof(razonSocial)); Email = Limpiar(email); Telefono = Limpiar(telefono); Direccion = Limpiar(direccion); Celular = Limpiar(celular); }
     public static string Normalizar(string valor) { var v = valor?.Trim().Replace("-", "", StringComparison.Ordinal) ?? ""; if (v.Length is < 10 or > 13 || !v.All(char.IsDigit)) throw new ArgumentException("La identificación debe contener entre 10 y 13 dígitos.", nameof(valor)); return v; }

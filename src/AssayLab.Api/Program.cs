@@ -170,6 +170,7 @@ app.MapearProcesos();
 app.MapearFormulas();
 app.MapearResultados();
 app.MapearInformes();
+app.MapearInformesHistoricos();
 
 if (app.Environment.IsDevelopment()
     && app.Configuration.GetValue<bool>("Catalogo:SemillaDesarrollo:Habilitada")

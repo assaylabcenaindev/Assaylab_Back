@@ -64,6 +64,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<CorreccionResultado> CorreccionesResultado => Set<CorreccionResultado>();
     public DbSet<InformeResultados> InformesResultados => Set<InformeResultados>();
     public DbSet<RevisionInforme> RevisionesInforme => Set<RevisionInforme>();
+    public DbSet<InformeHistorico> InformesHistoricos => Set<InformeHistorico>();
+    public DbSet<RevisionInformeHistorico> RevisionesInformesHistoricos => Set<RevisionInformeHistorico>();
     public DbSet<FirmaUsuario> FirmasUsuario => Set<FirmaUsuario>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -167,6 +169,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Telefono).HasMaxLength(50);
             e.Property(x => x.Celular).HasMaxLength(50);
             e.Property(x => x.Direccion).HasMaxLength(500);
+            e.Property(x => x.IdentificacionSimulada).HasDefaultValue(false);
             e.HasIndex(x => x.Identificacion).IsUnique();
         });
         modelBuilder.Entity<Solicitud>(e =>
@@ -510,6 +513,29 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasOne<InformeResultados>().WithMany().HasForeignKey(x => x.InformeId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CreadoPorId).OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<InformeHistorico>(e =>
+        {
+            e.ToTable("informe_historico");
+            e.Property(x => x.NumeroOriginal).HasMaxLength(100);
+            e.Property(x => x.Muestra).HasMaxLength(250);
+            e.Property(x => x.PdfOriginal).HasColumnType("bytea");
+            e.Property(x => x.PdfSha256).HasMaxLength(64);
+            e.Property(x => x.DatosTranscritosJson).HasColumnType("jsonb");
+            e.HasIndex(x => x.PdfSha256).IsUnique();
+            e.HasIndex(x => new { x.ClienteId, x.FechaEmisionOriginal });
+            e.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.ImportadoPorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<RevisionInformeHistorico>(e =>
+        {
+            e.ToTable("revision_informe_historico");
+            e.Property(x => x.DatosAntesJson).HasColumnType("jsonb");
+            e.Property(x => x.DatosDespuesJson).HasColumnType("jsonb");
+            e.Property(x => x.Motivo).HasMaxLength(1000);
+            e.HasIndex(x => new { x.InformeHistoricoId, x.CreadoEn });
+            e.HasOne<InformeHistorico>().WithMany().HasForeignKey(x => x.InformeHistoricoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.ModificadoPorId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<FirmaUsuario>(e =>
         {
             e.ToTable("firma_usuario");
@@ -537,6 +563,19 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             throw new InvalidOperationException("El historial de correcciones es inmutable.");
         if (ChangeTracker.Entries<RevisionInforme>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("El historial de revisión de informes es inmutable.");
+        if (ChangeTracker.Entries<RevisionInformeHistorico>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("El historial de transcripción de informes históricos es inmutable.");
+        foreach (var entrada in ChangeTracker.Entries<InformeHistorico>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            var permitidos = new HashSet<string>
+            {
+                nameof(InformeHistorico.DatosTranscritosJson), nameof(InformeHistorico.DatosVerificados),
+                nameof(InformeHistorico.ActualizadoEn),
+            };
+            if (entrada.State == EntityState.Deleted
+                || entrada.Properties.Any(x => x.IsModified && !permitidos.Contains(x.Metadata.Name)))
+                throw new InvalidOperationException("El informe histórico original es inmutable; solo admite revisión auditada de su transcripción.");
+        }
         if (ChangeTracker.Entries<ArchivoDocumento>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Los documentos emitidos son inmutables y no se pueden modificar ni eliminar.");
 

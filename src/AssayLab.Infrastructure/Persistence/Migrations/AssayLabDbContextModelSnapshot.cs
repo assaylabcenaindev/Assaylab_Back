@@ -917,6 +917,82 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("firma_usuario", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Informes.InformeHistorico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DatosTranscritosJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_transcritos_json");
+
+                    b.Property<bool>("DatosVerificados")
+                        .HasColumnType("boolean")
+                        .HasColumnName("datos_verificados");
+
+                    b.Property<DateOnly>("FechaEmisionOriginal")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_emision_original");
+
+                    b.Property<Guid>("ImportadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importado_por_id");
+
+                    b.Property<string>("Muestra")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("muestra");
+
+                    b.Property<string>("NumeroOriginal")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("numero_original");
+
+                    b.Property<byte[]>("PdfOriginal")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("pdf_original");
+
+                    b.Property<string>("PdfSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("pdf_sha256");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportadoPorId");
+
+                    b.HasIndex("PdfSha256")
+                        .IsUnique();
+
+                    b.HasIndex("ClienteId", "FechaEmisionOriginal");
+
+                    b.ToTable("informe_historico", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Informes.InformeResultados", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1108,6 +1184,59 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasIndex("InformeId", "CreadoEn");
 
                     b.ToTable("revision_informe", "assaylab");
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Informes.RevisionInformeHistorico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DatosAntesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_antes_json");
+
+                    b.Property<string>("DatosDespuesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_despues_json");
+
+                    b.Property<Guid>("InformeHistoricoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("informe_historico_id");
+
+                    b.Property<Guid>("ModificadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_id");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("motivo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModificadoPorId");
+
+                    b.HasIndex("InformeHistoricoId", "CreadoEn");
+
+                    b.ToTable("revision_informe_historico", "assaylab");
                 });
 
             modelBuilder.Entity("AssayLab.Domain.Notificaciones.NotificacionDestinatario", b =>
@@ -1852,6 +1981,12 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(13)
                         .HasColumnType("character varying(13)")
                         .HasColumnName("identificacion");
+
+                    b.Property<bool>("IdentificacionSimulada")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("identificacion_simulada");
 
                     b.Property<string>("RazonSocial")
                         .IsRequired()
@@ -2945,6 +3080,21 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Informes.InformeHistorico", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Solicitudes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("ImportadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Informes.InformeResultados", b =>
                 {
                     b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
@@ -3007,6 +3157,21 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasOne("AssayLab.Domain.Informes.InformeResultados", null)
                         .WithMany()
                         .HasForeignKey("InformeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AssayLab.Domain.Informes.RevisionInformeHistorico", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Informes.InformeHistorico", null)
+                        .WithMany()
+                        .HasForeignKey("InformeHistoricoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
