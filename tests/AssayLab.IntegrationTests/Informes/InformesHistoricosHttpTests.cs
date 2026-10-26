@@ -39,6 +39,12 @@ public sealed class InformesHistoricosHttpTests(PostgreSqlFixture fixture) : ICl
         var cliente = (await respuestaCliente.Content.ReadFromJsonAsync<ClienteCreado>())!;
         Assert.True(cliente.IdentificacionSimulada);
         Assert.True(cliente.PortalAsociado);
+        var respuestaClienteB = await interno.PostAsJsonAsync("/api/v1/clientes-historicos", new
+        {
+            razonSocial = $"Otro cliente de prueba {Guid.CreateVersion7():N}",
+            correoCuentaPortal = clienteB.Email,
+        });
+        Assert.Equal(HttpStatusCode.OK, respuestaClienteB.StatusCode);
 
         var pdf = Encoding.ASCII.GetBytes("%PDF-1.4\n" + new string(' ', 120) + "\n%%EOF\n");
         using var formulario = new MultipartFormDataContent();

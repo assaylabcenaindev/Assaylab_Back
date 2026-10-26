@@ -17,7 +17,8 @@ public sealed class EstadoPersistencia(AssayLabDbContext contexto, ILogger<Estad
             var pendientes = await contexto.Database.GetPendingMigrationsAsync(cancellationToken);
             if (pendientes.Any())
             {
-                logger?.LogWarning("La base de datos aún tiene migraciones pendientes.");
+                logger?.LogWarning("La base de datos aún tiene migraciones pendientes: {Migraciones}.",
+                    string.Join(",", pendientes));
                 return false;
             }
             return true;
