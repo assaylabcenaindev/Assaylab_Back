@@ -47,6 +47,9 @@ try {
             muestra = [string]$registro.muestra
             archivo = Get-Item -LiteralPath $rutaPdf
         }
+        if ($registro.datosTranscritosJson) {
+            $formulario.datosTranscritosJson = [string]$registro.datosTranscritosJson
+        }
         try {
             Invoke-RestMethod -Method Post -Uri "$ApiBase/api/v1/informes-historicos" -Headers $cabeceras -Form $formulario | Out-Null
             $creados++
