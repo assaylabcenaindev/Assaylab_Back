@@ -51,9 +51,12 @@ public static class EndpointsInformesHistoricos
     {
         var informes = await db.InformesHistoricos.AsNoTracking()
             .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id,
-                (i, c) => new InformeHistoricoResumen(i.Id, i.NumeroOriginal, i.FechaEmisionOriginal,
-                    i.Muestra, c.Id, c.RazonSocial, c.IdentificacionSimulada, i.DatosVerificados, i.PdfSha256))
-            .OrderByDescending(x => x.FechaEmisionOriginal)
+                (i, c) => new { Informe = i, Cliente = c })
+            .OrderByDescending(x => x.Informe.FechaEmisionOriginal)
+            .ThenByDescending(x => x.Informe.NumeroOriginal)
+            .Select(x => new InformeHistoricoResumen(x.Informe.Id, x.Informe.NumeroOriginal,
+                x.Informe.FechaEmisionOriginal, x.Informe.Muestra, x.Cliente.Id, x.Cliente.RazonSocial,
+                x.Cliente.IdentificacionSimulada, x.Informe.DatosVerificados, x.Informe.PdfSha256))
             .ToListAsync(ct);
         return Results.Ok(informes);
     }

@@ -48,10 +48,12 @@ Los archivos no se publican como una biblioteca genérica ni se versionan en Git
 ## Comprobación operativa del 2026-10-26
 
 - La API conectada a Supabase respondió `200` en `/health/ready` después de aplicar la migración de informes históricos.
-- El intento inicial de importación terminó en `401` al autenticar ADMIN, antes de crear clientes o subir PDF. Una consulta de solo lectura confirmó `0/10` PDF originales importados y `0` filas transcritas en Supabase.
-- El manifiesto privado conserva los 10 PDF originales y 86 filas de resultados transcritas de forma preliminar. Ninguna fila está marcada como verificada. El manifiesto y los binarios permanecen fuera de Git.
+- El primer intento de autenticación ADMIN fue rechazado con `401`; el segundo intento fue aceptado y la carga continuó sin divulgar la clave.
+- Una comprobación de solo lectura en Supabase confirmó 10 informes importados, 86 filas de resultados transcritas y 10 PDF cuyos bytes y SHA-256 coinciden con los originales. Se conservaron 10 clientes históricos distintos y 2 asociaciones con cuentas del portal.
+- Ninguna transcripción quedó marcada como verificada: los datos extraídos requieren revisión humana antes de usarse como resultados validados. El manifiesto y los binarios privados permanecen fuera de Git.
+- La consulta final del importador encontró un error `500` porque Entity Framework intentaba ordenar una proyección no traducible. La consulta ahora ordena las entidades antes de proyectar el resumen y cuenta con una prueba de regresión HTTP. La carga anterior no se revirtió ni debe repetirse.
 - Los scripts interactivos ahora permiten hasta tres intentos para credenciales rechazadas o claves nuevas inválidas. Se probó el importador contra un servidor local que devolvió tres respuestas `401`: mostró los intentos restantes, terminó sin iniciar la carga y no divulgó ninguna clave. También se probó el límite de tres intentos de validación de la clave inicial de ADMIN.
-- Pendiente: autenticar ADMIN con su clave vigente, ejecutar la importación y comparar los hashes y las transcripciones almacenadas con los originales.
+- Pendiente: revisión humana de las 86 filas transcritas y validación funcional de los informes desde las cuentas internas y del portal asociadas.
 
 ## Pendientes concretos
 

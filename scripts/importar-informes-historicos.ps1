@@ -90,8 +90,13 @@ try {
             else { throw 'Falló la importación de un PDF. Revisa el servicio y el manifiesto privado.' }
         }
     }
-    $lista = @(Invoke-RestMethod -Method Get -Uri "$ApiBase/api/v1/informes-historicos" -Headers $cabeceras)
-    Write-Host "Importación terminada. Nuevos: $creados. Ya existentes: $existentes. Informes visibles: $($lista.Count)."
+    try {
+        $lista = @(Invoke-RestMethod -Method Get -Uri "$ApiBase/api/v1/informes-historicos" -Headers $cabeceras -TimeoutSec 30)
+        Write-Host "Importación terminada. Nuevos: $creados. Ya existentes: $existentes. Informes visibles: $($lista.Count)."
+    }
+    catch {
+        Write-Warning "La carga terminó (nuevos: $creados; ya existentes: $existentes), pero falló la consulta final. Los registros no se deshacen; verifica la API antes de repetir."
+    }
 }
 finally {
     $cabeceras.Authorization = $null

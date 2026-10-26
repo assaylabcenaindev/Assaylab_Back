@@ -58,6 +58,11 @@ public sealed class InformesHistoricosHttpTests(PostgreSqlFixture fixture) : ICl
         Assert.Equal(HttpStatusCode.Created, respuestaImportacion.StatusCode);
         var informe = (await respuestaImportacion.Content.ReadFromJsonAsync<InformeCreado>())!;
 
+        var visiblesInternos = await interno.GetFromJsonAsync<InformeInterno[]>("/api/v1/informes-historicos");
+        var listado = Assert.Single(visiblesInternos!, x => x.Id == informe.Id);
+        Assert.Equal("HIST-TEST-001", listado.NumeroOriginal);
+        Assert.Equal(cliente.Id, listado.ClienteId);
+
         var visiblesA = await portalA.GetFromJsonAsync<InformePortal[]>("/api/v1/portal/informes-historicos");
         Assert.Equal(informe.Id, Assert.Single(visiblesA!).Id);
         var visiblesB = await portalB.GetFromJsonAsync<InformePortal[]>("/api/v1/portal/informes-historicos");
@@ -112,6 +117,7 @@ public sealed class InformesHistoricosHttpTests(PostgreSqlFixture fixture) : ICl
     private const string Clave = "ClaveLocalPrueba!2026";
     private sealed record ClienteCreado(Guid Id, bool IdentificacionSimulada, bool PortalAsociado);
     private sealed record InformeCreado(Guid Id, string PdfSha256);
+    private sealed record InformeInterno(Guid Id, string NumeroOriginal, Guid ClienteId);
     private sealed record InformePortal(Guid Id);
     private sealed record Revision(DateTime CreadaEn, string Motivo);
 }
