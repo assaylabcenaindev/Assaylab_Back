@@ -20,6 +20,12 @@ Fecha de corte: 2026-10-23.
 - PDF de vista previa renderizado a PNG e inspeccionado: aprobado; no contiene membrete institucional.
 - La regresión PostgreSQL completa no se ejecutó localmente porque no había un servidor de pruebas disponible.
 
+## Verificación remota
+
+- Backend funcional `8172b90`, ajuste de infraestructura de prueba `e3b8115` y frontend `22ee428`, todos publicados en `developer`.
+- [QA backend 40248451781](https://github.com/JOURT1/Assaylab_Back/actions/runs/40248451781): formato, build, 62 unitarias y 81 integraciones PostgreSQL aprobadas.
+- [QA frontend 40248167567](https://github.com/JOURT1/Assaylab_Front/actions/runs/40248167567): seguridad, auditoría productiva, build y 129 pruebas aprobadas.
+
 ## Pendiente operativo
 
 - Aplicar la migración `20261024005947_InformesFinalesT042T050T052` en Supabase.

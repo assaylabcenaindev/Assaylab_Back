@@ -20,6 +20,13 @@ Fecha de corte: 2026-10-23.
 - PDF final renderizado e inspeccionado: datos, tabla, responsable, firma, QR, código y pie visibles sin desbordes.
 - OpenAPI documenta `Idempotency-Key` como cabecera obligatoria.
 
+## Verificación remota
+
+- Backend funcional `8172b90`, ajuste de infraestructura de prueba `e3b8115` y frontend `22ee428`, todos publicados en `developer`.
+- [QA backend 40248451781](https://github.com/JOURT1/Assaylab_Back/actions/runs/40248451781): formato, build, 62 unitarias y 81 integraciones PostgreSQL aprobadas.
+- [Gobierno backend 40248451790](https://github.com/JOURT1/Assaylab_Back/actions/runs/40248451790): reglas de planificación y commits aprobadas.
+- [QA frontend 40248167567](https://github.com/JOURT1/Assaylab_Front/actions/runs/40248167567): seguridad, auditoría productiva, build y 129 pruebas aprobadas.
+
 ## Pendiente operativo
 
 - Aplicar la migración en Supabase y ejecutar el recorrido HTTP completo.
