@@ -43,7 +43,15 @@ Al completar todos los análisis, la orden pasa a la bandeja de completadas y se
 
 ## Uso de los archivos recibidos
 
-Los archivos no se publican como una biblioteca dentro del producto. Se revisaron fuera de Git y se usaron para construir el catálogo, las fórmulas versionadas, los campos de captura, la estructura del informe y los casos de prueba. Los datos personales, firmas y resultados históricos de terceros no se importan como si fueran registros nuevos del laboratorio.
+Los archivos no se publican como una biblioteca genérica ni se versionan en Git. Se revisaron fuera de Git para construir el catálogo, las fórmulas versionadas, los campos de captura, la estructura del informe y los casos de prueba. Con la autorización posterior para conservar los datos originales, se habilitó una importación histórica separada: cada PDF mantiene su contenido y procedencia, y no se presenta como una emisión nueva de AssayLab. La transcripción estructurada puede corregirse con historial sin alterar el PDF original.
+
+## Comprobación operativa del 2026-10-26
+
+- La API conectada a Supabase respondió `200` en `/health/ready` después de aplicar la migración de informes históricos.
+- El intento inicial de importación terminó en `401` al autenticar ADMIN, antes de crear clientes o subir PDF. Una consulta de solo lectura confirmó `0/10` PDF originales importados y `0` filas transcritas en Supabase.
+- El manifiesto privado conserva los 10 PDF originales y 86 filas de resultados transcritas de forma preliminar. Ninguna fila está marcada como verificada. El manifiesto y los binarios permanecen fuera de Git.
+- Los scripts interactivos ahora permiten hasta tres intentos para credenciales rechazadas o claves nuevas inválidas. Se probó el importador contra un servidor local que devolvió tres respuestas `401`: mostró los intentos restantes, terminó sin iniciar la carga y no divulgó ninguna clave. También se probó el límite de tres intentos de validación de la clave inicial de ADMIN.
+- Pendiente: autenticar ADMIN con su clave vigente, ejecutar la importación y comparar los hashes y las transcripciones almacenadas con los originales.
 
 ## Pendientes concretos
 
