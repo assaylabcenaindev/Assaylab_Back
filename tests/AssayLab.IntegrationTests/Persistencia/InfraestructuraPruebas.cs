@@ -54,6 +54,7 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing", str
                 ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:4600",
                 ["Correo:Worker:Habilitado"] = "false",
                 ["Documentos:Directorio"] = directorioDocumentosPrueba,
+                ["Catalogo:SemillaDesarrollo:Habilitada"] = entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false",
             }));
     }
 

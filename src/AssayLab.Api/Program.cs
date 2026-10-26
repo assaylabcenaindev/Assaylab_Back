@@ -171,7 +171,9 @@ app.MapearFormulas();
 app.MapearResultados();
 app.MapearInformes();
 
-if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
+if (app.Environment.IsDevelopment()
+    && app.Configuration.GetValue<bool>("Catalogo:SemillaDesarrollo:Habilitada")
+    && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
     await SemillaCatalogo.AplicarAsync(app.Services);
 }

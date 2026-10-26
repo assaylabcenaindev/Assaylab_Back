@@ -88,6 +88,8 @@ npm start
 
 Abrir `http://127.0.0.1:4600/login`.
 
+La API no modifica automáticamente el catálogo al iniciar en `Development`. La semilla de datos de desarrollo es opcional y está deshabilitada por defecto (`Catalogo:SemillaDesarrollo:Habilitada=false`). Para un entorno desechable de pruebas se puede habilitar explícitamente; no hacerlo contra la base compartida con datos operativos porque esa semilla actualiza análisis y puede activar una lista de precios referencial.
+
 ## 5. Preparar Supabase como PostgreSQL compartido
 
 Precondición: rotar la contraseña expuesta en el panel y no enviarla por chat. Después:
