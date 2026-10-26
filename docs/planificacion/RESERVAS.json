@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CONTRATO:informes", "CONTRATO:portal", "CONTRATO:correo", "SHARED-BE", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-10-24T00:47:33Z",
+      "ultima_actividad_utc": "2026-10-26T00:07:32Z",
       "cerrada_utc": null,
-      "nota": "Los 21/21 insumos fueron inspeccionados en modo lectura y su estructura quedó derivada sin versionar binarios ni datos personales. La biblioteca de referencia se retiró del producto; continúa su integración funcional en el flujo real de informes. Jira no estuvo accesible desde las superficies conectadas el 2026-10-24; no se alteran estados, fechas, estimaciones ni sprints. Faltan formatos institucionales editables X02/X03/X04, validación institucional y dependencias externas de SES/dominio."
+      "nota": "Los 21/21 insumos fueron inspeccionados en modo lectura y su estructura quedó derivada sin versionar binarios ni datos personales. La biblioteca de referencia se retiró del producto. El flujo real de revisión, corrección versionada, firma propia, autorización, emisión PDF con QR, anulación, adjuntos y portal quedó implementado y validado localmente. Jira no estuvo accesible desde las superficies conectadas; no se alteran estados, fechas, estimaciones ni sprints. Siguen pendientes la migración operativa en Supabase, el recorrido HTTP autenticado, formatos institucionales editables X02/X03/X04, validación institucional y dependencias externas de SES/dominio."
     },
     {
       "tarea": "T-008",

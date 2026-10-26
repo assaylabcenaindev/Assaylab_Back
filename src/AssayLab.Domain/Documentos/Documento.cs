@@ -14,6 +14,7 @@ public enum CategoriaDocumento
     Cotizacion,
     OrdenTrabajo,
     InformeResultados,
+    VistaPreviaInforme,
     Referencia,
 }
 

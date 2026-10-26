@@ -26,10 +26,14 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         QuestPDF.Settings.UseSystemFonts = false;
     }
 
-    public byte[] Generar(InformeResultadosDatos datos, PlantillaDocumento plantilla, bool vistaPrevia)
+    public byte[] Generar(
+        InformeResultadosDatos datos,
+        PlantillaDocumento plantilla,
+        OpcionesPdfInformeResultados opciones)
     {
         ArgumentNullException.ThrowIfNull(datos);
         ArgumentNullException.ThrowIfNull(plantilla);
+        ArgumentNullException.ThrowIfNull(opciones);
         if (plantilla.Tipo != TipoPlantillaDocumento.InformeResultados)
             throw new InvalidOperationException("La plantilla no corresponde a un informe de resultados.");
         if (datos.Resultados.Count == 0)
@@ -46,23 +50,28 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 pagina.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(8.5f).FontColor(Colors.Grey.Darken4));
                 pagina.Header().Column(columna =>
                 {
-                    columna.Item().Row(fila =>
+                    if (opciones.VistaPrevia)
                     {
-                        fila.RelativeItem().Column(izquierda =>
+                        columna.Item().Background(Colors.Grey.Lighten3).Padding(7).AlignCenter()
+                            .Text("VISTA PREVIA TÉCNICA — SIN MEMBRETE").Bold().FontColor(Colors.Grey.Darken2);
+                    }
+                    else
+                    {
+                        columna.Item().Row(fila =>
                         {
-                            izquierda.Item().Text(config.Organizacion).FontSize(15).Bold().FontColor(config.ColorPrimario);
-                            izquierda.Item().Text(config.Subtitulo).FontSize(8).FontColor(Colors.Grey.Darken1);
+                            fila.RelativeItem().Column(izquierda =>
+                            {
+                                izquierda.Item().Text(config.Organizacion).FontSize(15).Bold().FontColor(config.ColorPrimario);
+                                izquierda.Item().Text(config.Subtitulo).FontSize(8).FontColor(Colors.Grey.Darken1);
+                            });
+                            fila.ConstantItem(170).AlignRight().Column(derecha =>
+                            {
+                                derecha.Item().Text(config.Titulo).FontSize(13).Bold();
+                                derecha.Item().Text($"N° {datos.NumeroInforme}").FontSize(11).Bold();
+                            });
                         });
-                        fila.ConstantItem(170).AlignRight().Column(derecha =>
-                        {
-                            derecha.Item().Text(config.Titulo).FontSize(13).Bold();
-                            derecha.Item().Text($"N° {datos.NumeroInforme}").FontSize(11).Bold();
-                        });
-                    });
-                    columna.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(config.ColorPrimario);
-                    if (vistaPrevia)
-                        columna.Item().PaddingTop(6).Background(Colors.Grey.Lighten3).Padding(5)
-                            .AlignCenter().Text("VISTA PREVIA").Bold().FontColor(Colors.Grey.Darken2);
+                        columna.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(config.ColorPrimario);
+                    }
                 });
                 pagina.Content().PaddingVertical(12).Column(columna =>
                 {
@@ -123,20 +132,46 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                     columna.Item().Text($"NOTAS: {Valor(datos.Notas)}");
                     columna.Item().Text($"COMENTARIOS: {Valor(datos.Comentarios)}");
                     columna.Item().Text("Los resultados se refieren únicamente a las muestras analizadas.").Italic();
-                    columna.Item().PaddingTop(5).Column(firma =>
+                    if (opciones.VistaPrevia)
                     {
-                        firma.Item().Text("RESPONSABLE:").Bold();
-                        firma.Item().PaddingTop(15).Width(230).LineHorizontal(1);
-                        firma.Item().Text(string.IsNullOrWhiteSpace(datos.Responsable) ? config.Responsable : datos.Responsable).Bold();
-                        firma.Item().Text(string.IsNullOrWhiteSpace(datos.CargoResponsable) ? config.CargoResponsable : datos.CargoResponsable);
-                    });
+                        columna.Item().PaddingTop(6).Background(Colors.Grey.Lighten3).Padding(6)
+                            .Text("Documento para revisión técnica. No está autorizado para emisión.").Italic();
+                    }
+                    else
+                    {
+                        columna.Item().PaddingTop(5).Row(fila =>
+                        {
+                            fila.RelativeItem().Column(firma =>
+                            {
+                                firma.Item().Text("RESPONSABLE:").Bold();
+                                if (opciones.FirmaImagen is { Length: > 0 })
+                                    firma.Item().PaddingTop(4).Width(190).Height(48).Image(opciones.FirmaImagen).FitArea();
+                                else
+                                    firma.Item().PaddingTop(18).Width(230).LineHorizontal(1);
+                                firma.Item().Text(string.IsNullOrWhiteSpace(datos.Responsable) ? config.Responsable : datos.Responsable).Bold();
+                                firma.Item().Text(string.IsNullOrWhiteSpace(datos.CargoResponsable) ? config.CargoResponsable : datos.CargoResponsable);
+                            });
+                            if (opciones.QrImagen is { Length: > 0 })
+                            {
+                                fila.ConstantItem(105).AlignRight().Column(qr =>
+                                {
+                                    qr.Item().Width(88).Height(88).Image(opciones.QrImagen).FitArea();
+                                    qr.Item().PaddingTop(2).AlignCenter().Text("Verificar informe").FontSize(6.5f).Bold();
+                                    if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
+                                        qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5.5f);
+                                });
+                            }
+                        });
+                    }
                 });
                 pagina.Footer().Column(columna =>
                 {
-                    columna.Item().LineHorizontal(1).LineColor(config.ColorPrimario);
+                    columna.Item().LineHorizontal(1).LineColor(opciones.VistaPrevia ? Colors.Grey.Lighten1 : config.ColorPrimario);
                     columna.Item().PaddingTop(4).Row(fila =>
                     {
-                        fila.RelativeItem().Text(config.PiePagina).FontSize(7).FontColor(Colors.Grey.Medium);
+                        fila.RelativeItem().Text(opciones.VistaPrevia
+                            ? "Vista previa de revisión técnica sin membrete institucional."
+                            : config.PiePagina).FontSize(7).FontColor(Colors.Grey.Medium);
                         fila.ConstantItem(90).DefaultTextStyle(x => x.FontSize(7)).AlignRight().Text(x =>
                         {
                             x.Span("Página "); x.CurrentPageNumber(); x.Span(" de "); x.TotalPages();

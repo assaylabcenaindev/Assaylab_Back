@@ -130,6 +130,13 @@ public sealed class OrdenTrabajo : Entidad
         return true;
     }
 
+    public void ReabrirParaCorreccion()
+    {
+        if (Estado != EstadoOrdenTrabajo.EnviadaAInforme)
+            throw new InvalidOperationException("Solo una orden enviada a informe puede reabrirse para corrección.");
+        Estado = EstadoOrdenTrabajo.Completada;
+    }
+
     private static string Requerido(string? valor, string nombre) =>
         string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }

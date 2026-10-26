@@ -2,6 +2,7 @@ using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Formulas;
+using AssayLab.Domain.Informes;
 using AssayLab.Domain.Notificaciones;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.OrdenesTrabajo;
@@ -61,6 +62,9 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<ResultadoAnalisis> ResultadosAnalisis => Set<ResultadoAnalisis>();
     public DbSet<ResultadoCampo> ResultadosCampos => Set<ResultadoCampo>();
     public DbSet<CorreccionResultado> CorreccionesResultado => Set<CorreccionResultado>();
+    public DbSet<InformeResultados> InformesResultados => Set<InformeResultados>();
+    public DbSet<RevisionInforme> RevisionesInforme => Set<RevisionInforme>();
+    public DbSet<FirmaUsuario> FirmasUsuario => Set<FirmaUsuario>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -472,6 +476,52 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CorregidoPorId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<InformeResultados>(e =>
+        {
+            e.ToTable("informe_resultados");
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.DatosSnapshotJson).HasColumnType("jsonb");
+            e.Property(x => x.ClaveIdempotenciaEmision).HasMaxLength(128);
+            e.Property(x => x.QrTokenHash).HasMaxLength(64);
+            e.Property(x => x.MotivoAnulacion).HasMaxLength(1000);
+            e.HasIndex(x => new { x.OrdenTrabajoId, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => x.VistaPreviaDocumentoId).IsUnique().HasFilter("vista_previa_documento_id IS NOT NULL");
+            e.HasIndex(x => x.DocumentoFinalId).IsUnique().HasFilter("documento_final_id IS NOT NULL");
+            e.HasIndex(x => x.ClaveIdempotenciaEmision).IsUnique().HasFilter("clave_idempotencia_emision IS NOT NULL");
+            e.HasIndex(x => x.QrTokenHash).IsUnique().HasFilter("qr_token_hash IS NOT NULL");
+            e.HasOne<OrdenTrabajo>().WithMany().HasForeignKey(x => x.OrdenTrabajoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PlantillaDocumento>().WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.VistaPreviaDocumentoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ArchivoDocumento>().WithMany().HasForeignKey(x => x.DocumentoFinalId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<FirmaUsuario>().WithMany().HasForeignKey(x => x.FirmaUsuarioId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CreadoPorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.AutorizadoPorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.EmitidoPorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.AnuladoPorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<RevisionInforme>(e =>
+        {
+            e.ToTable("revision_informe");
+            e.Property(x => x.EstadoAnterior).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.EstadoNuevo).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.DatosSnapshotJson).HasColumnType("jsonb");
+            e.Property(x => x.Motivo).HasMaxLength(2000);
+            e.HasIndex(x => new { x.InformeId, x.CreadoEn });
+            e.HasOne<InformeResultados>().WithMany().HasForeignKey(x => x.InformeId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.CreadoPorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<FirmaUsuario>(e =>
+        {
+            e.ToTable("firma_usuario");
+            e.Property(x => x.NombreArchivo).HasMaxLength(255);
+            e.Property(x => x.TipoContenido).HasMaxLength(100);
+            e.Property(x => x.RutaRelativa).HasMaxLength(500);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.HasIndex(x => x.RutaRelativa).IsUnique();
+            e.HasIndex(x => x.Sha256);
+            e.HasIndex(x => x.UsuarioId).IsUnique().HasFilter("activa = true");
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<DataProtectionKey>(e =>
         {
             e.ToTable("data_protection_key");
@@ -485,8 +535,28 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         ProtegerFormulasInmutables();
         if (ChangeTracker.Entries<CorreccionResultado>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("El historial de correcciones es inmutable.");
+        if (ChangeTracker.Entries<RevisionInforme>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("El historial de revisión de informes es inmutable.");
         if (ChangeTracker.Entries<ArchivoDocumento>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Los documentos emitidos son inmutables y no se pueden modificar ni eliminar.");
+
+        foreach (var entrada in ChangeTracker.Entries<InformeResultados>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            if (entrada.State == EntityState.Deleted)
+                throw new InvalidOperationException("Las versiones de informe no se pueden eliminar.");
+            var estadoAnterior = entrada.Property(x => x.Estado).OriginalValue;
+            if (estadoAnterior == EstadoInformeResultados.Anulado)
+                throw new InvalidOperationException("Un informe anulado es inmutable.");
+            if (estadoAnterior != EstadoInformeResultados.Emitido) continue;
+            var cambiosPermitidos = new HashSet<string>
+            {
+                nameof(InformeResultados.Estado), nameof(InformeResultados.AnuladoPorId),
+                nameof(InformeResultados.AnuladoEn), nameof(InformeResultados.MotivoAnulacion),
+            };
+            if (entrada.Properties.Any(x => x.IsModified && !cambiosPermitidos.Contains(x.Metadata.Name))
+                || entrada.Entity.Estado != EstadoInformeResultados.Anulado)
+                throw new InvalidOperationException("Un informe emitido solo puede cambiar a estado anulado.");
+        }
 
         foreach (var entrada in ChangeTracker.Entries<PlantillaDocumento>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
         {
@@ -498,6 +568,12 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
                 .ToArray();
             if (cambiosNoPermitidos.Length > 0)
                 throw new InvalidOperationException("Una versión de plantilla solo puede cambiar su estado activo.");
+        }
+
+        foreach (var entrada in ChangeTracker.Entries<FirmaUsuario>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            if (entrada.State == EntityState.Deleted || entrada.Properties.Any(x => x.IsModified && x.Metadata.Name != nameof(FirmaUsuario.Activa)))
+                throw new InvalidOperationException("Una firma registrada solo puede desactivarse.");
         }
     }
 

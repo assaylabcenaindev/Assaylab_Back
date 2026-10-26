@@ -1,66 +1,307 @@
+using System.Data;
 using System.Security.Cryptography;
+using System.Text.Json;
+using AssayLab.Api.Correo;
 using AssayLab.Api.Documentos;
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Informes;
 using AssayLab.Domain.OrdenesTrabajo;
+using AssayLab.Domain.Resultados;
 using AssayLab.Domain.Solicitudes;
+using AssayLab.Infrastructure.Correo;
+using AssayLab.Infrastructure.Documentos;
 using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using QRCoder;
 
 namespace AssayLab.Api.Informes;
+
+public sealed record VistaPreviaInformeGenerada(
+    InformeResultados Informe,
+    ArchivoDocumento Archivo,
+    byte[] Contenido);
+
+public sealed record InformeFinalEmitido(
+    InformeResultados Informe,
+    ArchivoDocumento Archivo);
 
 public sealed class ServicioInformesResultados(
     AssayLabDbContext db,
     IGeneradorPdfInformeResultados generador,
-    ServicioArchivosDocumento archivos)
+    IAlmacenamientoArchivos almacenamiento,
+    ServicioArchivosDocumento archivos,
+    ServicioBandejaCorreo correos,
+    TimeProvider reloj,
+    IConfiguration configuracion)
 {
-    public async Task<(byte[] Contenido, string Nombre)> GenerarVistaPreviaAsync(Guid ordenId, CancellationToken ct)
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task<VistaPreviaInformeGenerada> CrearVistaPreviaAsync(
+        Guid ordenId,
+        Guid creadoPor,
+        CancellationToken ct)
     {
+        if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var ultima = await db.InformesResultados
+            .Where(x => x.OrdenTrabajoId == ordenId)
+            .OrderByDescending(x => x.NumeroVersion)
+            .FirstOrDefaultAsync(ct);
+        if (ultima is not null && ultima.Estado is not (EstadoInformeResultados.CorreccionSolicitada or EstadoInformeResultados.Anulado))
+        {
+            if (ultima.VistaPreviaDocumentoId is null)
+                throw new InvalidOperationException("La versión vigente no tiene una vista previa íntegra asociada.");
+            var existente = await archivos.LeerVerificadoAsync(ultima.VistaPreviaDocumentoId.Value, ct)
+                ?? throw new InvalidOperationException("La vista previa registrada no está disponible.");
+            await transaccion.CommitAsync(ct);
+            return new VistaPreviaInformeGenerada(ultima, existente.Archivo, existente.Contenido);
+        }
+
         var contexto = await CargarContextoAsync(ordenId, ct);
         var plantilla = await PlantillaActivaAsync(ct);
-        var datos = CrearDatos(contexto.Orden, contexto.Solicitud, contexto.Analisis, plantilla);
-        return (generador.Generar(datos, plantilla, vistaPrevia: true), $"vista-previa-informe-{contexto.Orden.NumeroOrden}.pdf");
-    }
-
-    public async Task<ArchivoDocumento> EmitirAsync(Guid ordenId, Guid creadoPor, CancellationToken ct)
-    {
-        if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario emisor es obligatorio.", nameof(creadoPor));
-        var contexto = await CargarContextoAsync(ordenId, ct);
-        var existente = await db.ArchivosDocumento.SingleOrDefaultAsync(
-            x => x.Categoria == CategoriaDocumento.InformeResultados && x.EntidadTipo == nameof(OrdenTrabajo) && x.EntidadId == ordenId, ct);
-        if (existente is not null) return existente;
-
-        var plantilla = await PlantillaActivaAsync(ct);
-        var datos = CrearDatos(contexto.Orden, contexto.Solicitud, contexto.Analisis, plantilla);
-        var contenido = generador.Generar(datos, plantilla, vistaPrevia: false);
-        var archivo = new ArchivoDocumento(
-            CategoriaDocumento.InformeResultados,
-            nameof(OrdenTrabajo),
-            contexto.Orden.Id,
+        var datos = CrearDatos(
+            contexto.Orden,
+            contexto.Solicitud,
+            contexto.Analisis,
+            plantilla,
+            DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime));
+        var snapshot = JsonSerializer.Serialize(datos, Json);
+        var informe = new InformeResultados(ordenId, plantilla.Id, (ultima?.NumeroVersion ?? 0) + 1, snapshot, creadoPor);
+        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
+        var archivo = CrearArchivo(
+            CategoriaDocumento.VistaPreviaInforme,
+            informe.Id,
             creadoPor,
             plantilla.Id,
-            $"informe-resultados-{contexto.Orden.NumeroOrden}.pdf",
-            "application/pdf",
-            $"informes/{contexto.Orden.Id:N}/{Guid.CreateVersion7():N}.pdf",
-            Convert.ToHexStringLower(SHA256.HashData(contenido)),
-            contenido.LongLength);
-        await archivos.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            $"vista-previa-informe-{contexto.Orden.NumeroOrden}-v{informe.NumeroVersion}.pdf",
+            $"informes/{ordenId:N}/{informe.Id:N}/vista-previa.pdf",
+            contenido);
+        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
         try
         {
+            db.InformesResultados.Add(informe);
             db.ArchivosDocumento.Add(archivo);
+            informe.AsociarVistaPrevia(archivo.Id);
             await db.SaveChangesAsync(ct);
-            return archivo;
+            await transaccion.CommitAsync(ct);
+            return new VistaPreviaInformeGenerada(informe, archivo, contenido);
         }
         catch
         {
-            await archivos.EliminarSiExisteAsync(archivo, ct);
+            await almacenamiento.EliminarSiExisteAsync(archivo.RutaRelativa, ct);
             throw;
         }
     }
 
-    public Task<(ArchivoDocumento Archivo, byte[] Contenido)?> LeerVerificadoAsync(Guid archivoId, CancellationToken ct) =>
-        archivos.LeerVerificadoAsync(archivoId, ct);
+    public async Task SolicitarCorreccionAsync(Guid informeId, string motivo, Guid usuarioId, CancellationToken ct)
+    {
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var orden = await db.OrdenesTrabajo.SingleAsync(x => x.Id == informe.OrdenTrabajoId, ct);
+        var anterior = informe.Estado;
+        informe.SolicitarCorreccion();
+        orden.ReabrirParaCorreccion();
+        db.RevisionesInforme.Add(new RevisionInforme(
+            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, motivo));
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task AutorizarAsync(Guid informeId, Guid? firmaId, Guid usuarioId, CancellationToken ct)
+    {
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var firma = firmaId is { } id
+            ? await db.FirmasUsuario.SingleOrDefaultAsync(x => x.Id == id, ct)
+            : await db.FirmasUsuario.SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        if (firma is null) throw new InvalidOperationException("Registra una firma activa antes de autorizar el informe.");
+        if (firma.UsuarioId != usuarioId) throw new UnauthorizedAccessException("Solo el titular puede utilizar su firma.");
+        var anterior = informe.Estado;
+        informe.Autorizar(firma.Id, usuarioId, reloj.GetUtcNow().UtcDateTime);
+        db.RevisionesInforme.Add(new RevisionInforme(
+            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, "Autorización técnica con firma del titular."));
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<InformeFinalEmitido> EmitirAsync(
+        Guid informeId,
+        Guid emitidoPor,
+        string claveIdempotencia,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(claveIdempotencia) || claveIdempotencia.Trim().Length > 128)
+            throw new ArgumentException("La cabecera Idempotency-Key es obligatoria y admite hasta 128 caracteres.", nameof(claveIdempotencia));
+        claveIdempotencia = claveIdempotencia.Trim();
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var repetido = await db.InformesResultados.SingleOrDefaultAsync(x => x.ClaveIdempotenciaEmision == claveIdempotencia, ct);
+        if (repetido is not null)
+        {
+            if (repetido.Id != informeId || repetido.DocumentoFinalId is null)
+                throw new InvalidOperationException("La clave de idempotencia ya se utilizó para otra emisión.");
+            var archivoRepetido = await db.ArchivosDocumento.SingleAsync(x => x.Id == repetido.DocumentoFinalId.Value, ct);
+            await transaccion.CommitAsync(ct);
+            return new InformeFinalEmitido(repetido, archivoRepetido);
+        }
+
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var vigenteId = await db.InformesResultados
+            .Where(x => x.OrdenTrabajoId == informe.OrdenTrabajoId)
+            .OrderByDescending(x => x.NumeroVersion)
+            .Select(x => x.Id)
+            .FirstAsync(ct);
+        if (vigenteId != informe.Id)
+            throw new InvalidOperationException("Solo la versión más reciente del informe puede emitirse.");
+        if (informe.Estado != EstadoInformeResultados.Autorizado || informe.FirmaUsuarioId is null)
+            throw new InvalidOperationException("El informe debe estar autorizado con una firma antes de emitirse.");
+
+        var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
+        var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
+            ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
+        datos = datos with { FechaEmision = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime) };
+        var firma = await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == informe.FirmaUsuarioId.Value, ct);
+        var firmaBytes = await LeerFirmaVerificadaAsync(firma, ct);
+        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var tokenHash = HashToken(token);
+        var qrBase = configuracion["Informes:QrBaseUrl"]?.TrimEnd('/')
+            ?? "http://127.0.0.1:5087/api/v1/qr";
+        var urlQr = $"{qrBase}/{Uri.EscapeDataString(token)}";
+        using var datosQr = QRCodeGenerator.GenerateQrCode(urlQr, QRCodeGenerator.ECCLevel.Q);
+        var qrBytes = new PngByteQRCode(datosQr).GetGraphic(8);
+        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: false,
+            FirmaImagen: firmaBytes,
+            QrImagen: qrBytes,
+            CodigoVerificacion: tokenHash[..12]));
+        var archivo = CrearArchivo(
+            CategoriaDocumento.InformeResultados,
+            informe.Id,
+            emitidoPor,
+            plantilla.Id,
+            $"informe-resultados-{datos.NumeroInforme}-v{informe.NumeroVersion}.pdf",
+            $"informes/{informe.OrdenTrabajoId:N}/{informe.Id:N}/final.pdf",
+            contenido);
+        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+        try
+        {
+            db.ArchivosDocumento.Add(archivo);
+            var anterior = informe.Estado;
+            informe.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, reloj.GetUtcNow().UtcDateTime);
+            db.RevisionesInforme.Add(new RevisionInforme(
+                informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, emitidoPor, "Emisión final inmutable."));
+            var destinatario = await ObtenerDestinatarioAsync(informe.OrdenTrabajoId, ct);
+            if (!string.IsNullOrWhiteSpace(destinatario))
+            {
+                await correos.EncolarAsync(
+                    TipoPlantillaCorreo.InformeFinal,
+                    destinatario,
+                    new Dictionary<string, string>(),
+                    $"informe-final:{informe.Id:N}",
+                    ct,
+                    [Adjunto(archivo)]);
+            }
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return new InformeFinalEmitido(informe, archivo);
+        }
+        catch
+        {
+            await almacenamiento.EliminarSiExisteAsync(archivo.RutaRelativa, ct);
+            throw;
+        }
+    }
+
+    public async Task<Guid> EnviarVistaPreviaAsync(Guid informeId, Guid usuarioId, CancellationToken ct)
+    {
+        var informe = await db.InformesResultados.AsNoTracking().SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        if (informe.Estado != EstadoInformeResultados.EnRevision || informe.VistaPreviaDocumentoId is null)
+            throw new InvalidOperationException("Solo una vista previa en revisión puede enviarse.");
+        var destinatario = await ObtenerDestinatarioAsync(informe.OrdenTrabajoId, ct);
+        if (string.IsNullOrWhiteSpace(destinatario))
+            throw new InvalidOperationException("La solicitud no tiene un correo de informe válido.");
+        var archivo = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == informe.VistaPreviaDocumentoId.Value, ct);
+        var correo = await correos.EncolarAsync(
+            TipoPlantillaCorreo.VistaPrevia,
+            destinatario,
+            new Dictionary<string, string>(),
+            $"vista-previa:{informe.Id:N}",
+            ct,
+            [Adjunto(archivo)]);
+        db.RevisionesInforme.Add(new RevisionInforme(
+            informe.Id, informe.Estado, informe.Estado, informe.DatosSnapshotJson, usuarioId, "Vista previa enviada al destinatario registrado."));
+        await db.SaveChangesAsync(ct);
+        return correo.Id;
+    }
+
+    public async Task AnularAsync(Guid informeId, string motivo, Guid usuarioId, CancellationToken ct)
+    {
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var anterior = informe.Estado;
+        informe.Anular(motivo, usuarioId, reloj.GetUtcNow().UtcDateTime);
+        db.RevisionesInforme.Add(new RevisionInforme(
+            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, motivo));
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<FirmaUsuario> RegistrarFirmaAsync(
+        Guid usuarioId,
+        string nombreArchivo,
+        string tipoContenido,
+        byte[] contenido,
+        CancellationToken ct)
+    {
+        if (contenido.Length is 0 or > 2_000_000) throw new ArgumentException("La firma debe pesar entre 1 byte y 2 MB.", nameof(contenido));
+        if (!EsImagenFirmaValida(tipoContenido, contenido))
+            throw new ArgumentException("La firma debe ser una imagen PNG o JPEG válida.", nameof(contenido));
+        var hash = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        var ruta = $"firmas/{usuarioId:N}/{Guid.CreateVersion7():N}{(tipoContenido == "image/png" ? ".png" : ".jpg")}";
+        var firma = new FirmaUsuario(usuarioId, Path.GetFileName(nombreArchivo), tipoContenido, ruta, hash, contenido.LongLength);
+        await almacenamiento.GuardarAsync(ruta, contenido, ct);
+        try
+        {
+            var anteriores = await db.FirmasUsuario.Where(x => x.UsuarioId == usuarioId && x.Activa).ToListAsync(ct);
+            foreach (var anterior in anteriores) anterior.Desactivar();
+            db.FirmasUsuario.Add(firma);
+            await db.SaveChangesAsync(ct);
+            return firma;
+        }
+        catch
+        {
+            await almacenamiento.EliminarSiExisteAsync(ruta, ct);
+            throw;
+        }
+    }
+
+    public async Task<(ArchivoDocumento Archivo, byte[] Contenido)?> LeerDocumentoFinalVerificadoAsync(Guid informeId, CancellationToken ct)
+    {
+        var documentoId = await db.InformesResultados.AsNoTracking()
+            .Where(x => x.Id == informeId
+                && (x.Estado == EstadoInformeResultados.Emitido || x.Estado == EstadoInformeResultados.Anulado))
+            .Select(x => x.DocumentoFinalId)
+            .SingleOrDefaultAsync(ct);
+        return documentoId is null ? null : await archivos.LeerVerificadoAsync(documentoId.Value, ct);
+    }
+
+    public async Task<(ArchivoDocumento Archivo, byte[] Contenido)?> LeerVistaPreviaVerificadaAsync(Guid informeId, CancellationToken ct)
+    {
+        var documentoId = await db.InformesResultados.AsNoTracking()
+            .Where(x => x.Id == informeId)
+            .Select(x => x.VistaPreviaDocumentoId)
+            .SingleOrDefaultAsync(ct);
+        return documentoId is null ? null : await archivos.LeerVerificadoAsync(documentoId.Value, ct);
+    }
+
+    public async Task<InformeResultados?> ResolverQrAsync(string token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 200) return null;
+        var hash = HashToken(token);
+        return await db.InformesResultados.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.QrTokenHash == hash && x.Estado == EstadoInformeResultados.Emitido, ct);
+    }
 
     private async Task<PlantillaDocumento> PlantillaActivaAsync(CancellationToken ct) =>
         await db.PlantillasDocumento.SingleOrDefaultAsync(
@@ -76,7 +317,7 @@ public sealed class ServicioInformesResultados(
             ?? throw new KeyNotFoundException("La orden de trabajo no existe.");
         if (orden.Estado != EstadoOrdenTrabajo.EnviadaAInforme)
             throw new InvalidOperationException("La orden debe estar cerrada y enviada a informe.");
-        if (orden.Analisis.Count == 0 || orden.Analisis.Any(x => x.Resultado.Estado != AssayLab.Domain.Resultados.EstadoResultadoAnalisis.Completado))
+        if (orden.Analisis.Count == 0 || orden.Analisis.Any(x => x.Resultado.Estado != EstadoResultadoAnalisis.Completado))
             throw new InvalidOperationException("Todos los análisis deben tener resultados completos.");
 
         var solicitud = await db.Solicitudes.AsNoTracking()
@@ -92,12 +333,11 @@ public sealed class ServicioInformesResultados(
         OrdenTrabajo orden,
         Solicitud solicitud,
         IReadOnlyDictionary<Guid, Analisis> catalogo,
-        PlantillaDocumento plantilla)
+        PlantillaDocumento plantilla,
+        DateOnly fechaEmision)
     {
-        var config = System.Text.Json.JsonSerializer.Deserialize<AssayLab.Infrastructure.Documentos.ConfiguracionPlantillaInformeResultados>(
-            plantilla.ConfiguracionJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))
+        var config = JsonSerializer.Deserialize<ConfiguracionPlantillaInformeResultados>(plantilla.ConfiguracionJson, Json)
             ?? throw new InvalidOperationException("La configuración de la plantilla no es válida.");
-        var muestras = solicitud.Muestras.ToDictionary(x => x.Id);
         var principal = solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
         var filas = orden.Analisis.OrderBy(x => x.MuestraNombre, StringComparer.Ordinal)
             .ThenBy(x => x.CodigoAnalisis, StringComparer.Ordinal)
@@ -111,7 +351,7 @@ public sealed class ServicioInformesResultados(
             .ToArray();
         return new InformeResultadosDatos(
             orden.NumeroOrden,
-            DateOnly.FromDateTime(DateTime.UtcNow),
+            fechaEmision,
             solicitud.InformeRazonSocial ?? solicitud.Cliente.RazonSocial,
             solicitud.InformeDireccion ?? solicitud.Cliente.Direccion,
             string.Join("; ", solicitud.Muestras.Select(x => x.Nombre)),
@@ -119,7 +359,7 @@ public sealed class ServicioInformesResultados(
             principal.Lote,
             Fecha(principal.FechaElaboracion),
             Fecha(principal.FechaVencimiento),
-            null,
+            Fecha(solicitud.FechaRecepcion),
             principal.Conservacion?.ToString(),
             principal.Cantidad,
             principal.Cantidad,
@@ -131,7 +371,61 @@ public sealed class ServicioInformesResultados(
             config.CargoResponsable);
     }
 
-    private static string Resultado(AssayLab.Domain.Resultados.ResultadoAnalisis resultado)
+    private async Task<string?> ObtenerDestinatarioAsync(Guid ordenId, CancellationToken ct) =>
+        await db.OrdenesTrabajo.AsNoTracking()
+            .Where(x => x.Id == ordenId)
+            .Select(x => db.Solicitudes.Where(s => s.Id == x.SolicitudId)
+                .Select(s => s.InformeEmail ?? s.FacturacionEmail ?? s.Cliente.Email)
+                .Single())
+            .SingleAsync(ct);
+
+    private async Task<byte[]> LeerFirmaVerificadaAsync(FirmaUsuario firma, CancellationToken ct)
+    {
+        var contenido = await almacenamiento.LeerAsync(firma.RutaRelativa, ct);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        if (contenido.LongLength != firma.TamanoBytes || !CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(hash), Convert.FromHexString(firma.Sha256)))
+            throw new InvalidDataException("La firma no superó la verificación de integridad.");
+        return contenido;
+    }
+
+    private static ArchivoDocumento CrearArchivo(
+        CategoriaDocumento categoria,
+        Guid informeId,
+        Guid creadoPor,
+        Guid plantillaId,
+        string nombre,
+        string ruta,
+        byte[] contenido) => new(
+            categoria,
+            nameof(InformeResultados),
+            informeId,
+            creadoPor,
+            plantillaId,
+            nombre,
+            "application/pdf",
+            ruta,
+            Convert.ToHexStringLower(SHA256.HashData(contenido)),
+            contenido.LongLength);
+
+    private static AdjuntoCorreoProtegido Adjunto(ArchivoDocumento archivo) => new(
+        archivo.Nombre,
+        archivo.TipoContenido,
+        archivo.RutaRelativa,
+        archivo.Sha256,
+        archivo.TamanoBytes);
+
+    private static bool EsImagenFirmaValida(string tipoContenido, byte[] contenido) =>
+        tipoContenido switch
+        {
+            "image/png" => contenido.Length >= 8 && contenido.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            "image/jpeg" => contenido.Length >= 4 && contenido[0] == 0xFF && contenido[1] == 0xD8 && contenido[^2] == 0xFF && contenido[^1] == 0xD9,
+            _ => false,
+        };
+
+    private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+
+    private static string Resultado(ResultadoAnalisis resultado)
     {
         if (!string.IsNullOrWhiteSpace(resultado.ValorCalculado)) return resultado.ValorCalculado;
         var directo = resultado.Campos.OrderBy(x => x.Orden).Select(x => x.Valor).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));

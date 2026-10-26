@@ -59,6 +59,16 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
                 120);
         }
 
+        if (string.Equals(operation.OperationId, "EmitirInformeResultados", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(
+                operation,
+                "Idempotency-Key",
+                "Clave única de hasta 128 caracteres para reintentar la emisión sin duplicar el informe final.",
+                128);
+        }
+
         return Task.CompletedTask;
     }
 

@@ -1,7 +1,9 @@
 using System.Data;
+using System.Security.Cryptography;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
+using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,7 @@ public sealed class ProcesadorCorreo(
     AssayLabDbContext db,
     ServicioBandejaCorreo bandeja,
     IProveedorCorreo proveedor,
+    IAlmacenamientoArchivos almacenamiento,
     IAuditoria auditoria,
     ServicioNotificaciones notificaciones,
     TimeProvider reloj,
@@ -46,11 +49,22 @@ public sealed class ProcesadorCorreo(
             try
             {
                 var contenido = bandeja.Desproteger(reclamado.Correo);
+                var adjuntos = new List<AdjuntoCorreoPreparado>();
+                foreach (var adjunto in contenido.Adjuntos ?? [])
+                {
+                    var bytes = await almacenamiento.LeerAsync(adjunto.RutaRelativa, ct);
+                    var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                    if (bytes.LongLength != adjunto.TamanoBytes || !CryptographicOperations.FixedTimeEquals(
+                            Convert.FromHexString(hash), Convert.FromHexString(adjunto.Sha256)))
+                        throw new InvalidDataException("Un adjunto no superó la verificación de integridad.");
+                    adjuntos.Add(new AdjuntoCorreoPreparado(adjunto.Nombre, adjunto.TipoContenido, bytes));
+                }
                 var resultado = await proveedor.EnviarAsync(new(
                     reclamado.Correo.Id,
                     reclamado.Correo.Destinatario,
                     contenido.Asunto,
-                    contenido.CuerpoTexto), ct);
+                    contenido.CuerpoTexto,
+                    adjuntos), ct);
                 reclamado.Correo.MarcarEnviado(reclamado.Lease, resultado.IdProveedor, reloj.GetUtcNow().UtcDateTime);
                 auditoria.Registrar(new EventoAuditoriaNegocio("CorreoSalida", reclamado.Correo.Id.ToString(), "CORREO_ENVIADO", "OK"));
             }

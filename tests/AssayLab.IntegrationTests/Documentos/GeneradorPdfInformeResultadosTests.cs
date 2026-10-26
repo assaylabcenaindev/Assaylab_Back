@@ -1,6 +1,7 @@
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Documentos;
 using AssayLab.Infrastructure.Documentos;
+using QRCoder;
 
 namespace AssayLab.IntegrationTests.Documentos;
 
@@ -49,14 +50,28 @@ public sealed class GeneradorPdfInformeResultadosTests
             "Responsable autorizado");
         var generador = new GeneradorPdfInformeResultadosQuest();
 
-        var final = generador.Generar(datos, plantilla, vistaPrevia: false);
-        var vistaPrevia = generador.Generar(datos, plantilla, vistaPrevia: true);
+        using var qrDatos = QRCodeGenerator.GenerateQrCode("https://example.test/portal/procesos/AL-2026-00001", QRCodeGenerator.ECCLevel.Q);
+        var qr = new PngByteQRCode(qrDatos).GetGraphic(6);
+        var final = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: false,
+            FirmaImagen: qr,
+            QrImagen: qr,
+            CodigoVerificacion: "abcdef123456"));
+        var vistaPrevia = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
 
         Assert.True(final.Length > 1_000);
         Assert.True(vistaPrevia.Length > 1_000);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(final, 0, 4));
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(vistaPrevia, 0, 4));
         Assert.NotEqual(final, vistaPrevia);
+
+        var directorioSalida = Environment.GetEnvironmentVariable("ASSAYLAB_PDF_QA_DIR");
+        if (!string.IsNullOrWhiteSpace(directorioSalida))
+        {
+            Directory.CreateDirectory(directorioSalida);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "informe-final.pdf"), final);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "informe-vista-previa.pdf"), vistaPrevia);
+        }
     }
 
     [Fact]
@@ -75,6 +90,6 @@ public sealed class GeneradorPdfInformeResultadosTests
             null, null, "Responsable", "Cargo");
 
         Assert.Throws<InvalidOperationException>(() =>
-            new GeneradorPdfInformeResultadosQuest().Generar(datos, plantilla, vistaPrevia: false));
+            new GeneradorPdfInformeResultadosQuest().Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: false)));
     }
 }

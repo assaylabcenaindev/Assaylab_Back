@@ -1,0 +1,68 @@
+using AssayLab.Domain.Informes;
+
+namespace AssayLab.UnitTests.Informes;
+
+public sealed class InformeResultadosTests
+{
+    [Fact]
+    public void FlujoCompletoExigeRevisionAutorizacionEmisionYMotivoDeAnulacion()
+    {
+        var usuario = Guid.CreateVersion7();
+        var firma = Guid.CreateVersion7();
+        var informe = new InformeResultados(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            1,
+            "{\"numeroInforme\":\"AL-2026-00001\"}",
+            usuario);
+        var ahora = DateTime.SpecifyKind(new DateTime(2026, 10, 24, 1, 0, 0), DateTimeKind.Utc);
+
+        Assert.Equal(EstadoInformeResultados.EnRevision, informe.Estado);
+        informe.Autorizar(firma, usuario, ahora);
+        Assert.Equal(EstadoInformeResultados.Autorizado, informe.Estado);
+        informe.Emitir(Guid.CreateVersion7(), new string('a', 64), "emision-1", usuario, ahora.AddMinutes(1));
+        Assert.Equal(EstadoInformeResultados.Emitido, informe.Estado);
+        Assert.Throws<ArgumentException>(() => informe.Anular(" ", usuario, ahora.AddMinutes(2)));
+        informe.Anular("Se corrige la identificación del lote.", usuario, ahora.AddMinutes(2));
+
+        Assert.Equal(EstadoInformeResultados.Anulado, informe.Estado);
+        Assert.Equal("Se corrige la identificación del lote.", informe.MotivoAnulacion);
+        Assert.NotNull(informe.DocumentoFinalId);
+    }
+
+    [Fact]
+    public void CorreccionImpideAutorizarLaMismaVersion()
+    {
+        var usuario = Guid.CreateVersion7();
+        var informe = new InformeResultados(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            3,
+            "{\"resultados\":[]}",
+            usuario);
+
+        informe.SolicitarCorreccion();
+
+        Assert.Equal(EstadoInformeResultados.CorreccionSolicitada, informe.Estado);
+        Assert.Throws<InvalidOperationException>(() => informe.Autorizar(
+            Guid.CreateVersion7(), usuario, DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void FirmaSoloPermiteDesactivacionSinPerderMetadatos()
+    {
+        var firma = new FirmaUsuario(
+            Guid.CreateVersion7(),
+            "firma.png",
+            "image/png",
+            "firmas/usuario/firma.png",
+            new string('b', 64),
+            1200);
+
+        firma.Desactivar();
+
+        Assert.False(firma.Activa);
+        Assert.Equal("firma.png", firma.NombreArchivo);
+        Assert.Equal(1200, firma.TamanoBytes);
+    }
+}

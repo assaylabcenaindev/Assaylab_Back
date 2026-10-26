@@ -96,5 +96,9 @@ public sealed class OrdenTrabajoTests
         Assert.Equal(EstadoOrdenTrabajo.EnviadaAInforme, orden.Estado);
         Assert.Equal(usuarioId, orden.EnviadaAInformePorId);
         Assert.NotNull(orden.EnviadaAInformeEn);
+
+        orden.ReabrirParaCorreccion();
+        Assert.Equal(EstadoOrdenTrabajo.Completada, orden.Estado);
+        Assert.True(orden.EnviarAInforme(usuarioId, DateTime.UtcNow));
     }
 }

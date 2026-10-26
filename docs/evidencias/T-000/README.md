@@ -20,7 +20,7 @@ Sin copiar valores, nombres, identificaciones ni firmas, se identificaron estos 
 4. Notas, equivalencias, observaciones y declaraciones de reproducción.
 5. Responsable, firma/sello y, cuando aplica, anexo nutricional.
 
-Esta estructura alimenta T-042 y T-050, pero no autoriza todavía una plantilla oficial: falta confirmar con el laboratorio qué campos son obligatorios, qué logos/encabezados están vigentes y cómo se emite la vista previa sin membrete.
+Esta estructura alimenta T-042 y T-050. El sistema ya genera una vista previa sin membrete y un documento final con encabezado, responsable, firma y QR; la empresa todavía debe validar institucionalmente la posición final de esos elementos.
 
 ## Fórmulas y estructura derivadas
 
@@ -41,12 +41,14 @@ La consulta de una orden muestra por cada análisis el tipo de captura que se ap
 
 Al completar todos los análisis, la orden pasa a la bandeja de completadas y se puede enviar a informe. La vista conserva el último valor registrado, la unidad y la versión de fórmula cuando corresponde; una corrección exige motivo y conserva el historial anterior. No se modifican resultados ni fórmulas ya usados.
 
-## Pendientes concretos
+## Uso de los archivos recibidos
 
-- Biblioteca interna de documentos: el contrato de carga, edición de metadatos, descarga autenticada y verificación SHA-256 quedó implementado para informes, hojas de cálculo y formatos. La migración `DocumentosReferenciaPrivadosT000` debe aplicarse contra Supabase antes de importar los originales. Los binarios originales no se incluyen en Git ni se exponen a cuentas CLIENTE.
+Los archivos no se publican como una biblioteca dentro del producto. Se revisaron fuera de Git y se usaron para construir el catálogo, las fórmulas versionadas, los campos de captura, la estructura del informe y los casos de prueba. Los datos personales, firmas y resultados históricos de terceros no se importan como si fueran registros nuevos del laboratorio.
+
+## Pendientes concretos
 
 - Formato oficial de cotización y lista de precios vigente (X02).
 - Formato oficial de orden de trabajo (X03).
-- Plantilla oficial editable del informe con/sin encabezado, reglas de firma y posición del QR (X04).
+- Validación institucional de la plantilla editable del informe, reglas de firma y posición del QR (X04).
 - Catálogo validado de casos de estudio, análisis, métodos, unidades, referencias y fórmulas.
 - Aceptación de la empresa sobre la especificación sanitizada antes de declarar T-000 completa.

@@ -45,10 +45,16 @@ public sealed record InformeResultadosDatos(
     string Responsable,
     string CargoResponsable);
 
+public sealed record OpcionesPdfInformeResultados(
+    bool VistaPrevia,
+    byte[]? FirmaImagen = null,
+    byte[]? QrImagen = null,
+    string? CodigoVerificacion = null);
+
 public interface IGeneradorPdfInformeResultados
 {
     void ValidarConfiguracion(string configuracionJson);
-    byte[] Generar(InformeResultadosDatos datos, PlantillaDocumento plantilla, bool vistaPrevia);
+    byte[] Generar(InformeResultadosDatos datos, PlantillaDocumento plantilla, OpcionesPdfInformeResultados opciones);
 }
 
 public interface IAlmacenamientoArchivos

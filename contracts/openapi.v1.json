@@ -904,6 +904,64 @@
         ]
       }
     },
+    "/api/v1/ot/{ordenId}/informes/vista-previa": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "CrearVistaPreviaInforme",
+        "parameters": [
+          {
+            "name": "ordenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/qr/{token}": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "ResolverQrInforme",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -2824,6 +2882,88 @@
         ]
       }
     },
+    "/api/v1/portal/informes": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ListarInformesPortal",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalInformeResumen"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/informes/{id}/documento": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "DescargarInformePortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/portal/cotizaciones/{id}/respuesta": {
       "post": {
         "tags": [
@@ -3460,14 +3600,14 @@
         ]
       }
     },
-    "/api/v1/informes/{ordenId}/vista-previa": {
+    "/api/v1/informes/{informeId}/vista-previa": {
       "get": {
         "tags": [
           "Informes de resultados"
         ],
         "parameters": [
           {
-            "name": "ordenId",
+            "name": "informeId",
             "in": "path",
             "required": true,
             "schema": {
@@ -3494,14 +3634,14 @@
         ]
       }
     },
-    "/api/v1/informes/{ordenId}/emitir": {
+    "/api/v1/informes/{informeId}/enviar-vista-previa": {
       "post": {
         "tags": [
           "Informes de resultados"
         ],
         "parameters": [
           {
-            "name": "ordenId",
+            "name": "informeId",
             "in": "path",
             "required": true,
             "schema": {
@@ -3528,14 +3668,14 @@
         ]
       }
     },
-    "/api/v1/informes/{ordenId}/documento": {
-      "get": {
+    "/api/v1/informes/{informeId}/solicitar-correccion": {
+      "post": {
         "tags": [
           "Informes de resultados"
         ],
         "parameters": [
           {
-            "name": "ordenId",
+            "name": "informeId",
             "in": "path",
             "required": true,
             "schema": {
@@ -3543,6 +3683,247 @@
               "format": "uuid"
             }
           }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SolicitarCorreccionInformeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/{informeId}/autorizar": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AutorizarInformeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/{informeId}/emitir": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "EmitirInformeResultados",
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 128 caracteres para reintentar la emisión sin duplicar el informe final.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/{informeId}/anular": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AnularInformeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/{informeId}/documento": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/firmas": {
+      "post": {
+        "tags": [
+          "Firmas"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/firmas/activa": {
+      "get": {
+        "tags": [
+          "Firmas"
         ],
         "responses": {
           "200": {
@@ -3809,6 +4190,17 @@
           }
         }
       },
+      "AnularInformeRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
       "AsignacionOrdenTrabajoRespuesta": {
         "required": [
           "id",
@@ -3837,6 +4229,21 @@
           "tomadaEn": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AutorizarInformeRequest": {
+        "required": [
+          "firmaId"
+        ],
+        "type": "object",
+        "properties": {
+          "firmaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6250,6 +6657,40 @@
           }
         }
       },
+      "PortalInformeResumen": {
+        "required": [
+          "id",
+          "numeroOrden",
+          "numeroVersion",
+          "emitidoEn",
+          "documentoDisponible"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "emitidoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "documentoDisponible": {
+            "type": "boolean"
+          }
+        }
+      },
       "PortalLineaCotizacion": {
         "required": [
           "codigo",
@@ -6779,6 +7220,17 @@
           }
         }
       },
+      "SolicitarCorreccionInformeRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
       "SolicitudRespuesta": {
         "required": [
           "id",
@@ -7200,6 +7652,9 @@
       "name": "Resultados"
     },
     {
+      "name": "Informes de resultados"
+    },
+    {
       "name": "Identidad"
     },
     {
@@ -7224,7 +7679,7 @@
       "name": "Fórmulas"
     },
     {
-      "name": "Informes de resultados"
+      "name": "Firmas"
     }
   ]
 }

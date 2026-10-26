@@ -18,6 +18,11 @@ public sealed class ProveedorCorreoArchivoLocal(
 
         ValidarCabecera(correo.Destinatario);
         ValidarCabecera(correo.Asunto);
+        foreach (var adjunto in correo.Adjuntos ?? [])
+        {
+            ValidarCabecera(adjunto.Nombre);
+            ValidarCabecera(adjunto.TipoContenido);
+        }
         var directorio = configuracion["Correo:Desarrollo:DirectorioSalida"];
         if (string.IsNullOrWhiteSpace(directorio))
             directorio = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssayLab", "correo-salida");
@@ -29,14 +34,10 @@ public sealed class ProveedorCorreoArchivoLocal(
         var destino = Path.Combine(directorio, $"{idProveedor}.eml");
         if (File.Exists(destino)) return new ResultadoEnvioCorreo(idProveedor);
 
-        var contenido = new StringBuilder()
-            .Append("To: ").AppendLine(correo.Destinatario)
-            .Append("Subject: ").AppendLine(correo.Asunto)
-            .AppendLine("MIME-Version: 1.0")
-            .AppendLine("Content-Type: text/plain; charset=utf-8")
-            .AppendLine()
-            .Append(correo.CuerpoTexto)
-            .ToString();
+        var adjuntos = correo.Adjuntos ?? [];
+        var contenido = adjuntos.Count == 0
+            ? CrearTextoPlano(correo)
+            : CrearMultiparte(correo, adjuntos);
         var temporal = Path.Combine(directorio, $".{idProveedor}-{Guid.CreateVersion7():N}.tmp");
         await File.WriteAllTextAsync(temporal, contenido, new UTF8Encoding(false), cancellationToken);
         try
@@ -56,5 +57,36 @@ public sealed class ProveedorCorreoArchivoLocal(
     {
         if (valor.Contains('\r', StringComparison.Ordinal) || valor.Contains('\n', StringComparison.Ordinal))
             throw new InvalidOperationException("Una cabecera de correo contiene caracteres no válidos.");
+    }
+
+    private static string CrearTextoPlano(CorreoPreparado correo) => new StringBuilder()
+        .Append("To: ").Append(correo.Destinatario).Append("\r\n")
+        .Append("Subject: ").Append(correo.Asunto).Append("\r\n")
+        .Append("MIME-Version: 1.0\r\n")
+        .Append("Content-Type: text/plain; charset=utf-8\r\n\r\n")
+        .Append(correo.CuerpoTexto)
+        .ToString();
+
+    private static string CrearMultiparte(CorreoPreparado correo, IReadOnlyList<AdjuntoCorreoPreparado> adjuntos)
+    {
+        var limite = $"assaylab-{correo.CorreoId:N}";
+        var texto = new StringBuilder()
+            .Append("To: ").Append(correo.Destinatario).Append("\r\n")
+            .Append("Subject: ").Append(correo.Asunto).Append("\r\n")
+            .Append("MIME-Version: 1.0\r\n")
+            .Append("Content-Type: multipart/mixed; boundary=\"").Append(limite).Append("\"\r\n\r\n")
+            .Append("--").Append(limite).Append("\r\n")
+            .Append("Content-Type: text/plain; charset=utf-8\r\n\r\n")
+            .Append(correo.CuerpoTexto).Append("\r\n");
+        foreach (var adjunto in adjuntos)
+        {
+            var nombre = Path.GetFileName(adjunto.Nombre);
+            texto.Append("--").Append(limite).Append("\r\n")
+                .Append("Content-Type: ").Append(adjunto.TipoContenido).Append("; name=\"").Append(nombre).Append("\"\r\n")
+                .Append("Content-Disposition: attachment; filename=\"").Append(nombre).Append("\"\r\n")
+                .Append("Content-Transfer-Encoding: base64\r\n\r\n")
+                .Append(Convert.ToBase64String(adjunto.Contenido, Base64FormattingOptions.InsertLineBreaks)).Append("\r\n");
+        }
+        return texto.Append("--").Append(limite).Append("--\r\n").ToString();
     }
 }

@@ -6,7 +6,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AssayLab.Api.Correo;
 
-public sealed record ContenidoCorreoProtegido(string Asunto, string CuerpoTexto);
+public sealed record AdjuntoCorreoProtegido(
+    string Nombre,
+    string TipoContenido,
+    string RutaRelativa,
+    string Sha256,
+    long TamanoBytes);
+
+public sealed record ContenidoCorreoProtegido(
+    string Asunto,
+    string CuerpoTexto,
+    IReadOnlyList<AdjuntoCorreoProtegido>? Adjuntos = null);
 
 public sealed class ServicioBandejaCorreo(
     AssayLabDbContext db,
@@ -40,7 +50,8 @@ public sealed class ServicioBandejaCorreo(
         string destinatario,
         IReadOnlyDictionary<string, string> variables,
         string claveIdempotencia,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyList<AdjuntoCorreoProtegido>? adjuntos = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinatario);
         ArgumentException.ThrowIfNullOrWhiteSpace(claveIdempotencia);
@@ -54,7 +65,7 @@ public sealed class ServicioBandejaCorreo(
             ?? throw new InvalidOperationException($"No existe una plantilla activa para {tipo}.");
         var asunto = Renderizar(plantilla.Asunto, variables);
         var cuerpo = Renderizar(plantilla.CuerpoTexto, variables);
-        var contenido = protector.Protect(JsonSerializer.Serialize(new ContenidoCorreoProtegido(asunto, cuerpo)));
+        var contenido = protector.Protect(JsonSerializer.Serialize(new ContenidoCorreoProtegido(asunto, cuerpo, adjuntos)));
         var correo = new CorreoSalida(
             plantilla.Id,
             destinatario,

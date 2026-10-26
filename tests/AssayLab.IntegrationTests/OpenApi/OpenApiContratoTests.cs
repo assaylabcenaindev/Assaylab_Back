@@ -9,6 +9,39 @@ namespace AssayLab.IntegrationTests.OpenApi;
 public sealed class OpenApiContratoTests
 {
     [Fact]
+    public async Task Informes_DeclaranRevisionFirmaEmisionQrYPortalAislado()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        using var documento = JsonDocument.Parse(await (await cliente.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var rutas = documento.RootElement.GetProperty("paths");
+
+        foreach (var ruta in new[]
+        {
+            "/api/v1/ot/{ordenId}/informes/vista-previa",
+            "/api/v1/informes/{informeId}/autorizar",
+            "/api/v1/informes/{informeId}/emitir",
+            "/api/v1/informes/{informeId}/anular",
+            "/api/v1/firmas",
+            "/api/v1/portal/informes",
+            "/api/v1/portal/informes/{id}/documento",
+        })
+            Assert.True(rutas.TryGetProperty(ruta, out _), $"Falta publicar la ruta {ruta}.");
+
+        var emitir = rutas.GetProperty("/api/v1/informes/{informeId}/emitir").GetProperty("post");
+        Assert.True(emitir.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        var idempotencia = Assert.Single(emitir.GetProperty("parameters").EnumerateArray(), parametro =>
+            parametro.GetProperty("in").GetString() == "header"
+            && parametro.GetProperty("name").GetString() == "Idempotency-Key");
+        Assert.True(idempotencia.GetProperty("required").GetBoolean());
+
+        var qr = rutas.GetProperty("/api/v1/qr/{token}").GetProperty("get");
+        Assert.False(qr.TryGetProperty("security", out _));
+        var portal = rutas.GetProperty("/api/v1/portal/informes").GetProperty("get");
+        Assert.True(portal.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+    }
+
+    [Fact]
     public async Task PortalPublicaActivacionAnonimaYDecisionIdempotenteSegura()
     {
         using var fabrica = new FabricaApi(null, "Development");

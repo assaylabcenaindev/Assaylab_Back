@@ -2,9 +2,11 @@ using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Api.Documentos;
+using AssayLab.Api.Informes;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Informes;
 using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
@@ -45,6 +47,14 @@ public static class EndpointsPortal
             .Produces(StatusCodes.Status404NotFound);
         portal.MapGet("/cotizaciones/{id:guid}/documento", DescargarCotizacion)
             .WithName("DescargarCotizacionPortal")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        portal.MapGet("/informes", ListarInformes)
+            .WithName("ListarInformesPortal")
+            .Produces<IReadOnlyList<PortalInformeResumen>>();
+        portal.MapGet("/informes/{id:guid}/documento", DescargarInforme)
+            .WithName("DescargarInformePortal")
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -192,6 +202,63 @@ public static class EndpointsPortal
         catch (InvalidDataException)
         {
             auditoria.Registrar(new EventoAuditoriaNegocio("Cotizacion", id.ToString(), "INTEGRIDAD_DOCUMENTO_FALLIDA", "RECHAZADO"));
+            await db.SaveChangesAsync(ct);
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "El documento no superó la verificación de integridad.");
+        }
+    }
+
+    private static async Task<IResult> ListarInformes(
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        var cuenta = await ResolverCuentaAsync(principal, db, ct);
+        if (cuenta is null) return Results.Unauthorized();
+        var clienteIds = ClientesDeCuenta(db, cuenta.Id);
+        var items = await db.InformesResultados.AsNoTracking()
+            .Where(informe => informe.Estado == EstadoInformeResultados.Emitido
+                && db.OrdenesTrabajo.Any(orden => orden.Id == informe.OrdenTrabajoId
+                    && db.Solicitudes.Any(solicitud => solicitud.Id == orden.SolicitudId
+                        && clienteIds.Contains(solicitud.ClienteId))))
+            .OrderByDescending(x => x.EmitidoEn)
+            .Select(informe => new PortalInformeResumen(
+                informe.Id,
+                db.OrdenesTrabajo.Where(x => x.Id == informe.OrdenTrabajoId).Select(x => x.NumeroOrden).Single(),
+                informe.NumeroVersion,
+                informe.EmitidoEn!.Value,
+                informe.DocumentoFinalId != null))
+            .ToListAsync(ct);
+        return Results.Ok(items);
+    }
+
+    private static async Task<IResult> DescargarInforme(
+        Guid id,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        ServicioInformesResultados informes,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        var cuenta = await ResolverCuentaAsync(principal, db, ct);
+        if (cuenta is null) return Results.Unauthorized();
+        var clienteIds = ClientesDeCuenta(db, cuenta.Id);
+        var autorizado = await db.InformesResultados.AsNoTracking().AnyAsync(informe => informe.Id == id
+            && informe.Estado == EstadoInformeResultados.Emitido
+            && db.OrdenesTrabajo.Any(orden => orden.Id == informe.OrdenTrabajoId
+                && db.Solicitudes.Any(solicitud => solicitud.Id == orden.SolicitudId
+                    && clienteIds.Contains(solicitud.ClienteId))), ct);
+        if (!autorizado) return Results.NotFound();
+        try
+        {
+            var resultado = await informes.LeerDocumentoFinalVerificadoAsync(id, ct);
+            if (resultado is null) return Results.NotFound();
+            auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", id.ToString(), "DOCUMENTO_INFORME_DESCARGADO_PORTAL", "OK"));
+            await db.SaveChangesAsync(ct);
+            return Results.File(resultado.Value.Contenido, resultado.Value.Archivo.TipoContenido, resultado.Value.Archivo.Nombre, enableRangeProcessing: false);
+        }
+        catch (InvalidDataException)
+        {
+            auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", id.ToString(), "INTEGRIDAD_DOCUMENTO_FALLIDA", "RECHAZADO"));
             await db.SaveChangesAsync(ct);
             return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "El documento no superó la verificación de integridad.");
         }
@@ -353,3 +420,4 @@ public sealed record PortalHito(DateTime Fecha, string Titulo, string? Descripci
 public sealed record PortalLineaCotizacion(string Codigo, string Descripcion, string? MetodoNorma, string? Unidad, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
 public sealed record PortalCotizacionDetalle(Guid Id, int NumeroVersion, string Estado, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, bool DocumentoDisponible, IReadOnlyList<PortalLineaCotizacion> Lineas, string? Decision, string? ComentarioRespuesta, DateTime? RespondidaEn, bool PuedeResponder);
 public sealed record RespuestaCotizacionPortal(Guid Id, Guid CotizacionId, string Decision, string? Comentario, DateTime RespondidaEn);
+public sealed record PortalInformeResumen(Guid Id, string NumeroOrden, int NumeroVersion, DateTime EmitidoEn, bool DocumentoDisponible);
