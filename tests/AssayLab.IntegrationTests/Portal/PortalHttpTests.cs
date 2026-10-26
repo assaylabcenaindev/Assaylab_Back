@@ -455,6 +455,33 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     }
 
     [Fact]
+    public async Task Emision_ClienteExistenteConClave_SeVinculaAlPortalSinToken()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var interno = fabrica.CreateClient();
+        var secretaria = await CrearUsuarioAsync(fabrica.Services, "portal-cliente-existente-secretaria", "SECRETARIA");
+        await AutenticarAsync(interno, secretaria.Email!, ClaveInterna);
+        var email = $"portal-cliente-existente-{Guid.CreateVersion7()}@prueba.local";
+        var usuarioCliente = await CrearUsuarioAsync(fabrica.Services, "portal-cliente-existente", "CLIENTE", email);
+
+        var proceso = await CrearYEmitirAsync(interno, fabrica.Services, "cliente-existente", email);
+
+        await using (var db = fixture.CrearContexto())
+        {
+            var cuenta = await db.CuentasPortal.SingleAsync(x => x.UsuarioId == usuarioCliente.Id);
+            Assert.NotNull(cuenta.ActivadaEn);
+            Assert.Single(await db.CuentasPortalClientes.Where(x => x.CuentaPortalId == cuenta.Id).ToListAsync());
+            Assert.False(await db.TokensActivacionPortal.AnyAsync(x => x.CuentaPortalId == cuenta.Id));
+        }
+
+        using var cliente = fabrica.CreateClient();
+        await AutenticarAsync(cliente, email, ClaveInterna);
+        var procesos = await cliente.GetFromJsonAsync<IReadOnlyList<JsonProcesoResumen>>("/api/v1/portal/procesos");
+        Assert.Equal(proceso.NumeroOrden, Assert.Single(procesos!).NumeroOrden);
+    }
+
+    [Fact]
     public async Task Portal_MismoCorreoReutilizaCuenta_YRegistraRechazoYRecotizacion()
     {
         await PrepararBaseAsync();

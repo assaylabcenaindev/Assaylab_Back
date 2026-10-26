@@ -83,8 +83,16 @@ public sealed class ServicioPortalCliente(
                     DespuesJson: "{\"motivo\":\"correo_usuario_interno\"}"));
                 throw new ConflictoCuentaPortalException("El correo del cliente ya pertenece a un usuario interno y no puede usarse en el portal.");
             }
-            cuenta = await db.CuentasPortal.SingleOrDefaultAsync(x => x.UsuarioId == usuario.Id, ct)
-                ?? throw new ConflictoCuentaPortalException("El correo corresponde a una cuenta de cliente incompleta; requiere revisión administrativa.");
+            var cuentaExistente = await db.CuentasPortal.SingleOrDefaultAsync(x => x.UsuarioId == usuario.Id, ct);
+            if (cuentaExistente is null)
+            {
+                if (!usuario.EmailConfirmed || !await usuarios.HasPasswordAsync(usuario))
+                    throw new ConflictoCuentaPortalException("El correo corresponde a una cuenta de cliente incompleta; requiere revisión administrativa.");
+                cuenta = new CuentaPortal(usuario.Id);
+                cuenta.Activar(reloj.GetUtcNow().UtcDateTime);
+                db.CuentasPortal.Add(cuenta);
+            }
+            else cuenta = cuentaExistente;
         }
 
         var enlaceExistente = await db.CuentasPortalClientes
