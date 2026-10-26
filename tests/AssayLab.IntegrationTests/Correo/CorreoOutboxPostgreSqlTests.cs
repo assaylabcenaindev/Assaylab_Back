@@ -2,6 +2,7 @@ using AssayLab.Api.Correo;
 using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Correo;
+using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
@@ -104,6 +105,7 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         servicios.AddScoped<ServicioBandejaCorreo>();
         servicios.AddScoped<ServicioNotificaciones>();
         servicios.AddScoped<ProcesadorCorreo>();
+        servicios.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoArchivosPrueba>();
         servicios.AddSingleton<ProveedorCorreoPrueba>();
         servicios.AddSingleton<IProveedorCorreo>(sp => sp.GetRequiredService<ProveedorCorreoPrueba>());
         return servicios.BuildServiceProvider();
@@ -140,6 +142,17 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
             if (FallosPendientes-- > 0) throw new InvalidOperationException("Fallo sintético cuyo texto no debe persistirse.");
             return Task.FromResult(new ResultadoEnvioCorreo($"prueba-{correo.CorreoId:N}"));
         }
+    }
+
+    private sealed class AlmacenamientoArchivosPrueba : IAlmacenamientoArchivos
+    {
+        public Task GuardarAsync(string rutaRelativa, ReadOnlyMemory<byte> contenido, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Esta prueba no almacena adjuntos.");
+
+        public Task<byte[]> LeerAsync(string rutaRelativa, CancellationToken cancellationToken) =>
+            throw new FileNotFoundException("La prueba no registró adjuntos.", rutaRelativa);
+
+        public Task EliminarSiExisteAsync(string rutaRelativa, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class RelojPrueba(DateTimeOffset ahora) : TimeProvider
