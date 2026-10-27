@@ -67,7 +67,13 @@ builder.Services.AddScoped<ServicioSesion>();
 builder.Services.AddScoped<ServicioRecuperacionClave>();
 builder.Services.AddScoped<ServicioBandejaCorreo>();
 builder.Services.AddScoped<ProcesadorCorreo>();
-builder.Services.AddSingleton<IProveedorCorreo, ProveedorCorreoArchivoLocal>();
+var proveedorCorreo = builder.Configuration["Correo:Proveedor"] ?? "ArchivoLocal";
+builder.Services.AddSingleton<IProveedorCorreo>(sp => proveedorCorreo.ToLowerInvariant() switch
+{
+    "archivolocal" => ActivatorUtilities.CreateInstance<ProveedorCorreoArchivoLocal>(sp),
+    "smtp" => ActivatorUtilities.CreateInstance<ProveedorCorreoSmtp>(sp),
+    _ => throw new InvalidOperationException("Correo:Proveedor debe ser ArchivoLocal o Smtp."),
+});
 builder.Services.AddSingleton<IGeneradorPdfCotizacion, GeneradorPdfCotizacionQuest>();
 builder.Services.AddSingleton<IGeneradorPdfOrdenTrabajo, GeneradorPdfOrdenTrabajoQuest>();
 builder.Services.AddSingleton<IGeneradorPdfInformeResultados, GeneradorPdfInformeResultadosQuest>();

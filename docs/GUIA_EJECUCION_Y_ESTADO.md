@@ -175,6 +175,8 @@ La migración posterior a VPS no exige reescribir la aplicación:
 
 Procedimiento completo: [`operaciones/POSTGRESQL_PORTABLE.md`](operaciones/POSTGRESQL_PORTABLE.md).
 
+Para probar correo sin envío externo, activar SMTP con destinatarios de prueba o cambiar después a un proveedor corporativo, seguir [`operaciones/CORREO_SMTP.md`](operaciones/CORREO_SMTP.md). El proveedor predeterminado conserva los mensajes como archivos locales; la entrega real requiere dominio, remitente y credenciales SMTP verificados.
+
 ## 9. Estado funcional por grupo
 
 | Grupo | Estado comprobado | Pendiente principal |
