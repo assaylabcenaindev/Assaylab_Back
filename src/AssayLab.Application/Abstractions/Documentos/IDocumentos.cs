@@ -22,7 +22,10 @@ public sealed record InformeResultadoFila(
     string Unidad,
     string Resultado,
     string Metodo,
-    string Referencia);
+    string Referencia,
+    string? Grupo = null);
+
+public sealed record InformeDatoOrganoleptico(string Parametro, string Resultado);
 
 public sealed record InformeResultadosDatos(
     string NumeroInforme,
@@ -43,7 +46,16 @@ public sealed record InformeResultadosDatos(
     string? Notas,
     string? Comentarios,
     string Responsable,
-    string CargoResponsable);
+    string CargoResponsable,
+    string? FechaHoraTomaMuestra = null,
+    string? LugarTomaMuestra = null,
+    string? ResponsableToma = null,
+    string? MuestraTomadaPor = null,
+    string? PeriodoEnsayo = null,
+    string? TemperaturaRecepcion = null,
+    IReadOnlyList<InformeDatoOrganoleptico>? Organolepticos = null,
+    string? Equivalencias = null,
+    string? NotaDescargo = null);
 
 public sealed record OpcionesPdfInformeResultados(
     bool VistaPrevia,

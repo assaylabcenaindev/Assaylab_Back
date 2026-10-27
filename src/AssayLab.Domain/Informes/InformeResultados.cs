@@ -61,6 +61,16 @@ public sealed class InformeResultados : Entidad
         VistaPreviaDocumentoId = documentoId;
     }
 
+    public void ActualizarBorrador(string datosSnapshotJson, Guid documentoVistaPreviaId)
+    {
+        if (Estado != EstadoInformeResultados.EnRevision)
+            throw new InvalidOperationException("Solo se puede completar un informe en revisión.");
+        if (documentoVistaPreviaId == Guid.Empty)
+            throw new ArgumentException("La vista previa es obligatoria.", nameof(documentoVistaPreviaId));
+        DatosSnapshotJson = Requerido(datosSnapshotJson, nameof(datosSnapshotJson), 100_000);
+        VistaPreviaDocumentoId = documentoVistaPreviaId;
+    }
+
     public void SolicitarCorreccion()
     {
         if (Estado != EstadoInformeResultados.EnRevision)

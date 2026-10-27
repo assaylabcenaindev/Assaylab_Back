@@ -214,8 +214,8 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-RES-04 | T-040 | GS-30, GS-31 | Corrección con motivo obligatorio, concurrencia y snapshot JSON inmutable antes/después, actor y fecha | PR-RES-05 aprobada con PostgreSQL y UI | `docs/evidencias/T-040/README.md` |
 | REQ-RES-05 | T-040 | GS-31 | El cierre rechaza OT con análisis pendientes y permite transición idempotente cuando todos están completos | PR-RES-06 aprobada con PostgreSQL | `docs/evidencias/T-040/README.md` |
 | REQ-RES-06 | T-033 | GS-27 (subtarea) | — | PR-RES-07 | — |
-| REQ-INF-01 | T-042 | GS-35, GS-36 | — | PR-INF-01 | — |
-| REQ-INF-02 | T-042, T-050 | GS-35, GS-39 | — | PR-INF-02 | — |
+| REQ-INF-01 | T-042 | GS-35, GS-36 | Vista previa A4 con estructura contrastada frente al PDF 01: membrete, muestra, organolépticos, resultados y notas; mismo diseño base en final | Generador PDF y render visual local; cotejo institucional de X04 pendiente | `docs/insumos/especificacion-informe-resultados.md` |
+| REQ-INF-02 | T-042, T-050 | GS-35, GS-39 | Complementos editables antes de autorizar, snapshot anterior auditado, nueva vista previa y control de concurrencia por huella | Build y pruebas locales; E2E con OT real pendiente | `docs/insumos/especificacion-informe-resultados.md` |
 | REQ-INF-03 | T-050 | GS-39, GS-40, GS-41 | — | PR-INF-03 | — |
 | REQ-INF-04 | T-050, T-051, T-052 | GS-39, GS-43, GS-45 | — | PR-INF-04 | — |
 | REQ-INF-05 | T-050 | GS-39 | — | PR-INF-05 | — |

@@ -19,6 +19,8 @@ public static class EndpointsInformes
 
         var grupo = app.MapGroup("/api/v1/informes").WithTags("Informes de resultados");
         grupo.MapGet("", Listar).RequireAuthorization("INFORME_REVISAR");
+        grupo.MapGet("/{informeId:guid}/datos", ObtenerDatos).RequireAuthorization("INFORME_REVISAR");
+        grupo.MapPut("/{informeId:guid}/complementos", GuardarComplementos).RequireAuthorization("INFORME_REVISAR");
         grupo.MapGet("/{informeId:guid}/vista-previa", DescargarVistaPrevia).RequireAuthorization("INFORME_REVISAR");
         grupo.MapPost("/{informeId:guid}/enviar-vista-previa", EnviarVistaPrevia).RequireAuthorization("VISTA_PREVIA_ENVIAR");
         grupo.MapPost("/{informeId:guid}/solicitar-correccion", SolicitarCorreccion).RequireAuthorization("INFORME_REVISAR");
@@ -100,6 +102,30 @@ public static class EndpointsInformes
         catch (KeyNotFoundException) { return Results.NotFound(); }
         catch (InvalidOperationException ex) { return Conflicto(ex); }
         catch (DbUpdateException) { return Results.Conflict(new { title = "Otra operación creó primero la versión del informe." }); }
+    }
+
+    private static async Task<IResult> ObtenerDatos(Guid informeId, ServicioInformesResultados servicio, CancellationToken ct)
+    {
+        try { return Results.Ok(await servicio.ObtenerDatosAsync(informeId, ct)); }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+    }
+
+    private static async Task<IResult> GuardarComplementos(
+        Guid informeId, ComplementosInforme entrada, ClaimsPrincipal principal,
+        ServicioInformesResultados servicio, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        try
+        {
+            var resultado = await servicio.GuardarComplementosAsync(informeId, entrada, usuarioId, ct);
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "InformeResultados", informeId.ToString(), "COMPLEMENTOS_INFORME_ACTUALIZADOS", "OK"));
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(resultado);
+        }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (ArgumentException ex) { return Results.BadRequest(new { title = ex.Message }); }
+        catch (InvalidOperationException ex) { return Conflicto(ex); }
     }
 
     private static async Task<IResult> DescargarVistaPrevia(

@@ -43,11 +43,17 @@ public sealed class GeneradorPdfInformeResultadosTests
             "250 g",
             "248 g",
             "Bolsa sellada",
-            [new InformeResultadoFila("Muestra 1", "Sodio", "mg/100 g", "125.40", "NTE INEN 51", "Máximo 200")],
+            [new InformeResultadoFila("Muestra 1", "Sodio", "mg/100 g", "125.40", "NTE INEN 51", "Máximo 200", "ENSAYOS FÍSICO-QUÍMICOS")],
             "Muestra apta",
             "Sin observaciones",
             "Dirección Técnica",
-            "Responsable autorizado");
+            "Responsable autorizado",
+            FechaHoraTomaMuestra: "20-10-2026 09:00",
+            LugarTomaMuestra: "Área de recepción",
+            PeriodoEnsayo: "21-10-2026 al 23-10-2026",
+            TemperaturaRecepcion: "22 °C",
+            Organolepticos: [new InformeDatoOrganoleptico("Color", "Blanco"), new InformeDatoOrganoleptico("Olor", "Característico")],
+            Equivalencias: "1 g = 1000 mg");
         var generador = new GeneradorPdfInformeResultadosQuest();
 
         using var qrDatos = QRCodeGenerator.GenerateQrCode("https://example.test/portal/procesos/AL-2026-00001", QRCodeGenerator.ECCLevel.Q);

@@ -49,6 +49,25 @@ public sealed class InformeResultadosTests
     }
 
     [Fact]
+    public void ComplementosSoloCambianAntesDeLaAutorizacion()
+    {
+        var usuario = Guid.CreateVersion7();
+        var informe = new InformeResultados(Guid.CreateVersion7(), Guid.CreateVersion7(), 1,
+            "{\"notas\":null}", usuario);
+        var vistaPrevia = Guid.CreateVersion7();
+        informe.AsociarVistaPrevia(vistaPrevia);
+        var nuevaVistaPrevia = Guid.CreateVersion7();
+
+        informe.ActualizarBorrador("{\"notas\":\"Dato comprobado\"}", nuevaVistaPrevia);
+
+        Assert.Equal(nuevaVistaPrevia, informe.VistaPreviaDocumentoId);
+        Assert.Contains("Dato comprobado", informe.DatosSnapshotJson);
+        informe.Autorizar(Guid.CreateVersion7(), usuario, DateTime.UtcNow);
+        Assert.Throws<InvalidOperationException>(() => informe.ActualizarBorrador(
+            "{\"notas\":\"Cambio tardío\"}", Guid.CreateVersion7()));
+    }
+
+    [Fact]
     public void FirmaSoloPermiteDesactivacionSinPerderMetadatos()
     {
         var firma = new FirmaUsuario(

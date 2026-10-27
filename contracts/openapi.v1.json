@@ -3654,6 +3654,25 @@
         ]
       }
     },
+    "/api/v1/informes/{informeId}/datos": {
+      "get": {
+        "tags": ["Informes de resultados"],
+        "description": "Consulta los datos del informe y la huella usada para evitar sobrescrituras.",
+        "parameters": [{"name": "informeId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Datos y snapshotSha256."}, "401": {"description": "No autenticado."}, "403": {"description": "Sin permiso INFORME_REVISAR."}, "404": {"description": "Informe no encontrado."}},
+        "security": [{"bearerAuth": []}]
+      }
+    },
+    "/api/v1/informes/{informeId}/complementos": {
+      "put": {
+        "tags": ["Informes de resultados"],
+        "description": "Actualiza datos complementarios solo en la versión vigente en revisión, conserva una revisión y genera una nueva vista previa.",
+        "parameters": [{"name": "informeId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["snapshotSha256"], "properties": {"snapshotSha256": {"type": "string"}, "fechaHoraTomaMuestra": {"type": "string", "nullable": true}, "lugarTomaMuestra": {"type": "string", "nullable": true}, "responsableToma": {"type": "string", "nullable": true}, "muestraTomadaPor": {"type": "string", "nullable": true}, "periodoEnsayo": {"type": "string", "nullable": true}, "temperaturaRecepcion": {"type": "string", "nullable": true}, "condicionRecepcion": {"type": "string", "nullable": true}, "contenidoEncontrado": {"type": "string", "nullable": true}, "organolepticos": {"type": "array", "items": {"type": "object", "properties": {"parametro": {"type": "string"}, "resultado": {"type": "string"}}}}, "equivalencias": {"type": "string", "nullable": true}, "notas": {"type": "string", "nullable": true}, "notaDescargo": {"type": "string", "nullable": true}, "comentarios": {"type": "string", "nullable": true}}}}}},
+        "responses": {"200": {"description": "Datos actualizados y nueva huella."}, "400": {"description": "Datos inválidos."}, "401": {"description": "No autenticado."}, "403": {"description": "Sin permiso INFORME_REVISAR."}, "404": {"description": "Informe no encontrado."}, "409": {"description": "Estado o huella obsoleta."}},
+        "security": [{"bearerAuth": []}]
+      }
+    },
     "/api/v1/informes/{informeId}/vista-previa": {
       "get": {
         "tags": [

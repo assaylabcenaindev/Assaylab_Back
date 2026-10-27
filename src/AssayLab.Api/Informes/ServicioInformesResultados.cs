@@ -28,6 +28,24 @@ public sealed record InformeFinalEmitido(
     InformeResultados Informe,
     ArchivoDocumento Archivo);
 
+public sealed record ComplementosInforme(
+    string SnapshotSha256,
+    string? FechaHoraTomaMuestra,
+    string? LugarTomaMuestra,
+    string? ResponsableToma,
+    string? MuestraTomadaPor,
+    string? PeriodoEnsayo,
+    string? TemperaturaRecepcion,
+    string? CondicionRecepcion,
+    string? ContenidoEncontrado,
+    IReadOnlyList<InformeDatoOrganoleptico>? Organolepticos,
+    string? Equivalencias,
+    string? Notas,
+    string? NotaDescargo,
+    string? Comentarios);
+
+public sealed record DatosInformeEditable(InformeResultadosDatos Datos, string SnapshotSha256);
+
 public sealed class ServicioInformesResultados(
     AssayLabDbContext db,
     IGeneradorPdfInformeResultados generador,
@@ -38,6 +56,87 @@ public sealed class ServicioInformesResultados(
     IConfiguration configuracion)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task<DatosInformeEditable> ObtenerDatosAsync(Guid informeId, CancellationToken ct)
+    {
+        var informe = await db.InformesResultados.AsNoTracking().SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
+            ?? throw new InvalidOperationException("Los datos del informe no son válidos.");
+        return new DatosInformeEditable(datos, Huella(informe.DatosSnapshotJson));
+    }
+
+    public async Task<DatosInformeEditable> GuardarComplementosAsync(
+        Guid informeId, ComplementosInforme entrada, Guid usuarioId, CancellationToken ct)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario es obligatorio.", nameof(usuarioId));
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var vigenteId = await db.InformesResultados.Where(x => x.OrdenTrabajoId == informe.OrdenTrabajoId)
+            .OrderByDescending(x => x.NumeroVersion).Select(x => x.Id).FirstAsync(ct);
+        if (vigenteId != informeId || informe.Estado != EstadoInformeResultados.EnRevision)
+            throw new InvalidOperationException("Solo puede completarse la versión vigente en revisión.");
+        if (!string.Equals(entrada.SnapshotSha256, Huella(informe.DatosSnapshotJson), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("El informe cambió desde que lo abriste. Recarga los datos antes de guardar.");
+
+        var anterior = informe.DatosSnapshotJson;
+        var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(anterior, Json)
+            ?? throw new InvalidOperationException("Los datos del informe no son válidos.");
+        var organolepticos = entrada.Organolepticos?.ToArray() ?? [];
+        if (organolepticos.Length > 30 || organolepticos.Any(x =>
+            x is null || string.IsNullOrWhiteSpace(x.Parametro) || string.IsNullOrWhiteSpace(x.Resultado)
+            || x.Parametro.Length > 100 || x.Resultado.Length > 200))
+            throw new ArgumentException("Las características organolépticas deben estar completas y ser breves.");
+        datos = datos with
+        {
+            FechaHoraTomaMuestra = Opcional(entrada.FechaHoraTomaMuestra, 100),
+            LugarTomaMuestra = Opcional(entrada.LugarTomaMuestra, 250),
+            ResponsableToma = Opcional(entrada.ResponsableToma, 200),
+            MuestraTomadaPor = Opcional(entrada.MuestraTomadaPor, 200),
+            PeriodoEnsayo = Opcional(entrada.PeriodoEnsayo, 100),
+            TemperaturaRecepcion = Opcional(entrada.TemperaturaRecepcion, 100),
+            CondicionRecepcion = Opcional(entrada.CondicionRecepcion, 500),
+            ContenidoEncontrado = Opcional(entrada.ContenidoEncontrado, 100),
+            Organolepticos = organolepticos,
+            Equivalencias = Opcional(entrada.Equivalencias, 2000),
+            Notas = Opcional(entrada.Notas, 2000),
+            NotaDescargo = Opcional(entrada.NotaDescargo, 2000),
+            Comentarios = Opcional(entrada.Comentarios, 2000),
+        };
+        var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
+        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
+        var archivo = CrearArchivo(CategoriaDocumento.VistaPreviaInforme, informe.Id, usuarioId, plantilla.Id,
+            $"vista-previa-informe-{datos.NumeroInforme}-v{informe.NumeroVersion}.pdf",
+            $"informes/{informe.OrdenTrabajoId:N}/{informe.Id:N}/vista-previa-{Guid.NewGuid():N}.pdf", contenido);
+        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+        try
+        {
+            var snapshot = JsonSerializer.Serialize(datos, Json);
+            db.RevisionesInforme.Add(new RevisionInforme(informe.Id, informe.Estado, informe.Estado,
+                anterior, usuarioId, "Complementos del informe actualizados antes de autorizar."));
+            db.ArchivosDocumento.Add(archivo);
+            informe.ActualizarBorrador(snapshot, archivo.Id);
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return new DatosInformeEditable(datos, Huella(snapshot));
+        }
+        catch
+        {
+            await almacenamiento.EliminarSiExisteAsync(archivo.RutaRelativa, ct);
+            throw;
+        }
+    }
+
+    private static string Huella(string valor) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor)));
+
+    private static string? Opcional(string? valor, int maximo)
+    {
+        var limpio = valor?.Trim();
+        if (string.IsNullOrEmpty(limpio)) return null;
+        if (limpio.Length > maximo) throw new ArgumentException($"Un campo del informe excede {maximo} caracteres.");
+        return limpio;
+    }
 
     public async Task<VistaPreviaInformeGenerada> CrearVistaPreviaAsync(
         Guid ordenId,
@@ -68,6 +167,27 @@ public sealed class ServicioInformesResultados(
             contexto.Analisis,
             plantilla,
             DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime));
+        if (ultima is not null)
+        {
+            var complementosPrevios = JsonSerializer.Deserialize<InformeResultadosDatos>(ultima.DatosSnapshotJson, Json)
+                ?? throw new InvalidOperationException("Los datos de la versión anterior no son válidos.");
+            datos = datos with
+            {
+                FechaHoraTomaMuestra = complementosPrevios.FechaHoraTomaMuestra,
+                LugarTomaMuestra = complementosPrevios.LugarTomaMuestra,
+                ResponsableToma = complementosPrevios.ResponsableToma,
+                MuestraTomadaPor = complementosPrevios.MuestraTomadaPor,
+                PeriodoEnsayo = complementosPrevios.PeriodoEnsayo,
+                TemperaturaRecepcion = complementosPrevios.TemperaturaRecepcion,
+                CondicionRecepcion = complementosPrevios.CondicionRecepcion,
+                ContenidoEncontrado = complementosPrevios.ContenidoEncontrado,
+                Organolepticos = complementosPrevios.Organolepticos,
+                Equivalencias = complementosPrevios.Equivalencias,
+                Notas = complementosPrevios.Notas,
+                NotaDescargo = complementosPrevios.NotaDescargo,
+                Comentarios = complementosPrevios.Comentarios,
+            };
+        }
         var snapshot = JsonSerializer.Serialize(datos, Json);
         var informe = new InformeResultados(ordenId, plantilla.Id, (ultima?.NumeroVersion ?? 0) + 1, snapshot, creadoPor);
         var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
@@ -346,8 +466,9 @@ public sealed class ServicioInformesResultados(
                 x.DescripcionAnalisis,
                 x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
                 Resultado(x.Resultado),
-                x.MetodoNorma ?? "No consta",
-                catalogo.TryGetValue(x.AnalisisId, out var item) ? item.Referencia : "No consta"))
+                x.MetodoNorma ?? string.Empty,
+                catalogo.TryGetValue(x.AnalisisId, out var item) ? item.Referencia ?? string.Empty : string.Empty,
+                item?.Tipo == TipoAnalisis.Microbiologico ? "ENSAYOS MICROBIOLÓGICOS" : "ENSAYOS FÍSICO-QUÍMICOS"))
             .ToArray();
         return new InformeResultadosDatos(
             orden.NumeroOrden,
@@ -360,12 +481,12 @@ public sealed class ServicioInformesResultados(
             Fecha(principal.FechaElaboracion),
             Fecha(principal.FechaVencimiento),
             Fecha(solicitud.FechaRecepcion),
-            principal.Conservacion?.ToString(),
+            null,
             principal.Cantidad,
-            principal.Cantidad,
+            null,
             principal.TipoEmpaque,
             filas,
-            principal.Observaciones,
+            null,
             null,
             config.Responsable,
             config.CargoResponsable);

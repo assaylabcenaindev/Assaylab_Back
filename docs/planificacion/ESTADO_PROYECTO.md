@@ -4,6 +4,8 @@
 
 ## Verificación operativa del 2026-10-27
 
+La adaptación del informe de resultados al formato recibido incorpora membrete, tipografía serif, tablas variables, captura de complementos en revisión e historial de ediciones. La prueba PDF y el build locales comprueban el artefacto técnico; **aún falta el cotejo y aceptación del laboratorio frente a cada una de las diez variantes**, además de un recorrido integrado con una orden de trabajo completa. Los PDF históricos importados no se convierten por ello en órdenes emitidas desde la plataforma.
+
 | Componente | Evidencia actual | Límite |
 | --- | --- | --- |
 | API y SPA locales | `/health/ready` responde `Healthy`; login frontend responde HTTP 200. | No equivale a despliegue público ni a regresión completa. |
