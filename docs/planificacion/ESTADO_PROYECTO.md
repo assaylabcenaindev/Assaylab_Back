@@ -4,6 +4,8 @@
 
 ## Verificación operativa del 2026-10-27
 
+La nueva `Lista de Analisis Lab.xlsx` fue leída localmente: 275 filas, 267 precios positivos sin IVA, 6 valores en cero y 2 vacíos. Se preparó un importador con previsualización que conserva la lista activa y deja los análisis nuevos y la versión de precios pendientes. **La lectura local no acredita aún que esta lista se haya cargado en Supabase**; hay que efectuar y comprobar la importación autenticada. Las dudas para el laboratorio están en [`../insumos/REVISION_LISTA_ANALISIS_2026-10-27.md`](../insumos/REVISION_LISTA_ANALISIS_2026-10-27.md).
+
 La adaptación del informe de resultados al formato recibido incorpora membrete, tipografía serif, tablas variables, captura de complementos en revisión e historial de ediciones. La prueba PDF y el build locales comprueban el artefacto técnico; **aún falta el cotejo y aceptación del laboratorio frente a cada una de las diez variantes**, además de un recorrido integrado con una orden de trabajo completa. Los PDF históricos importados no se convierten por ello en órdenes emitidas desde la plataforma.
 
 | Componente | Evidencia actual | Límite |

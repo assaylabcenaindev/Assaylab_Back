@@ -2,7 +2,7 @@ using AssayLab.Domain.Common;
 
 namespace AssayLab.Domain.Catalogo;
 
-public enum TipoAnalisis { Fisicoquimico, Microbiologico }
+public enum TipoAnalisis { Fisicoquimico, Microbiologico, SinClasificar }
 
 public sealed class CasoEstudio : Entidad
 {
@@ -21,6 +21,12 @@ public sealed class Analisis : Entidad
     private Analisis() { }
     public Analisis(string codigo, string nombre, TipoAnalisis tipo, string metodoNorma, string unidad, string referencia, bool tieneFormula)
     { Codigo = Requerido(codigo, nameof(codigo)); Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
+    public static Analisis PendienteDeLista(string codigo, string nombre) => new()
+    {
+        Codigo = Requerido(codigo, nameof(codigo)), Nombre = Requerido(nombre, nameof(nombre)),
+        Tipo = TipoAnalisis.SinClasificar, MetodoNorma = string.Empty, Unidad = string.Empty,
+        Referencia = string.Empty, TieneFormula = false, Activo = false,
+    };
     public string Codigo { get; private set; } = null!;
     public string Nombre { get; private set; } = null!;
     public TipoAnalisis Tipo { get; private set; }
@@ -32,6 +38,13 @@ public sealed class Analisis : Entidad
     public ICollection<CasoEstudioAnalisis> CasosEstudio { get; } = [];
     public ICollection<PrecioAnalisis> Precios { get; } = [];
     public void Desactivar() => Activo = false;
+    public void Activar()
+    {
+        if (Tipo == TipoAnalisis.SinClasificar || string.IsNullOrWhiteSpace(MetodoNorma)
+            || string.IsNullOrWhiteSpace(Unidad) || string.IsNullOrWhiteSpace(Referencia))
+            throw new InvalidOperationException("Completa tipo, método, unidad y referencia antes de activar el análisis.");
+        Activo = true;
+    }
     public void Actualizar(string nombre, TipoAnalisis tipo, string metodoNorma, string unidad, string referencia, bool tieneFormula)
     { Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();

@@ -5,6 +5,19 @@ namespace AssayLab.UnitTests.Catalogo;
 public sealed class CatalogoTests
 {
     [Fact]
+    public void AnalisisImportadoPermaneceInactivoHastaCompletarFichaTecnica()
+    {
+        var analisis = Analisis.PendienteDeLista("LAB-01", "Análisis recibido");
+        Assert.False(analisis.Activo);
+        Assert.Equal(TipoAnalisis.SinClasificar, analisis.Tipo);
+        Assert.Throws<InvalidOperationException>(() => analisis.Activar());
+        analisis.Actualizar("Análisis recibido", TipoAnalisis.Fisicoquimico,
+            "Método confirmado", "mg/L", "Referencia confirmada", false);
+        analisis.Activar();
+        Assert.True(analisis.Activo);
+    }
+
+    [Fact]
     public void AnalisisSinFormula_IndicaValorDirecto()
     {
         var analisis = new Analisis("A-01", "Acidez", TipoAnalisis.Fisicoquimico, "NTE", "mg/L", "0-10", false);

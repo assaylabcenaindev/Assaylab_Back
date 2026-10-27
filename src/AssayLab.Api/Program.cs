@@ -164,6 +164,7 @@ app.MapGet("/health/ready", async (EstadoPersistencia persistencia, Cancellation
 
 app.MapearIdentidad();
 app.MapearCatalogo();
+app.MapearImportacionLista();
 app.MapearSolicitudes();
 app.MapearCotizaciones();
 app.MapearCorreo();

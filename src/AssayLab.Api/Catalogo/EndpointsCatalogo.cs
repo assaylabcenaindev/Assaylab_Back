@@ -22,7 +22,7 @@ public static class EndpointsCatalogo
         }).RequireAuthorization()
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);
-        administrar.MapGet("/analisis", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TieneFormula ? null : "valor directo al informe")).ToListAsync(ct)))
+        administrar.MapGet("/analisis", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TieneFormula ? null : "valor directo al informe", null, x.Activo)).ToListAsync(ct)))
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         administrar.MapPost("/analisis", async (CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Codigo, req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); if (await db.Analisis.AnyAsync(x => x.Codigo == req.Codigo.Trim(), ct)) return Results.Conflict(); var x = new Analisis(req.Codigo, req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula); db.Analisis.Add(x); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { x.Codigo, x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/catalogo/analisis/{x.Id}", new RecursoCreadoRespuesta(x.Id)); })
             .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
@@ -48,7 +48,7 @@ public static class EndpointsCatalogo
     }
     public sealed record CasoResumen(Guid Id, string Codigo, string Nombre);
     public sealed record RecursoCreadoRespuesta(Guid Id);
-    public sealed record AnalisisRespuesta(Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, string? Nota, decimal? PrecioVigente = null);
+    public sealed record AnalisisRespuesta(Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, string? Nota, decimal? PrecioVigente = null, bool Activo = true);
     public sealed record CrearAnalisisRequest(string Codigo, string Nombre, TipoAnalisis Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula);
     public sealed record CrearListaRequest(string Nombre, DateOnly VigenteDesde, IReadOnlyList<PrecioRequest> Precios);
     public sealed record PrecioRequest(Guid AnalisisId, decimal Precio);
