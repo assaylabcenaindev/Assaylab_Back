@@ -1,6 +1,19 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-23.** R1, R2 y R3 están cerrados técnicamente y T-040 completó correcciones y cierre técnico. El flujo llega desde login, solicitud y cotización hasta pago, OT, resultados, corrección auditada y envío a informe. La operación distingue captura directa y cálculos con fórmula versionada sin modificar resultados históricos. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado verificado el 2026-10-27.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+
+## Verificación operativa del 2026-10-27
+
+| Componente | Evidencia actual | Límite |
+| --- | --- | --- |
+| API y SPA locales | `/health/ready` responde `Healthy`; login frontend responde HTTP 200. | No equivale a despliegue público ni a regresión completa. |
+| PostgreSQL en Supabase | 10 informes históricos importados; los 10 PDF guardados coinciden por SHA-256 con los originales; 86 filas transcritas; 8 versiones de fórmula. | Ninguna de las 86 filas está marcada como verificada por el laboratorio. No atribuir aprobaciones, pagos ni órdenes inexistentes a esos PDF. |
+| Flujo nuevo de demostración | Solicitud `2026-00001` y cotización V1 emitida para un cliente sintético, con HUMEDAD y SODIO y precios referenciales señalados como demostración. | No existe aún respuesta del cliente, pago, OT, resultado ni informe emitido por AssayLab. La bandeja de OT muestra cero por la regla del flujo, no por pérdida de las diez fuentes históricas. |
+| Correo | La bandeja de salida local registra un envío fallido por destinatario fuera de la lista permitida. El adaptador SMTP con TLS y lista de prueba está publicado en BE `cb36b8b`; CI de backend [40458159884](https://github.com/JOURT1/Assaylab_Back/actions/runs/40458159884) aprobada. | No hay proveedor externo configurado ni entrega real probada. El cambio a Brevo o SES exige cuenta, dominio/remitente verificados y secretos fuera de Git. |
+| Interfaz de órdenes | FE `e040204` explica cómo nace una orden y ofrece rutas al flujo; build, 130 pruebas y revisión de seguridad aprobados. | La prueba extremo a extremo con Cliente 2, pago administrativo y OT está pendiente. |
+| Entrega | CI de backend y frontend ya existe en GitHub Actions. | CD a staging/VPS, respaldo, reversión y aceptación institucional siguen pendientes. |
+
+Los diez informes originales se consultan en **Informes de resultados** como históricos. La solicitud sintética es un proceso nuevo y separado. La guía de correo y cambio de proveedor está en [`../operaciones/CORREO_SMTP.md`](../operaciones/CORREO_SMTP.md).
 
 ## 1. Resumen
 
