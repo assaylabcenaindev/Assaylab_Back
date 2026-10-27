@@ -2,7 +2,7 @@
 
 Fuente privada: `Lista de Analisis Lab.xlsx` entregada por el laboratorio. El binario y sus 275 precios individuales no se versionan en Git. La columna D contiene importes **sin IVA**; el porcentaje de impuesto pertenece a la cotización, no a la ficha del análisis.
 
-La importación se implementó como versión de precios inactiva. Los análisis nuevos quedan pendientes de clasificación, método, unidad, referencia y asociación al caso de estudio. No se modifica una lista comercial activa ni una cotización histórica. La carga en Supabase y la aprobación técnica deben comprobarse por separado.
+La importación se guardó en Supabase como versión de precios inactiva el 2026-10-27 (sufijo de hash `e813f2a2`). Los análisis nuevos quedan pendientes de clasificación, método, unidad, referencia y asociación al caso de estudio. No se modificó la lista comercial activa ni una cotización histórica. La aprobación técnica sigue pendiente.
 
 ## Preguntas para el laboratorio
 
