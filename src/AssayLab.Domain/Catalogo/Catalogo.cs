@@ -23,9 +23,14 @@ public sealed class Analisis : Entidad
     { Codigo = Requerido(codigo, nameof(codigo)); Nombre = Requerido(nombre, nameof(nombre)); Tipo = tipo; MetodoNorma = Requerido(metodoNorma, nameof(metodoNorma)); Unidad = Requerido(unidad, nameof(unidad)); Referencia = Requerido(referencia, nameof(referencia)); TieneFormula = tieneFormula; }
     public static Analisis PendienteDeLista(string codigo, string nombre) => new()
     {
-        Codigo = Requerido(codigo, nameof(codigo)), Nombre = Requerido(nombre, nameof(nombre)),
-        Tipo = TipoAnalisis.SinClasificar, MetodoNorma = string.Empty, Unidad = string.Empty,
-        Referencia = string.Empty, TieneFormula = false, Activo = false,
+        Codigo = Requerido(codigo, nameof(codigo)),
+        Nombre = Requerido(nombre, nameof(nombre)),
+        Tipo = TipoAnalisis.SinClasificar,
+        MetodoNorma = string.Empty,
+        Unidad = string.Empty,
+        Referencia = string.Empty,
+        TieneFormula = false,
+        Activo = false,
     };
     public string Codigo { get; private set; } = null!;
     public string Nombre { get; private set; } = null!;

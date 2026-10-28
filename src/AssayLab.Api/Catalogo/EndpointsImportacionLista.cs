@@ -84,8 +84,12 @@ public static class EndpointsImportacionLista
         auditoria.Registrar(new EventoAuditoriaNegocio("ListaPrecio", lista.Id.ToString(),
             "LISTA_LABORATORIO_IMPORTADA", "OK", DespuesJson: JsonSerializer.Serialize(new
             {
-                fuenteSha256 = vista.Sha256, vista.Total, nuevos,
-                precios = lista.Precios.Count, sinPrecio, activa = false,
+                fuenteSha256 = vista.Sha256,
+                vista.Total,
+                nuevos,
+                precios = lista.Precios.Count,
+                sinPrecio,
+                activa = false,
             })));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

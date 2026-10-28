@@ -111,7 +111,9 @@ public static class LectorListaAnalisisXlsx
         using var flujo = entrada.Open();
         using var lector = XmlReader.Create(flujo, new XmlReaderSettings
         {
-            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 10_000_000,
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = 10_000_000,
         });
         return XDocument.Load(lector);
     }
