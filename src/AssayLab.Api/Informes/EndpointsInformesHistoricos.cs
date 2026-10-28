@@ -133,8 +133,9 @@ public static class EndpointsInformesHistoricos
             using var json = JsonDocument.Parse(request.DatosTranscritosJson);
             if (json.RootElement.ValueKind != JsonValueKind.Object) return Invalido("La transcripción debe ser un objeto JSON.");
             if (request.Verificados && (!json.RootElement.TryGetProperty("resultados", out var resultados)
-                || resultados.ValueKind != JsonValueKind.Array || resultados.GetArrayLength() == 0))
-                return Invalido("Registra al menos un resultado antes de confirmar la transcripción.");
+                || resultados.ValueKind != JsonValueKind.Array || resultados.GetArrayLength() == 0
+                || resultados.EnumerateArray().Any(x => !ResultadoCompleto(x))))
+                return Invalido("Cada resultado confirmado requiere un parámetro y un valor.");
             var anterior = informe.DatosTranscritosJson;
             informe.ActualizarTranscripcion(request.DatosTranscritosJson, request.Verificados);
             db.RevisionesInformesHistoricos.Add(new RevisionInformeHistorico(id, usuarioId, anterior,
@@ -147,6 +148,15 @@ public static class EndpointsInformesHistoricos
             return Invalido("La transcripción o el motivo no son válidos.");
         }
     }
+
+    private static bool ResultadoCompleto(JsonElement resultado) =>
+        resultado.ValueKind == JsonValueKind.Object
+        && resultado.TryGetProperty("parametro", out var parametro)
+        && parametro.ValueKind == JsonValueKind.String
+        && !string.IsNullOrWhiteSpace(parametro.GetString())
+        && resultado.TryGetProperty("valor", out var valor)
+        && valor.ValueKind == JsonValueKind.String
+        && !string.IsNullOrWhiteSpace(valor.GetString());
 
     private static async Task<IResult> CrearClienteHistorico(ClienteHistoricoRequest request,
         AssayLabDbContext db, UserManager<UsuarioAssayLab> usuarios, CancellationToken ct)

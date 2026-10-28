@@ -71,6 +71,14 @@ public sealed class InformesHistoricosHttpTests(PostgreSqlFixture fixture) : ICl
             (await portalB.GetAsync($"/api/v1/portal/informes-historicos/{informe.Id}/documento")).StatusCode);
         Assert.Equal(pdf, await portalA.GetByteArrayAsync($"/api/v1/portal/informes-historicos/{informe.Id}/documento"));
 
+        var incompleto = await interno.PutAsJsonAsync($"/api/v1/informes-historicos/{informe.Id}/transcripcion", new
+        {
+            datosTranscritosJson = "{\"resultados\":[{\"parametro\":\"pH\",\"valor\":\"7\"},{\"parametro\":\"Grasa\",\"valor\":\"  \"}]}",
+            verificados = true,
+            motivo = "Cotejo pendiente de la fila",
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, incompleto.StatusCode);
+
         var datos = "{\"observaciones\":\"Controlado con original\",\"resultados\":[{\"parametro\":\"pH\",\"valor\":\"7\",\"unidad\":\"\",\"metodo\":\"\",\"referencia\":\"\"}]}";
         var cambio = await interno.PutAsJsonAsync($"/api/v1/informes-historicos/{informe.Id}/transcripcion", new
         {
