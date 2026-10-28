@@ -1,6 +1,14 @@
 # Estado del proyecto
 
-> **Estado verificado el 2026-10-27.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado verificado el 2026-10-28.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+
+## Verificación operativa del 2026-10-28
+
+Se reanudaron la API local conectada a Supabase y la SPA Angular; `/health/ready` respondió HTTP 200. Con la sesión ADMIN se recorrió en la interfaz la solicitud **sintética** `2026-00001`, previamente aprobada por Cliente 2. La confirmación administrativa del pago quedó identificada con la referencia `DEMO-SIN-TRANSACCION` y la observación explícita de que no hubo pago real. Esa transición creó una OT pendiente con HUMEDAD y SODIO. ADMIN la tomó para la comprobación técnica, de modo que este recorrido **no** prueba intervención de cuentas de analista.
+
+Se guardaron mediciones inventadas solo para esa muestra de práctica: HUMEDAD = `20.00 g/100 g` y SODIO = `19.67 mg/100 g`, calculadas por el servidor con sus fórmulas V1. La bandeja mostró 50 % y luego 100 % (2 de 2 análisis); la orden pasó de `Completada` a `Enviada a informe` y desapareció de la bandeja general. En **Informes de resultados** se creó la vista previa V1 y quedó `En revisión`. No se completaron campos de recepción sin fuente, no se atribuyó firma institucional, no se autorizó, no se emitió PDF final ni se envió correo. Los diez PDF históricos siguen separados, con su transcripción pendiente de revisión del laboratorio. Ver [`../evidencias/T-030/recorrido-supabase-20261028.md`](../evidencias/T-030/recorrido-supabase-20261028.md).
+
+El catálogo importado el 27 de octubre conserva 288 análisis, 270 pendientes y la lista de precios recibida inactiva. Faltan datos técnicos y respuestas comerciales de las filas indicadas en `REVISION_LISTA_ANALISIS_2026-10-27.md`; no corresponde publicar los 268 análisis nuevos para cotización ni reemplazar la lista vigente con precios incompletos. Sigue pendiente la comparación visual y aceptación institucional de cada variante de informe.
 
 ## Verificación operativa del 2026-10-27
 

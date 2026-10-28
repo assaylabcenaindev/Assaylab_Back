@@ -2,6 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-28 — T-030 / T-032 / T-042 — RECORRIDO SINTÉTICO EN SUPABASE
+
+- Se verificó en la interfaz el proceso `2026-00001` aprobado, se registró una confirmación de pago explícitamente simulada y se creó la OT con dos análisis. No existió transferencia bancaria.
+- La sesión ADMIN tomó la OT y registró mediciones sintéticas para HUMEDAD y SODIO. El cálculo servidor V1 produjo `20.00 g/100 g` y `19.67 mg/100 g`; la bandeja pasó por 50 % y 100 % y la OT quedó `Enviada a informe`.
+- Se creó la vista previa V1 en estado `En revisión`. No se emitió informe final, se cargó firma ni se enviaron correos. Este recorrido no prueba el trabajo de las cuentas de analista ni acepta el formato institucional.
+- Se corrigió la apertura de PDF en la interfaz: la vista previa y los originales históricos se abren en un visor dentro del módulo. La navegación autenticada verificó apertura y cierre; la comparación visual con el formato institucional sigue pendiente.
+- Evidencia y límites: [`../evidencias/T-030/recorrido-supabase-20261028.md`](../evidencias/T-030/recorrido-supabase-20261028.md). Jira no fue modificado.
+
 ## 2026-10-25 — T-000 / T-050 / T-052 — IMPORTACIÓN HISTÓRICA PREPARADA
 
 - Se implementó un registro separado para informes originales emitidos fuera de AssayLab: PDF en PostgreSQL con SHA-256, fecha/número/muestra originales y cliente asociado. La transcripción de resultados se puede corregir con motivo e historial; el PDF original permanece inmutable.
