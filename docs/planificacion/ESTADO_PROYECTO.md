@@ -4,6 +4,8 @@
 
 ## Verificación operativa del 2026-10-28
 
+El control de transcripciones históricas se reforzó en `BE@4637796 + FE@5c4cb86`: editar una fila o las observaciones obliga a repetir el cotejo; el servidor no acepta confirmar filas sin parámetro o valor. Esto no valida por sí mismo las 86 filas ni altera sus datos en Supabase. La prueba HTTP con PostgreSQL de este cambio está compilada y pendiente de ejecución en un entorno de pruebas disponible.
+
 Se reanudaron la API local conectada a Supabase y la SPA Angular; `/health/ready` respondió HTTP 200. Con la sesión ADMIN se recorrió en la interfaz la solicitud **sintética** `2026-00001`, previamente aprobada por Cliente 2. La confirmación administrativa del pago quedó identificada con la referencia `DEMO-SIN-TRANSACCION` y la observación explícita de que no hubo pago real. Esa transición creó una OT pendiente con HUMEDAD y SODIO. ADMIN la tomó para la comprobación técnica, de modo que este recorrido **no** prueba intervención de cuentas de analista.
 
 Se guardaron mediciones inventadas solo para esa muestra de práctica: HUMEDAD = `20.00 g/100 g` y SODIO = `19.67 mg/100 g`, calculadas por el servidor con sus fórmulas V1. La bandeja mostró 50 % y luego 100 % (2 de 2 análisis); la orden pasó de `Completada` a `Enviada a informe` y desapareció de la bandeja general. En **Informes de resultados** se creó la vista previa V1 y quedó `En revisión`. No se completaron campos de recepción sin fuente, no se atribuyó firma institucional, no se autorizó, no se emitió PDF final ni se envió correo. Los diez PDF históricos siguen separados, con su transcripción pendiente de revisión del laboratorio. Ver [`../evidencias/T-030/recorrido-supabase-20261028.md`](../evidencias/T-030/recorrido-supabase-20261028.md).
