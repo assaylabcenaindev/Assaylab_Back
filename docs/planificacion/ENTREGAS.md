@@ -7,6 +7,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Publicado `BE@4637796 + FE@5c4cb86`: una edición de resultados históricos retira la marca de verificación; el servidor exige parámetro y valor en todas las filas antes de confirmarla.
 - Verificaciones: build .NET sin advertencias, 64 unitarias, formato, build Angular, 134 pruebas frontend, control de seguridad y auditoría npm de dependencias de ejecución sin vulnerabilidades. La integración HTTP con PostgreSQL quedó compilada, no ejecutada porque el motor Docker local estaba apagado.
 - Evidencia: [`../evidencias/T-000/control-verificacion-historica-20261028.md`](../evidencias/T-000/control-verificacion-historica-20261028.md). Los diez PDF y las 86 filas mantienen su estado pendiente de cotejo; no se alteró Jira ni la base de datos.
+- Cierre de CI posterior: contrato OpenAPI regenerado en `BE@c4752e1`; QA backend `40907060309` aprobada con 64 unitarias y 86 integraciones PostgreSQL, gobierno `40907060277` aprobado; QA frontend `40740954131` aprobada. No implica validación institucional.
 
 ## 2026-10-28 — T-030 / T-032 / T-042 — RECORRIDO SINTÉTICO EN SUPABASE
 
