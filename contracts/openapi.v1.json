@@ -1789,6 +1789,88 @@
         ]
       }
     },
+    "/api/v1/catalogo/lista-laboratorio/previsualizar": {
+      "post": {
+        "tags": [
+          "EndpointsImportacionLista"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "archivo"
+                ],
+                "type": "object",
+                "properties": {
+                  "archivo": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogo/lista-laboratorio/importar": {
+      "post": {
+        "tags": [
+          "EndpointsImportacionLista"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "archivo"
+                ],
+                "type": "object",
+                "properties": {
+                  "archivo": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/clientes": {
       "get": {
         "tags": [
@@ -3656,21 +3738,80 @@
     },
     "/api/v1/informes/{informeId}/datos": {
       "get": {
-        "tags": ["Informes de resultados"],
-        "description": "Consulta los datos del informe y la huella usada para evitar sobrescrituras.",
-        "parameters": [{"name": "informeId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Datos y snapshotSha256."}, "401": {"description": "No autenticado."}, "403": {"description": "Sin permiso INFORME_REVISAR."}, "404": {"description": "Informe no encontrado."}},
-        "security": [{"bearerAuth": []}]
+        "tags": [
+          "Informes de resultados"
+        ],
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/v1/informes/{informeId}/complementos": {
       "put": {
-        "tags": ["Informes de resultados"],
-        "description": "Actualiza datos complementarios solo en la versión vigente en revisión, conserva una revisión y genera una nueva vista previa.",
-        "parameters": [{"name": "informeId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["snapshotSha256"], "properties": {"snapshotSha256": {"type": "string"}, "fechaHoraTomaMuestra": {"type": "string", "nullable": true}, "lugarTomaMuestra": {"type": "string", "nullable": true}, "responsableToma": {"type": "string", "nullable": true}, "muestraTomadaPor": {"type": "string", "nullable": true}, "periodoEnsayo": {"type": "string", "nullable": true}, "temperaturaRecepcion": {"type": "string", "nullable": true}, "condicionRecepcion": {"type": "string", "nullable": true}, "contenidoEncontrado": {"type": "string", "nullable": true}, "organolepticos": {"type": "array", "items": {"type": "object", "properties": {"parametro": {"type": "string"}, "resultado": {"type": "string"}}}}, "equivalencias": {"type": "string", "nullable": true}, "notas": {"type": "string", "nullable": true}, "notaDescargo": {"type": "string", "nullable": true}, "comentarios": {"type": "string", "nullable": true}}}}}},
-        "responses": {"200": {"description": "Datos actualizados y nueva huella."}, "400": {"description": "Datos inválidos."}, "401": {"description": "No autenticado."}, "403": {"description": "Sin permiso INFORME_REVISAR."}, "404": {"description": "Informe no encontrado."}, "409": {"description": "Estado o huella obsoleta."}},
-        "security": [{"bearerAuth": []}]
+        "tags": [
+          "Informes de resultados"
+        ],
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplementosInforme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/v1/informes/{informeId}/vista-previa": {
@@ -4486,6 +4627,10 @@
               "string"
             ],
             "format": "double"
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -4803,6 +4948,111 @@
             ]
           },
           "celular": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ComplementosInforme": {
+        "required": [
+          "snapshotSha256",
+          "fechaHoraTomaMuestra",
+          "lugarTomaMuestra",
+          "responsableToma",
+          "muestraTomadaPor",
+          "periodoEnsayo",
+          "temperaturaRecepcion",
+          "condicionRecepcion",
+          "contenidoEncontrado",
+          "organolepticos",
+          "equivalencias",
+          "notas",
+          "notaDescargo",
+          "comentarios"
+        ],
+        "type": "object",
+        "properties": {
+          "snapshotSha256": {
+            "type": "string"
+          },
+          "fechaHoraTomaMuestra": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lugarTomaMuestra": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsableToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestraTomadaPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodoEnsayo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "temperaturaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "condicionRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoEncontrado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organolepticos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InformeDatoOrganoleptico"
+            }
+          },
+          "equivalencias": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notas": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notaDescargo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comentarios": {
             "type": [
               "null",
               "string"
@@ -5866,6 +6116,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "InformacionSanitariaNutricionalEntrada": {
         "type": "object",
         "properties": {
@@ -5935,6 +6189,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "InformeDatoOrganoleptico": {
+        "required": [
+          "parametro",
+          "resultado"
+        ],
+        "type": "object",
+        "properties": {
+          "parametro": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string"
           }
         }
       },
@@ -7735,7 +8004,8 @@
       "TipoAnalisis": {
         "enum": [
           "fisicoquimico",
-          "microbiologico"
+          "microbiologico",
+          "sinClasificar"
         ]
       },
       "TipoCampoResultado": {
@@ -8022,6 +8292,9 @@
     },
     {
       "name": "Catalogo"
+    },
+    {
+      "name": "EndpointsImportacionLista"
     },
     {
       "name": "Clientes"
