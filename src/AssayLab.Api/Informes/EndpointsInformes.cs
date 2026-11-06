@@ -51,20 +51,20 @@ public static class EndpointsInformes
     private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
     {
         var ordenes = await (from orden in db.OrdenesTrabajo.AsNoTracking()
-            join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
-            join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
-            where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
-                || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id)
-            orderby orden.EnviadaAInformeEn descending
-            select new
-            {
-                orden.Id,
-                orden.NumeroOrden,
-                orden.EnviadaAInformeEn,
-                CantidadAnalisis = orden.Analisis.Count,
-                ClienteNombre = solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
-                ClienteEmail = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? string.Empty,
-            })
+                             join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
+                             join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
+                             where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
+                                 || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id)
+                             orderby orden.EnviadaAInformeEn descending
+                             select new
+                             {
+                                 orden.Id,
+                                 orden.NumeroOrden,
+                                 orden.EnviadaAInformeEn,
+                                 CantidadAnalisis = orden.Analisis.Count,
+                                 ClienteNombre = solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
+                                 ClienteEmail = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? string.Empty,
+                             })
             .ToListAsync(ct);
         var ids = ordenes.Select(x => x.Id).ToArray();
         var informes = await db.InformesResultados.AsNoTracking()

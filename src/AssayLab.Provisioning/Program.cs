@@ -1,15 +1,15 @@
-using AssayLab.Infrastructure.Identidad;
-using AssayLab.Infrastructure.Persistence;
+using System.Security.Cryptography;
 using AssayLab.Api.Catalogo;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Informes;
 using AssayLab.Infrastructure.Documentos;
+using AssayLab.Infrastructure.Identidad;
+using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Cryptography;
 
 var configuracion = new ConfigurationBuilder()
     .AddUserSecrets<ProvisioningSecretsMarker>(optional: true)
@@ -45,8 +45,13 @@ if (accion == "clientes-demo-crear")
         var claveCliente = Argumentos.LeerClave($"Clave inicial para {email}: ");
         var cuentaCliente = new UsuarioAssayLab
         {
-            Id = Guid.CreateVersion7(), UserName = email, Email = email, EmailConfirmed = true,
-            Nombre = $"Cliente {numero}", LockoutEnabled = true, RequiereCambioClave = true,
+            Id = Guid.CreateVersion7(),
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            Nombre = $"Cliente {numero}",
+            LockoutEnabled = true,
+            RequiereCambioClave = true,
         };
         var creadoCliente = await gestorClientes.CreateAsync(cuentaCliente, claveCliente);
         claveCliente = string.Empty;
