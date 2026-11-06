@@ -20,22 +20,34 @@ public sealed class LectorListaAnalisisXlsxTests
         Assert.Contains("Precio cero", vista.Filas[1].Observaciones[0]);
     }
 
-    private static byte[] CrearLibro()
+    [Fact]
+    public void RechazaArchivosQueNoConservanLasTresColumnasDeLaPlantilla()
+    {
+        var error = Assert.Throws<ArgumentException>(() =>
+            LectorListaAnalisisXlsx.Leer(CrearLibro("PRECIO CON IVA")));
+
+        Assert.Contains("plantilla oficial", error.Message);
+    }
+
+    private static byte[] CrearLibro(string encabezadoPrecio = "Valor unitario sin IVA")
     {
         const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var hoja = $"""
             <worksheet xmlns="{ns}"><sheetData>
-            <row r="1"><c r="A1" t="inlineStr"><is><t>Lista</t></is></c></row>
-            <row r="2"><c r="B2" t="inlineStr"><is><t>CODIGO</t></is></c><c r="C2" t="inlineStr"><is><t>DESCRIPCIÓN</t></is></c><c r="D2" t="inlineStr"><is><t>V. UNITARIO</t></is></c></row>
-            <row r="3"><c r="B3" t="inlineStr"><is><t>A</t></is></c><c r="C3" t="inlineStr"><is><t>Análisis A</t></is></c><c r="D3"><v>12.5</v></c></row>
-            <row r="4"><c r="B4" t="inlineStr"><is><t>B</t></is></c><c r="C4" t="inlineStr"><is><t>Análisis B</t></is></c><c r="D4"><v>0</v></c></row>
-            <row r="5"><c r="B5" t="inlineStr"><is><t>C</t></is></c><c r="C5" t="inlineStr"><is><t>Análisis C</t></is></c></row>
+            <row r="1"><c r="A1" t="inlineStr"><is><t>Código</t></is></c><c r="B1" t="inlineStr"><is><t>Descripción</t></is></c><c r="C1" t="inlineStr"><is><t>{encabezadoPrecio}</t></is></c></row>
+            <row r="2"><c r="A2" t="inlineStr"><is><t>A</t></is></c><c r="B2" t="inlineStr"><is><t>Análisis A</t></is></c><c r="C2"><v>12.5</v></c></row>
+            <row r="3"><c r="A3" t="inlineStr"><is><t>B</t></is></c><c r="B3" t="inlineStr"><is><t>Análisis B</t></is></c><c r="C3"><v>0</v></c></row>
+            <row r="4"><c r="A4" t="inlineStr"><is><t>C</t></is></c><c r="B4" t="inlineStr"><is><t>Análisis C</t></is></c></row>
             </sheetData></worksheet>
+            """;
+        var libro = $"""
+            <workbook xmlns="{ns}"><sheets><sheet name="Lista AssayLab" sheetId="1" /></sheets></workbook>
             """;
         using var memoria = new MemoryStream();
         using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, true))
         {
             Escribir(zip, "xl/sharedStrings.xml", $"<sst xmlns=\"{ns}\" />");
+            Escribir(zip, "xl/workbook.xml", libro);
             Escribir(zip, "xl/worksheets/sheet1.xml", hoja);
         }
         return memoria.ToArray();

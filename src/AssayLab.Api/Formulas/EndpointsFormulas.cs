@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Formulas;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -515,6 +516,7 @@ public static class EndpointsFormulas
     private static async Task<IResult> Retirar(
         Guid id,
         AssayLabDbContext db,
+        IAuditoria auditoria,
         TimeProvider reloj,
         CancellationToken ct)
     {
@@ -523,6 +525,14 @@ public static class EndpointsFormulas
         if (formula.Estado != EstadoFormula.Activa)
             return Results.Conflict(new { title = "Solo una fórmula activa se puede retirar." });
         formula.Retirar(reloj.GetUtcNow().UtcDateTime);
+        auditoria.Registrar(new EventoAuditoriaNegocio("FormulaVersion", formula.Id.ToString(),
+            "FORMULA_RETIRADA", "OK", DespuesJson: JsonSerializer.Serialize(new
+            {
+                formula.AnalisisId,
+                formula.NumeroVersion,
+                estado = formula.Estado.ToString(),
+                historicosConservados = true,
+            })));
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }

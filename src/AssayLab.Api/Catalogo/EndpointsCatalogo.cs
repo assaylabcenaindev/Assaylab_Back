@@ -22,7 +22,7 @@ public static class EndpointsCatalogo
         }).RequireAuthorization()
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);
-        administrar.MapGet("/analisis", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TipoResultado.ToString(), x.TieneFormula ? null : "valor directo al informe", x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(), x.Activo)).ToListAsync(ct)))
+        administrar.MapGet("/analisis", async (bool? incluirRetirados, AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().Where(x => incluirRetirados == true || x.Activo).OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TipoResultado.ToString(), x.TieneFormula ? null : "valor directo al informe", x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(), x.Activo)).ToListAsync(ct)))
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         administrar.MapPost("/analisis-basico", CrearAnalisisBasico)
             .RequireAuthorization(Permisos.PreciosGestionar)
@@ -35,6 +35,10 @@ public static class EndpointsCatalogo
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
+        administrar.MapDelete("/analisis-basico/{id:guid}", RetirarAnalisisBasico)
+            .RequireAuthorization(Permisos.PreciosGestionar)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
         administrar.MapPost("/analisis", async (CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Codigo, req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); if (await db.Analisis.AnyAsync(x => x.Codigo == req.Codigo.Trim(), ct)) return Results.Conflict(); var tipoResultado = req.TipoResultado ?? (req.TieneFormula ? TipoOrigenResultado.Formula : TipoOrigenResultado.Manual); var x = new Analisis(req.Codigo, req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula, tipoResultado); db.Analisis.Add(x); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { x.Codigo, x.Nombre, tipo = x.Tipo.ToString(), tipoResultado = x.TipoResultado.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/catalogo/analisis/{x.Id}", new RecursoCreadoRespuesta(x.Id)); })
             .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
@@ -89,14 +93,64 @@ public static class EndpointsCatalogo
         if (await db.Analisis.AnyAsync(x => x.Id != id && x.Codigo.ToUpper() == codigo.ToUpper(), ct))
             return Results.Conflict(new { title = "Ya existe un análisis con ese código." });
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var antes = JsonSerializer.Serialize(new { analisis.Codigo, analisis.Nombre,
+        var antes = JsonSerializer.Serialize(new
+        {
+            analisis.Codigo,
+            analisis.Nombre,
             Precio = await db.PreciosAnalisis.Where(x => x.AnalisisId == id && x.ListaPrecio.Activa)
-                .Select(x => (decimal?)x.Precio).FirstOrDefaultAsync(ct) });
+                .Select(x => (decimal?)x.Precio).FirstOrDefaultAsync(ct)
+        });
         analisis.ActualizarDatosBasicos(codigo, req.Descripcion);
         await VersionarListaActiva(db, id, req.ValorUnitarioSinIva, agregar: false, ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", analisis.Id.ToString(),
             "ANALISIS_BASICO_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new
             { analisis.Codigo, analisis.Nombre, req.ValorUnitarioSinIva })));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> RetirarAnalisisBasico(Guid id, AssayLabDbContext db,
+        IAuditoria auditoria, CancellationToken ct)
+    {
+        var analisis = await db.Analisis.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (analisis is null) return Results.NotFound();
+        if (!analisis.Activo) return Results.NoContent();
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var listaAnterior = await db.ListasPrecio.Include(x => x.Precios)
+            .SingleOrDefaultAsync(x => x.Activa, ct);
+        ListaPrecio? listaNueva = null;
+        if (listaAnterior is not null)
+        {
+            var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+            listaNueva = new ListaPrecio($"Lista AssayLab · {DateTime.UtcNow:yyyyMMdd-HHmmssfff}", hoy);
+            foreach (var precio in listaAnterior.Precios.Where(x => x.AnalisisId != id))
+                listaNueva.Precios.Add(new PrecioAnalisis(listaNueva.Id, precio.AnalisisId, precio.Precio));
+            listaAnterior.Desactivar(hoy.AddDays(-1));
+            await db.SaveChangesAsync(ct);
+            listaNueva.Activar();
+            db.ListasPrecio.Add(listaNueva);
+        }
+
+        analisis.Desactivar();
+        auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", analisis.Id.ToString(),
+            "ANALISIS_RETIRADO", "OK",
+            AntesJson: JsonSerializer.Serialize(new
+            {
+                analisis.Codigo,
+                analisis.Nombre,
+                activo = true,
+                listaPrecioId = listaAnterior?.Id
+            }),
+            DespuesJson: JsonSerializer.Serialize(new
+            {
+                analisis.Codigo,
+                analisis.Nombre,
+                activo = false,
+                listaPrecioId = listaNueva?.Id,
+                historicosConservados = true
+            })));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Results.NoContent();

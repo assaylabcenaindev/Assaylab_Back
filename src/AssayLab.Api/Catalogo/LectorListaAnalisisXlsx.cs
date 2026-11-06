@@ -31,26 +31,34 @@ public static class LectorListaAnalisisXlsx
             .Descendants(Ns + "si")
             .Select(x => string.Concat(x.Descendants(Ns + "t").Select(t => t.Value)))
             .ToArray();
+        var libro = LeerXml(zip, "xl/workbook.xml");
+        var hojas = libro.Descendants(Ns + "sheet").ToArray();
+        if (hojas.Length != 1 || (string?)hojas[0].Attribute("name") != "Lista AssayLab")
+            throw new ArgumentException("Usa la plantilla oficial descargada desde AssayLab sin cambiar el nombre de la hoja.");
         var hoja = LeerXml(zip, "xl/worksheets/sheet1.xml");
         var filas = hoja.Descendants(Ns + "sheetData").Elements(Ns + "row").ToArray();
-        if (filas.Length is < 3 or > 502)
+        if (filas.Length is < 1 or > 501)
             throw new ArgumentException("La hoja no tiene un número de filas admisible.");
-        var encabezado = filas.SingleOrDefault(x => (int?)x.Attribute("r") == 2)
+        var encabezado = filas.SingleOrDefault(x => (int?)x.Attribute("r") == 1)
             ?? throw new ArgumentException("Falta la fila de encabezados.");
         var titulos = Celdas(encabezado, cadenas);
-        if (titulos.GetValueOrDefault("B") != "CODIGO" || !titulos.GetValueOrDefault("C", "").StartsWith("DESCRIP", StringComparison.OrdinalIgnoreCase)
-            || titulos.GetValueOrDefault("D") != "V. UNITARIO")
-            throw new ArgumentException("Las columnas del archivo no corresponden a la lista de análisis esperada.");
+        if (Normalizar(titulos.GetValueOrDefault("A", "")) != "CODIGO"
+            || Normalizar(titulos.GetValueOrDefault("B", "")) != "DESCRIPCION"
+            || Normalizar(titulos.GetValueOrDefault("C", "")) != "VALORUNITARIOSINIVA"
+            || TieneContenidoFueraDePlantilla(encabezado))
+            throw new ArgumentException("El Excel no corresponde a la plantilla oficial. Debe conservar exactamente las columnas Código, Descripción y Valor unitario sin IVA.");
 
-        var preliminares = new List<(int Fila, string CodigoVisible, string CodigoOriginal, string Nombre, decimal? Precio, bool Cero, string NombreOriginal)>();
+        var preliminares = new List<(int Fila, string Codigo, string Nombre, decimal? Precio, bool Cero)>();
         foreach (var fila in filas)
         {
             var numero = (int?)fila.Attribute("r") ?? 0;
-            if (numero < 3) continue;
+            if (numero < 2) continue;
+            if (TieneContenidoFueraDePlantilla(fila))
+                throw new ArgumentException($"La fila {numero} contiene datos fuera de las tres columnas permitidas.");
             var celdas = Celdas(fila, cadenas);
-            var codigo = celdas.GetValueOrDefault("B", "").Trim();
-            var nombre = celdas.GetValueOrDefault("C", "").Trim();
-            var valor = celdas.GetValueOrDefault("D", "").Trim();
+            var codigo = celdas.GetValueOrDefault("A", "").Trim();
+            var nombre = celdas.GetValueOrDefault("B", "").Trim();
+            var valor = celdas.GetValueOrDefault("C", "").Trim();
             if (codigo.Length == 0 && nombre.Length == 0 && valor.Length == 0) continue;
             if (codigo.Length is 0 or > 50 || nombre.Length is 0 or > 200)
                 throw new ArgumentException($"La fila {numero} tiene un código o nombre inválido.");
@@ -62,33 +70,21 @@ public static class LectorListaAnalisisXlsx
                     throw new ArgumentException($"La fila {numero} tiene un precio inválido.");
                 precio = numeroPrecio;
             }
-            var exportacion = celdas.GetValueOrDefault("A", "").Split(',', 5);
-            var original = exportacion.Length > 1 ? exportacion[1].Trim() : string.Empty;
-            var nombreOriginal = exportacion.Length > 3 ? exportacion[3].Trim() : string.Empty;
-            preliminares.Add((numero, codigo, original, nombre, precio, precio == 0, nombreOriginal));
+            preliminares.Add((numero, codigo, nombre, precio, precio == 0));
         }
         if (preliminares.Count == 0) throw new ArgumentException("La lista no contiene análisis.");
-        var repetidos = preliminares.GroupBy(x => x.CodigoVisible, StringComparer.OrdinalIgnoreCase)
-            .Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var repetidos = preliminares.GroupBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .Where(x => x.Count() > 1).Select(x => x.Key).ToArray();
+        if (repetidos.Length > 0)
+            throw new ArgumentException($"La plantilla contiene códigos duplicados: {string.Join(", ", repetidos.Take(5))}.");
         var salida = preliminares.Select(x =>
         {
             var observaciones = new List<string>();
-            var codigo = x.CodigoVisible;
-            if (repetidos.Contains(codigo))
-            {
-                observaciones.Add("Código visible repetido; confirmar con el laboratorio.");
-                if (!string.IsNullOrWhiteSpace(x.CodigoOriginal)) codigo = x.CodigoOriginal;
-            }
             if (x.Precio is null) observaciones.Add("Sin precio.");
             else if (x.Cero) observaciones.Add("Precio cero; confirmar si es cotizable.");
-            if (x.Fila == 105 && Normalizar(x.NombreOriginal) != Normalizar(x.Nombre))
-                observaciones.Add("El nombre visible difiere del nombre exportado.");
-            return new FilaListaAnalisis(x.Fila, x.CodigoVisible, codigo, x.Nombre,
+            return new FilaListaAnalisis(x.Fila, x.Codigo, x.Codigo, x.Nombre,
                 x.Precio is > 0 ? x.Precio : null, observaciones);
         }).ToArray();
-        if (salida.Any(x => x.Codigo.Length is 0 or > 50)
-            || salida.GroupBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase).Any(x => x.Count() > 1))
-            throw new ArgumentException("La lista contiene códigos duplicados sin alternativa inequívoca.");
         return new VistaListaAnalisis(Convert.ToHexStringLower(SHA256.HashData(contenido)), salida.Length,
             salida.Count(x => x.PrecioSinIva is > 0), preliminares.Count(x => x.Precio is null),
             preliminares.Count(x => x.Cero), salida);
@@ -125,7 +121,7 @@ public static class LectorListaAnalisisXlsx
         {
             var referencia = (string?)celda.Attribute("r") ?? string.Empty;
             var columna = new string(referencia.TakeWhile(char.IsLetter).ToArray());
-            if (columna is not ("A" or "B" or "C" or "D")) continue;
+            if (columna is not ("A" or "B" or "C")) continue;
             if (celda.Element(Ns + "f") is not null)
                 throw new ArgumentException($"La celda {referencia} usa una fórmula; se requiere el valor original.");
             var valor = celda.Element(Ns + "v")?.Value ?? string.Concat(celda.Descendants(Ns + "t").Select(x => x.Value));
@@ -139,4 +135,14 @@ public static class LectorListaAnalisisXlsx
         }
         return resultado;
     }
+
+    private static bool TieneContenidoFueraDePlantilla(XElement fila) => fila.Elements(Ns + "c").Any(celda =>
+    {
+        var referencia = (string?)celda.Attribute("r") ?? string.Empty;
+        var columna = new string(referencia.TakeWhile(char.IsLetter).ToArray());
+        if (columna is "A" or "B" or "C") return false;
+        return celda.Element(Ns + "f") is not null
+            || !string.IsNullOrWhiteSpace(celda.Element(Ns + "v")?.Value)
+            || celda.Descendants(Ns + "t").Any(x => !string.IsNullOrWhiteSpace(x.Value));
+    });
 }
