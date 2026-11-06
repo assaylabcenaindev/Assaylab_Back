@@ -433,25 +433,25 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     }
 
     [Fact]
-    public async Task Emision_CorreoInterno_RechazaSinCrearCuentaNiEmitirParcialmente()
+    public async Task Revision_CorreoInterno_RechazaSinCrearCuentaNiCotizarParcialmente()
     {
         await PrepararBaseAsync();
         using var fabrica = new FabricaApi(fixture.Conexion, "Development");
         using var cliente = fabrica.CreateClient();
         var secretaria = await CrearUsuarioAsync(fabrica.Services, "colision-portal", "SECRETARIA", "colision@prueba.local");
         await AutenticarAsync(cliente, secretaria.Email!, ClaveInterna);
-        var solicitud = await CrearSolicitudAsync(cliente, fabrica.Services, "colision", "colision@prueba.local");
-        var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
-        var borrador = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
-
-        var emitir = CrearEmision(borrador.Id, borrador.Version, "emision-colision-interna");
-        Assert.Equal(HttpStatusCode.Conflict, (await cliente.SendAsync(emitir)).StatusCode);
+        var solicitud = await CrearSolicitudAsync(
+            cliente,
+            fabrica.Services,
+            "colision",
+            "colision@prueba.local",
+            enviarRevision: false);
+        var enviarRevision = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/enviar-revision", null);
+        Assert.Equal(HttpStatusCode.Conflict, enviarRevision.StatusCode);
 
         await using var db = fixture.CrearContexto();
         Assert.False(await db.CuentasPortal.AnyAsync(x => x.UsuarioId == secretaria.Id));
-        var persistida = await db.Cotizaciones.SingleAsync(x => x.Id == borrador.Id);
-        Assert.Equal(Domain.Cotizaciones.EstadoCotizacion.Borrador, persistida.Estado);
-        Assert.Null(persistida.DocumentoId);
+        Assert.False(await db.Cotizaciones.AnyAsync(x => x.SolicitudId == solicitud.Id));
     }
 
     [Fact]
@@ -593,7 +593,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         IServiceProvider servicios,
         string prefijo,
         string email,
-        IReadOnlyList<Guid>? analisisSeleccionados = null)
+        IReadOnlyList<Guid>? analisisSeleccionados = null,
+        bool enviarRevision = true)
     {
         Guid casoEstudioId;
         Guid[] analisisIds;
@@ -646,6 +647,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var solicitud = (await crear.Content.ReadFromJsonAsync<JsonSolicitud>())!;
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/validar", null)).StatusCode);
+        if (!enviarRevision) return solicitud;
+        var revision = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/enviar-revision", null);
+        Assert.Equal(HttpStatusCode.Accepted, revision.StatusCode);
         await AprobarSolicitudAsync(servicios, solicitud.Id);
         return solicitud;
     }

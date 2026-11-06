@@ -441,6 +441,8 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var validar = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/validar", null);
         Assert.Equal(HttpStatusCode.OK, validar.StatusCode);
         Assert.True((await validar.Content.ReadFromJsonAsync<JsonValidacion>())!.Completa);
+        var enviarRevision = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/enviar-revision", null);
+        Assert.Equal(HttpStatusCode.Accepted, enviarRevision.StatusCode);
         await AprobarSolicitudAsync(servicios, solicitud.Id);
         return solicitud;
     }

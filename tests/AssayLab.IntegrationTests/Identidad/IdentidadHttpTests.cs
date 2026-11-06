@@ -112,12 +112,12 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         using var cliente = fabrica.CreateClient();
 
         var permitida = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/login");
-        permitida.Headers.Add("Origin", "http://127.0.0.1:4600");
+        permitida.Headers.Add("Origin", "http://127.0.0.1:460");
         permitida.Headers.Add("Access-Control-Request-Method", "POST");
         var respuestaPermitida = await cliente.SendAsync(permitida);
 
         Assert.Equal(HttpStatusCode.NoContent, respuestaPermitida.StatusCode);
-        Assert.Equal("http://127.0.0.1:4600", respuestaPermitida.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Equal("http://127.0.0.1:460", respuestaPermitida.Headers.GetValues("Access-Control-Allow-Origin").Single());
         Assert.Equal("true", respuestaPermitida.Headers.GetValues("Access-Control-Allow-Credentials").Single());
 
         var rechazada = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/login");

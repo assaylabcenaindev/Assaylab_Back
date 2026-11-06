@@ -55,7 +55,10 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
             var contenido = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correoEncolado);
             Assert.Equal(TipoPlantillaCorreo.RecuperacionClave, correoEncolado.Plantilla.Tipo);
             Assert.Contains("Hola, Prueba de recuperación.", contenido.CuerpoTexto, StringComparison.Ordinal);
-            Assert.Contains("Hola, Prueba de recuperación", contenido.CuerpoHtml, StringComparison.Ordinal);
+            Assert.Contains(
+                System.Net.WebUtility.HtmlEncode("Hola, Prueba de recuperación"),
+                contenido.CuerpoHtml,
+                StringComparison.Ordinal);
             Assert.Contains("Restablece tu contraseña", contenido.CuerpoHtml, StringComparison.Ordinal);
             token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider, correo);
         }
