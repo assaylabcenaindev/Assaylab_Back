@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-011, T-012, T-013, T-014, T-021, T-024, T-026",
+      "jira": "GS-6, GS-7, GS-8, GS-14, GS-15, GS-17, GS-18, GS-61",
+      "estado": "ACTIVA",
+      "agente": "flujo-solicitud-cotizacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261106T1449Z-flujo-solicitud-cotizacion",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Eliminar recargas completas entre pestañas de cotización; incorporar revisión, observaciones, corrección y aprobación del cliente sobre la solicitud antes de cotizar; limitar la generación a solicitudes aprobadas; clasificar seguimiento por respuesta, pago, rechazo y baja",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:solicitudes", "CONTRATO:cotizaciones", "CONTRATO:portal", "SHARED-FE", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-11-06T14:49:48Z",
+      "ultima_actividad_utc": "2026-11-06T14:49:48Z",
+      "cerrada_utc": null,
+      "nota": "Reserva publicada antes de editar. Jira no se modifica; main permanece intocable."
+    },
+    {
       "tarea": "T-000, T-042, T-050, T-052",
       "jira": "GS-35, GS-36, GS-39, GS-40, GS-41, GS-44, GS-45, GS-51, GS-59, GS-64",
       "estado": "COMPLETADA",
