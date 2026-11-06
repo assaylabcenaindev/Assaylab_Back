@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-006",
+      "jira": "GS-72",
+      "estado": "ACTIVA",
+      "agente": "ci-formato-backend",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261106T1659Z-ci-formato-backend",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Corregir exclusivamente formato, orden de imports y codificación preexistentes reportados por la QA remota del backend, sin cambiar lógica ni migraciones aplicadas",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "CI:BE"],
+      "rama": "developer",
+      "creada_utc": "2026-11-06T16:59:18Z",
+      "ultima_actividad_utc": "2026-11-06T16:59:18Z",
+      "cerrada_utc": null,
+      "nota": "La QA 42257084861 se detuvo por formato preexistente en archivos ajenos al cambio funcional. Se hará una corrección mecánica limitada; main, Jira, Supabase y lógica permanecen intocables."
+    },
+    {
       "tarea": "T-002, T-003, T-010, T-033",
       "jira": "GS-2, GS-4, GS-57, GS-64",
       "estado": "COMPLETADA",
