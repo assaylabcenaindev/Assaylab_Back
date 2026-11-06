@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="AssayLab.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="..\..\docs\manuales\manual-cliente-v1.pdf" Link="manuales\manual-cliente-v1.pdf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -15,7 +15,12 @@ public sealed class GeneradorPdfInformeResultadosTests
           "colorPrimario": "#718700",
           "piePagina": "Quito, Ecuador",
           "responsable": "Dirección Técnica",
-          "cargoResponsable": "Responsable autorizado"
+          "cargoResponsable": "Responsable autorizado",
+          "descripcionLaboratorio": "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales",
+          "notaAcreditacion": "Los métodos acreditados se identifican según el alcance oficial vigente.",
+          "codigoFormato": "MC-4.7-F01 REV. 01",
+          "contactoPie": "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
+          "acreditacionCabecera": "Información de acreditación según alcance oficial vigente"
         }
         """;
 
@@ -53,7 +58,16 @@ public sealed class GeneradorPdfInformeResultadosTests
             PeriodoEnsayo: "21-10-2026 al 23-10-2026",
             TemperaturaRecepcion: "22 °C",
             Organolepticos: [new InformeDatoOrganoleptico("Color", "Blanco"), new InformeDatoOrganoleptico("Olor", "Característico")],
-            Equivalencias: "1 g = 1000 mg");
+            Equivalencias: "1 g = 1000 mg",
+            Anexos: [new InformeAnexo(
+                "Información nutricional",
+                "Valores por 100 g de producto",
+                [
+                    new InformeAnexoDato("Energía", "350", "kcal"),
+                    new InformeAnexoDato("Sodio", "125.40", "mg"),
+                ],
+                "Los valores corresponden a la muestra analizada.")],
+            TituloComplementario: "Certificado de control de calidad");
         var generador = new GeneradorPdfInformeResultadosQuest();
 
         using var qrDatos = QRCodeGenerator.GenerateQrCode("https://example.test/portal/procesos/AL-2026-00001", QRCodeGenerator.ECCLevel.Q);

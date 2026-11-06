@@ -214,7 +214,29 @@ public sealed record MuestraEntrada(
     ConservacionMuestra? Conservacion = null,
     InformacionSanitariaNutricionalEntrada? InformacionSanitariaNutricional = null,
     SuperficieEntrada? Superficie = null,
-    ValidacionDesinfectanteEntrada? ValidacionDesinfectante = null);
+    ValidacionDesinfectanteEntrada? ValidacionDesinfectante = null,
+    string? Descripcion = null,
+    DateTime? FechaHoraToma = null,
+    string? LugarToma = null,
+    string? MuestraTomadaPor = null,
+    DateOnly? FechaRecepcion = null,
+    DateOnly? PeriodoEnsayoInicio = null,
+    DateOnly? PeriodoEnsayoFin = null,
+    string? CondicionesRecepcion = null,
+    string? TemperaturaRecepcion = null,
+    string? ContenidoDeclarado = null,
+    string? ContenidoEncontrado = null,
+    string? TipoEnvase = null,
+    OrganolepticosEntrada? Organolepticos = null);
+
+public sealed record OrganolepticosEntrada(
+    string? Color = null,
+    string? Olor = null,
+    string? Sabor = null,
+    string? Textura = null,
+    string? Aspecto = null,
+    string? Estado = null,
+    string? Apariencia = null);
 
 [Auditable]
 public sealed class Muestra : Entidad
@@ -243,6 +265,25 @@ public sealed class Muestra : Entidad
     public string? Diluciones { get; private set; }
     public bool AplicaValidacionDesinfectante { get; private set; }
     public string? TiemposAccion { get; private set; }
+    public string? Descripcion { get; private set; }
+    public DateTime? FechaHoraToma { get; private set; }
+    public string? LugarToma { get; private set; }
+    public string? MuestraTomadaPor { get; private set; }
+    public DateOnly? FechaRecepcion { get; private set; }
+    public DateOnly? PeriodoEnsayoInicio { get; private set; }
+    public DateOnly? PeriodoEnsayoFin { get; private set; }
+    public string? CondicionesRecepcion { get; private set; }
+    public string? TemperaturaRecepcion { get; private set; }
+    public string? ContenidoDeclarado { get; private set; }
+    public string? ContenidoEncontrado { get; private set; }
+    public string? TipoEnvase { get; private set; }
+    public string? Color { get; private set; }
+    public string? Olor { get; private set; }
+    public string? Sabor { get; private set; }
+    public string? Textura { get; private set; }
+    public string? Aspecto { get; private set; }
+    public string? EstadoOrganoleptico { get; private set; }
+    public string? Apariencia { get; private set; }
     public Solicitud Solicitud { get; private set; } = null!;
     public void Actualizar(MuestraEntrada entrada) => Aplicar(entrada, preservarOmitidos: true);
 
@@ -252,6 +293,8 @@ public sealed class Muestra : Entidad
         var fechaVencimiento = preservarOmitidos && entrada.FechaVencimiento is null ? FechaVencimiento : entrada.FechaVencimiento;
         if (fechaElaboracion is not null && fechaVencimiento is not null && fechaElaboracion > fechaVencimiento)
             throw new ArgumentException("La fecha de elaboración no puede ser posterior al vencimiento.", nameof(entrada));
+        if (entrada.PeriodoEnsayoInicio is not null && entrada.PeriodoEnsayoFin is not null && entrada.PeriodoEnsayoInicio > entrada.PeriodoEnsayoFin)
+            throw new ArgumentException("El inicio del ensayo no puede ser posterior a su finalización.", nameof(entrada));
         Nombre = entrada.Nombre?.Trim() ?? "";
         Matriz = Limpiar(entrada.Matriz);
         Cantidad = Limpiar(entrada.Cantidad);
@@ -261,6 +304,28 @@ public sealed class Muestra : Entidad
         if (!preservarOmitidos || entrada.FechaElaboracion is not null) FechaElaboracion = entrada.FechaElaboracion;
         if (!preservarOmitidos || entrada.FechaVencimiento is not null) FechaVencimiento = entrada.FechaVencimiento;
         if (!preservarOmitidos || entrada.Conservacion is not null) Conservacion = entrada.Conservacion;
+        if (!preservarOmitidos || entrada.Descripcion is not null) Descripcion = Limpiar(entrada.Descripcion);
+        if (!preservarOmitidos || entrada.FechaHoraToma is not null) FechaHoraToma = entrada.FechaHoraToma;
+        if (!preservarOmitidos || entrada.LugarToma is not null) LugarToma = Limpiar(entrada.LugarToma);
+        if (!preservarOmitidos || entrada.MuestraTomadaPor is not null) MuestraTomadaPor = Limpiar(entrada.MuestraTomadaPor);
+        if (!preservarOmitidos || entrada.FechaRecepcion is not null) FechaRecepcion = entrada.FechaRecepcion;
+        if (!preservarOmitidos || entrada.PeriodoEnsayoInicio is not null) PeriodoEnsayoInicio = entrada.PeriodoEnsayoInicio;
+        if (!preservarOmitidos || entrada.PeriodoEnsayoFin is not null) PeriodoEnsayoFin = entrada.PeriodoEnsayoFin;
+        if (!preservarOmitidos || entrada.CondicionesRecepcion is not null) CondicionesRecepcion = Limpiar(entrada.CondicionesRecepcion);
+        if (!preservarOmitidos || entrada.TemperaturaRecepcion is not null) TemperaturaRecepcion = Limpiar(entrada.TemperaturaRecepcion);
+        if (!preservarOmitidos || entrada.ContenidoDeclarado is not null) ContenidoDeclarado = Limpiar(entrada.ContenidoDeclarado);
+        if (!preservarOmitidos || entrada.ContenidoEncontrado is not null) ContenidoEncontrado = Limpiar(entrada.ContenidoEncontrado);
+        if (!preservarOmitidos || entrada.TipoEnvase is not null) TipoEnvase = Limpiar(entrada.TipoEnvase);
+        if (entrada.Organolepticos is { } organolepticos)
+        {
+            if (!preservarOmitidos || organolepticos.Color is not null) Color = Limpiar(organolepticos.Color);
+            if (!preservarOmitidos || organolepticos.Olor is not null) Olor = Limpiar(organolepticos.Olor);
+            if (!preservarOmitidos || organolepticos.Sabor is not null) Sabor = Limpiar(organolepticos.Sabor);
+            if (!preservarOmitidos || organolepticos.Textura is not null) Textura = Limpiar(organolepticos.Textura);
+            if (!preservarOmitidos || organolepticos.Aspecto is not null) Aspecto = Limpiar(organolepticos.Aspecto);
+            if (!preservarOmitidos || organolepticos.Estado is not null) EstadoOrganoleptico = Limpiar(organolepticos.Estado);
+            if (!preservarOmitidos || organolepticos.Apariencia is not null) Apariencia = Limpiar(organolepticos.Apariencia);
+        }
         var sanitaria = entrada.InformacionSanitariaNutricional;
         if (sanitaria is not null)
         {

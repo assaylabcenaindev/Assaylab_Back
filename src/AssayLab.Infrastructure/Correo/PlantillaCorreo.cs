@@ -5,6 +5,7 @@ namespace AssayLab.Infrastructure.Correo;
 public enum TipoPlantillaCorreo
 {
     Activacion,
+    ConfiguracionUsuario,
     Cotizacion,
     Recotizacion,
     VistaPrevia,

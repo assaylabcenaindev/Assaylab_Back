@@ -42,7 +42,9 @@ public sealed record ComplementosInforme(
     string? Equivalencias,
     string? Notas,
     string? NotaDescargo,
-    string? Comentarios);
+    string? Comentarios,
+    IReadOnlyList<InformeAnexo>? Anexos = null,
+    string? TituloComplementario = null);
 
 public sealed record DatosInformeEditable(InformeResultadosDatos Datos, string SnapshotSha256);
 
@@ -88,6 +90,7 @@ public sealed class ServicioInformesResultados(
             x is null || string.IsNullOrWhiteSpace(x.Parametro) || string.IsNullOrWhiteSpace(x.Resultado)
             || x.Parametro.Length > 100 || x.Resultado.Length > 200))
             throw new ArgumentException("Las características organolépticas deben estar completas y ser breves.");
+        var anexos = ValidarAnexos(entrada.Anexos);
         datos = datos with
         {
             FechaHoraTomaMuestra = Opcional(entrada.FechaHoraTomaMuestra, 100),
@@ -103,6 +106,8 @@ public sealed class ServicioInformesResultados(
             Notas = Opcional(entrada.Notas, 2000),
             NotaDescargo = Opcional(entrada.NotaDescargo, 2000),
             Comentarios = Opcional(entrada.Comentarios, 2000),
+            Anexos = anexos,
+            TituloComplementario = Opcional(entrada.TituloComplementario, 150),
         };
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
         var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
@@ -186,6 +191,8 @@ public sealed class ServicioInformesResultados(
                 Notas = complementosPrevios.Notas,
                 NotaDescargo = complementosPrevios.NotaDescargo,
                 Comentarios = complementosPrevios.Comentarios,
+                Anexos = complementosPrevios.Anexos,
+                TituloComplementario = complementosPrevios.TituloComplementario,
             };
         }
         var snapshot = JsonSerializer.Serialize(datos, Json);
@@ -229,7 +236,7 @@ public sealed class ServicioInformesResultados(
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task AutorizarAsync(Guid informeId, Guid? firmaId, Guid usuarioId, CancellationToken ct)
+    public async Task AutorizarAsync(Guid informeId, Guid? firmaId, Guid? selloId, Guid usuarioId, CancellationToken ct)
     {
         var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
             ?? throw new KeyNotFoundException("El informe no existe.");
@@ -238,10 +245,15 @@ public sealed class ServicioInformesResultados(
             : await db.FirmasUsuario.SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
         if (firma is null) throw new InvalidOperationException("Registra una firma activa antes de autorizar el informe.");
         if (firma.UsuarioId != usuarioId) throw new UnauthorizedAccessException("Solo el titular puede utilizar su firma.");
+        var sello = selloId is { } idSello
+            ? await db.SellosUsuario.SingleOrDefaultAsync(x => x.Id == idSello, ct)
+            : await db.SellosUsuario.SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        if (sello is null) throw new InvalidOperationException("Registra un sello activo antes de autorizar el informe.");
+        if (sello.UsuarioId != usuarioId) throw new UnauthorizedAccessException("Solo el titular puede utilizar su sello.");
         var anterior = informe.Estado;
-        informe.Autorizar(firma.Id, usuarioId, reloj.GetUtcNow().UtcDateTime);
+        informe.Autorizar(firma.Id, sello.Id, usuarioId, reloj.GetUtcNow().UtcDateTime);
         db.RevisionesInforme.Add(new RevisionInforme(
-            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, "Autorización técnica con firma del titular."));
+            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, "Autorización técnica con firma y sello del titular."));
         await db.SaveChangesAsync(ct);
     }
 
@@ -274,8 +286,9 @@ public sealed class ServicioInformesResultados(
             .FirstAsync(ct);
         if (vigenteId != informe.Id)
             throw new InvalidOperationException("Solo la versión más reciente del informe puede emitirse.");
-        if (informe.Estado != EstadoInformeResultados.Autorizado || informe.FirmaUsuarioId is null)
-            throw new InvalidOperationException("El informe debe estar autorizado con una firma antes de emitirse.");
+        if (informe.Estado != EstadoInformeResultados.Autorizado
+            || informe.FirmaUsuarioId is null || informe.SelloUsuarioId is null)
+            throw new InvalidOperationException("El informe debe estar autorizado con firma y sello antes de emitirse.");
 
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
         var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
@@ -283,6 +296,8 @@ public sealed class ServicioInformesResultados(
         datos = datos with { FechaEmision = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime) };
         var firma = await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == informe.FirmaUsuarioId.Value, ct);
         var firmaBytes = await LeerFirmaVerificadaAsync(firma, ct);
+        var sello = await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == informe.SelloUsuarioId.Value, ct);
+        var selloBytes = await LeerSelloVerificadoAsync(sello, ct);
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var tokenHash = HashToken(token);
         var qrBase = configuracion["Informes:QrBaseUrl"]?.TrimEnd('/')
@@ -293,6 +308,7 @@ public sealed class ServicioInformesResultados(
         var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
             VistaPrevia: false,
             FirmaImagen: firmaBytes,
+            SelloImagen: selloBytes,
             QrImagen: qrBytes,
             CodigoVerificacion: tokenHash[..12]));
         var archivo = CrearArchivo(
@@ -311,13 +327,13 @@ public sealed class ServicioInformesResultados(
             informe.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, reloj.GetUtcNow().UtcDateTime);
             db.RevisionesInforme.Add(new RevisionInforme(
                 informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, emitidoPor, "Emisión final inmutable."));
-            var destinatario = await ObtenerDestinatarioAsync(informe.OrdenTrabajoId, ct);
-            if (!string.IsNullOrWhiteSpace(destinatario))
+            var datosCorreo = await ObtenerDatosCorreoAsync(informe.OrdenTrabajoId, ct);
+            if (!string.IsNullOrWhiteSpace(datosCorreo.Destinatario))
             {
                 await correos.EncolarAsync(
                     TipoPlantillaCorreo.InformeFinal,
-                    destinatario,
-                    new Dictionary<string, string>(),
+                    datosCorreo.Destinatario,
+                    VariablesCorreo(datosCorreo, archivo.Nombre),
                     $"informe-final:{informe.Id:N}",
                     ct,
                     [Adjunto(archivo)]);
@@ -339,14 +355,14 @@ public sealed class ServicioInformesResultados(
             ?? throw new KeyNotFoundException("El informe no existe.");
         if (informe.Estado != EstadoInformeResultados.EnRevision || informe.VistaPreviaDocumentoId is null)
             throw new InvalidOperationException("Solo una vista previa en revisión puede enviarse.");
-        var destinatario = await ObtenerDestinatarioAsync(informe.OrdenTrabajoId, ct);
-        if (string.IsNullOrWhiteSpace(destinatario))
+        var datosCorreo = await ObtenerDatosCorreoAsync(informe.OrdenTrabajoId, ct);
+        if (string.IsNullOrWhiteSpace(datosCorreo.Destinatario))
             throw new InvalidOperationException("La solicitud no tiene un correo de informe válido.");
         var archivo = await db.ArchivosDocumento.AsNoTracking().SingleAsync(x => x.Id == informe.VistaPreviaDocumentoId.Value, ct);
         var correo = await correos.EncolarAsync(
             TipoPlantillaCorreo.VistaPrevia,
-            destinatario,
-            new Dictionary<string, string>(),
+            datosCorreo.Destinatario,
+            VariablesCorreo(datosCorreo, archivo.Nombre),
             $"vista-previa:{informe.Id:N}",
             ct,
             [Adjunto(archivo)]);
@@ -375,7 +391,7 @@ public sealed class ServicioInformesResultados(
         CancellationToken ct)
     {
         if (contenido.Length is 0 or > 2_000_000) throw new ArgumentException("La firma debe pesar entre 1 byte y 2 MB.", nameof(contenido));
-        if (!EsImagenFirmaValida(tipoContenido, contenido))
+        if (!EsImagenInstitucionalValida(tipoContenido, contenido))
             throw new ArgumentException("La firma debe ser una imagen PNG o JPEG válida.", nameof(contenido));
         var hash = Convert.ToHexStringLower(SHA256.HashData(contenido));
         var ruta = $"firmas/{usuarioId:N}/{Guid.CreateVersion7():N}{(tipoContenido == "image/png" ? ".png" : ".jpg")}";
@@ -394,6 +410,49 @@ public sealed class ServicioInformesResultados(
             await almacenamiento.EliminarSiExisteAsync(ruta, ct);
             throw;
         }
+    }
+
+    public async Task<SelloUsuario> RegistrarSelloAsync(
+        Guid usuarioId,
+        string nombreArchivo,
+        string tipoContenido,
+        byte[] contenido,
+        CancellationToken ct)
+    {
+        if (contenido.Length is 0 or > 2_000_000) throw new ArgumentException("El sello debe pesar entre 1 byte y 2 MB.", nameof(contenido));
+        if (!EsImagenInstitucionalValida(tipoContenido, contenido))
+            throw new ArgumentException("El sello debe ser una imagen PNG o JPEG válida.", nameof(contenido));
+        var hash = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        var ruta = $"sellos/{usuarioId:N}/{Guid.CreateVersion7():N}{(tipoContenido == "image/png" ? ".png" : ".jpg")}";
+        var sello = new SelloUsuario(usuarioId, Path.GetFileName(nombreArchivo), tipoContenido, ruta, hash, contenido.LongLength);
+        await almacenamiento.GuardarAsync(ruta, contenido, ct);
+        try
+        {
+            var anteriores = await db.SellosUsuario.Where(x => x.UsuarioId == usuarioId && x.Activa).ToListAsync(ct);
+            foreach (var anterior in anteriores) anterior.Desactivar();
+            db.SellosUsuario.Add(sello);
+            await db.SaveChangesAsync(ct);
+            return sello;
+        }
+        catch
+        {
+            await almacenamiento.EliminarSiExisteAsync(ruta, ct);
+            throw;
+        }
+    }
+
+    public async Task<(FirmaUsuario Firma, byte[] Contenido)?> LeerFirmaActivaAsync(Guid usuarioId, CancellationToken ct)
+    {
+        var firma = await db.FirmasUsuario.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        return firma is null ? null : (firma, await LeerFirmaVerificadaAsync(firma, ct));
+    }
+
+    public async Task<(SelloUsuario Sello, byte[] Contenido)?> LeerSelloActivoAsync(Guid usuarioId, CancellationToken ct)
+    {
+        var sello = await db.SellosUsuario.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        return sello is null ? null : (sello, await LeerSelloVerificadoAsync(sello, ct));
     }
 
     public async Task<(ArchivoDocumento Archivo, byte[] Contenido)?> LeerDocumentoFinalVerificadoAsync(Guid informeId, CancellationToken ct)
@@ -461,14 +520,20 @@ public sealed class ServicioInformesResultados(
         var principal = solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
         var filas = orden.Analisis.OrderBy(x => x.MuestraNombre, StringComparer.Ordinal)
             .ThenBy(x => x.CodigoAnalisis, StringComparer.Ordinal)
-            .Select(x => new InformeResultadoFila(
-                x.MuestraNombre,
-                x.DescripcionAnalisis,
-                x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
-                Resultado(x.Resultado),
-                x.MetodoNorma ?? string.Empty,
-                catalogo.TryGetValue(x.AnalisisId, out var item) ? item.Referencia ?? string.Empty : string.Empty,
-                item?.Tipo == TipoAnalisis.Microbiologico ? "ENSAYOS MICROBIOLÓGICOS" : "ENSAYOS FÍSICO-QUÍMICOS"))
+            .Select(x =>
+            {
+                catalogo.TryGetValue(x.AnalisisId, out var item);
+                return new InformeResultadoFila(
+                    x.MuestraNombre,
+                    x.DescripcionAnalisis,
+                    x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
+                    Resultado(x.Resultado),
+                    x.Resultado.Metodo ?? x.MetodoNorma ?? string.Empty,
+                    x.Resultado.Referencia ?? item?.Referencia ?? string.Empty,
+                    item?.Tipo == TipoAnalisis.Microbiologico ? "ENSAYOS MICROBIOLÓGICOS" : "ENSAYOS FÍSICO-QUÍMICOS",
+                    x.Resultado.Observacion,
+                    x.Resultado.Origen.ToString());
+            })
             .ToArray();
         return new InformeResultadosDatos(
             orden.NumeroOrden,
@@ -492,13 +557,30 @@ public sealed class ServicioInformesResultados(
             config.CargoResponsable);
     }
 
-    private async Task<string?> ObtenerDestinatarioAsync(Guid ordenId, CancellationToken ct) =>
-        await db.OrdenesTrabajo.AsNoTracking()
-            .Where(x => x.Id == ordenId)
-            .Select(x => db.Solicitudes.Where(s => s.Id == x.SolicitudId)
-                .Select(s => s.InformeEmail ?? s.FacturacionEmail ?? s.Cliente.Email)
-                .Single())
+    private async Task<DatosCorreoInforme> ObtenerDatosCorreoAsync(Guid ordenId, CancellationToken ct) =>
+        await (from orden in db.OrdenesTrabajo.AsNoTracking()
+               join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
+               join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
+               where orden.Id == ordenId
+               select new DatosCorreoInforme(
+                   solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email,
+                   solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
+                   orden.NumeroOrden))
             .SingleAsync(ct);
+
+    private Dictionary<string, string> VariablesCorreo(DatosCorreoInforme datos, string archivoNombre)
+    {
+        var portal = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        var api = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
+        return new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["clienteNombre"] = datos.ClienteNombre,
+            ["numeroOrden"] = datos.NumeroOrden,
+            ["archivoNombre"] = archivoNombre,
+            ["portalUrl"] = $"{portal}/portal/procesos/{Uri.EscapeDataString(datos.NumeroOrden)}",
+            ["manualUrl"] = $"{api}/api/v1/public/manual-cliente",
+        };
+    }
 
     private async Task<byte[]> LeerFirmaVerificadaAsync(FirmaUsuario firma, CancellationToken ct)
     {
@@ -507,6 +589,16 @@ public sealed class ServicioInformesResultados(
         if (contenido.LongLength != firma.TamanoBytes || !CryptographicOperations.FixedTimeEquals(
                 Convert.FromHexString(hash), Convert.FromHexString(firma.Sha256)))
             throw new InvalidDataException("La firma no superó la verificación de integridad.");
+        return contenido;
+    }
+
+    private async Task<byte[]> LeerSelloVerificadoAsync(SelloUsuario sello, CancellationToken ct)
+    {
+        var contenido = await almacenamiento.LeerAsync(sello.RutaRelativa, ct);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        if (contenido.LongLength != sello.TamanoBytes || !CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(hash), Convert.FromHexString(sello.Sha256)))
+            throw new InvalidDataException("El sello no superó la verificación de integridad.");
         return contenido;
     }
 
@@ -536,7 +628,7 @@ public sealed class ServicioInformesResultados(
         archivo.Sha256,
         archivo.TamanoBytes);
 
-    private static bool EsImagenFirmaValida(string tipoContenido, byte[] contenido) =>
+    private static bool EsImagenInstitucionalValida(string tipoContenido, byte[] contenido) =>
         tipoContenido switch
         {
             "image/png" => contenido.Length >= 8 && contenido.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
@@ -548,9 +640,47 @@ public sealed class ServicioInformesResultados(
 
     private static string Resultado(ResultadoAnalisis resultado)
     {
-        if (!string.IsNullOrWhiteSpace(resultado.ValorCalculado)) return resultado.ValorCalculado;
+        var valor = resultado.ValorCalculado;
         var directo = resultado.Campos.OrderBy(x => x.Orden).Select(x => x.Valor).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
-        return directo ?? "No consta";
+        valor ??= directo ?? "No consta";
+        var prefijo = string.IsNullOrWhiteSpace(resultado.Operador) || resultado.Operador == "="
+            ? string.Empty
+            : $"{resultado.Operador} ";
+        var incertidumbre = string.IsNullOrWhiteSpace(resultado.Incertidumbre)
+            ? string.Empty
+            : $" ({resultado.Incertidumbre})";
+        var simbolo = string.IsNullOrWhiteSpace(resultado.Simbolo)
+            ? string.Empty
+            : $" {resultado.Simbolo}";
+        return $"{prefijo}{valor}{incertidumbre}{simbolo}";
+    }
+
+    private static IReadOnlyList<InformeAnexo> ValidarAnexos(IReadOnlyList<InformeAnexo>? entrada)
+    {
+        if (entrada is null) return [];
+        if (entrada.Count > 5) throw new ArgumentException("El informe admite hasta cinco anexos.");
+        return entrada.Select(anexo =>
+        {
+            if (string.IsNullOrWhiteSpace(anexo.Titulo) || anexo.Titulo.Length > 150)
+                throw new ArgumentException("Cada anexo requiere un título breve.");
+            if (anexo.Datos is null || anexo.Datos.Count == 0 || anexo.Datos.Count > 80)
+                throw new ArgumentException("Cada anexo debe contener entre uno y ochenta datos.");
+            var datos = anexo.Datos.Select(dato =>
+            {
+                if (string.IsNullOrWhiteSpace(dato.Etiqueta) || dato.Etiqueta.Length > 150
+                    || string.IsNullOrWhiteSpace(dato.Valor) || dato.Valor.Length > 250)
+                    throw new ArgumentException("Los datos del anexo deben tener etiqueta y valor breves.");
+                return new InformeAnexoDato(
+                    dato.Etiqueta.Trim(),
+                    dato.Valor.Trim(),
+                    Opcional(dato.Unidad, 50));
+            }).ToArray();
+            return new InformeAnexo(
+                anexo.Titulo.Trim(),
+                Opcional(anexo.Subtitulo, 300),
+                datos,
+                Opcional(anexo.Notas, 2000));
+        }).ToArray();
     }
 
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd-MM-yyyy");
@@ -559,4 +689,9 @@ public sealed class ServicioInformesResultados(
         OrdenTrabajo Orden,
         Solicitud Solicitud,
         IReadOnlyDictionary<Guid, Analisis> Analisis);
+
+    private sealed record DatosCorreoInforme(
+        string? Destinatario,
+        string ClienteNombre,
+        string NumeroOrden);
 }

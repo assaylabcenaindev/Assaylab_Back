@@ -30,6 +30,14 @@ public sealed class FormulaVersionTests
     {
         var formula = Crear();
         var activacion = DateTime.SpecifyKind(new DateTime(2026, 10, 20, 18, 0, 0), DateTimeKind.Utc);
+        formula.CasosPrueba.Add(new CasoPruebaFormula(
+            formula.Id,
+            "Caso control",
+            "{\"masa_inicial\":\"10\",\"masa_final\":\"8\"}",
+            20m,
+            0m));
+        formula.Validar(activacion.AddMinutes(-2));
+        formula.Aprobar(Guid.CreateVersion7(), activacion.AddMinutes(-1));
         formula.Activar(activacion);
         Assert.Equal(EstadoFormula.Activa, formula.Estado);
         Assert.Equal(activacion, formula.VigenteDesde);
@@ -39,6 +47,30 @@ public sealed class FormulaVersionTests
         formula.Retirar(retiro);
         Assert.Equal(EstadoFormula.Retirada, formula.Estado);
         Assert.Equal(retiro, formula.VigenteHasta);
+    }
+
+    [Fact]
+    public void Crear_ConservaConstantesDependenciasYCasosInmutables()
+    {
+        var formula = new FormulaVersion(
+            Guid.CreateVersion7(),
+            1,
+            "(lectura-factor)*base",
+            "%",
+            2,
+            [new("lectura", "Lectura", "g", TipoVariableFormula.Decimal)],
+            [new("factor", "Factor", "", 0.1m)],
+            [new(Guid.CreateVersion7(), "base", "Resultado base", "%")]);
+        formula.CasosPrueba.Add(new CasoPruebaFormula(
+            formula.Id,
+            "Nominal",
+            "{\"lectura\":\"2\",\"base\":\"10\"}",
+            19m,
+            0.01m));
+
+        Assert.Single(formula.Constantes);
+        Assert.Single(formula.Dependencias);
+        Assert.Single(formula.CasosPrueba);
     }
 
     private static FormulaVersion Crear() => new(

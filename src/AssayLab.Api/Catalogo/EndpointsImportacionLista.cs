@@ -34,14 +34,17 @@ public static class EndpointsImportacionLista
         catch (ArgumentException error) { return Results.BadRequest(new { title = error.Message }); }
         catch (InvalidDataException) { return Results.BadRequest(new { title = "El archivo no es un Excel válido." }); }
 
+        var resultado = await AplicarAsync(vista, db, auditoria, ct);
+        return Results.Ok(resultado);
+    }
+
+    public static async Task<ResultadoImportacion> AplicarAsync(VistaListaAnalisis vista,
+        AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct)
+    {
         var nombreLista = $"Lista laboratorio sin IVA · {vista.Sha256}";
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var anterior = await db.ListasPrecio.AsNoTracking()
-            .Where(x => x.Nombre == nombreLista).Select(x => new { x.Id, Cantidad = x.Precios.Count })
-            .FirstOrDefaultAsync(ct);
-        if (anterior is not null)
-            return Results.Ok(new ResultadoImportacion(anterior.Id, vista.Total, 0, anterior.Cantidad,
-                vista.SinPrecio + vista.PrecioCero, true));
+        var anterior = await db.ListasPrecio.Include(x => x.Precios)
+            .SingleOrDefaultAsync(x => x.Nombre == nombreLista, ct);
 
         var existentes = await db.Analisis.ToListAsync(ct);
         var porCodigo = existentes.ToDictionary(x => LectorListaAnalisisXlsx.Normalizar(x.Codigo));
@@ -49,9 +52,18 @@ public static class EndpointsImportacionLista
             .Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single());
         var nombreRepetido = vista.Filas.GroupBy(x => LectorListaAnalisisXlsx.Normalizar(x.Nombre))
             .Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet();
-        var lista = new ListaPrecio(nombreLista, DateOnly.FromDateTime(DateTime.UtcNow));
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        var lista = anterior ?? new ListaPrecio(nombreLista, hoy);
         var nuevos = 0;
         var sinPrecio = 0;
+        foreach (var existente in existentes) existente.Desactivar();
+        var caso = await db.CasosEstudio.Include(x => x.Analisis)
+            .SingleOrDefaultAsync(x => x.Codigo == "ALIMENTOS", ct);
+        if (caso is null)
+        {
+            caso = new CasoEstudio("ALIMENTOS", "Catálogo general del laboratorio");
+            db.CasosEstudio.Add(caso);
+        }
         foreach (var fila in vista.Filas)
         {
             var claveCodigo = LectorListaAnalisisXlsx.Normalizar(fila.Codigo);
@@ -60,7 +72,7 @@ public static class EndpointsImportacionLista
             if (porCodigo.TryGetValue(claveCodigo, out var porCodigoExistente))
             {
                 if (LectorListaAnalisisXlsx.Normalizar(porCodigoExistente.Nombre) != claveNombre)
-                    return Results.Conflict(new { title = $"Fila {fila.Fila}: el código ya pertenece a otro análisis." });
+                    throw new InvalidOperationException($"Fila {fila.Fila}: el código ya pertenece a otro análisis.");
                 analisis = porCodigoExistente;
             }
             else if (!nombreRepetido.Contains(claveNombre) && porNombre.TryGetValue(claveNombre, out var porNombreExistente))
@@ -74,13 +86,23 @@ public static class EndpointsImportacionLista
                 porCodigo.Add(claveCodigo, analisis);
                 nuevos++;
             }
+            if (caso.Analisis.All(x => x.AnalisisId != analisis.Id))
+                caso.Analisis.Add(new CasoEstudioAnalisis(caso.Id, analisis.Id));
             if (fila.PrecioSinIva is > 0)
-                lista.Precios.Add(new PrecioAnalisis(lista.Id, analisis.Id, fila.PrecioSinIva.Value));
+            {
+                analisis.IncorporarDesdeListaOficial(fila.Nombre, InferirTipo(fila.Nombre));
+                if (lista.Precios.All(x => x.AnalisisId != analisis.Id))
+                    lista.Precios.Add(new PrecioAnalisis(lista.Id, analisis.Id, fila.PrecioSinIva.Value));
+            }
             else sinPrecio++;
         }
         if (lista.Precios.Select(x => x.AnalisisId).Distinct().Count() != lista.Precios.Count)
-            return Results.Conflict(new { title = "Dos filas corresponden al mismo análisis. Revisa la lista antes de importar." });
-        db.ListasPrecio.Add(lista);
+            throw new InvalidOperationException("Dos filas corresponden al mismo análisis. Revisa la lista antes de importar.");
+        if (anterior is null) db.ListasPrecio.Add(lista);
+        foreach (var actual in await db.ListasPrecio.Where(x => x.Activa && x.Id != lista.Id).ToListAsync(ct))
+            actual.Desactivar(hoy.AddDays(-1));
+        await db.SaveChangesAsync(ct);
+        lista.Activar();
         auditoria.Registrar(new EventoAuditoriaNegocio("ListaPrecio", lista.Id.ToString(),
             "LISTA_LABORATORIO_IMPORTADA", "OK", DespuesJson: JsonSerializer.Serialize(new
             {
@@ -89,12 +111,24 @@ public static class EndpointsImportacionLista
                 nuevos,
                 precios = lista.Precios.Count,
                 sinPrecio,
-                activa = false,
+                activa = true,
             })));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return Results.Ok(new ResultadoImportacion(lista.Id, vista.Total, nuevos,
-            lista.Precios.Count, sinPrecio, false));
+        return new ResultadoImportacion(lista.Id, vista.Total, nuevos,
+            lista.Precios.Count, sinPrecio, anterior is not null);
+    }
+
+    private static TipoAnalisis InferirTipo(string nombre)
+    {
+        var normalizado = LectorListaAnalisisXlsx.Normalizar(nombre);
+        return normalizado.Contains("RECUENTO", StringComparison.Ordinal)
+            || normalizado.Contains("DETECCION", StringComparison.Ordinal)
+            || normalizado.Contains("SALMONELLA", StringComparison.Ordinal)
+            || normalizado.Contains("ESCHERICHIA", StringComparison.Ordinal)
+            || normalizado.Contains("MICROBIO", StringComparison.Ordinal)
+                ? TipoAnalisis.Microbiologico
+                : TipoAnalisis.Fisicoquimico;
     }
 
     private static async Task<byte[]> LeerArchivo(IFormFile archivo, CancellationToken ct)

@@ -119,6 +119,11 @@ public static class SemillaCatalogo
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
             responsable = "Dirección Técnica",
             cargoResponsable = "Responsable autorizado del laboratorio",
+            descripcionLaboratorio = "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales",
+            notaAcreditacion = "Los métodos cubiertos por acreditación se identifican según el alcance oficial vigente del laboratorio.",
+            codigoFormato = "Informe de resultados · formato controlado",
+            contactoPie = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
+            acreditacionCabecera = "Información de acreditación según alcance oficial vigente",
         });
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Cotizacion, "Cotización institucional", configuracionCotizacion);
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.OrdenTrabajo, "Orden de trabajo institucional", configuracionOrden);
@@ -165,7 +170,26 @@ public static class SemillaCatalogo
             definicion.UnidadResultado,
             definicion.EscalaResultado,
             definicion.Variables);
-        formula.Activar(DateTime.UtcNow);
+        var valores = definicion.Variables.Select((x, indice) => new { x.Nombre, Valor = 2m + indice })
+            .ToDictionary(x => x.Nombre, x => x.Valor, StringComparer.Ordinal);
+        var esperado = new EvaluadorFormulaDecimal().Evaluar(
+            definicion.Expresion,
+            valores,
+            definicion.EscalaResultado,
+            definicion.Variables.Select(x => x.Nombre));
+        formula.CasosPrueba.Add(new CasoPruebaFormula(
+            formula.Id,
+            "Caso base verificado",
+            JsonSerializer.Serialize(valores.ToDictionary(
+                x => x.Key,
+                x => x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                StringComparer.Ordinal)),
+            esperado,
+            0m));
+        var ahora = DateTime.UtcNow;
+        formula.Validar(ahora);
+        formula.Aprobar(Guid.Parse("00000000-0000-0000-0000-000000000001"), ahora);
+        formula.Activar(ahora);
         db.FormulasVersion.Add(formula);
     }
 

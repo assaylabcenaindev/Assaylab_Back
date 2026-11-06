@@ -9,6 +9,7 @@ public sealed class InformeResultadosTests
     {
         var usuario = Guid.CreateVersion7();
         var firma = Guid.CreateVersion7();
+        var sello = Guid.CreateVersion7();
         var informe = new InformeResultados(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -18,7 +19,7 @@ public sealed class InformeResultadosTests
         var ahora = DateTime.SpecifyKind(new DateTime(2026, 10, 24, 1, 0, 0), DateTimeKind.Utc);
 
         Assert.Equal(EstadoInformeResultados.EnRevision, informe.Estado);
-        informe.Autorizar(firma, usuario, ahora);
+        informe.Autorizar(firma, sello, usuario, ahora);
         Assert.Equal(EstadoInformeResultados.Autorizado, informe.Estado);
         informe.Emitir(Guid.CreateVersion7(), new string('a', 64), "emision-1", usuario, ahora.AddMinutes(1));
         Assert.Equal(EstadoInformeResultados.Emitido, informe.Estado);
@@ -45,7 +46,7 @@ public sealed class InformeResultadosTests
 
         Assert.Equal(EstadoInformeResultados.CorreccionSolicitada, informe.Estado);
         Assert.Throws<InvalidOperationException>(() => informe.Autorizar(
-            Guid.CreateVersion7(), usuario, DateTime.UtcNow));
+            Guid.CreateVersion7(), Guid.CreateVersion7(), usuario, DateTime.UtcNow));
     }
 
     [Fact]
@@ -62,7 +63,7 @@ public sealed class InformeResultadosTests
 
         Assert.Equal(nuevaVistaPrevia, informe.VistaPreviaDocumentoId);
         Assert.Contains("Dato comprobado", informe.DatosSnapshotJson);
-        informe.Autorizar(Guid.CreateVersion7(), usuario, DateTime.UtcNow);
+        informe.Autorizar(Guid.CreateVersion7(), Guid.CreateVersion7(), usuario, DateTime.UtcNow);
         Assert.Throws<InvalidOperationException>(() => informe.ActualizarBorrador(
             "{\"notas\":\"Cambio tardío\"}", Guid.CreateVersion7()));
     }
@@ -83,5 +84,23 @@ public sealed class InformeResultadosTests
         Assert.False(firma.Activa);
         Assert.Equal("firma.png", firma.NombreArchivo);
         Assert.Equal(1200, firma.TamanoBytes);
+    }
+
+    [Fact]
+    public void SelloSoloPermiteDesactivacionSinPerderMetadatos()
+    {
+        var sello = new SelloUsuario(
+            Guid.CreateVersion7(),
+            "sello.png",
+            "image/png",
+            "sellos/usuario/sello.png",
+            new string('c', 64),
+            900);
+
+        sello.Desactivar();
+
+        Assert.False(sello.Activa);
+        Assert.Equal("sello.png", sello.NombreArchivo);
+        Assert.Equal(900, sello.TamanoBytes);
     }
 }

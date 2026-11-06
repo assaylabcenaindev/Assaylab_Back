@@ -9,5 +9,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\AssayLab.Infrastructure\AssayLab.Infrastructure.csproj" />
+    <ProjectReference Include="..\AssayLab.Api\AssayLab.Api.csproj" />
   </ItemGroup>
 </Project>

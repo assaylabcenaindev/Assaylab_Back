@@ -10,7 +10,8 @@ public sealed record CorreoPreparado(
     string Destinatario,
     string Asunto,
     string CuerpoTexto,
-    IReadOnlyList<AdjuntoCorreoPreparado>? Adjuntos = null);
+    IReadOnlyList<AdjuntoCorreoPreparado>? Adjuntos = null,
+    string? CuerpoHtml = null);
 
 public sealed record ResultadoEnvioCorreo(string IdProveedor);
 

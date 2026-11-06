@@ -20,6 +20,12 @@ public sealed class ServicioRecuperacionClave(
     ServicioSesion sesiones)
 {
     public async Task SolicitarAsync(string email, CancellationToken ct)
+        => await SolicitarAsync(email, esConfiguracionUsuario: false, ct);
+
+    public async Task SolicitarConfiguracionUsuarioAsync(string email, CancellationToken ct)
+        => await SolicitarAsync(email, esConfiguracionUsuario: true, ct);
+
+    private async Task SolicitarAsync(string email, bool esConfiguracionUsuario, CancellationToken ct)
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var usuario = await usuarios.FindByEmailAsync(email.Trim());
@@ -39,7 +45,10 @@ public sealed class ServicioRecuperacionClave(
         foreach (var anterior in anteriores) anterior.Consumir(ahora);
         var solicitud = new TokenRecuperacionClave(usuario.Id, Hash(token), ahora.AddMinutes(configuracion.GetValue("Identidad:Recuperacion:MinutosVigencia", 30)));
         db.TokensRecuperacionClave.Add(solicitud);
-        await bandejaCorreo.EncolarRecuperacionAsync(usuario.Email!, token, solicitud.Id, ct);
+        if (esConfiguracionUsuario)
+            await bandejaCorreo.EncolarConfiguracionUsuarioAsync(usuario.Email!, usuario.Nombre, token, solicitud.Id, ct);
+        else
+            await bandejaCorreo.EncolarRecuperacionAsync(usuario.Email!, usuario.Nombre, token, solicitud.Id, ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "RECUPERACION_SOLICITADA", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);

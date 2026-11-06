@@ -33,7 +33,7 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         {
             var bandeja = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>();
             var primero = await bandeja.EncolarRecuperacionAsync(
-                "destinatario@prueba.local", "token-sensible-no-persistir-plano", Guid.CreateVersion7(), CancellationToken.None);
+                "destinatario@prueba.local", "Destinatario de prueba", "token-sensible-no-persistir-plano", Guid.CreateVersion7(), CancellationToken.None);
             var segundo = await bandeja.EncolarAsync(
                 TipoPlantillaCorreo.RecuperacionClave,
                 "destinatario@prueba.local",

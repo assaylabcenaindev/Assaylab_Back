@@ -2,6 +2,7 @@ using AssayLab.Api.Correo;
 using AssayLab.Api.Identidad;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Auditoria;
+using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using AssayLab.IntegrationTests.Persistencia;
@@ -46,6 +47,13 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         {
             var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
             await recuperacion.SolicitarAsync(correo, CancellationToken.None);
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla).OrderByDescending(x => x.CreadoEn).FirstAsync();
+            var contenido = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correoEncolado);
+            Assert.Equal(TipoPlantillaCorreo.RecuperacionClave, correoEncolado.Plantilla.Tipo);
+            Assert.Contains("Hola, Prueba de recuperación.", contenido.CuerpoTexto, StringComparison.Ordinal);
+            Assert.Contains("Hola, Prueba de recuperación", contenido.CuerpoHtml, StringComparison.Ordinal);
+            Assert.Contains("Restablece tu contraseña", contenido.CuerpoHtml, StringComparison.Ordinal);
             token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider);
         }
 
@@ -102,6 +110,41 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         var usuariosVerificacion = verificacion.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
         var persistido = await usuariosVerificacion.FindByIdAsync(usuario.Id.ToString());
         Assert.True(await usuariosVerificacion.CheckPasswordAsync(persistido!, "ClaveLocalPrueba!2026"));
+    }
+
+    [Fact]
+    public async Task ConfiguracionUsuario_UsaPlantillaDistintaYNombrePersonalizado()
+    {
+        await using var migrador = fixture.CrearContexto();
+        await migrador.Database.MigrateAsync();
+        var correo = $"configuracion-{Guid.CreateVersion7()}@prueba.local";
+        var usuario = new UsuarioAssayLab
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = correo,
+            Email = correo,
+            EmailConfirmed = true,
+            LockoutEnabled = true,
+            Nombre = "Ana & Equipo",
+        };
+
+        await using var servicios = CrearServicios();
+        using var alcance = servicios.CreateScope();
+        var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        Assert.True((await usuarios.CreateAsync(usuario, "ClaveLocalPrueba!2026")).Succeeded);
+
+        var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
+        await recuperacion.SolicitarConfiguracionUsuarioAsync(correo, CancellationToken.None);
+
+        var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla).OrderByDescending(x => x.CreadoEn).FirstAsync();
+        var contenido = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correoEncolado);
+        Assert.Equal(TipoPlantillaCorreo.ConfiguracionUsuario, correoEncolado.Plantilla.Tipo);
+        Assert.Equal("Verifica tu usuario y crea tu contraseña | AssayLab", contenido.Asunto);
+        Assert.Contains("Hola, Ana & Equipo.", contenido.CuerpoTexto, StringComparison.Ordinal);
+        Assert.Contains("Hola, Ana &amp; Equipo", contenido.CuerpoHtml, StringComparison.Ordinal);
+        Assert.Contains("Verificar usuario y crear contraseña", contenido.CuerpoHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Recibimos una solicitud para cambiar", contenido.CuerpoTexto, StringComparison.Ordinal);
     }
 
     private ServiceProvider CrearServicios()

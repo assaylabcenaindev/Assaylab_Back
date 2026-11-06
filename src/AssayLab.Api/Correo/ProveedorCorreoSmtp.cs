@@ -1,4 +1,5 @@
 using AssayLab.Application.Abstractions.Correo;
+using AssayLab.Infrastructure.Documentos;
 using MailKit.Security;
 using MimeKit;
 using SmtpClient = MailKit.Net.Smtp.SmtpClient;
@@ -50,7 +51,21 @@ public sealed class ProveedorCorreoSmtp : IProveedorCorreo
         mensaje.Subject = correo.Asunto;
         mensaje.MessageId = $"{correo.CorreoId:N}@{remitente[(remitente.LastIndexOf('@') + 1)..]}";
 
-        var cuerpo = new BodyBuilder { TextBody = correo.CuerpoTexto };
+        var cuerpo = new BodyBuilder
+        {
+            TextBody = correo.CuerpoTexto,
+            HtmlBody = correo.CuerpoHtml,
+        };
+        if (!string.IsNullOrWhiteSpace(correo.CuerpoHtml)
+            && correo.CuerpoHtml.Contains("cid:assaylab-logo", StringComparison.Ordinal))
+        {
+            var logo = cuerpo.LinkedResources.Add(
+                "assaylab-logo.png",
+                LeerLogoInstitucional(),
+                ContentType.Parse("image/png"));
+            logo.ContentId = "assaylab-logo";
+            logo.ContentDisposition = new ContentDisposition(ContentDisposition.Inline);
+        }
         foreach (var adjunto in correo.Adjuntos ?? [])
         {
             var nombre = Path.GetFileName(adjunto.Nombre);
@@ -72,4 +87,16 @@ public sealed class ProveedorCorreoSmtp : IProveedorCorreo
         => string.IsNullOrWhiteSpace(valor)
             ? throw new InvalidOperationException($"Falta Correo:Smtp:{nombre}.")
             : valor.Trim();
+
+    private static byte[] LeerLogoInstitucional()
+    {
+        var ensamblado = typeof(GeneradorPdfInformeResultadosQuest).Assembly;
+        var nombre = ensamblado.GetManifestResourceNames()
+            .Single(x => x.EndsWith(".assaylab-logo.png", StringComparison.Ordinal));
+        using var flujo = ensamblado.GetManifestResourceStream(nombre)
+            ?? throw new InvalidOperationException("El logotipo institucional no está disponible.");
+        using var memoria = new MemoryStream();
+        flujo.CopyTo(memoria);
+        return memoria.ToArray();
+    }
 }

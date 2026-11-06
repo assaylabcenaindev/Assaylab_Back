@@ -15,6 +15,7 @@ namespace AssayLab.Api.Informes;
 
 public static class EndpointsInformesHistoricos
 {
+    private static readonly string[] ReservadosIngresoManual = ["4491-00-FQ1M1-S01", "4706-00-FQ1M1"];
     public static IEndpointRouteBuilder MapearInformesHistoricos(this IEndpointRouteBuilder app)
     {
         var internos = app.MapGroup("/api/v1/informes-historicos").WithTags("Informes históricos");
@@ -26,6 +27,10 @@ public static class EndpointsInformesHistoricos
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
             .DisableAntiforgery();
         internos.MapPut("/{id:guid}/transcripcion", ActualizarTranscripcion)
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
+        internos.MapPost("/{id:guid}/reconstruir-proceso", ReconstruirProceso)
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
+        internos.MapPost("/reconstruir-procesos", ReconstruirProcesos)
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
         app.MapPost("/api/v1/clientes-historicos", CrearClienteHistorico)
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
@@ -50,13 +55,14 @@ public static class EndpointsInformesHistoricos
     private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
     {
         var informes = await db.InformesHistoricos.AsNoTracking()
+            .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))
             .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id,
                 (i, c) => new { Informe = i, Cliente = c })
             .OrderByDescending(x => x.Informe.FechaEmisionOriginal)
             .ThenByDescending(x => x.Informe.NumeroOriginal)
             .Select(x => new InformeHistoricoResumen(x.Informe.Id, x.Informe.NumeroOriginal,
                 x.Informe.FechaEmisionOriginal, x.Informe.Muestra, x.Cliente.Id, x.Cliente.RazonSocial,
-                x.Cliente.IdentificacionSimulada, x.Informe.DatosVerificados, x.Informe.PdfSha256))
+                x.Cliente.Email ?? string.Empty, x.Cliente.IdentificacionSimulada, x.Informe.DatosVerificados, x.Informe.PdfSha256))
             .ToListAsync(ct);
         return Results.Ok(informes);
     }
@@ -64,7 +70,7 @@ public static class EndpointsInformesHistoricos
     private static async Task<IResult> Obtener(Guid id, AssayLabDbContext db, CancellationToken ct)
     {
         var informe = await db.InformesHistoricos.AsNoTracking()
-            .Where(x => x.Id == id)
+            .Where(x => x.Id == id && !ReservadosIngresoManual.Contains(x.NumeroOriginal))
             .Select(x => new InformeHistoricoDetalle(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal,
                 x.Muestra, x.ClienteId, x.DatosTranscritosJson, x.DatosVerificados, x.PdfSha256))
             .SingleOrDefaultAsync(ct);
@@ -149,6 +155,60 @@ public static class EndpointsInformesHistoricos
         }
     }
 
+    private static async Task<IResult> ReconstruirProceso(
+        Guid id,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        ServicioReconstruccionInformesHistoricos servicio,
+        CancellationToken ct)
+    {
+        if (!UsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        if (await db.InformesHistoricos.AsNoTracking().AnyAsync(
+            x => x.Id == id && ReservadosIngresoManual.Contains(x.NumeroOriginal), ct))
+            return Results.Problem(statusCode: 409, title: "Este informe está reservado para ingreso manual.");
+        try
+        {
+            return Results.Ok(await servicio.ReconstruirAsync(id, usuarioId, ct));
+        }
+        catch (KeyNotFoundException)
+        {
+            return Results.NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Problem(statusCode: 409, title: ex.Message);
+        }
+    }
+
+    private static async Task<IResult> ReconstruirProcesos(
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        ServicioReconstruccionInformesHistoricos servicio,
+        CancellationToken ct)
+    {
+        if (!UsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var ids = await db.InformesHistoricos.AsNoTracking()
+            .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))
+            .OrderBy(x => x.FechaEmisionOriginal)
+            .ThenBy(x => x.NumeroOriginal)
+            .Select(x => x.Id)
+            .ToArrayAsync(ct);
+        var reconstruidos = new List<ReconstruccionHistoricaResultado>();
+        var errores = new List<object>();
+        foreach (var id in ids)
+        {
+            try
+            {
+                reconstruidos.Add(await servicio.ReconstruirAsync(id, usuarioId, ct));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+            {
+                errores.Add(new { InformeHistoricoId = id, Error = ex.Message });
+            }
+        }
+        return Results.Ok(new { Total = ids.Length, Reconstruidos = reconstruidos, Errores = errores });
+    }
+
     private static bool ResultadoCompleto(JsonElement resultado) =>
         resultado.ValueKind == JsonValueKind.Object
         && resultado.TryGetProperty("parametro", out var parametro)
@@ -224,6 +284,7 @@ public static class EndpointsInformesHistoricos
         if (clienteIds is null) return Results.Unauthorized();
         var informes = await db.InformesHistoricos.AsNoTracking()
             .Where(x => clienteIds.Contains(x.ClienteId))
+            .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))
             .OrderByDescending(x => x.FechaEmisionOriginal)
             .Select(x => new InformeHistoricoPortal(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal, x.Muestra))
             .ToListAsync(ct);
@@ -267,7 +328,8 @@ public static class EndpointsInformesHistoricos
 }
 
 public sealed record InformeHistoricoResumen(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal,
-    string Muestra, Guid ClienteId, string ClienteNombre, bool IdentificacionSimulada, bool DatosVerificados, string PdfSha256);
+    string Muestra, Guid ClienteId, string ClienteNombre, string ClienteEmail, bool IdentificacionSimulada,
+    bool DatosVerificados, string PdfSha256);
 public sealed record InformeHistoricoDetalle(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal,
     string Muestra, Guid ClienteId, string DatosTranscritosJson, bool DatosVerificados, string PdfSha256);
 public sealed record InformeHistoricoPortal(Guid Id, string NumeroOriginal, DateOnly FechaEmisionOriginal, string Muestra);

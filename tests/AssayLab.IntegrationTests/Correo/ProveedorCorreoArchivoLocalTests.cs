@@ -69,6 +69,39 @@ public sealed class ProveedorCorreoArchivoLocalTests
         }
     }
 
+    [Fact]
+    public async Task ProveedorLocal_ConservaTextoYHtmlComoAlternativasMime()
+    {
+        var directorio = Path.Combine(Path.GetTempPath(), "assaylab-correo-prueba", Guid.CreateVersion7().ToString("N"));
+        try
+        {
+            var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Correo:Desarrollo:DirectorioSalida"] = directorio,
+                ["Correo:Desarrollo:DestinatariosPermitidos:0"] = "permitido@prueba.local",
+            }).Build();
+            var proveedor = new ProveedorCorreoArchivoLocal(configuracion, new EntornoPrueba());
+            var correo = new CorreoPreparado(
+                Guid.CreateVersion7(),
+                "permitido@prueba.local",
+                "Cotización disponible",
+                "Revisa tu cotización.",
+                CuerpoHtml: "<html><body><a href=\"https://assaylab.local/portal\">Revisar cotización</a></body></html>");
+
+            await proveedor.EnviarAsync(correo, CancellationToken.None);
+
+            var contenido = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(directorio, "*.eml")));
+            Assert.Contains("Content-Type: multipart/alternative", contenido, StringComparison.Ordinal);
+            Assert.Contains("Content-Type: text/plain", contenido, StringComparison.Ordinal);
+            Assert.Contains("Content-Type: text/html", contenido, StringComparison.Ordinal);
+            Assert.Contains("Revisar cotización", contenido, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(directorio)) Directory.Delete(directorio, recursive: true);
+        }
+    }
+
     private sealed class EntornoPrueba : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = Environments.Development;

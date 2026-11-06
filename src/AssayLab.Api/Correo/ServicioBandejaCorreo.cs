@@ -16,7 +16,8 @@ public sealed record AdjuntoCorreoProtegido(
 public sealed record ContenidoCorreoProtegido(
     string Asunto,
     string CuerpoTexto,
-    IReadOnlyList<AdjuntoCorreoProtegido>? Adjuntos = null);
+    IReadOnlyList<AdjuntoCorreoProtegido>? Adjuntos = null,
+    string? CuerpoHtml = null);
 
 public sealed class ServicioBandejaCorreo(
     AssayLabDbContext db,
@@ -28,20 +29,43 @@ public sealed class ServicioBandejaCorreo(
 
     public Task<CorreoSalida> EncolarRecuperacionAsync(
         string destinatario,
+        string nombreUsuario,
         string token,
         Guid tokenRecuperacionId,
         CancellationToken ct)
     {
         var baseUrl = configuracion["Identidad:Recuperacion:BaseUrl"]
-            ?? "http://127.0.0.1:4600/restablecer-clave";
+            ?? "http://127.0.0.1:460/restablecer-clave";
         return EncolarAsync(
             TipoPlantillaCorreo.RecuperacionClave,
             destinatario,
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["enlace"] = $"{baseUrl}?token={Uri.EscapeDataString(token)}",
+                ["nombreUsuario"] = nombreUsuario,
             },
             $"recuperacion:{tokenRecuperacionId:N}",
+            ct);
+    }
+
+    public Task<CorreoSalida> EncolarConfiguracionUsuarioAsync(
+        string destinatario,
+        string nombreUsuario,
+        string token,
+        Guid tokenRecuperacionId,
+        CancellationToken ct)
+    {
+        var baseUrl = configuracion["Identidad:Recuperacion:BaseUrl"]
+            ?? "http://127.0.0.1:460/restablecer-clave";
+        return EncolarAsync(
+            TipoPlantillaCorreo.ConfiguracionUsuario,
+            destinatario,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["enlace"] = $"{baseUrl}?token={Uri.EscapeDataString(token)}",
+                ["nombreUsuario"] = nombreUsuario,
+            },
+            $"configuracion-usuario:{tokenRecuperacionId:N}",
             ct);
     }
 
@@ -64,8 +88,11 @@ public sealed class ServicioBandejaCorreo(
             .SingleOrDefaultAsync(x => x.Tipo == tipo && x.Activa, ct)
             ?? throw new InvalidOperationException($"No existe una plantilla activa para {tipo}.");
         var asunto = Renderizar(plantilla.Asunto, variables);
-        var cuerpo = Renderizar(plantilla.CuerpoTexto, variables);
-        var contenido = protector.Protect(JsonSerializer.Serialize(new ContenidoCorreoProtegido(asunto, cuerpo, adjuntos)));
+        var cuerpoBase = Renderizar(plantilla.CuerpoTexto, variables);
+        var cuerpo = PlantillasCorreoHtml.CrearTexto(plantilla.Tipo, variables, cuerpoBase);
+        var cuerpoHtml = PlantillasCorreoHtml.Crear(plantilla.Tipo, variables);
+        var contenido = protector.Protect(JsonSerializer.Serialize(
+            new ContenidoCorreoProtegido(asunto, cuerpo, adjuntos, cuerpoHtml)));
         var correo = new CorreoSalida(
             plantilla.Id,
             destinatario,

@@ -1,0 +1,415 @@
+using System.Net;
+using AssayLab.Infrastructure.Correo;
+
+namespace AssayLab.Api.Correo;
+
+internal static class PlantillasCorreoHtml
+{
+    public static string CrearTexto(
+        TipoPlantillaCorreo tipo,
+        IReadOnlyDictionary<string, string> variables,
+        string textoPredeterminado)
+        => tipo switch
+        {
+            TipoPlantillaCorreo.Activacion => TextoActivacion(variables),
+            TipoPlantillaCorreo.ConfiguracionUsuario => TextoConfiguracionUsuario(variables),
+            TipoPlantillaCorreo.Cotizacion => TextoCotizacion(variables, esNuevaVersion: false),
+            TipoPlantillaCorreo.Recotizacion => TextoCotizacion(variables, esNuevaVersion: true),
+            TipoPlantillaCorreo.VistaPrevia => TextoDocumento(variables, esFinal: false),
+            TipoPlantillaCorreo.InformeFinal => TextoDocumento(variables, esFinal: true),
+            TipoPlantillaCorreo.RecuperacionClave => TextoRecuperacion(variables),
+            _ => textoPredeterminado,
+        };
+
+    public static string? Crear(
+        TipoPlantillaCorreo tipo,
+        IReadOnlyDictionary<string, string> variables)
+        => tipo switch
+        {
+            TipoPlantillaCorreo.Activacion => Activacion(variables),
+            TipoPlantillaCorreo.ConfiguracionUsuario => ConfiguracionUsuario(variables),
+            TipoPlantillaCorreo.Cotizacion => Cotizacion(variables, esNuevaVersion: false),
+            TipoPlantillaCorreo.Recotizacion => Cotizacion(variables, esNuevaVersion: true),
+            TipoPlantillaCorreo.VistaPrevia => Documento(variables, esFinal: false),
+            TipoPlantillaCorreo.InformeFinal => Documento(variables, esFinal: true),
+            TipoPlantillaCorreo.RecuperacionClave => RecuperacionClave(variables),
+            _ => null,
+        };
+
+    private static string Activacion(IReadOnlyDictionary<string, string> variables)
+    {
+        var cliente = Valor(variables, "clienteNombre", "Cliente");
+        var numeroOrden = Valor(variables, "numeroOrden", "");
+        var enlace = Url(variables, "enlace");
+        var portal = Url(variables, "portalUrl");
+        var manual = Url(variables, "manualUrl");
+        var vigencia = Valor(variables, "vigenciaHoras", "24");
+        var proceso = string.IsNullOrWhiteSpace(numeroOrden)
+            ? ""
+            : $" para el proceso <strong>{numeroOrden}</strong>";
+
+        return Diseno(
+            "Activa tu cuenta en AssayLab",
+            $"Hola, {cliente}",
+            $"El Laboratorio CENAIN AssayLab creó tu acceso al portal{proceso}. Para proteger tu información, debes definir tu propia contraseña mediante el botón de activación.",
+            "Activar mi cuenta",
+            enlace,
+            $"Este enlace es personal, de un solo uso y estará vigente durante {vigencia} horas.",
+            "Con tu cuenta podrás",
+            [
+                "Revisar, descargar, aprobar o solicitar ajustes de tus cotizaciones.",
+                "Consultar en qué etapa se encuentran tus muestras y análisis.",
+                "Dar seguimiento a las novedades del proceso desde un solo lugar.",
+                "Descargar el informe final cuando el laboratorio complete y publique los resultados.",
+            ],
+            portal,
+            manual,
+            "AssayLab nunca envía contraseñas por correo. No reenvíes este enlace de activación.");
+    }
+
+    private static string Cotizacion(
+        IReadOnlyDictionary<string, string> variables,
+        bool esNuevaVersion)
+    {
+        var cliente = Valor(variables, "clienteNombre", "Cliente");
+        var numeroOrden = Valor(variables, "numeroOrden", "tu proceso");
+        var version = Valor(variables, "version", "");
+        var portal = Url(variables, "portalUrl");
+        var manual = Url(variables, "manualUrl");
+        var titulo = esNuevaVersion ? "Nueva versión de tu cotización" : "Tu cotización está disponible";
+        var detalleVersion = string.IsNullOrWhiteSpace(version) ? "" : $" (versión {version})";
+        var introduccion = esNuevaVersion
+            ? $"Ya está disponible una nueva versión de la cotización del proceso <strong>{numeroOrden}</strong>{detalleVersion}. Revisa los cambios antes de registrar tu decisión."
+            : $"La cotización del proceso <strong>{numeroOrden}</strong>{detalleVersion} está lista para tu revisión en el portal cliente.";
+
+        return Diseno(
+            titulo,
+            $"Hola, {cliente}",
+            introduccion,
+            "Revisar cotización",
+            portal,
+            "Ingresa con tu cuenta de cliente para consultar la información protegida del proceso.",
+            "Desde el portal puedes",
+            [
+                "Consultar y descargar la cotización vigente.",
+                "Aprobarla, rechazarla o solicitar una corrección dejando una observación.",
+                "Ver el historial de versiones sin perder las decisiones anteriores.",
+                "Seguir el estado de tus análisis y descargar el informe final cuando esté publicado.",
+            ],
+            portal,
+            manual,
+            "Si no reconoces este proceso, no abras los enlaces y comunícate directamente con el laboratorio.");
+    }
+
+    private static string RecuperacionClave(IReadOnlyDictionary<string, string> variables)
+    {
+        var nombre = Valor(variables, "nombreUsuario", "Usuario");
+        return Diseno(
+            "Restablece tu contraseña",
+            $"Hola, {nombre}",
+            "Recibimos una solicitud para cambiar la contraseña de tu cuenta AssayLab.",
+            "Crear una contraseña nueva",
+            Url(variables, "enlace"),
+            "El enlace es personal y de un solo uso.",
+            "Recomendaciones de seguridad",
+            [
+                "Usa una contraseña única que no emplees en otros servicios.",
+                "No compartas este mensaje ni el enlace de recuperación.",
+                "Si no solicitaste el cambio, ignora este correo; tu contraseña actual seguirá vigente.",
+            ],
+            null,
+            null,
+            "AssayLab nunca te solicitará la contraseña por correo o por teléfono.");
+    }
+
+    private static string ConfiguracionUsuario(IReadOnlyDictionary<string, string> variables)
+    {
+        var nombre = Valor(variables, "nombreUsuario", "Usuario");
+        return Diseno(
+            "Verifica tu usuario y crea tu contraseña",
+            $"Hola, {nombre}",
+            "Se creó un usuario para ti en AssayLab. Para verificar tu acceso y proteger la cuenta, define tu propia contraseña desde el siguiente botón.",
+            "Verificar usuario y crear contraseña",
+            Url(variables, "enlace"),
+            "El enlace es personal, de un solo uso y reemplaza cualquier contraseña temporal.",
+            "Para comenzar de forma segura",
+            [
+                "Crea una contraseña única que no utilices en otros servicios.",
+                "No compartas este mensaje ni el enlace de verificación.",
+                "Cuando termines, podrás ingresar a AssayLab con tu correo y la contraseña que elegiste.",
+            ],
+            null,
+            null,
+            "AssayLab nunca envía contraseñas por correo. Si no esperabas la creación de este usuario, ignora el mensaje y comunícate con el laboratorio.");
+    }
+
+    private static string Documento(
+        IReadOnlyDictionary<string, string> variables,
+        bool esFinal)
+    {
+        var cliente = Valor(variables, "clienteNombre", "Cliente");
+        var orden = Valor(variables, "numeroOrden", "tu proceso");
+        var portal = Url(variables, "portalUrl");
+        var manual = Url(variables, "manualUrl");
+        var archivo = Valor(variables, "archivoNombre", "informe.pdf");
+        return Diseno(
+            esFinal ? "Tu informe final está disponible" : "Vista previa de tu informe",
+            $"Hola, {cliente}",
+            esFinal
+                ? $"El laboratorio completó y emitió el informe final del proceso <strong>{orden}</strong>. Encontrarás el documento <strong>{archivo}</strong> adjunto a este mensaje."
+                : $"Adjuntamos la vista previa del informe correspondiente al proceso <strong>{orden}</strong> para tu revisión antes de la emisión final.",
+            "Consultar proceso",
+            portal,
+            esFinal
+                ? "El PDF adjunto es el documento final emitido por el laboratorio."
+                : "El PDF adjunto es una vista previa y todavía puede requerir revisión.",
+            esFinal ? "Qué puedes hacer ahora" : "Antes de la emisión final",
+            esFinal
+                ? [
+                    "Descargar y conservar el informe final adjunto.",
+                    "Consultar el estado y el historial del proceso en el portal.",
+                    "Verificar que el documento corresponda a tus muestras y análisis.",
+                ]
+                : [
+                    "Revisa la identificación del cliente, las muestras y los análisis incluidos.",
+                    "Comprueba que la información presentada corresponda al proceso solicitado.",
+                    "Comunica cualquier observación al laboratorio antes de la emisión definitiva.",
+                ],
+            portal,
+            manual,
+            esFinal
+                ? "Conserva el informe en un lugar seguro. Verifica siempre que el remitente corresponda al Laboratorio CENAIN AssayLab."
+                : "La vista previa no sustituye al informe final firmado y emitido por el laboratorio.");
+    }
+
+    private static string TextoActivacion(IReadOnlyDictionary<string, string> variables)
+    {
+        var cliente = ValorTexto(variables, "clienteNombre", "Cliente");
+        var numeroOrden = ValorTexto(variables, "numeroOrden", "");
+        var proceso = string.IsNullOrWhiteSpace(numeroOrden) ? "" : $" para el proceso {numeroOrden}";
+        return $"""
+            Hola, {cliente}.
+
+            El Laboratorio CENAIN AssayLab creó tu acceso al portal{proceso}.
+
+            ACTIVA TU CUENTA
+            {UrlTexto(variables, "enlace")}
+
+            Este enlace es personal, de un solo uso y estará vigente durante {ValorTexto(variables, "vigenciaHoras", "24")} horas.
+
+            Con tu cuenta podrás revisar y decidir sobre cotizaciones, consultar el estado de tus muestras y análisis, y descargar el informe final cuando esté publicado.
+
+            Portal cliente: {UrlTexto(variables, "portalUrl")}
+            Guía de uso: {UrlTexto(variables, "manualUrl")}
+
+            Seguridad: AssayLab nunca envía contraseñas por correo. No reenvíes este enlace de activación.
+            """;
+    }
+
+    private static string TextoCotizacion(IReadOnlyDictionary<string, string> variables, bool esNuevaVersion)
+    {
+        var cliente = ValorTexto(variables, "clienteNombre", "Cliente");
+        var orden = ValorTexto(variables, "numeroOrden", "tu proceso");
+        var version = ValorTexto(variables, "version", "");
+        var titulo = esNuevaVersion ? "NUEVA VERSIÓN DE COTIZACIÓN" : "COTIZACIÓN DISPONIBLE";
+        return $"""
+            Hola, {cliente}.
+
+            {titulo}
+            Proceso: {orden}
+            Versión: {version}
+
+            Revisa la cotización desde el portal:
+            {UrlTexto(variables, "portalUrl")}
+
+            Podrás descargarla, aprobarla, rechazarla o solicitar una corrección. Desde el mismo portal podrás seguir el estado de tus análisis y descargar el informe final cuando esté publicado.
+
+            Guía de uso: {UrlTexto(variables, "manualUrl")}
+
+            Si no reconoces este proceso, no abras los enlaces y comunícate directamente con el laboratorio.
+            """;
+    }
+
+    private static string TextoRecuperacion(IReadOnlyDictionary<string, string> variables)
+        => $"""
+            Hola, {ValorTexto(variables, "nombreUsuario", "Usuario")}.
+
+            Recibimos una solicitud para cambiar la contraseña de tu cuenta AssayLab.
+
+            Crea una contraseña nueva desde este enlace personal y de un solo uso:
+            {UrlTexto(variables, "enlace")}
+
+            Si no solicitaste el cambio, ignora este correo; tu contraseña actual seguirá vigente.
+            """;
+
+    private static string TextoConfiguracionUsuario(IReadOnlyDictionary<string, string> variables)
+        => $"""
+            Hola, {ValorTexto(variables, "nombreUsuario", "Usuario")}.
+
+            Se creó un usuario para ti en AssayLab. Verifica tu acceso y crea tu propia contraseña desde este enlace personal y de un solo uso:
+            {UrlTexto(variables, "enlace")}
+
+            AssayLab nunca envía contraseñas por correo. Si no esperabas la creación de este usuario, ignora el mensaje y comunícate con el laboratorio.
+            """;
+
+    private static string TextoDocumento(
+        IReadOnlyDictionary<string, string> variables,
+        bool esFinal)
+    {
+        var cliente = ValorTexto(variables, "clienteNombre", "Cliente");
+        var orden = ValorTexto(variables, "numeroOrden", "tu proceso");
+        var archivo = ValorTexto(variables, "archivoNombre", "informe.pdf");
+        var estado = esFinal ? "INFORME FINAL DISPONIBLE" : "VISTA PREVIA DEL INFORME";
+        var detalle = esFinal
+            ? $"El documento final {archivo} está adjunto a este mensaje."
+            : $"La vista previa {archivo} está adjunta para revisión antes de la emisión final.";
+        return $"""
+            Hola, {cliente}.
+
+            {estado}
+            Proceso: {orden}
+
+            {detalle}
+
+            Consulta el proceso en el portal:
+            {UrlTexto(variables, "portalUrl")}
+
+            Guía de uso:
+            {UrlTexto(variables, "manualUrl")}
+
+            {(esFinal ? "Conserva el informe en un lugar seguro." : "Esta vista previa no sustituye al informe final firmado y emitido por el laboratorio.")}
+            """;
+    }
+
+    private static string Diseno(
+        string preencabezado,
+        string saludo,
+        string introduccion,
+        string textoBoton,
+        string enlaceBoton,
+        string notaBoton,
+        string tituloLista,
+        IReadOnlyList<string> elementos,
+        string? portal,
+        string? manual,
+        string seguridad)
+    {
+        var lista = string.Join("", elementos.Select(x => $"""
+            <tr>
+              <td style="padding:0 10px 12px 0;color:#86a900;font-size:18px;line-height:24px;vertical-align:top;">&#10003;</td>
+              <td style="padding:0 0 12px;color:#35415a;font-size:15px;line-height:23px;vertical-align:top;">{x}</td>
+            </tr>
+            """));
+        var enlaces = CrearEnlaces(portal, manual);
+
+        return $$"""
+            <!doctype html>
+            <html lang="es">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width,initial-scale=1">
+              <title>{{preencabezado}}</title>
+            </head>
+            <body style="margin:0;padding:0;background:#f3f6ed;font-family:Arial,Helvetica,sans-serif;color:#263047;">
+              <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{preencabezado}}</div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#f3f6ed;">
+                <tr>
+                  <td align="center" style="padding:28px 12px;">
+                    <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border:1px solid #dce6c4;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(55,75,19,.10);">
+                      <tr>
+                        <td align="center" style="padding:26px 24px 20px;background:#ffffff;border-bottom:5px solid #91b400;">
+                          <img src="cid:assaylab-logo" width="214" alt="Laboratorio CENAIN AssayLab Cía. Ltda." style="display:block;width:214px;max-width:100%;height:auto;border:0;">
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:36px 42px 16px;">
+                          <h1 style="margin:0 0 18px;color:#6f8a00;font-size:28px;line-height:35px;font-weight:700;">{{preencabezado}}</h1>
+                          <p style="margin:0 0 16px;color:#263047;font-size:17px;line-height:26px;font-weight:700;">{{saludo}}</p>
+                          <p style="margin:0;color:#536079;font-size:16px;line-height:25px;">{{introduccion}}</p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td align="center" style="padding:18px 42px 10px;">
+                          <a href="{{enlaceBoton}}" style="display:inline-block;background:#91b400;color:#ffffff;text-decoration:none;font-size:17px;line-height:21px;font-weight:700;padding:15px 28px;border-radius:9px;">{{textoBoton}}</a>
+                          <p style="margin:13px 0 0;color:#78839a;font-size:13px;line-height:20px;">{{notaBoton}}</p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:26px 42px 12px;">
+                          <div style="height:1px;background:#e7ecd9;margin-bottom:24px;"></div>
+                          <h2 style="margin:0 0 18px;color:#263047;font-size:19px;line-height:26px;">{{tituloLista}}</h2>
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{{lista}}</table>
+                        </td>
+                      </tr>
+                      {{enlaces}}
+                      <tr>
+                        <td style="padding:20px 42px 30px;">
+                          <div style="background:#f7f9f1;border-left:4px solid #91b400;border-radius:8px;padding:15px 17px;color:#667188;font-size:13px;line-height:20px;">
+                            <strong style="color:#46516a;">Seguridad:</strong> {{seguridad}}
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td align="center" style="padding:20px 28px;background:#263047;color:#ffffff;font-size:12px;line-height:19px;">
+                          <strong>Laboratorio CENAIN AssayLab Cía. Ltda.</strong><br>
+                          Este es un mensaje automático del sistema de gestión del laboratorio.
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
+            """;
+    }
+
+    private static string CrearEnlaces(string? portal, string? manual)
+    {
+        if (string.IsNullOrWhiteSpace(portal) && string.IsNullOrWhiteSpace(manual)) return "";
+        var separador = !string.IsNullOrWhiteSpace(portal) && !string.IsNullOrWhiteSpace(manual)
+            ? "&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
+            : "";
+        var enlacePortal = string.IsNullOrWhiteSpace(portal)
+            ? ""
+            : $"<a href=\"{portal}\" style=\"color:#6f8a00;text-decoration:underline;font-weight:700;\">Abrir portal cliente</a>";
+        var enlaceManual = string.IsNullOrWhiteSpace(manual)
+            ? ""
+            : $"<a href=\"{manual}\" style=\"color:#6f8a00;text-decoration:underline;font-weight:700;\">Consultar guía de uso</a>";
+        return $"""
+            <tr>
+              <td align="center" style="padding:5px 42px 10px;color:#6f8a00;font-size:14px;line-height:22px;">
+                {enlacePortal}{separador}{enlaceManual}
+              </td>
+            </tr>
+            """;
+    }
+
+    private static string Valor(
+        IReadOnlyDictionary<string, string> variables,
+        string clave,
+        string valorPredeterminado)
+        => variables.TryGetValue(clave, out var valor) && !string.IsNullOrWhiteSpace(valor)
+            ? WebUtility.HtmlEncode(valor)
+            : valorPredeterminado;
+
+    private static string ValorTexto(
+        IReadOnlyDictionary<string, string> variables,
+        string clave,
+        string valorPredeterminado)
+        => variables.TryGetValue(clave, out var valor) && !string.IsNullOrWhiteSpace(valor)
+            ? valor.Replace('\r', ' ').Replace('\n', ' ').Trim()
+            : valorPredeterminado;
+
+    private static string Url(IReadOnlyDictionary<string, string> variables, string clave)
+        => variables.TryGetValue(clave, out var valor) && Uri.TryCreate(valor, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                ? WebUtility.HtmlEncode(uri.AbsoluteUri)
+                : throw new InvalidOperationException($"La URL '{clave}' de la plantilla de correo no es válida.");
+
+    private static string UrlTexto(IReadOnlyDictionary<string, string> variables, string clave)
+        => variables.TryGetValue(clave, out var valor) && Uri.TryCreate(valor, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                ? uri.AbsoluteUri
+                : throw new InvalidOperationException($"La URL '{clave}' de la plantilla de correo no es válida.");
+}

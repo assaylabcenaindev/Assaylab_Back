@@ -98,6 +98,7 @@ public static partial class EndpointsResultados
         try
         {
             string? calculado = null;
+            IReadOnlyDictionary<string, string?> valoresParaGuardar = solicitud.Valores;
             if (contexto.AnalisisCatalogo.TieneFormula)
             {
                 if (solicitud.FormulaVersionId is null)
@@ -108,20 +109,21 @@ public static partial class EndpointsResultados
                 contexto.Formula = formula;
                 var definiciones = DefinicionesFormula(formula);
                 contexto.Resultado.ConfigurarFormula(formula.Id, formula.UnidadResultado, definiciones);
-                ValidarClaves(solicitud.Valores, definiciones);
+                ValidarClaves(solicitud.Valores, DefinicionesVariables(formula));
                 ValidarValoresFormula(solicitud.Valores, formula);
                 var combinados = CombinarValores(contexto.Resultado, solicitud.Valores);
-                if (formula.Variables.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor)))
+                var dependencias = ResolverDependencias(contexto, formula);
+                foreach (var (nombre, valor) in dependencias) combinados[nombre] = valor;
+                valoresParaGuardar = combinados;
+                if (formula.Variables.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor))
+                    && formula.Dependencias.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor)))
                 {
-                    var decimales = formula.Variables.ToDictionary(
-                        x => x.Nombre,
-                        x => ParsearDecimal(combinados[x.Nombre]!, x.Nombre),
-                        StringComparer.Ordinal);
+                    var decimales = ValoresCalculo(formula, combinados);
                     calculado = evaluador.Evaluar(
                             formula.Expresion,
                             decimales,
                             formula.EscalaResultado,
-                            formula.Variables.Select(x => x.Nombre))
+                            NombresFormula(formula))
                         .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
                 }
             }
@@ -135,7 +137,12 @@ public static partial class EndpointsResultados
             }
 
             var ahora = reloj.GetUtcNow().UtcDateTime;
-            contexto.Resultado.Guardar(solicitud.Valores, calculado, usuarioId, ahora);
+            contexto.Resultado.Guardar(
+                valoresParaGuardar,
+                calculado,
+                usuarioId,
+                ahora,
+                CrearPresentacion(solicitud.Presentacion, contexto));
             contexto.Orden.IniciarAnalisis(contexto.AnalisisOt.Id);
             await db.SaveChangesAsync(ct);
             contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
@@ -229,25 +236,26 @@ public static partial class EndpointsResultados
         try
         {
             string? calculado = null;
+            IReadOnlyDictionary<string, string?> valoresParaCorregir = solicitud.Valores;
             if (contexto.Resultado.FormulaVersionId is not null)
             {
                 var formula = contexto.Formula
                     ?? throw new InvalidOperationException("No se encontró la versión de fórmula congelada en el resultado.");
                 var definiciones = DefinicionesFormula(formula);
-                ValidarClaves(solicitud.Valores, definiciones);
+                ValidarClaves(solicitud.Valores, DefinicionesVariables(formula));
                 ValidarValoresFormula(solicitud.Valores, formula);
                 if (formula.Variables.Any(x => !solicitud.Valores.TryGetValue(x.Nombre, out var valor)
                     || string.IsNullOrWhiteSpace(valor)))
                     return Invalido("valores", "Todos los valores de la fórmula son obligatorios para registrar una corrección.");
-                var decimales = formula.Variables.ToDictionary(
-                    x => x.Nombre,
-                    x => ParsearDecimal(solicitud.Valores[x.Nombre]!, x.Nombre),
-                    StringComparer.Ordinal);
+                var combinados = solicitud.Valores.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
+                foreach (var (nombre, valor) in ResolverDependencias(contexto, formula)) combinados[nombre] = valor;
+                valoresParaCorregir = combinados;
+                var decimales = ValoresCalculo(formula, combinados);
                 calculado = evaluador.Evaluar(
                         formula.Expresion,
                         decimales,
                         formula.EscalaResultado,
-                        formula.Variables.Select(x => x.Nombre))
+                        NombresFormula(formula))
                     .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
             }
             else
@@ -260,7 +268,12 @@ public static partial class EndpointsResultados
 
             var ahora = reloj.GetUtcNow().UtcDateTime;
             contexto.Resultado.Corregir(
-                solicitud.Valores, calculado, solicitud.Motivo, usuarioId, ahora);
+                valoresParaCorregir,
+                calculado,
+                solicitud.Motivo,
+                usuarioId,
+                ahora,
+                CrearPresentacion(solicitud.Presentacion, contexto));
             await db.SaveChangesAsync(ct);
             contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
             contexto.NombresCorrectores[usuarioId] = contexto.NombreEditor ?? "Usuario no disponible";
@@ -315,6 +328,8 @@ public static partial class EndpointsResultados
             .Include(x => x.OrdenTrabajoAnalisis)
                 .ThenInclude(x => x.OrdenTrabajo)
                     .ThenInclude(x => x.Analisis)
+                        .ThenInclude(x => x.Resultado)
+                            .ThenInclude(x => x.Campos)
             .SingleOrDefaultAsync(x => x.Id == resultadoId, ct);
         if (resultado is null) return null;
         var analisisOt = resultado.OrdenTrabajoAnalisis;
@@ -324,8 +339,10 @@ public static partial class EndpointsResultados
         {
             formula = resultado.FormulaVersionId is not null
                 ? await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+                    .Include(x => x.Constantes).Include(x => x.Dependencias)
                     .SingleOrDefaultAsync(x => x.Id == resultado.FormulaVersionId, ct)
                 : await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+                    .Include(x => x.Constantes).Include(x => x.Dependencias)
                     .SingleOrDefaultAsync(x => x.AnalisisId == analisisOt.AnalisisId && x.Estado == EstadoFormula.Activa, ct);
         }
         string? nombreEditor = null;
@@ -368,6 +385,7 @@ public static partial class EndpointsResultados
         if (solicitada is null || contexto.Formula?.Id != solicitada || contexto.Formula.Estado != EstadoFormula.Activa)
             return null;
         return await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
+            .Include(x => x.Constantes).Include(x => x.Dependencias)
             .SingleOrDefaultAsync(x => x.Id == solicitada && x.AnalisisId == contexto.AnalisisOt.AnalisisId
                 && x.Estado == EstadoFormula.Activa, ct);
     }
@@ -387,7 +405,12 @@ public static partial class EndpointsResultados
                 formula.Id, formula.NumeroVersion, formula.UnidadResultado,
                 formula.EscalaResultado,
                 formula.Variables.OrderBy(x => x.Orden).Select(x => new VariableFormulaFormularioRespuesta(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray());
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray(),
+                formula.Constantes.OrderBy(x => x.Orden).Select(x => new ConstanteFormulaFormularioRespuesta(
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Valor.ToString(CultureInfo.InvariantCulture))).ToArray(),
+                formula.Dependencias.OrderBy(x => x.Orden).Select(x => new DependenciaFormulaFormularioRespuesta(
+                    x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad,
+                    existentes.GetValueOrDefault(x.Nombre)?.Valor)).ToArray());
         }
         else
         {
@@ -424,6 +447,14 @@ public static partial class EndpointsResultados
                 ? null
                 : new EditorResultadoRespuesta(contexto.Resultado.EditadoPorId.Value, contexto.NombreEditor ?? "Usuario no disponible"),
             contexto.Resultado.EditadoEn,
+            new PresentacionResultadoRespuesta(
+                contexto.Resultado.Origen.ToString(),
+                contexto.Resultado.Operador,
+                contexto.Resultado.Incertidumbre,
+                contexto.Resultado.Simbolo,
+                contexto.Resultado.Observacion,
+                contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
+                contexto.Resultado.Referencia ?? contexto.AnalisisCatalogo.Referencia),
             contexto.Resultado.Correcciones.OrderByDescending(x => x.CorregidoEn)
                 .Select(x => MapearCorreccion(x, contexto.NombresCorrectores.GetValueOrDefault(
                     x.CorregidoPorId, "Usuario no disponible")))
@@ -445,6 +476,17 @@ public static partial class EndpointsResultados
             despues.ValorCalculado);
     }
 
+    private static PresentacionResultado CrearPresentacion(
+        PresentacionResultadoRequest? solicitud,
+        ContextoResultado contexto) => new(
+        contexto.AnalisisCatalogo.TipoResultado,
+        solicitud?.Operador,
+        solicitud?.Incertidumbre,
+        solicitud?.Simbolo,
+        solicitud?.Observacion,
+        solicitud?.Metodo ?? contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
+        solicitud?.Referencia ?? contexto.Resultado.Referencia ?? contexto.AnalisisCatalogo.Referencia);
+
     private static InstantaneaResultado LeerInstantanea(string json)
     {
         using var documento = JsonDocument.Parse(json);
@@ -461,9 +503,52 @@ public static partial class EndpointsResultados
         return new InstantaneaResultado(valores, calculado);
     }
 
-    private static IReadOnlyList<DefinicionCampoResultado> DefinicionesFormula(FormulaVersion formula) =>
+    private static IReadOnlyList<DefinicionCampoResultado> DefinicionesVariables(FormulaVersion formula) =>
         formula.Variables.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
             x.Nombre, x.Etiqueta, x.Unidad, MapearTipo(x.Tipo), x.Orden)).ToArray();
+
+    private static IReadOnlyList<DefinicionCampoResultado> DefinicionesFormula(FormulaVersion formula) =>
+        DefinicionesVariables(formula).Concat(formula.Dependencias.OrderBy(x => x.Orden).Select(x =>
+            new DefinicionCampoResultado(
+                x.Nombre, $"Dependencia: {x.Etiqueta}", x.Unidad, TipoCampoResultado.Decimal,
+                formula.Variables.Count + x.Orden))).ToArray();
+
+    private static Dictionary<string, string?> ResolverDependencias(ContextoResultado contexto, FormulaVersion formula)
+    {
+        var valores = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var dependencia in formula.Dependencias)
+        {
+            var analisis = contexto.Orden.Analisis.SingleOrDefault(x =>
+                x.MuestraId == contexto.AnalisisOt.MuestraId && x.AnalisisId == dependencia.AnalisisId);
+            if (analisis?.Resultado.Estado != EstadoResultadoAnalisis.Completado)
+                throw new InvalidOperationException(
+                    $"El resultado dependiente '{dependencia.Etiqueta}' debe completarse primero para calcular esta fórmula.");
+            var valor = analisis.Resultado.ValorCalculado
+                ?? analisis.Resultado.Campos.SingleOrDefault(x => x.Clave == "valor")?.Valor;
+            if (string.IsNullOrWhiteSpace(valor))
+                throw new InvalidOperationException(
+                    $"El resultado dependiente '{dependencia.Etiqueta}' no contiene un valor numérico.");
+            ParsearDecimal(valor, dependencia.Nombre);
+            valores[dependencia.Nombre] = valor;
+        }
+        return valores;
+    }
+
+    private static Dictionary<string, decimal> ValoresCalculo(
+        FormulaVersion formula,
+        IReadOnlyDictionary<string, string?> valores)
+    {
+        var decimales = formula.Variables.Select(x => x.Nombre)
+            .Concat(formula.Dependencias.Select(x => x.Nombre))
+            .ToDictionary(x => x, x => ParsearDecimal(valores[x]!, x), StringComparer.Ordinal);
+        foreach (var constante in formula.Constantes) decimales[constante.Nombre] = constante.Valor;
+        return decimales;
+    }
+
+    private static string[] NombresFormula(FormulaVersion formula) => formula.Variables.Select(x => x.Nombre)
+        .Concat(formula.Constantes.Select(x => x.Nombre))
+        .Concat(formula.Dependencias.Select(x => x.Nombre))
+        .ToArray();
 
     private static TipoCampoResultado MapearTipo(TipoVariableFormula tipo) => tipo switch
     {
@@ -572,11 +657,21 @@ public static partial class EndpointsResultados
 
     public sealed record GuardarResultadoRequest(
         Guid? FormulaVersionId,
-        IReadOnlyDictionary<string, string?> Valores);
+        IReadOnlyDictionary<string, string?> Valores,
+        PresentacionResultadoRequest? Presentacion = null);
 
     public sealed record CorregirResultadoRequest(
         string Motivo,
-        IReadOnlyDictionary<string, string?> Valores);
+        IReadOnlyDictionary<string, string?> Valores,
+        PresentacionResultadoRequest? Presentacion = null);
+
+    public sealed record PresentacionResultadoRequest(
+        string? Operador,
+        string? Incertidumbre,
+        string? Simbolo,
+        string? Observacion,
+        string? Metodo,
+        string? Referencia);
 
     public sealed record FormularioResultadoRespuesta(
         Guid ResultadoId,
@@ -592,6 +687,7 @@ public static partial class EndpointsResultados
         ResultadoCalculadoRespuesta? ResultadoCalculado,
         EditorResultadoRespuesta? EditadoPor,
         DateTime? EditadoEn,
+        PresentacionResultadoRespuesta Presentacion,
         IReadOnlyList<CorreccionResultadoRespuesta> Correcciones);
 
     public sealed record MuestraFormularioRespuesta(Guid Id, string Nombre);
@@ -601,13 +697,27 @@ public static partial class EndpointsResultados
         int NumeroVersion,
         string UnidadResultado,
         int EscalaResultado,
-        IReadOnlyList<VariableFormulaFormularioRespuesta> Variables);
+        IReadOnlyList<VariableFormulaFormularioRespuesta> Variables,
+        IReadOnlyList<ConstanteFormulaFormularioRespuesta> Constantes,
+        IReadOnlyList<DependenciaFormulaFormularioRespuesta> Dependencias);
     public sealed record VariableFormulaFormularioRespuesta(
         string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
+    public sealed record ConstanteFormulaFormularioRespuesta(
+        string Nombre, string Etiqueta, string Unidad, string Valor);
+    public sealed record DependenciaFormulaFormularioRespuesta(
+        Guid AnalisisId, string Nombre, string Etiqueta, string Unidad, string? Valor);
     public sealed record CampoResultadoRespuesta(
         string Clave, string Etiqueta, string Unidad, TipoCampoResultado Tipo, bool Requerido, string? Valor);
     public sealed record EditorResultadoRespuesta(Guid Id, string Nombre);
     public sealed record ResultadoCalculadoRespuesta(string Valor, string Unidad);
+    public sealed record PresentacionResultadoRespuesta(
+        string Origen,
+        string? Operador,
+        string? Incertidumbre,
+        string? Simbolo,
+        string? Observacion,
+        string? Metodo,
+        string? Referencia);
     public sealed record CorreccionResultadoRespuesta(
         Guid Id,
         string Motivo,

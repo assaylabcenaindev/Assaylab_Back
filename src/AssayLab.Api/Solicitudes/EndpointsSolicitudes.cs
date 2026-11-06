@@ -220,7 +220,11 @@ public static class EndpointsSolicitudes
             m.Conservacion,
             new InformacionSanitariaNutricionalRespuesta(m.AplicaInformacionSanitariaNutricional, m.TipoEmpaque, m.TamanosPresentacion, m.TiempoVidaUtil, m.TamanoPorcion),
             new SuperficieRespuesta(m.AplicaSuperficie, m.DescripcionSuperficie, m.TipoSuperficie, m.DimensionAreaMuestreada, m.Diluciones),
-            new ValidacionDesinfectanteRespuesta(m.AplicaValidacionDesinfectante, m.TiemposAccion))).ToList(),
+            new ValidacionDesinfectanteRespuesta(m.AplicaValidacionDesinfectante, m.TiemposAccion),
+            m.Descripcion, m.FechaHoraToma, m.LugarToma, m.MuestraTomadaPor, m.FechaRecepcion,
+            m.PeriodoEnsayoInicio, m.PeriodoEnsayoFin, m.CondicionesRecepcion, m.TemperaturaRecepcion,
+            m.ContenidoDeclarado, m.ContenidoEncontrado, m.TipoEnvase,
+            new OrganolepticosRespuesta(m.Color, m.Olor, m.Sabor, m.Textura, m.Aspecto, m.EstadoOrganoleptico, m.Apariencia))).ToList(),
         x.AnalisisSolicitados.Select(a => a.AnalisisId).ToList(),
         x.Version);
     public sealed record ClienteEntrada(string Identificacion, string? RazonSocial, string? Email = null, string? Telefono = null, string? Direccion = null, string? Celular = null);
@@ -232,7 +236,8 @@ public static class EndpointsSolicitudes
     public sealed record InformacionSanitariaNutricionalRespuesta(bool Aplica, string? TipoEmpaque, string? TamanosPresentacion, string? TiempoVidaUtil, string? TamanoPorcion);
     public sealed record SuperficieRespuesta(bool Aplica, string? Descripcion, TipoSuperficie? Tipo, string? DimensionAreaMuestreada, string? Diluciones);
     public sealed record ValidacionDesinfectanteRespuesta(bool Aplica, string? TiemposAccion);
-    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante);
+    public sealed record OrganolepticosRespuesta(string? Color, string? Olor, string? Sabor, string? Textura, string? Aspecto, string? Estado, string? Apariencia);
+    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante, string? Descripcion, DateTime? FechaHoraToma, string? LugarToma, string? MuestraTomadaPor, DateOnly? FechaRecepcion, DateOnly? PeriodoEnsayoInicio, DateOnly? PeriodoEnsayoFin, string? CondicionesRecepcion, string? TemperaturaRecepcion, string? ContenidoDeclarado, string? ContenidoEncontrado, string? TipoEnvase, OrganolepticosRespuesta Organolepticos);
     public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, DatosInformeRespuesta DatosInforme, EntregaSolicitudRespuesta Entrega, string? NumeroOfertaServicios, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version);
     public sealed record PaginaSolicitudesRespuesta(IReadOnlyList<SolicitudRespuesta> Items, int Pagina, int Tamano, int Total);
     public sealed record ValidacionRespuesta(bool Completa, IReadOnlyList<string> Faltantes, uint Version);

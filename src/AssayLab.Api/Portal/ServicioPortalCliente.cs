@@ -102,11 +102,17 @@ public sealed class ServicioPortalCliente(
         if (enlaceExistente is null)
             db.CuentasPortalClientes.Add(new CuentaPortalCliente(cuenta.Id, clienteId));
 
-        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:4600").TrimEnd('/');
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        var apiBaseUrl = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
+        var horasVigencia = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
         var variablesComunes = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
-            ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+            ["manualUrl"] = $"{apiBaseUrl}/api/v1/public/manual-cliente",
+            ["clienteNombre"] = cotizacion.ClienteRazonSocial,
+            ["numeroOrden"] = cotizacion.NumeroOrden,
+            ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
 
         if (cuentaNueva)
@@ -116,7 +122,7 @@ public sealed class ServicioPortalCliente(
             var tokenPersistido = new TokenActivacionPortal(
                 cuenta.Id,
                 Hash(token),
-                ahora.AddHours(Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168)));
+                ahora.AddHours(horasVigencia));
             db.TokensActivacionPortal.Add(tokenPersistido);
             var variablesActivacion = new Dictionary<string, string>(variablesComunes, StringComparer.Ordinal)
             {
@@ -153,7 +159,8 @@ public sealed class ServicioPortalCliente(
             throw new ConflictoCuentaPortalException("La cotización no contiene un correo de cliente.");
         ArgumentException.ThrowIfNullOrWhiteSpace(claveIdempotencia);
 
-        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:4600").TrimEnd('/');
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        var apiBaseUrl = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
         var claveCorreo = $"reenvio:{cotizacion.Id:N}:{claveIdempotencia}";
         var existia = db.CorreosSalida.Local.Any(x => x.ClaveIdempotencia == claveCorreo)
             || await db.CorreosSalida.AnyAsync(x => x.ClaveIdempotencia == claveCorreo, ct);
@@ -163,7 +170,10 @@ public sealed class ServicioPortalCliente(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
-                ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+                ["manualUrl"] = $"{apiBaseUrl}/api/v1/public/manual-cliente",
+                ["clienteNombre"] = cotizacion.ClienteRazonSocial,
+                ["numeroOrden"] = cotizacion.NumeroOrden,
+                ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
             claveCorreo,
             ct);

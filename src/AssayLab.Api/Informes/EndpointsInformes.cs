@@ -34,6 +34,12 @@ public static class EndpointsInformes
         var firmas = app.MapGroup("/api/v1/firmas").WithTags("Firmas").RequireAuthorization("INFORME_FIRMAR");
         firmas.MapPost("", RegistrarFirma).DisableAntiforgery();
         firmas.MapGet("/activa", ObtenerFirmaActiva);
+        firmas.MapGet("/activa/imagen", ObtenerFirmaActivaImagen);
+
+        var sellos = app.MapGroup("/api/v1/sellos").WithTags("Sellos").RequireAuthorization("INFORME_FIRMAR");
+        sellos.MapPost("", RegistrarSello).DisableAntiforgery();
+        sellos.MapGet("/activo", ObtenerSelloActivo);
+        sellos.MapGet("/activo/imagen", ObtenerSelloActivoImagen);
 
         app.MapGet("/api/v1/qr/{token}", ResolverQr)
             .AllowAnonymous()
@@ -44,16 +50,20 @@ public static class EndpointsInformes
 
     private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
     {
-        var ordenes = await db.OrdenesTrabajo.AsNoTracking()
-            .Where(x => x.Estado == EstadoOrdenTrabajo.EnviadaAInforme
-                || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == x.Id))
-            .OrderByDescending(x => x.EnviadaAInformeEn)
-            .Select(x => new
+        var ordenes = await (from orden in db.OrdenesTrabajo.AsNoTracking()
+            join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
+            join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
+            where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
+                || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id)
+            orderby orden.EnviadaAInformeEn descending
+            select new
             {
-                x.Id,
-                x.NumeroOrden,
-                x.EnviadaAInformeEn,
-                CantidadAnalisis = x.Analisis.Count,
+                orden.Id,
+                orden.NumeroOrden,
+                orden.EnviadaAInformeEn,
+                CantidadAnalisis = orden.Analisis.Count,
+                ClienteNombre = solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
+                ClienteEmail = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? string.Empty,
             })
             .ToListAsync(ct);
         var ids = ordenes.Select(x => x.Id).ToArray();
@@ -68,6 +78,8 @@ public static class EndpointsInformes
                 orden.Id,
                 informe?.Id,
                 orden.NumeroOrden,
+                orden.ClienteNombre,
+                orden.ClienteEmail,
                 orden.EnviadaAInformeEn,
                 orden.CantidadAnalisis,
                 informe?.NumeroVersion,
@@ -215,7 +227,7 @@ public static class EndpointsInformes
         if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
         try
         {
-            await servicio.AutorizarAsync(informeId, request?.FirmaId, usuarioId, ct);
+            await servicio.AutorizarAsync(informeId, request?.FirmaId, request?.SelloId, usuarioId, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", informeId.ToString(), "INFORME_AUTORIZADO", "OK"));
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
@@ -338,6 +350,65 @@ public static class EndpointsInformes
             : Results.Ok(new FirmaUsuarioRespuesta(firma.Id, firma.NombreArchivo, firma.TipoContenido, firma.Sha256, firma.CreadoEn));
     }
 
+    private static async Task<IResult> ObtenerFirmaActivaImagen(
+        ClaimsPrincipal principal,
+        ServicioInformesResultados servicio,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        var resultado = await servicio.LeerFirmaActivaAsync(usuarioId, ct);
+        return resultado is null
+            ? Results.NotFound()
+            : Results.File(resultado.Value.Contenido, resultado.Value.Firma.TipoContenido, enableRangeProcessing: false);
+    }
+
+    private static async Task<IResult> RegistrarSello(
+        HttpRequest request,
+        ClaimsPrincipal principal,
+        ServicioInformesResultados servicio,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        if (!request.HasFormContentType)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["archivo"] = ["Envía el sello como multipart/form-data."] }, statusCode: 422);
+        var formulario = await request.ReadFormAsync(ct);
+        var archivo = formulario.Files.GetFile("archivo");
+        if (archivo is null)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["archivo"] = ["La imagen del sello es obligatoria."] }, statusCode: 422);
+        await using var memoria = new MemoryStream();
+        await archivo.CopyToAsync(memoria, ct);
+        try
+        {
+            var sello = await servicio.RegistrarSelloAsync(usuarioId, archivo.FileName, archivo.ContentType, memoria.ToArray(), ct);
+            return Results.Created($"/api/v1/sellos/{sello.Id}", new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
+        }
+        catch (ArgumentException ex) { return EntradaInvalida("archivo", ex.Message); }
+    }
+
+    private static async Task<IResult> ObtenerSelloActivo(
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        var sello = await db.SellosUsuario.AsNoTracking().SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        return sello is null
+            ? Results.NotFound()
+            : Results.Ok(new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
+    }
+
+    private static async Task<IResult> ObtenerSelloActivoImagen(
+        ClaimsPrincipal principal,
+        ServicioInformesResultados servicio,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        var resultado = await servicio.LeerSelloActivoAsync(usuarioId, ct);
+        return resultado is null
+            ? Results.NotFound()
+            : Results.File(resultado.Value.Contenido, resultado.Value.Sello.TipoContenido, enableRangeProcessing: false);
+    }
+
     private static async Task<IResult> ResolverQr(
         string token,
         ServicioInformesResultados servicio,
@@ -351,7 +422,7 @@ public static class EndpointsInformes
             .Where(x => x.Id == informe.OrdenTrabajoId)
             .Select(x => x.NumeroOrden)
             .SingleAsync(ct);
-        var baseUrl = configuracion["Frontend:BaseUrl"]?.TrimEnd('/') ?? "http://127.0.0.1:4600";
+        var baseUrl = configuracion["Frontend:BaseUrl"]?.TrimEnd('/') ?? "http://127.0.0.1:460";
         return Results.Redirect($"{baseUrl}/portal/procesos/{Uri.EscapeDataString(numero)}");
     }
 
@@ -384,9 +455,10 @@ public static class EndpointsInformes
 }
 
 public sealed record SolicitarCorreccionInformeRequest(string Motivo);
-public sealed record AutorizarInformeRequest(Guid? FirmaId);
+public sealed record AutorizarInformeRequest(Guid? FirmaId, Guid? SelloId);
 public sealed record AnularInformeRequest(string Motivo);
 public sealed record FirmaUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
+public sealed record SelloUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
 public sealed record InformeRespuesta(
     Guid Id,
     Guid OrdenTrabajoId,
@@ -404,6 +476,8 @@ public sealed record InformeBandejaRespuesta(
     Guid OrdenTrabajoId,
     Guid? InformeId,
     string NumeroOrden,
+    string ClienteNombre,
+    string ClienteEmail,
     DateTime? EnviadaAInformeEn,
     int CantidadAnalisis,
     int? NumeroVersion,

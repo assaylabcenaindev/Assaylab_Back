@@ -43,6 +43,7 @@ public sealed class InformeResultados : Entidad
     public Guid CreadoPorId { get; private set; }
     public Guid? VistaPreviaDocumentoId { get; private set; }
     public Guid? FirmaUsuarioId { get; private set; }
+    public Guid? SelloUsuarioId { get; private set; }
     public Guid? AutorizadoPorId { get; private set; }
     public DateTime? AutorizadoEn { get; private set; }
     public Guid? DocumentoFinalId { get; private set; }
@@ -78,14 +79,16 @@ public sealed class InformeResultados : Entidad
         Estado = EstadoInformeResultados.CorreccionSolicitada;
     }
 
-    public void Autorizar(Guid firmaUsuarioId, Guid autorizadoPorId, DateTime ahora)
+    public void Autorizar(Guid firmaUsuarioId, Guid selloUsuarioId, Guid autorizadoPorId, DateTime ahora)
     {
         if (Estado != EstadoInformeResultados.EnRevision)
             throw new InvalidOperationException("Solo un informe en revisión puede autorizarse.");
         if (firmaUsuarioId == Guid.Empty) throw new ArgumentException("La firma es obligatoria.", nameof(firmaUsuarioId));
+        if (selloUsuarioId == Guid.Empty) throw new ArgumentException("El sello es obligatorio.", nameof(selloUsuarioId));
         if (autorizadoPorId == Guid.Empty) throw new ArgumentException("El autorizador es obligatorio.", nameof(autorizadoPorId));
         ValidarUtc(ahora, nameof(ahora));
         FirmaUsuarioId = firmaUsuarioId;
+        SelloUsuarioId = selloUsuarioId;
         AutorizadoPorId = autorizadoPorId;
         AutorizadoEn = ahora;
         Estado = EstadoInformeResultados.Autorizado;
@@ -192,6 +195,56 @@ public sealed class FirmaUsuario : Entidad
     private FirmaUsuario() { }
 
     public FirmaUsuario(
+        Guid usuarioId,
+        string nombreArchivo,
+        string tipoContenido,
+        string rutaRelativa,
+        string sha256,
+        long tamanoBytes)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El titular es obligatorio.", nameof(usuarioId));
+        if (tamanoBytes <= 0) throw new ArgumentOutOfRangeException(nameof(tamanoBytes));
+        ValidarHash(sha256, nameof(sha256));
+        UsuarioId = usuarioId;
+        NombreArchivo = Requerido(nombreArchivo, nameof(nombreArchivo), 255);
+        TipoContenido = Requerido(tipoContenido, nameof(tipoContenido), 100);
+        RutaRelativa = Requerido(rutaRelativa, nameof(rutaRelativa), 500);
+        Sha256 = sha256.ToLowerInvariant();
+        TamanoBytes = tamanoBytes;
+        Activa = true;
+    }
+
+    public Guid UsuarioId { get; private set; }
+    public string NombreArchivo { get; private set; } = null!;
+    public string TipoContenido { get; private set; } = null!;
+    public string RutaRelativa { get; private set; } = null!;
+    public string Sha256 { get; private set; } = null!;
+    public long TamanoBytes { get; private set; }
+    public bool Activa { get; private set; }
+
+    public void Desactivar() => Activa = false;
+
+    private static void ValidarHash(string valor, string nombre)
+    {
+        if (valor.Length != 64 || valor.Any(c => !Uri.IsHexDigit(c)))
+            throw new ArgumentException("La huella debe contener 64 caracteres hexadecimales.", nombre);
+    }
+
+    private static string Requerido(string? valor, string nombre, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+}
+
+[Auditable]
+public sealed class SelloUsuario : Entidad
+{
+    private SelloUsuario() { }
+
+    public SelloUsuario(
         Guid usuarioId,
         string nombreArchivo,
         string tipoContenido,

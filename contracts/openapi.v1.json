@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost/"
+      "url": "http://127.0.0.1:5087/"
     }
   ],
   "paths": {
@@ -1575,6 +1575,131 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogo/analisis-basico": {
+      "post": {
+        "tags": [
+          "Catalogo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AnalisisBasicoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecursoCreadoRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogo/analisis-basico/{id}": {
+      "put": {
+        "tags": [
+          "Catalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AnalisisBasicoRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "409": {
             "description": "Conflict"
@@ -3603,6 +3728,102 @@
         ]
       }
     },
+    "/api/v1/formulas/simular": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Evalúa una definición y valores temporales sin crear una versión.",
+        "operationId": "SimularFormulaBorrador",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SimularFormulaRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacionBorradorRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/cargar-formatos-reales": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Carga de forma idempotente las ocho fórmulas verificadas en los libros del laboratorio.",
+        "operationId": "CargarFormulasFormatosReales",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaFormatosRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/formulas/{id}/probar": {
       "post": {
         "tags": [
@@ -3668,6 +3889,100 @@
         ]
       }
     },
+    "/api/v1/formulas/{id}/validar": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Ejecuta todos los casos esperados y valida la versión cuando pasan.",
+        "operationId": "ValidarFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidacionFormulaRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/{id}/aprobar": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Aprueba una versión validada antes de publicarla.",
+        "operationId": "AprobarFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/formulas/{id}/activar": {
       "post": {
         "tags": [
@@ -3704,6 +4019,48 @@
           },
           "422": {
             "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/{id}/retirar": {
+      "post": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Retira una fórmula activa sin afectar resultados históricos.",
+        "operationId": "RetirarFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
           }
         },
         "security": [
@@ -4157,6 +4514,98 @@
         ]
       }
     },
+    "/api/v1/firmas/activa/imagen": {
+      "get": {
+        "tags": [
+          "Firmas"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/sellos": {
+      "post": {
+        "tags": [
+          "Sellos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/sellos/activo": {
+      "get": {
+        "tags": [
+          "Sellos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/sellos/activo/imagen": {
+      "get": {
+        "tags": [
+          "Sellos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/informes-historicos": {
       "get": {
         "tags": [
@@ -4329,6 +4778,63 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes-historicos/{id}/reconstruir-proceso": {
+      "post": {
+        "tags": [
+          "Informes históricos"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes-historicos/reconstruir-procesos": {
+      "post": {
+        "tags": [
+          "Informes históricos"
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -4547,6 +5053,30 @@
           }
         }
       },
+      "AnalisisBasicoRequest": {
+        "required": [
+          "codigo",
+          "descripcion",
+          "valorUnitarioSinIva"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "valorUnitarioSinIva": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "AnalisisFormularioRespuesta": {
         "required": [
           "id",
@@ -4584,6 +5114,7 @@
           "unidad",
           "referencia",
           "tieneFormula",
+          "tipoResultado",
           "nota"
         ],
         "type": "object",
@@ -4612,6 +5143,9 @@
           },
           "tieneFormula": {
             "type": "boolean"
+          },
+          "tipoResultado": {
+            "type": "string"
           },
           "nota": {
             "type": [
@@ -4699,11 +5233,19 @@
       },
       "AutorizarInformeRequest": {
         "required": [
-          "firmaId"
+          "firmaId",
+          "selloId"
         ],
         "type": "object",
         "properties": {
           "firmaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "selloId": {
             "type": [
               "null",
               "string"
@@ -4732,6 +5274,52 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CalculoDerivadoFormulaRequest": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "expresion"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "expresion": {
+            "type": "string"
+          }
+        }
+      },
+      "CalculoDerivadoFormulaRespuesta": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "expresion"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "expresion": {
+            "type": "string"
           }
         }
       },
@@ -4781,6 +5369,133 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CargaFormatosRespuesta": {
+        "required": [
+          "creadas",
+          "omitidas",
+          "faltantes"
+        ],
+        "type": "object",
+        "properties": {
+          "creadas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "omitidas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "faltantes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CasoPruebaFormulaDefinicionRespuesta": {
+        "required": [
+          "id",
+          "nombre",
+          "valores",
+          "resultadoEsperado",
+          "tolerancia"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "resultadoEsperado": {
+            "type": "string"
+          },
+          "tolerancia": {
+            "type": "string"
+          }
+        }
+      },
+      "CasoPruebaFormulaRequest": {
+        "required": [
+          "nombre",
+          "valores",
+          "resultadoEsperado",
+          "tolerancia"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "resultadoEsperado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tolerancia": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CasoPruebaFormulaRespuesta": {
+        "required": [
+          "id",
+          "nombre",
+          "resultado",
+          "esperado",
+          "tolerancia",
+          "aprobado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string"
+          },
+          "esperado": {
+            "type": "string"
+          },
+          "tolerancia": {
+            "type": "string"
+          },
+          "aprobado": {
+            "type": "boolean"
           }
         }
       },
@@ -5057,6 +5772,21 @@
               "null",
               "string"
             ]
+          },
+          "anexos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InformeAnexo"
+            }
+          },
+          "tituloComplementario": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5067,6 +5797,85 @@
           "congelacion",
           null
         ]
+      },
+      "ConstanteFormulaFormularioRespuesta": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          }
+        }
+      },
+      "ConstanteFormulaRequest": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ConstanteFormulaRespuesta": {
+        "required": [
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
       },
       "CorreccionResultadoRespuesta": {
         "required": [
@@ -5136,6 +5945,16 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "presentacion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PresentacionResultadoRequest"
+              }
+            ]
           }
         }
       },
@@ -5324,6 +6143,16 @@
           },
           "tieneFormula": {
             "type": "boolean"
+          },
+          "tipoResultado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoOrigenResultado"
+              }
+            ]
           }
         }
       },
@@ -5395,6 +6224,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VariableFormulaRequest"
+            }
+          },
+          "constantes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConstanteFormulaRequest"
+            }
+          },
+          "dependencias": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DependenciaFormulaRequest"
+            }
+          },
+          "casosPrueba": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CasoPruebaFormulaRequest"
+            }
+          },
+          "calculosDerivados": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CalculoDerivadoFormulaRequest"
             }
           }
         }
@@ -5652,6 +6517,85 @@
           }
         }
       },
+      "DependenciaFormulaFormularioRespuesta": {
+        "required": [
+          "analisisId",
+          "nombre",
+          "etiqueta",
+          "unidad",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "valor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DependenciaFormulaRequest": {
+        "required": [
+          "analisisId",
+          "nombre",
+          "etiqueta",
+          "unidad"
+        ],
+        "type": "object",
+        "properties": {
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          }
+        }
+      },
+      "DependenciaFormulaRespuesta": {
+        "required": [
+          "analisisId",
+          "nombre",
+          "etiqueta",
+          "unidad"
+        ],
+        "type": "object",
+        "properties": {
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          }
+        }
+      },
       "EditarUsuario": {
         "required": [
           "nombre",
@@ -5805,6 +6749,8 @@
       "EstadoFormula": {
         "enum": [
           "borrador",
+          "validada",
+          "aprobada",
           "activa",
           "retirada"
         ]
@@ -5830,7 +6776,9 @@
           "numeroVersion",
           "unidadResultado",
           "escalaResultado",
-          "variables"
+          "variables",
+          "constantes",
+          "dependencias"
         ],
         "type": "object",
         "properties": {
@@ -5862,6 +6810,18 @@
             "items": {
               "$ref": "#/components/schemas/VariableFormulaFormularioRespuesta"
             }
+          },
+          "constantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConstanteFormulaFormularioRespuesta"
+            }
+          },
+          "dependencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependenciaFormulaFormularioRespuesta"
+            }
           }
         }
       },
@@ -5877,7 +6837,14 @@
           "activa",
           "vigenteDesde",
           "vigenteHasta",
-          "variables"
+          "validadaEn",
+          "aprobadaEn",
+          "aprobadaPorId",
+          "variables",
+          "constantes",
+          "dependencias",
+          "calculosDerivados",
+          "casosPrueba"
         ],
         "type": "object",
         "properties": {
@@ -5931,10 +6898,55 @@
             ],
             "format": "date-time"
           },
+          "validadaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "aprobadaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "aprobadaPorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "variables": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VariableFormulaRespuesta"
+            }
+          },
+          "constantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConstanteFormulaRespuesta"
+            }
+          },
+          "dependencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependenciaFormulaRespuesta"
+            }
+          },
+          "calculosDerivados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalculoDerivadoFormulaRespuesta"
+            }
+          },
+          "casosPrueba": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CasoPruebaFormulaDefinicionRespuesta"
             }
           }
         }
@@ -5954,6 +6966,7 @@
           "resultadoCalculado",
           "editadoPor",
           "editadoEn",
+          "presentacion",
           "correcciones"
         ],
         "type": "object",
@@ -6028,6 +7041,9 @@
             ],
             "format": "date-time"
           },
+          "presentacion": {
+            "$ref": "#/components/schemas/PresentacionResultadoRespuesta"
+          },
           "correcciones": {
             "type": "array",
             "items": {
@@ -6055,6 +7071,16 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "presentacion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PresentacionResultadoRequest"
+              }
+            ]
           }
         }
       },
@@ -6185,6 +7211,58 @@
             ]
           },
           "tamanoPorcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InformeAnexo": {
+        "required": [
+          "titulo",
+          "subtitulo",
+          "datos"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "subtitulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InformeAnexoDato"
+            }
+          },
+          "notas": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InformeAnexoDato": {
+        "required": [
+          "etiqueta",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "etiqueta": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          },
+          "unidad": {
             "type": [
               "null",
               "string"
@@ -6435,6 +7513,92 @@
                 "$ref": "#/components/schemas/ValidacionDesinfectanteEntrada"
               }
             ]
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaHoraToma": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lugarToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestraTomadaPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoInicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoFin": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "condicionesRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "temperaturaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoDeclarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoEncontrado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoEnvase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organolepticos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganolepticosEntrada"
+              }
+            ]
           }
         }
       },
@@ -6468,7 +7632,20 @@
           "conservacion",
           "informacionSanitariaNutricional",
           "superficie",
-          "validacionDesinfectante"
+          "validacionDesinfectante",
+          "descripcion",
+          "fechaHoraToma",
+          "lugarToma",
+          "muestraTomadaPor",
+          "fechaRecepcion",
+          "periodoEnsayoInicio",
+          "periodoEnsayoFin",
+          "condicionesRecepcion",
+          "temperaturaRecepcion",
+          "contenidoDeclarado",
+          "contenidoEncontrado",
+          "tipoEnvase",
+          "organolepticos"
         ],
         "type": "object",
         "properties": {
@@ -6541,6 +7718,85 @@
           },
           "validacionDesinfectante": {
             "$ref": "#/components/schemas/ValidacionDesinfectanteRespuesta"
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaHoraToma": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lugarToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestraTomadaPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoInicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoFin": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "condicionesRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "temperaturaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoDeclarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoEncontrado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoEnvase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organolepticos": {
+            "$ref": "#/components/schemas/OrganolepticosRespuesta"
           }
         }
       },
@@ -6847,6 +8103,109 @@
             "items": {
               "$ref": "#/components/schemas/OrdenTrabajoAnalisisRespuesta"
             }
+          }
+        }
+      },
+      "OrganolepticosEntrada": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "olor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sabor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textura": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aspecto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apariencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OrganolepticosRespuesta": {
+        "required": [
+          "color",
+          "olor",
+          "sabor",
+          "textura",
+          "aspecto",
+          "estado",
+          "apariencia"
+        ],
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "olor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sabor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textura": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aspecto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apariencia": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7457,6 +8816,108 @@
           }
         }
       },
+      "PresentacionResultadoRequest": {
+        "required": [
+          "operador",
+          "incertidumbre",
+          "simbolo",
+          "observacion",
+          "metodo",
+          "referencia"
+        ],
+        "type": "object",
+        "properties": {
+          "operador": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "incertidumbre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "simbolo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metodo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "referencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PresentacionResultadoRespuesta": {
+        "required": [
+          "origen",
+          "operador",
+          "incertidumbre",
+          "simbolo",
+          "observacion",
+          "metodo",
+          "referencia"
+        ],
+        "type": "object",
+        "properties": {
+          "origen": {
+            "type": "string"
+          },
+          "operador": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "incertidumbre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "simbolo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metodo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "referencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ProbarFormulaRequest": {
         "required": [
           "valores"
@@ -7827,6 +9288,48 @@
           }
         }
       },
+      "SimulacionBorradorRespuesta": {
+        "required": [
+          "resultado",
+          "unidad",
+          "escala"
+        ],
+        "type": "object",
+        "properties": {
+          "resultado": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "escala": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SimularFormulaRequest": {
+        "required": [
+          "formula",
+          "valores"
+        ],
+        "type": "object",
+        "properties": {
+          "formula": {
+            "$ref": "#/components/schemas/CrearFormulaRequest"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SolicitarCorreccionInformeRequest": {
         "required": [
           "motivo"
@@ -8015,6 +9518,20 @@
           "texto"
         ]
       },
+      "TipoOrigenResultado": {
+        "enum": [
+          "formula",
+          "derivado",
+          "manual",
+          "microbiologia",
+          "instrumental",
+          "subcontratado",
+          "presenciaAusencia",
+          "bibliografico",
+          "externo",
+          null
+        ]
+      },
       "TipoPlantillaDocumento": {
         "enum": [
           "cotizacion",
@@ -8032,7 +9549,8 @@
       "TipoVariableFormula": {
         "enum": [
           "decimal",
-          "entero"
+          "entero",
+          "texto"
         ]
       },
       "TranscripcionHistoricaRequest": {
@@ -8138,6 +9656,24 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ValidacionFormulaRespuesta": {
+        "required": [
+          "aprobada",
+          "casos"
+        ],
+        "type": "object",
+        "properties": {
+          "aprobada": {
+            "type": "boolean"
+          },
+          "casos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CasoPruebaFormulaRespuesta"
+            }
           }
         }
       },
@@ -8313,6 +9849,9 @@
     },
     {
       "name": "Firmas"
+    },
+    {
+      "name": "Sellos"
     }
   ]
 }

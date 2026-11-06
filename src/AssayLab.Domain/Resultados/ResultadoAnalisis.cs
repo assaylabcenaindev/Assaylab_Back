@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Common;
 using AssayLab.Domain.OrdenesTrabajo;
 
@@ -25,6 +26,15 @@ public sealed record DefinicionCampoResultado(
     TipoCampoResultado Tipo,
     int Orden);
 
+public sealed record PresentacionResultado(
+    TipoOrigenResultado Origen,
+    string? Operador,
+    string? Incertidumbre,
+    string? Simbolo,
+    string? Observacion,
+    string? Metodo,
+    string? Referencia);
+
 [Auditable]
 public sealed class ResultadoAnalisis : Entidad
 {
@@ -43,6 +53,13 @@ public sealed class ResultadoAnalisis : Entidad
     public EstadoResultadoAnalisis Estado { get; private set; }
     public string? ValorCalculado { get; private set; }
     public string? UnidadResultado { get; private set; }
+    public TipoOrigenResultado Origen { get; private set; } = TipoOrigenResultado.Manual;
+    public string? Operador { get; private set; }
+    public string? Incertidumbre { get; private set; }
+    public string? Simbolo { get; private set; }
+    public string? Observacion { get; private set; }
+    public string? Metodo { get; private set; }
+    public string? Referencia { get; private set; }
     public Guid? EditadoPorId { get; private set; }
     public DateTime? EditadoEn { get; private set; }
     public ICollection<ResultadoCampo> Campos { get; } = [];
@@ -77,7 +94,8 @@ public sealed class ResultadoAnalisis : Entidad
         IReadOnlyDictionary<string, string?> valores,
         string? valorCalculado,
         Guid usuarioId,
-        DateTime ahoraUtc)
+        DateTime ahoraUtc,
+        PresentacionResultado? presentacion = null)
     {
         if (Estado == EstadoResultadoAnalisis.Completado)
             throw new InvalidOperationException("El análisis ya está completado; las correcciones pertenecen al flujo de cierre técnico.");
@@ -93,6 +111,7 @@ public sealed class ResultadoAnalisis : Entidad
             campo.ActualizarValor(valor);
         }
 
+        AplicarPresentacion(presentacion);
         ValorCalculado = Limpiar(valorCalculado, 200);
         EditadoPorId = usuarioId;
         EditadoEn = ahoraUtc;
@@ -118,7 +137,8 @@ public sealed class ResultadoAnalisis : Entidad
         string? valorCalculado,
         string motivo,
         Guid usuarioId,
-        DateTime ahoraUtc)
+        DateTime ahoraUtc,
+        PresentacionResultado? presentacion = null)
     {
         if (Estado != EstadoResultadoAnalisis.Completado)
             throw new InvalidOperationException("Solo se puede corregir un análisis completado.");
@@ -139,11 +159,12 @@ public sealed class ResultadoAnalisis : Entidad
         if (FormulaVersionId is not null && string.IsNullOrWhiteSpace(valorCalculado))
             throw new ArgumentException("La fórmula debe calcularse correctamente para registrar una corrección.", nameof(valorCalculado));
 
-        var antesJson = CrearInstantanea(Campos, ValorCalculado);
+        var antesJson = CrearInstantanea(Campos, ValorCalculado, PresentacionActual());
         foreach (var campo in Campos)
             campo.ActualizarValor(valores[campo.Clave]);
+        AplicarPresentacion(presentacion);
         ValorCalculado = Limpiar(valorCalculado, 200);
-        var despuesJson = CrearInstantanea(Campos, ValorCalculado);
+        var despuesJson = CrearInstantanea(Campos, ValorCalculado, PresentacionActual());
 
         var correccion = new CorreccionResultado(
             Id, antesJson, despuesJson, motivoLimpio, usuarioId, ahoraUtc);
@@ -177,12 +198,34 @@ public sealed class ResultadoAnalisis : Entidad
     private static string Requerido(string? valor, string nombre, int maximo) =>
         Limpiar(valor, maximo) ?? throw new ArgumentException("El valor es obligatorio.", nombre);
 
-    private static string CrearInstantanea(IEnumerable<ResultadoCampo> campos, string? valorCalculado) =>
+    private void AplicarPresentacion(PresentacionResultado? presentacion)
+    {
+        if (presentacion is null) return;
+        var operador = Limpiar(presentacion.Operador, 4);
+        if (operador is not null && operador is not ("<" or ">" or "≤" or "≥" or "="))
+            throw new ArgumentException("El operador del resultado no es válido.", nameof(presentacion));
+        Origen = presentacion.Origen;
+        Operador = operador;
+        Incertidumbre = Limpiar(presentacion.Incertidumbre, 100);
+        Simbolo = Limpiar(presentacion.Simbolo, 50);
+        Observacion = Limpiar(presentacion.Observacion, 1000);
+        Metodo = Limpiar(presentacion.Metodo, 250);
+        Referencia = Limpiar(presentacion.Referencia, 500);
+    }
+
+    private PresentacionResultado PresentacionActual() => new(
+        Origen, Operador, Incertidumbre, Simbolo, Observacion, Metodo, Referencia);
+
+    private static string CrearInstantanea(
+        IEnumerable<ResultadoCampo> campos,
+        string? valorCalculado,
+        PresentacionResultado presentacion) =>
         JsonSerializer.Serialize(new
         {
             valores = campos.OrderBy(x => x.Orden)
                 .ToDictionary(x => x.Clave, x => x.Valor, StringComparer.Ordinal),
             valorCalculado,
+            presentacion,
         });
 
     private static string? Limpiar(string? valor, int maximo)

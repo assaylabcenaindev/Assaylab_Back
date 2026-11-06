@@ -23,9 +23,19 @@ public sealed record InformeResultadoFila(
     string Resultado,
     string Metodo,
     string Referencia,
-    string? Grupo = null);
+    string? Grupo = null,
+    string? Observacion = null,
+    string? Origen = null);
 
 public sealed record InformeDatoOrganoleptico(string Parametro, string Resultado);
+
+public sealed record InformeAnexoDato(string Etiqueta, string Valor, string? Unidad = null);
+
+public sealed record InformeAnexo(
+    string Titulo,
+    string? Subtitulo,
+    IReadOnlyList<InformeAnexoDato> Datos,
+    string? Notas = null);
 
 public sealed record InformeResultadosDatos(
     string NumeroInforme,
@@ -55,11 +65,14 @@ public sealed record InformeResultadosDatos(
     string? TemperaturaRecepcion = null,
     IReadOnlyList<InformeDatoOrganoleptico>? Organolepticos = null,
     string? Equivalencias = null,
-    string? NotaDescargo = null);
+    string? NotaDescargo = null,
+    IReadOnlyList<InformeAnexo>? Anexos = null,
+    string? TituloComplementario = null);
 
 public sealed record OpcionesPdfInformeResultados(
     bool VistaPrevia,
     byte[]? FirmaImagen = null,
+    byte[]? SelloImagen = null,
     byte[]? QrImagen = null,
     string? CodigoVerificacion = null);
 

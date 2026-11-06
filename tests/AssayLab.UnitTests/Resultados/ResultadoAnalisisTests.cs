@@ -1,3 +1,4 @@
+using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Resultados;
 
@@ -100,5 +101,55 @@ public sealed class ResultadoAnalisisTests
         Assert.Contains("10.80", correccion.DespuesJson, StringComparison.Ordinal);
         Assert.Equal("Transcripción verificada contra la hoja técnica.", correccion.Motivo);
         Assert.Single(resultado.Correcciones);
+    }
+
+    [Fact]
+    public void Guardar_ConservaPresentacionUniversalParaElInforme()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        resultado.ConfigurarDirecto("mg/100 g");
+
+        resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "4.2" },
+            null,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            new PresentacionResultado(
+                TipoOrigenResultado.Instrumental,
+                "<",
+                "± 0.1",
+                "*",
+                "Resultado bajo el límite de cuantificación.",
+                "NTE INEN 123",
+                "Máximo 5 mg/100 g"));
+
+        Assert.Equal(TipoOrigenResultado.Instrumental, resultado.Origen);
+        Assert.Equal("<", resultado.Operador);
+        Assert.Equal("± 0.1", resultado.Incertidumbre);
+        Assert.Equal("*", resultado.Simbolo);
+        Assert.Equal("NTE INEN 123", resultado.Metodo);
+        Assert.Equal("Máximo 5 mg/100 g", resultado.Referencia);
+        Assert.Equal("Resultado bajo el límite de cuantificación.", resultado.Observacion);
+    }
+
+    [Fact]
+    public void Guardar_RechazaOperadorNoPermitido()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        resultado.ConfigurarDirecto("mg");
+
+        Assert.Throws<ArgumentException>(() => resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "10" },
+            null,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            new PresentacionResultado(
+                TipoOrigenResultado.Manual,
+                "!=",
+                null,
+                null,
+                null,
+                null,
+                null)));
     }
 }

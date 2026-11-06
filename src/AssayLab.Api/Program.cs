@@ -85,6 +85,7 @@ builder.Services.AddScoped<ServicioArchivosDocumento>();
 builder.Services.AddScoped<ServicioDocumentosCotizacion>();
 builder.Services.AddScoped<ServicioDocumentosOrdenTrabajo>();
 builder.Services.AddScoped<ServicioInformesResultados>();
+builder.Services.AddScoped<ServicioReconstruccionInformesHistoricos>();
 builder.Services.AddScoped<ServicioPortalCliente>();
 builder.Services.AddScoped<ServicioNotificaciones>();
 builder.Services.AddSingleton<EvaluadorFormulaDecimal>();
@@ -184,6 +185,19 @@ if (app.Environment.IsDevelopment()
     && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {
     await SemillaCatalogo.AplicarAsync(app.Services);
+}
+
+if (app.Configuration.GetValue<bool>("Formulas:SemillaFormatosReales:Habilitada")
+    && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
+{
+    await using var alcanceFormulas = app.Services.CreateAsyncScope();
+    var dbFormulas = alcanceFormulas.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+    var cargaFormulas = await EndpointsFormulas.CargarFormatosRealesEnBaseAsync(dbFormulas);
+    app.Logger.LogInformation(
+        "Carga de fórmulas verificadas: {Creadas} creadas, {Omitidas} existentes, {Faltantes} sin análisis coincidente.",
+        cargaFormulas.Creadas.Count,
+        cargaFormulas.Omitidas.Count,
+        cargaFormulas.Faltantes.Count);
 }
 
 app.Run();

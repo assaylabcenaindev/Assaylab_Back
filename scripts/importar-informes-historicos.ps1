@@ -2,7 +2,8 @@ param(
     [string]$Manifest = 'output/private-informes/manifest.json',
     [string]$ApiBase = 'http://127.0.0.1:5087',
     [string]$CorreoAdmin,
-    [ValidateRange(1, 3)][int]$MaxIntentosLogin = 3
+    [ValidateRange(1, 3)][int]$MaxIntentosLogin = 3,
+    [bool]$ReconstruirProcesos = $true
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,8 @@ if ($uriBase.Scheme -ne 'https' -and -not ($uriBase.Scheme -eq 'http' -and $uriB
     throw 'La API debe usar HTTPS o ejecutarse localmente.'
 }
 $registros = @(Get-Content -LiteralPath $rutaManifest -Raw -Encoding utf8 | ConvertFrom-Json)
+$reservadosParaIngresoManual = @('4491-00-FQ1M1-S01', '4706-00-FQ1M1')
+$registros = @($registros | Where-Object { [string]$_.numero -notin $reservadosParaIngresoManual })
 if ($registros.Count -eq 0) { throw 'El manifiesto está vacío.' }
 if (-not $CorreoAdmin) { $CorreoAdmin = Read-Host 'Correo de administrador de AssayLab' }
 
@@ -93,6 +96,18 @@ try {
     try {
         $lista = @(Invoke-RestMethod -Method Get -Uri "$ApiBase/api/v1/informes-historicos" -Headers $cabeceras -TimeoutSec 30)
         Write-Host "Importación terminada. Nuevos: $creados. Ya existentes: $existentes. Informes visibles: $($lista.Count)."
+        if ($ReconstruirProcesos) {
+            $reconstruccion = Invoke-RestMethod -Method Post `
+                -Uri "$ApiBase/api/v1/informes-historicos/reconstruir-procesos" `
+                -Headers $cabeceras -ContentType 'application/json' -Body '{}' -TimeoutSec 180
+            $nuevosProcesos = @($reconstruccion.reconstruidos | Where-Object { -not $_.yaExistia }).Count
+            $procesosExistentes = @($reconstruccion.reconstruidos | Where-Object { $_.yaExistia }).Count
+            $erroresProceso = @($reconstruccion.errores)
+            Write-Host "Procesos históricos: nuevos $nuevosProcesos; ya existentes $procesosExistentes; errores $($erroresProceso.Count)."
+            foreach ($errorProceso in $erroresProceso) {
+                Write-Warning "No se reconstruyó $($errorProceso.informeHistoricoId): $($errorProceso.error)"
+            }
+        }
     }
     catch {
         Write-Warning "La carga terminó (nuevos: $creados; ya existentes: $existentes), pero falló la consulta final. Los registros no se deshacen; verifica la API antes de repetir."

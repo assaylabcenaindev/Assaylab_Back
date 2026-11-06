@@ -18,17 +18,28 @@ public static class EndpointsCatalogo
         catalogo.MapGet("/casos-estudio/{id:guid}/analisis", async (Guid id, DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
         {
             var dia = fecha ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            return Results.Ok(await db.CasoEstudioAnalisis.AsNoTracking().Where(x => x.CasoEstudioId == id && x.Analisis.Activo).OrderBy(x => x.Analisis.Codigo).Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, x.Analisis.TieneFormula, x.Analisis.TieneFormula ? null : "valor directo al informe", x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
+            return Results.Ok(await db.CasoEstudioAnalisis.AsNoTracking().Where(x => x.CasoEstudioId == id && x.Analisis.Activo).OrderBy(x => x.Analisis.Codigo).Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, x.Analisis.TieneFormula, x.Analisis.TipoResultado.ToString(), x.Analisis.TieneFormula ? null : "valor directo al informe", x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
         }).RequireAuthorization()
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);
-        administrar.MapGet("/analisis", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TieneFormula ? null : "valor directo al informe", null, x.Activo)).ToListAsync(ct)))
+        administrar.MapGet("/analisis", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TipoResultado.ToString(), x.TieneFormula ? null : "valor directo al informe", x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(), x.Activo)).ToListAsync(ct)))
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
-        administrar.MapPost("/analisis", async (CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Codigo, req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); if (await db.Analisis.AnyAsync(x => x.Codigo == req.Codigo.Trim(), ct)) return Results.Conflict(); var x = new Analisis(req.Codigo, req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula); db.Analisis.Add(x); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { x.Codigo, x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/catalogo/analisis/{x.Id}", new RecursoCreadoRespuesta(x.Id)); })
+        administrar.MapPost("/analisis-basico", CrearAnalisisBasico)
+            .RequireAuthorization(Permisos.PreciosGestionar)
+            .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status409Conflict);
+        administrar.MapPut("/analisis-basico/{id:guid}", ActualizarAnalisisBasico)
+            .RequireAuthorization(Permisos.PreciosGestionar)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict);
+        administrar.MapPost("/analisis", async (CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Codigo, req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); if (await db.Analisis.AnyAsync(x => x.Codigo == req.Codigo.Trim(), ct)) return Results.Conflict(); var tipoResultado = req.TipoResultado ?? (req.TieneFormula ? TipoOrigenResultado.Formula : TipoOrigenResultado.Manual); var x = new Analisis(req.Codigo, req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula, tipoResultado); db.Analisis.Add(x); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { x.Codigo, x.Nombre, tipo = x.Tipo.ToString(), tipoResultado = x.TipoResultado.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/catalogo/analisis/{x.Id}", new RecursoCreadoRespuesta(x.Id)); })
             .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status409Conflict);
-        administrar.MapPut("/analisis/{id:guid}", async (Guid id, CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); var x = await db.Analisis.FindAsync([id], ct); if (x is null) return Results.NotFound(); if (!req.TieneFormula && await db.FormulasVersion.AnyAsync(f => f.AnalisisId == id && f.Estado == EstadoFormula.Activa, ct)) return Results.UnprocessableEntity(new { title = "No se puede desactivar el uso de fórmula mientras exista una versión activa." }); var antes = JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }); x.Actualizar(req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.NoContent(); })
+        administrar.MapPut("/analisis/{id:guid}", async (Guid id, CrearAnalisisRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || new[] { req.Nombre, req.MetodoNorma, req.Unidad, req.Referencia }.Any(string.IsNullOrWhiteSpace)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Todos los campos de analisis son obligatorios."] }); var x = await db.Analisis.FindAsync([id], ct); if (x is null) return Results.NotFound(); if (!req.TieneFormula && await db.FormulasVersion.AnyAsync(f => f.AnalisisId == id && f.Estado == EstadoFormula.Activa, ct)) return Results.UnprocessableEntity(new { title = "No se puede desactivar el uso de fórmula mientras exista una versión activa." }); var antes = JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), tipoResultado = x.TipoResultado.ToString(), x.TieneFormula }); var tipoResultado = req.TipoResultado ?? (req.TieneFormula ? TipoOrigenResultado.Formula : TipoOrigenResultado.Manual); x.Actualizar(req.Nombre, req.Tipo, req.MetodoNorma, req.Unidad, req.Referencia, req.TieneFormula, tipoResultado); auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", x.Id.ToString(), "ANALISIS_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new { x.Nombre, tipo = x.Tipo.ToString(), tipoResultado = x.TipoResultado.ToString(), x.TieneFormula }))); await db.SaveChangesAsync(ct); return Results.NoContent(); })
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)
@@ -46,10 +57,84 @@ public static class EndpointsCatalogo
             .Produces(StatusCodes.Status422UnprocessableEntity);
         return app;
     }
+
+    private static async Task<IResult> CrearAnalisisBasico(AnalisisBasicoRequest? req,
+        AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct)
+    {
+        var error = ValidarBasico(req);
+        if (error is not null) return error;
+        var codigo = req!.Codigo.Trim();
+        if (await db.Analisis.AnyAsync(x => x.Codigo.ToUpper() == codigo.ToUpper(), ct))
+            return Results.Conflict(new { title = "Ya existe un análisis con ese código." });
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var analisis = Analisis.CrearBasico(codigo, req.Descripcion);
+        db.Analisis.Add(analisis);
+        await VersionarListaActiva(db, analisis.Id, req.ValorUnitarioSinIva, agregar: true, ct);
+        auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", analisis.Id.ToString(),
+            "ANALISIS_BASICO_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new
+            { analisis.Codigo, analisis.Nombre, req.ValorUnitarioSinIva })));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Results.Created($"/api/v1/catalogo/analisis/{analisis.Id}", new RecursoCreadoRespuesta(analisis.Id));
+    }
+
+    private static async Task<IResult> ActualizarAnalisisBasico(Guid id, AnalisisBasicoRequest? req,
+        AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct)
+    {
+        var error = ValidarBasico(req);
+        if (error is not null) return error;
+        var analisis = await db.Analisis.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (analisis is null) return Results.NotFound();
+        var codigo = req!.Codigo.Trim();
+        if (await db.Analisis.AnyAsync(x => x.Id != id && x.Codigo.ToUpper() == codigo.ToUpper(), ct))
+            return Results.Conflict(new { title = "Ya existe un análisis con ese código." });
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var antes = JsonSerializer.Serialize(new { analisis.Codigo, analisis.Nombre,
+            Precio = await db.PreciosAnalisis.Where(x => x.AnalisisId == id && x.ListaPrecio.Activa)
+                .Select(x => (decimal?)x.Precio).FirstOrDefaultAsync(ct) });
+        analisis.ActualizarDatosBasicos(codigo, req.Descripcion);
+        await VersionarListaActiva(db, id, req.ValorUnitarioSinIva, agregar: false, ct);
+        auditoria.Registrar(new EventoAuditoriaNegocio("Analisis", analisis.Id.ToString(),
+            "ANALISIS_BASICO_ACTUALIZADO", "OK", antes, JsonSerializer.Serialize(new
+            { analisis.Codigo, analisis.Nombre, req.ValorUnitarioSinIva })));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static IResult? ValidarBasico(AnalisisBasicoRequest? req)
+    {
+        if (req is null || string.IsNullOrWhiteSpace(req.Codigo) || string.IsNullOrWhiteSpace(req.Descripcion)
+            || req.ValorUnitarioSinIva <= 0)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            { ["analisis"] = ["Código, descripción y valor unitario sin IVA positivo son obligatorios."] }, statusCode: 422);
+        return null;
+    }
+
+    private static async Task VersionarListaActiva(AssayLabDbContext db, Guid analisisId,
+        decimal precio, bool agregar, CancellationToken ct)
+    {
+        var actual = await db.ListasPrecio.Include(x => x.Precios).SingleOrDefaultAsync(x => x.Activa, ct);
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        var nueva = new ListaPrecio($"Lista AssayLab · {DateTime.UtcNow:yyyyMMdd-HHmmssfff}", hoy);
+        if (actual is not null)
+        {
+            foreach (var item in actual.Precios.Where(x => x.AnalisisId != analisisId))
+                nueva.Precios.Add(new PrecioAnalisis(nueva.Id, item.AnalisisId, item.Precio));
+            actual.Desactivar(hoy.AddDays(-1));
+            await db.SaveChangesAsync(ct);
+        }
+        if (!agregar && actual is null)
+            throw new InvalidOperationException("No existe una lista de precios activa para actualizar.");
+        nueva.Precios.Add(new PrecioAnalisis(nueva.Id, analisisId, precio));
+        nueva.Activar();
+        db.ListasPrecio.Add(nueva);
+    }
     public sealed record CasoResumen(Guid Id, string Codigo, string Nombre);
     public sealed record RecursoCreadoRespuesta(Guid Id);
-    public sealed record AnalisisRespuesta(Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, string? Nota, decimal? PrecioVigente = null, bool Activo = true);
-    public sealed record CrearAnalisisRequest(string Codigo, string Nombre, TipoAnalisis Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula);
+    public sealed record AnalisisRespuesta(Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, string TipoResultado, string? Nota, decimal? PrecioVigente = null, bool Activo = true);
+    public sealed record CrearAnalisisRequest(string Codigo, string Nombre, TipoAnalisis Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, TipoOrigenResultado? TipoResultado = null);
+    public sealed record AnalisisBasicoRequest(string Codigo, string Descripcion, decimal ValorUnitarioSinIva);
     public sealed record CrearListaRequest(string Nombre, DateOnly VigenteDesde, IReadOnlyList<PrecioRequest> Precios);
     public sealed record PrecioRequest(Guid AnalisisId, decimal Precio);
     public sealed record ListaRespuesta(Guid Id, string Nombre, DateOnly VigenteDesde, DateOnly? VigenteHasta, bool Activa, int CantidadPrecios);

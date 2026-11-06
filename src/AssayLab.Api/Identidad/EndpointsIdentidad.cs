@@ -102,7 +102,7 @@ public static class EndpointsIdentidad
             foreach (var usuario in lista) { var roles = await usuarios.GetRolesAsync(usuario); resultado.Add(new(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null)); }
             return Results.Ok(resultado);
         }).Produces<IReadOnlyCollection<UsuarioRespuesta>>(StatusCodes.Status200OK);
-        gestion.MapPost("/", async (CrearUsuario entrada, UserManager<UsuarioAssayLab> usuarios, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        gestion.MapPost("/", async (CrearUsuario entrada, UserManager<UsuarioAssayLab> usuarios, ServicioRecuperacionClave recuperacion, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             if (entrada.Roles.Count == 0 || entrada.Roles.Any(rol => !Permisos.Roles.ContainsKey(rol))) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
@@ -117,6 +117,7 @@ public static class EndpointsIdentidad
             await usuarios.AddToRolesAsync(usuario, entrada.Roles);
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { usuario.Nombre, roles = entrada.Roles })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct);
+            await recuperacion.SolicitarConfiguracionUsuarioAsync(usuario.Email!, ct);
             return Results.Created($"/api/v1/usuarios/{usuario.Id}", new UsuarioCreadoRespuesta(usuario.Id));
         }).Produces<UsuarioCreadoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);

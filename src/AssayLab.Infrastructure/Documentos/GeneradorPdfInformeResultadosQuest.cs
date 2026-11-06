@@ -20,7 +20,8 @@ public sealed record ConfiguracionPlantillaInformeResultados(
     string? TituloComplementario = null,
     string? NotaAcreditacion = null,
     string? CodigoFormato = null,
-    string? ContactoPie = null);
+    string? ContactoPie = null,
+    string? AcreditacionCabecera = null);
 
 public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeResultados
 {
@@ -72,7 +73,7 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         var config = ObtenerConfiguracion(plantilla.ConfiguracionJson);
         var documento = Document.Create(contenedor =>
         {
-            contenedor.Page(pagina =>
+            var paginas = contenedor.Page(pagina =>
             {
                 pagina.Size(PageSizes.A4);
                 pagina.MarginHorizontal(31);
@@ -82,6 +83,18 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 pagina.Content().PaddingTop(8).Column(columna => Contenido(columna, datos, config, opciones));
                 pagina.Footer().Element(x => Pie(x, config, opciones));
             });
+            foreach (var anexo in datos.Anexos ?? [])
+            {
+                paginas = paginas.Page(pagina =>
+                {
+                    pagina.Size(PageSizes.A4);
+                    pagina.MarginHorizontal(31);
+                    pagina.MarginVertical(24);
+                    pagina.DefaultTextStyle(x => x.FontFamily("Noto Serif").FontSize(8).FontColor(Colors.Black));
+                    pagina.Content().Element(x => Anexo(x, anexo, datos, config, opciones));
+                    pagina.Footer().Element(x => Pie(x, config, opciones));
+                });
+            }
         });
         return documento.GeneratePdf();
     }
@@ -98,10 +111,13 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         {
             columna.Item().Row(fila =>
             {
-                fila.ConstantItem(135).Height(45).Image(Logo.Value).FitArea();
-                fila.RelativeItem().PaddingLeft(12).AlignMiddle().AlignCenter()
+                fila.ConstantItem(125).Height(45).Image(Logo.Value).FitArea();
+                fila.RelativeItem().PaddingHorizontal(8).AlignMiddle().AlignCenter()
                     .Text(config.DescripcionLaboratorio ?? "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales")
                     .FontSize(8).FontColor(config.ColorPrimario);
+                if (!string.IsNullOrWhiteSpace(config.AcreditacionCabecera))
+                    fila.ConstantItem(120).AlignMiddle().AlignCenter().Text(config.AcreditacionCabecera)
+                        .FontSize(6.2f).FontColor(config.ColorPrimario);
             });
             columna.Item().PaddingTop(3).LineHorizontal(0.9f).LineColor(config.ColorPrimario);
             columna.Item().PaddingTop(4).Text($"N° {datos.NumeroInforme}").Bold().FontSize(9);
@@ -120,8 +136,9 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         columna.Item().AlignCenter().Column(titulos =>
         {
             titulos.Item().AlignCenter().Text(config.Titulo.ToUpperInvariant()).Bold().FontSize(11);
-            if (!string.IsNullOrWhiteSpace(config.TituloComplementario))
-                titulos.Item().AlignCenter().Text(config.TituloComplementario.ToUpperInvariant()).Bold().FontSize(10);
+            var tituloComplementario = datos.TituloComplementario ?? config.TituloComplementario;
+            if (!string.IsNullOrWhiteSpace(tituloComplementario))
+                titulos.Item().AlignCenter().Text(tituloComplementario.ToUpperInvariant()).Bold().FontSize(10);
         });
 
         columna.Item().Table(tabla =>
@@ -196,7 +213,12 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                     if (!string.IsNullOrWhiteSpace(resultado.Grupo) && resultado.Grupo != grupoAnterior)
                         tabla.Cell().ColumnSpan(5).Element(Celda).Text(resultado.Grupo).Bold().FontSize(7);
                     grupoAnterior = resultado.Grupo;
-                    tabla.Cell().Element(Celda).Text(resultado.Parametro);
+                    tabla.Cell().Element(Celda).Column(parametro =>
+                    {
+                        parametro.Item().Text(resultado.Parametro);
+                        if (!string.IsNullOrWhiteSpace(resultado.Observacion))
+                            parametro.Item().PaddingTop(1).Text(resultado.Observacion).Italic().FontSize(6);
+                    });
                     tabla.Cell().Element(CeldaCentrada).Text(resultado.Unidad);
                     tabla.Cell().Element(CeldaCentrada).Text(resultado.Resultado).Bold();
                     tabla.Cell().Element(CeldaCentrada).Text(resultado.Metodo);
@@ -210,26 +232,63 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         TextoAdicional(columna, "NOTA DE DESCARGO", datos.NotaDescargo);
         TextoAdicional(columna, "COMENTARIOS", datos.Comentarios);
         columna.Item().Text("Los resultados se refieren únicamente a las muestras analizadas.").Italic().FontSize(7);
-        columna.Item().PaddingTop(3).Row(fila =>
+        if (!opciones.VistaPrevia)
         {
-            fila.RelativeItem().Column(firma =>
+            columna.Item().PaddingTop(3).Row(fila =>
             {
-                firma.Item().Text("RESPONSABLE:").Bold();
                 if (opciones.FirmaImagen is { Length: > 0 })
-                    firma.Item().PaddingTop(3).Width(175).Height(38).Image(opciones.FirmaImagen).FitArea();
-                else
-                    firma.Item().PaddingTop(18).Width(190).LineHorizontal(0.5f);
-                firma.Item().Text(string.IsNullOrWhiteSpace(datos.Responsable) ? config.Responsable : datos.Responsable).Bold();
-                firma.Item().Text(string.IsNullOrWhiteSpace(datos.CargoResponsable) ? config.CargoResponsable : datos.CargoResponsable);
+                    fila.RelativeItem().Height(82).PaddingRight(8).Image(opciones.FirmaImagen).FitArea();
+                if (opciones.SelloImagen is { Length: > 0 })
+                    fila.RelativeItem().Height(82).PaddingHorizontal(8).Image(opciones.SelloImagen).FitArea();
+                if (opciones.QrImagen is { Length: > 0 })
+                    fila.ConstantItem(92).AlignRight().Column(qr =>
+                    {
+                        qr.Item().Width(72).Height(72).Image(opciones.QrImagen).FitArea();
+                        qr.Item().AlignCenter().Text("Verificar informe").FontSize(6);
+                        if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
+                            qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
+                    });
             });
-            if (opciones.QrImagen is { Length: > 0 })
-                fila.ConstantItem(92).AlignRight().Column(qr =>
+        }
+
+    }
+
+    private static void Anexo(
+        IContainer contenedor,
+        InformeAnexo anexo,
+        InformeResultadosDatos datos,
+        ConfiguracionPlantillaInformeResultados config,
+        OpcionesPdfInformeResultados opciones)
+    {
+        contenedor.Column(columna =>
+        {
+            columna.Spacing(7);
+            columna.Item().Element(x => Cabecera(x, datos, config, opciones));
+            columna.Item().AlignCenter().Text(anexo.Titulo.ToUpperInvariant()).Bold().FontSize(11)
+                .FontColor(config.ColorPrimario);
+            if (!string.IsNullOrWhiteSpace(anexo.Subtitulo))
+                columna.Item().AlignCenter().Text(anexo.Subtitulo).FontSize(8);
+            columna.Item().Table(tabla =>
+            {
+                tabla.ColumnsDefinition(columnas =>
                 {
-                    qr.Item().Width(72).Height(72).Image(opciones.QrImagen).FitArea();
-                    qr.Item().AlignCenter().Text("Verificar informe").FontSize(6);
-                    if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
-                        qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
+                    columnas.RelativeColumn(2.4f);
+                    columnas.RelativeColumn(1.2f);
+                    columnas.RelativeColumn(0.7f);
                 });
+                tabla.Header(encabezado =>
+                {
+                    foreach (var texto in new[] { "PARÁMETRO", "VALOR", "UNIDAD" })
+                        encabezado.Cell().Element(CeldaEncabezado).Text(texto).Bold().FontSize(7);
+                });
+                foreach (var dato in anexo.Datos)
+                {
+                    tabla.Cell().Element(Celda).Text(dato.Etiqueta);
+                    tabla.Cell().Element(CeldaCentrada).Text(dato.Valor).Bold();
+                    tabla.Cell().Element(CeldaCentrada).Text(dato.Unidad ?? string.Empty);
+                }
+            });
+            TextoAdicional(columna, "NOTAS", anexo.Notas);
         });
     }
 

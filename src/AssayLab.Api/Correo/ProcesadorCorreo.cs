@@ -22,7 +22,6 @@ public sealed class ProcesadorCorreo(
 {
     public async Task<int> ProcesarLoteAsync(CancellationToken ct)
     {
-        if ((await db.Database.GetPendingMigrationsAsync(ct)).Any()) return 0;
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var tamano = Math.Clamp(configuracion.GetValue("Correo:Worker:TamanoLote", 10), 1, 100);
         var lease = TimeSpan.FromSeconds(Math.Clamp(configuracion.GetValue("Correo:Worker:SegundosLease", 60), 10, 600));
@@ -64,7 +63,8 @@ public sealed class ProcesadorCorreo(
                     reclamado.Correo.Destinatario,
                     contenido.Asunto,
                     contenido.CuerpoTexto,
-                    adjuntos), ct);
+                    adjuntos,
+                    contenido.CuerpoHtml), ct);
                 reclamado.Correo.MarcarEnviado(reclamado.Lease, resultado.IdProveedor, reloj.GetUtcNow().UtcDateTime);
                 auditoria.Registrar(new EventoAuditoriaNegocio("CorreoSalida", reclamado.Correo.Id.ToString(), "CORREO_ENVIADO", "OK"));
             }
