@@ -2,6 +2,12 @@
 
 > **Estado verificado el 2026-11-06.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
+## Plantilla controlada y retiros históricos — 2026-11-06
+
+El par `BE@b09cf26 + FE@20d10a4` añadió la plantilla oficial descargable de Lista AssayLab, validación estricta de sus tres columnas y retiro lógico versionado del catálogo. Usuarios permite eliminar acceso sin borrar su cuenta ni sus documentos, y fórmulas permite retirar la versión activa sin afectar cálculos anteriores. Todas estas acciones requieren dos confirmaciones y explican qué historial se conserva.
+
+Solicitudes, cotizaciones, órdenes de trabajo e informes no reciben borrado físico: deben usar rechazo, baja, cancelación o anulación con motivo y auditoría. Esta decisión preserva numeración, relaciones y evidencia técnica. No se requirió migración ni se modificaron Supabase, Jira o `main`. Evidencia en [`../evidencias/T-010/plantilla-retiros-historicos-20261106.md`](../evidencias/T-010/plantilla-retiros-historicos-20261106.md).
+
 ## Integración publicada y estado operativo confirmado — 2026-11-06
 
 El flujo comercial más reciente quedó publicado en `BE@7b10840 + FE@2500bed`: la solicitud requiere decisión del cliente antes de cotizar, las correcciones conservan observaciones, solo lo aprobado llega a generación de cotización y el seguimiento clasifica respuesta, pago, rechazo y baja. La navegación entre las dos vistas de cotización ya no fuerza una recarga completa. La evidencia está en [`../evidencias/T-014/flujo-revision-solicitud-20261106.md`](../evidencias/T-014/flujo-revision-solicitud-20261106.md).
@@ -61,7 +67,7 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 | 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Completada | CI backend y frontend verde; Jira verificado sin operaciones pendientes |
-| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Completada técnicamente | Lectura, administración y rechazo sin permiso comprobados |
+| 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Completada técnicamente | `BE@b09cf26 + FE@20d10a4`: plantilla estricta, retiro versionado, doble confirmación y conservación histórica comprobados |
 | 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; alcance institucional cubierto por el cierre confirmado de T-000 |
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
 | 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | Completada técnicamente | Vn+1, reemplazo, historial, concurrencia, OpenAPI y UI Angular 20 aprobados |
@@ -88,7 +94,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-007 | GS-75 (sub. de GS-3) | COMPLETADA | `BE@2179fbc`; roles, migraciones, permisos, ADMIN persistente, login y readiness en Supabase aprobados; QA independiente `39291529101` y gobierno `39291528739` verdes. |
 | T-008 | GS-76 (sub. de GS-4) | COMPLETADA | `FE@d8acfac`; Angular 20, saneamiento UX, contenedor, 70/70 pruebas, recorrido Playwright y QA independiente `38910643835` aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
-| T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
+| T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `BE@b09cf26 + FE@20d10a4`; plantilla de tres columnas, lector estricto, retiro lógico versionado, doble confirmación y conservación histórica comprobados. |
 | T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales cubiertos por el cierre de T-000. |
 | T-012 | GS-7 | COMPLETADA_TECNICAMENTE | Angular 20, CI y E2E real con recarga, dos muestras y estado COMPLETA; aceptación institucional confirmada en T-000. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |

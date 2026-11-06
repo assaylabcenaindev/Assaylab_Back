@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-06 — T-002 / T-003 / T-010 / T-033 — PLANTILLA Y RETIROS HISTÓRICOS
+
+- Par publicado: `BE@b09cf26 + FE@20d10a4` en `developer`; `main` no intervino.
+- La importación del catálogo usa una plantilla descargable de tres columnas y el servidor rechaza cambios estructurales, columnas adicionales y códigos duplicados.
+- Catálogo, usuarios y fórmulas incorporan doble confirmación y retiro lógico: dejan de utilizarse en procesos nuevos sin alterar documentos ni resultados anteriores.
+- Solicitudes, cotizaciones, órdenes e informes conservan transiciones trazables de rechazo, baja, cancelación o anulación; no se agregó borrado físico genérico.
+- Verificación: Back build 0/0, 71/71 unitarias y 2/2 pruebas del lector; Front build, seguridad, auditoría de ejecución sin vulnerabilidades y 150/150 pruebas. Recorrido visual con datos sintéticos, sin mutar datos reales.
+- No hubo migraciones, cambios de Jira ni uso de credenciales. Evidencia: [`../evidencias/T-010/plantilla-retiros-historicos-20261106.md`](../evidencias/T-010/plantilla-retiros-historicos-20261106.md).
+
 ## 2026-11-06 — T-011 / T-012 / T-013 / T-014 — REVISIÓN DE SOLICITUD Y SEGUIMIENTO COMERCIAL
 
 - Par publicado: `BE@7b10840 + FE@2500bed` en `developer`; `main` no intervino.

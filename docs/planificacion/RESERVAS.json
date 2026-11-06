@@ -5,7 +5,7 @@
     {
       "tarea": "T-002, T-003, T-010, T-033",
       "jira": "GS-2, GS-4, GS-57, GS-64",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "catalogo-retiros-historicos",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261106T1628Z-catalogo-retiros-historicos",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "PLANTILLAS", "CONTRATO:catalogo", "CONTRATO:identidad", "CONTRATO:formulas", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-11-06T16:28:30Z",
-      "ultima_actividad_utc": "2026-11-06T16:28:30Z",
-      "cerrada_utc": null,
-      "nota": "Reserva publicada antes de editar. Los retiros serán lógicos y auditables; no se eliminarán históricos. Main y Jira permanecen intocables."
+      "ultima_actividad_utc": "2026-11-06T16:55:52Z",
+      "cerrada_utc": "2026-11-06T16:55:52Z",
+      "nota": "Completada en BE@b09cf26 + FE@20d10a4: plantilla XLSX estricta de tres columnas, retiro versionado de catálogo, eliminación de acceso y retiro de fórmulas con doble confirmación, auditoría y conservación histórica. Main, Jira, Supabase y credenciales no se modificaron."
     },
     {
       "tarea": "T-011, T-012, T-013, T-014, T-021, T-024, T-026",
