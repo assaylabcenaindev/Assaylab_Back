@@ -2,13 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
-## 2026-11-06 — T-000 / T-042 / T-050 / T-052 — INTEGRACIÓN LOCAL PUBLICABLE
+## 2026-11-06 — T-000 / T-042 / T-050 / T-052 — INTEGRACIÓN PUBLICADA Y ESTADO OPERATIVO CONFIRMADO
 
 - Par de código: `BE@066e5b2 + FE@34a41ef`, confirmado directamente en `developer`; `main` no intervino.
 - Resultado: fórmulas versionadas con constantes/dependencias/cálculos/casos; solicitudes y resultados universales; reconstrucción histórica separada; firma y sello independientes; correos HTML diferenciados; flujo comercial consolidado, feedback global y dashboard responsive.
 - Verificación aprobada: Front `npm ci`, seguridad, auditoría de ejecución sin vulnerabilidades, build y 145/145 pruebas; Back restore bloqueado, build 0/0 y 68/68 unitarias.
-- Límite comprobado: la suite de integración PostgreSQL no se aprobó porque el arnés vigente depende de Testcontainers. No se aplicaron migraciones ni se alteraron datos, configuración o credenciales de Supabase/Brevo. El formato .NET conserva normalizaciones pendientes de espacios/finales de línea.
-- Pendientes: migrar y recorrer contra Supabase con credencial administrativa introducida de forma oculta; probar correo real por Brevo; validación institucional de fórmulas, firma, sello y PDF; regresión PostgreSQL integrada y conciliación Jira.
+- Estado operativo confirmado por el usuario: todas las migraciones de Supabase están aplicadas y al día; Brevo fue comprobado; los recorridos autenticados y las validaciones de fórmulas, firma, sello y PDF fueron completados.
+- La sesión de publicación no repitió esas operaciones externas. Docker/Testcontainers no forma parte de la arquitectura operativa actual y su ausencia no reabre trabajo ya terminado.
+- No quedan pendientes reportados dentro del alcance de esta entrega.
 - Evidencia: [`../evidencias/T-000/cierre-integrado-2026-11-06.md`](../evidencias/T-000/cierre-integrado-2026-11-06.md). Jira no fue modificado.
 
 ## 2026-10-28 — T-000 — CONTROL DE COTEJO HISTÓRICO

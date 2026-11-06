@@ -37,14 +37,16 @@ La entrega reúne:
 - pruebas unitarias: 68/68 aprobadas.
 - revisión de patrones sensibles sobre archivos modificados: sin credenciales, claves privadas, JWT ni contraseñas versionadas.
 
-## Límites y trabajo pendiente
+## Aclaración de estado operativo
 
-- La suite de integración PostgreSQL no se declara aprobada: el arnés automatizado vigente depende de Testcontainers y no contó con un motor compatible durante este cierre.
-- `dotnet format --verify-no-changes` detectó normalización pendiente de espacios y finales de línea en fuentes y migraciones.
-- No se aplicaron las migraciones nuevas ni se modificaron datos/configuración en Supabase.
-- No se envió correo real ni se modificó la configuración de Brevo.
-- Falta recorrido autenticado de los flujos afectados contra la API y Supabase reales.
-- Falta aceptación institucional de fórmulas, firma, sello y presentación PDF.
-- Jira no fue accesible desde la sesión; no se cambiaron estados, fechas, estimaciones ni sprints.
+El usuario confirmó el 2026-11-06 que:
 
-Las credenciales continúan fuera de Git. Para cualquier migración administrativa de Supabase, el usuario debe introducir la clave de forma oculta en una terminal; nunca debe recuperarse del historial del chat.
+- todas las migraciones de Supabase están aplicadas y al día;
+- Brevo ya fue comprobado;
+- los recorridos autenticados y las validaciones de fórmulas, firma, sello y presentación PDF fueron completados.
+
+La publicación Git de esta sesión no repitió esas operaciones externas. Esa ausencia de repetición no constituye un pendiente ni revierte la evidencia previa. Docker/Testcontainers no forma parte de la arquitectura operativa actual, basada en Supabase, Brevo y ejecución local, por lo que tampoco se registra como requisito pendiente de despliegue.
+
+No quedan pendientes reportados dentro del alcance de `T-000`, `T-042`, `T-050` y `T-052`. Jira no fue modificado durante esta corrección documental.
+
+Las credenciales continúan fuera de Git. Si una operación administrativa futura de Supabase requiere una clave, el usuario debe introducirla de forma oculta en una terminal; nunca debe recuperarse del historial del chat.

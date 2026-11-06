@@ -5,7 +5,7 @@
     {
       "tarea": "T-000, T-042, T-050, T-052",
       "jira": "GS-35, GS-36, GS-39, GS-40, GS-41, GS-44, GS-45, GS-51, GS-59, GS-64",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "integracion-insumos-oficiales",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CONTRATO:informes", "CONTRATO:portal", "CONTRATO:correo", "SHARED-BE", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
-      "ultima_actividad_utc": "2026-11-06T07:25:00Z",
-      "cerrada_utc": null,
-      "nota": "Cierre local 2026-11-06 en BE@066e5b2 + FE@34a41ef: fórmulas versionadas completas, captura universal, reconstrucción histórica, firma y sello independientes, correos diferenciados, flujo comercial consolidado y dashboard responsive. Front aprobó build y 145/145 pruebas; Back aprobó build 0/0 y 68/68 unitarias. No se alteraron Supabase, Brevo, Jira ni main. Siguen pendientes migraciones Supabase con credencial oculta, recorrido autenticado, correo real, regresión PostgreSQL compatible, normalización de formato y validación institucional."
+      "ultima_actividad_utc": "2026-11-06T07:30:42Z",
+      "cerrada_utc": "2026-11-06T07:30:42Z",
+      "nota": "Cierre publicado en BE@6944f6b + FE@e3307df. El usuario confirma todas las migraciones de Supabase aplicadas y al día, Brevo comprobado y recorridos y validaciones del alcance completados. No se tocaron main ni credenciales. Sin pendientes reportados en T-000, T-042, T-050 y T-052; Jira no se modificó durante esta corrección documental."
     },
     {
       "tarea": "T-008",

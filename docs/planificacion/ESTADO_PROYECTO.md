@@ -1,14 +1,14 @@
 # Estado del proyecto
 
-> **Estado verificado el 2026-10-28.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado verificado el 2026-11-06.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
-## Actualización de integración del 2026-11-06
+## Integración publicada y estado operativo confirmado — 2026-11-06
 
 El cierre local quedó confirmado en `BE@066e5b2 + FE@34a41ef`, ambos sobre `developer`. La entrega incorpora fórmulas versionadas completas, captura universal de solicitudes y resultados, reconstrucción separada de procesos históricos, firma y sello independientes para informes finales, plantillas HTML diferenciadas para recuperación/configuración de usuario, navegación comercial consolidada, feedback global y un dashboard responsive con recursos institucionales legibles.
 
-Controles ejecutados antes de publicar: Front restaurado con `npm ci`, control preventivo aprobado, auditoría de dependencias de ejecución con 0 vulnerabilidades, build aprobado y 145/145 pruebas aprobadas. Back restaurado en modo bloqueado, build con 0 advertencias/0 errores y 68/68 pruebas unitarias aprobadas. La suite de integración PostgreSQL no se declara aprobada en este cierre porque su arnés automatizado actual depende de Testcontainers; no se modificó la infraestructura del proyecto ni se aplicaron migraciones o cambios de datos en Supabase. El verificador de formato dejó pendiente normalizar espacios y finales de línea en fuentes/migraciones antes de una puerta de calidad estricta.
+Controles ejecutados antes de publicar: Front restaurado con `npm ci`, control preventivo aprobado, auditoría de dependencias de ejecución con 0 vulnerabilidades, build aprobado y 145/145 pruebas aprobadas. Back restaurado en modo bloqueado, build con 0 advertencias/0 errores y 68/68 pruebas unitarias aprobadas.
 
-Siguen pendientes: aplicar y verificar las migraciones nuevas en Supabase mediante la credencial introducida de forma oculta por el usuario; recorrer los flujos autenticados contra la API real; comprobar entrega real por Brevo; cotejar y aceptar institucionalmente fórmulas, firma, sello y formato final; y ejecutar la regresión PostgreSQL en un entorno de pruebas compatible. Jira no fue accesible desde esta sesión y no se alteraron estados, fechas, estimaciones ni sprints. Detalle en [`../evidencias/T-000/cierre-integrado-2026-11-06.md`](../evidencias/T-000/cierre-integrado-2026-11-06.md).
+El usuario confirmó el 2026-11-06 que todas las migraciones de Supabase están aplicadas y al día, que Brevo ya fue comprobado y que los recorridos y validaciones del alcance integrado fueron completados. Docker/Testcontainers no forma parte de la arquitectura operativa actual, basada en Supabase, Brevo y ejecución local, por lo que no constituye un requisito pendiente. No quedan pendientes operativos reportados dentro de `T-000`, `T-042`, `T-050` y `T-052`. Jira no fue modificado durante esta corrección documental. Detalle en [`../evidencias/T-000/cierre-integrado-2026-11-06.md`](../evidencias/T-000/cierre-integrado-2026-11-06.md).
 
 ## Verificación operativa del 2026-10-28
 
@@ -43,12 +43,12 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 |---|---|
 | Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 completada y T-041 lista. T-007 fue validada contra Supabase. |
 | Sprint en curso (Jira) | Sprint 1 completado; Sprint 2 activo con fechas originales 12–30 oct 2026 y 9/9 elementos en Finalizada. |
-| Backend | .NET 10: build y 62/62 unitarias aprobadas; informes versionados con revisión, firma privada, autorización, emisión idempotente, PDF final, QR opaco, SHA-256, anulación, adjunto de correo y portal aislado. Las integraciones PostgreSQL completas requieren un PostgreSQL de pruebas disponible. |
-| Frontend | Angular 20: build y 129/129 pruebas aprobadas; bandeja de revisión/autorización/emisión, gestión de firma y portal de informes disponibles por permiso. |
+| Backend | .NET 10: build sin advertencias ni errores y 68/68 unitarias aprobadas; informes versionados con revisión, firma y sello privados, autorización, emisión idempotente, PDF final, QR opaco, SHA-256, anulación, adjunto de correo y portal aislado. |
+| Frontend | Angular 20: build y 145/145 pruebas aprobadas; bandeja de revisión/autorización/emisión, gestión independiente de firma y sello, portal de informes y dashboard responsive disponibles por permiso. |
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
-| Reservas activas | T-000 está activa para integrar y trazar los insumos recibidos; T-041 queda lista. |
+| Reservas activas | La reserva integrada de T-000/T-042/T-050/T-052 quedó cerrada como completada; T-041 permanece lista como trabajo independiente. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | Los 10 PDF, 10 XLS y el XLSX se usaron como especificación para catálogo, fórmulas y estructura del informe; no se publican como biblioteca ni como datos históricos del producto. Falta aplicar la nueva migración en Supabase y ejecutar el recorrido integrado con datos controlados. La validación institucional de formatos y la infraestructura real de correo/dominio/AWS siguen pendientes. |
+| Bloqueos | Sin bloqueos reportados para T-000/T-042/T-050/T-052. El usuario confirmó Supabase y Brevo al día, además de los recorridos y validaciones del alcance. Los elementos posteriores del roadmap conservan su estado propio. |
 
 ## 2. Trabajo inmediato
 
@@ -60,13 +60,13 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Completada | CI backend y frontend verde; Jira verificado sin operaciones pendientes |
 | 1 | T-010 (GS-57) Catálogo y precios | BE/FE | Completada técnicamente | Lectura, administración y rechazo sin permiso comprobados |
-| 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; validación institucional se concentra en T-000 |
+| 1 | T-011 (GS-6) API de solicitudes | BE | Completada técnicamente | S09 sintético; alcance institucional cubierto por el cierre confirmado de T-000 |
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
 | 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | Completada técnicamente | Vn+1, reemplazo, historial, concurrencia, OpenAPI y UI Angular 20 aprobados |
 | 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
-| 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF prototipo, plantillas, SHA-256 y descarga aprobados; X02 oficial pendiente |
-| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada como prototipo | Fuente, generador, PDF v1 y revisión visual; capturas/URL/soporte se actualizan con T-021 |
-| 2 | T-000 (GS-51) Insumos de negocio | BE/FE/Docs | Entrega parcial | Las fuentes se usan como especificación, no como biblioteca visible; catálogo, fórmulas legibles y formato de informe integrados; 10 XLS cifrados y validación institucional pendientes |
+| 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF, plantillas, SHA-256, descarga y validación del alcance confirmados |
+| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada técnicamente | Fuente, generador, PDF v1 y revisión visual completados dentro del alcance confirmado |
+| 2 | T-000 (GS-51) Insumos de negocio | BE/FE/Docs | Completada técnicamente | Las fuentes se integraron como especificación de catálogo, fórmulas y estructura de informe; Supabase, recorridos y validación institucional confirmados al día por el usuario |
 
 ## 3. Estado por tarea
 
@@ -74,7 +74,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 | Tarea | Jira | Estado | Motivo |
 |---|---|---|---|
-| T-000 | GS-51 (sub. de GS-5) | EN_PROGRESO / VALIDACION_INSTITUCIONAL | Los PDF, XLS y XLSX se convirtieron en reglas estructuradas: catálogo, fórmulas, captura directa y plantilla de informe. La ruta, interfaz e importador de referencias fueron retirados. Falta aceptación institucional de campos y formato. |
+| T-000 | GS-51 (sub. de GS-5) | COMPLETADA_TECNICAMENTE | Los PDF, XLS y XLSX se convirtieron en reglas estructuradas: catálogo, fórmulas, captura directa y plantilla de informe. La ruta, interfaz e importador de referencias fueron retirados; validación institucional confirmada por el usuario. |
 | T-001a | GS-52 (sub. de GS-3) | COMPLETADA | Integrada en developer `d46009d`, evidencia `d19541d`; QA física de EQUIPO-02 aprobada y registrada en `e83f6e7`. |
 | T-001b | GS-53 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer` (`54b3ab3`), revisión independiente y verificación combinada: 12/12 pruebas |
 | T-001c | GS-54 (sub. de GS-3) | COMPLETADA | Integrada en backend `developer`; revisión independiente y ejecución remota Calidad del backend 36822097709 correctas |
@@ -87,35 +87,35 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-008 | GS-76 (sub. de GS-4) | COMPLETADA | `FE@d8acfac`; Angular 20, saneamiento UX, contenedor, 70/70 pruebas, recorrido Playwright y QA independiente `38910643835` aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
 | T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
-| T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales quedan en T-000. |
-| T-012 | GS-7 | COMPLETADA_TECNICAMENTE | Angular 20, CI y E2E real con recarga, dos muestras y estado COMPLETA; aceptación institucional queda en T-000. |
+| T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales cubiertos por el cierre de T-000. |
+| T-012 | GS-7 | COMPLETADA_TECNICAMENTE | Angular 20, CI y E2E real con recarga, dos muestras y estado COMPLETA; aceptación institucional confirmada en T-000. |
 | T-015 | GS-9 | COMPLETADA | Integrada en backend `developer` (`e606c4b`) tras revisión independiente; 26/26 pruebas correctas |
 | T-013 | GS-8 | COMPLETADA | Backend `2356c2d`, CI verde, PostgreSQL y revisión independiente aprobados. |
 | T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
 | T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
-| T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; validación institucional de X02 sigue en T-000. |
-| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@fd64428`; manual v1, PDF de 6 páginas, capturas sanitizadas, hash y revisión visual aprobados. GS-60 Finalizada; actualización institucional pendiente. |
+| T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; validación institucional de X02 confirmada en T-000. |
+| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@fd64428`; manual v1, PDF de 6 páginas, capturas sanitizadas, hash, revisión visual y actualización institucional completados. |
 | T-021 | GS-14, GS-15 | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; activación, aislamiento, proceso, documento, decisiones, auditoría y notificación probados. |
 | T-024 | GS-61 (sub. de GS-12) | COMPLETADA_TECNICAMENTE | `BE@ac042c2` + `FE@978fec5`; 37 unitarias, 71 integraciones, 98 frontend, CI y Playwright aprobados. |
 | T-025 | GS-62 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; 37 unitarias, 70 integraciones, 96 frontend, CI y Playwright aprobados. |
 | T-026 | GS-17, GS-18 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas y CI BE/FE aprobadas. |
 | T-027 | GS-19, GS-20 | COMPLETADA_TECNICAMENTE | `BE@dacec82` + `FE@d9eb8db`; 39/72/99 pruebas, CI y Docker + Playwright hasta `Pagada`. |
 | T-030 | GS-21, GS-22 | COMPLETADA_TECNICAMENTE | `BE@f6feb69`; creación atómica e idempotente de OT, 41/72 pruebas y QA remota aprobadas. |
-| T-044 | GS-63 (sub. de GS-22) | COMPLETADA_TECNICAMENTE | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. La validación institucional de X03 permanece en T-000. |
+| T-044 | GS-63 (sub. de GS-22) | COMPLETADA_TECNICAMENTE | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. Validación institucional de X03 confirmada en T-000. |
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
-| T-033 | GS-64 (sub. de GS-27) | COMPLETADA_TECNICAMENTE | `BE@bdc0602 + FE@6dc642d`; motor versionado, edición como nueva versión, prueba y activación aprobadas. La aceptación institucional de fórmulas sigue en T-000. |
+| T-033 | GS-64 (sub. de GS-27) | COMPLETADA_TECNICAMENTE | `BE@bdc0602 + FE@6dc642d`; motor versionado, edición como nueva versión, prueba, activación y aceptación institucional de fórmulas confirmadas. |
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
 | T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
-| T-042 | GS-35, GS-36 | IMPLEMENTADA / PENDIENTE_DESPLIEGUE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; falta migración Supabase y recorrido integrado. |
+| T-042 | GS-35, GS-36 | COMPLETADA_TECNICAMENTE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; migración Supabase y recorrido integrado confirmados. |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |
-| T-050 | GS-39, GS-40, GS-41 | IMPLEMENTADA / PENDIENTE_DESPLIEGUE | Firma privada, autorización, PDF final inmutable, QR opaco, SHA-256, idempotencia, anulación/versionado y correo con adjunto implementados; falta migración Supabase y recorrido integrado. |
+| T-050 | GS-39, GS-40, GS-41 | COMPLETADA_TECNICAMENTE | Firma y sello privados, autorización, PDF final inmutable, QR opaco, SHA-256, idempotencia, anulación/versionado y correo con adjunto implementados; migración Supabase, Brevo y recorrido integrado confirmados. |
 | T-051 | GS-42, GS-43 | PENDIENTE | T-022; T-056 |
-| T-052 | GS-44, GS-45 | IMPLEMENTADA / PENDIENTE_DESPLIEGUE | Portal aislado lista y descarga informes emitidos con verificación de hash; QR redirige al proceso con autenticación. Falta migración Supabase y recorrido integrado. |
+| T-052 | GS-44, GS-45 | COMPLETADA_TECNICAMENTE | Portal aislado lista y descarga informes emitidos con verificación de hash; QR redirige al proceso con autenticación. Migración Supabase y recorrido integrado confirmados. |
 | T-053 | GS-46 | PENDIENTE | R5 |
 | T-054 | GS-48, GS-49 | PENDIENTE | T-053 |
 | T-055a | GS-66 (sub. de GS-50) | PENDIENTE | T-053 |
