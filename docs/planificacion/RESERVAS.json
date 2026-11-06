@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-002, T-003, T-010, T-033",
+      "jira": "GS-2, GS-4, GS-57, GS-64",
+      "estado": "ACTIVA",
+      "agente": "catalogo-retiros-historicos",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261106T1628Z-catalogo-retiros-historicos",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Plantilla XLSX controlada para importar catálogo; validación estricta de columnas; retiro reversible de análisis, usuarios y fórmulas con doble confirmación y conservación de históricos; criterio documentado de cancelación o anulación para documentos operativos",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "PLANTILLAS", "CONTRATO:catalogo", "CONTRATO:identidad", "CONTRATO:formulas", "SHARED-FE", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-11-06T16:28:30Z",
+      "ultima_actividad_utc": "2026-11-06T16:28:30Z",
+      "cerrada_utc": null,
+      "nota": "Reserva publicada antes de editar. Los retiros serán lógicos y auditables; no se eliminarán históricos. Main y Jira permanecen intocables."
+    },
+    {
       "tarea": "T-011, T-012, T-013, T-014, T-021, T-024, T-026",
       "jira": "GS-6, GS-7, GS-8, GS-14, GS-15, GS-17, GS-18, GS-61",
       "estado": "COMPLETADA",
