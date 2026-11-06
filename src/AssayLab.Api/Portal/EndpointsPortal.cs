@@ -50,6 +50,13 @@ public static class EndpointsPortal
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        portal.MapPost("/solicitudes/{id:guid}/respuesta", ResponderSolicitud)
+            .WithName("ResponderSolicitudPortal")
+            .Accepts<ResponderSolicitudRequest>("application/json")
+            .Produces<RespuestaSolicitudPortal>()
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         portal.MapGet("/informes", ListarInformes)
             .WithName("ListarInformesPortal")
             .Produces<IReadOnlyList<PortalInformeResumen>>();
@@ -141,6 +148,10 @@ public static class EndpointsPortal
         if (cuenta is null) return Results.Unauthorized();
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
         var solicitud = await db.Solicitudes.AsNoTracking()
+            .Include(x => x.Muestras)
+            .Include(x => x.AnalisisSolicitados)
+            .Include(x => x.RevisionesCliente)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(x => x.NumeroOrden == numeroOrden && clienteIds.Contains(x.ClienteId), ct);
         if (solicitud is null) return Results.NotFound();
 
@@ -154,10 +165,36 @@ public static class EndpointsPortal
             .Where(x => ids.Contains(x.CotizacionId))
             .ToDictionaryAsync(x => x.CotizacionId, ct);
         var versiones = cotizaciones.Select(x => CotizacionDetalle(x, respuestas.GetValueOrDefault(x.Id))).ToArray();
+        var revisionesSolicitud = solicitud.RevisionesCliente.OrderBy(x => x.NumeroRevision).ToArray();
+        var revisionActual = revisionesSolicitud.LastOrDefault();
+        var analisisIds = solicitud.AnalisisSolicitados.Select(x => x.AnalisisId).ToArray();
+        var analisisSolicitud = await db.Analisis.AsNoTracking()
+            .Where(x => analisisIds.Contains(x.Id))
+            .OrderBy(x => x.Codigo)
+            .Select(x => new PortalAnalisisSolicitud(x.Codigo, x.Nombre))
+            .ToArrayAsync(ct);
+        var solicitudDetalle = new PortalSolicitudDetalle(
+            solicitud.Id,
+            solicitud.Estado.ToString(),
+            revisionActual?.NumeroRevision ?? 0,
+            revisionActual?.Estado.ToString(),
+            revisionActual?.Comentario,
+            revisionActual?.EnviadaEn,
+            revisionActual?.RespondidaEn,
+            revisionActual?.Estado == EstadoRevisionSolicitudCliente.Pendiente,
+            solicitud.Muestras.OrderBy(x => x.CreadoEn)
+                .Select(x => new PortalMuestraSolicitud(x.Nombre, x.Matriz, x.Cantidad, x.Observaciones)).ToArray(),
+            analisisSolicitud);
         var hitos = new List<PortalHito>
         {
             new(solicitud.CreadoEn, "Solicitud registrada", "Recibimos la solicitud de análisis."),
         };
+        foreach (var revision in revisionesSolicitud)
+        {
+            hitos.Add(new(revision.EnviadaEn, $"Solicitud enviada para revisión · R{revision.NumeroRevision}", "Revisa muestras, análisis y datos antes de la cotización."));
+            if (revision.RespondidaEn is { } respondidaEn)
+                hitos.Add(new(respondidaEn, TituloDecisionSolicitud(revision.Estado), revision.Comentario));
+        }
         foreach (var cotizacion in cotizaciones.OrderBy(x => x.NumeroVersion))
         {
             if (cotizacion.EmitidaEn is { } emitidaEn)
@@ -171,8 +208,85 @@ public static class EndpointsPortal
             solicitud.TipoServicio,
             solicitud.CreadoEn,
             solicitud.ActualizadoEn,
+            solicitudDetalle,
             versiones,
             hitos.OrderBy(x => x.Fecha).ToArray()));
+    }
+
+    private static async Task<IResult> ResponderSolicitud(
+        Guid id,
+        ResponderSolicitudRequest? request,
+        HttpRequest http,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        ServicioNotificaciones notificaciones,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        var clave = http.Headers["Idempotency-Key"].ToString().Trim();
+        if (string.IsNullOrWhiteSpace(clave) || clave.Length > 128)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["Idempotency-Key"] = ["La cabecera es obligatoria y admite hasta 128 caracteres."] }, statusCode: 422);
+        if (request is null || !TryDecisionSolicitud(request.Decision, out var decision))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["decision"] = ["Use APROBAR, CORREGIR o RECHAZAR."] }, statusCode: 422);
+        if (decision == DecisionSolicitudCliente.Corregir && string.IsNullOrWhiteSpace(request.Comentario))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["comentario"] = ["El comentario es obligatorio al solicitar una corrección."] }, statusCode: 422);
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var cuenta = await ResolverCuentaAsync(principal, db, ct, seguimiento: true);
+        if (cuenta is null) return Results.Unauthorized();
+        var clienteIds = ClientesDeCuenta(db, cuenta.Id);
+        var solicitud = await db.Solicitudes
+            .Include(x => x.RevisionesCliente)
+            .SingleOrDefaultAsync(x => x.Id == id && clienteIds.Contains(x.ClienteId), ct);
+        if (solicitud is null) return Results.NotFound();
+        var revision = solicitud.RevisionesCliente.OrderByDescending(x => x.NumeroRevision).FirstOrDefault();
+        if (revision is null || revision.CuentaPortalId != cuenta.Id)
+            return Results.NotFound();
+
+        var repetida = await db.RevisionesSolicitudCliente
+            .SingleOrDefaultAsync(x => x.ClaveIdempotencia == clave, ct);
+        if (repetida is not null && repetida.Id != revision.Id)
+            return Results.Conflict(new { title = "La clave de idempotencia ya se utilizó para otra respuesta." });
+
+        try
+        {
+            var cambio = revision.Responder(decision, request.Comentario, clave, reloj.GetUtcNow().UtcDateTime);
+            if (cambio)
+            {
+                solicitud.RegistrarDecisionSolicitud(decision);
+                await notificaciones.PublicarParaRolesAsync(
+                    ["ADMIN", "SECRETARIA", "DIRECCION_TECNICA"],
+                    $"SOLICITUD_{DecisionSolicitud(decision)}",
+                    TituloDecisionSolicitud(revision.Estado),
+                    $"El cliente respondió la revisión R{revision.NumeroRevision} de la solicitud {solicitud.NumeroOrden}.",
+                    "Solicitud",
+                    solicitud.Id.ToString(),
+                    ct);
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "Solicitud", solicitud.Id.ToString(), "SOLICITUD_RESPONDIDA_CLIENTE", "OK",
+                    DespuesJson: JsonSerializer.Serialize(new { decision = decision.ToString(), revision = revision.NumeroRevision, comentarioPresente = revision.Comentario is not null })));
+                await db.SaveChangesAsync(ct);
+                await transaccion.CommitAsync(ct);
+            }
+            else await transaccion.RollbackAsync(ct);
+            return Results.Ok(RespuestaSolicitud(revision));
+        }
+        catch (ArgumentException ex)
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["respuesta"] = [ex.Message] }, statusCode: 422);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.Conflict(new { title = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.Conflict(new { title = "Otra operación registró primero la respuesta." });
+        }
     }
 
     private static async Task<IResult> DescargarCotizacion(
@@ -375,13 +489,34 @@ public static class EndpointsPortal
         return Enum.IsDefined(decision);
     }
 
+    private static bool TryDecisionSolicitud(string? valor, out DecisionSolicitudCliente decision)
+    {
+        decision = valor?.Trim().ToUpperInvariant() switch
+        {
+            "APROBAR" => DecisionSolicitudCliente.Aprobar,
+            "CORREGIR" => DecisionSolicitudCliente.Corregir,
+            "RECHAZAR" => DecisionSolicitudCliente.Rechazar,
+            _ => (DecisionSolicitudCliente)(-1),
+        };
+        return Enum.IsDefined(decision);
+    }
+
     private static string Decision(DecisionCotizacionCliente decision) => decision.ToString().ToUpperInvariant();
+    private static string DecisionSolicitud(DecisionSolicitudCliente decision) => decision.ToString().ToUpperInvariant();
     private static string TituloDecision(DecisionCotizacionCliente decision) => decision switch
     {
         DecisionCotizacionCliente.Aprobar => "Cotización aprobada",
         DecisionCotizacionCliente.Rechazar => "Cotización rechazada definitivamente",
         DecisionCotizacionCliente.Recotizar => "Recotización solicitada",
         _ => "Respuesta registrada",
+    };
+
+    private static string TituloDecisionSolicitud(EstadoRevisionSolicitudCliente estado) => estado switch
+    {
+        EstadoRevisionSolicitudCliente.Aprobada => "Solicitud aprobada",
+        EstadoRevisionSolicitudCliente.CorreccionSolicitada => "Corrección de solicitud solicitada",
+        EstadoRevisionSolicitudCliente.Rechazada => "Solicitud rechazada",
+        _ => "Solicitud en revisión",
     };
 
     private static PortalCotizacionResumen CotizacionResumen(Cotizacion x, RespuestaCotizacionCliente? respuesta) =>
@@ -409,15 +544,23 @@ public static class EndpointsPortal
 
     private static RespuestaCotizacionPortal Respuesta(RespuestaCotizacionCliente x) =>
         new(x.Id, x.CotizacionId, Decision(x.Decision), x.Comentario, x.RespondidaEn);
+
+    private static RespuestaSolicitudPortal RespuestaSolicitud(RevisionSolicitudCliente x) =>
+        new(x.Id, x.SolicitudId, x.NumeroRevision, x.Estado.ToString(), x.Comentario, x.RespondidaEn);
 }
 
 public sealed record ActivarCuentaPortalRequest(string Token, string NuevaClave);
 public sealed record ResponderCotizacionRequest(string Decision, string? Comentario);
+public sealed record ResponderSolicitudRequest(string Decision, string? Comentario);
 public sealed record PortalProcesoResumen(string NumeroOrden, string Estado, DateTime CreadoEn, DateTime ActualizadoEn, PortalCotizacionResumen? CotizacionVigente);
 public sealed record PortalCotizacionResumen(Guid Id, int NumeroVersion, string Estado, decimal Total, DateTime? EmitidaEn, string? Decision, DateTime? RespondidaEn);
-public sealed record PortalProcesoDetalle(string NumeroOrden, string Estado, string? TipoServicio, DateTime CreadoEn, DateTime ActualizadoEn, IReadOnlyList<PortalCotizacionDetalle> Cotizaciones, IReadOnlyList<PortalHito> LineaTiempo);
+public sealed record PortalProcesoDetalle(string NumeroOrden, string Estado, string? TipoServicio, DateTime CreadoEn, DateTime ActualizadoEn, PortalSolicitudDetalle Solicitud, IReadOnlyList<PortalCotizacionDetalle> Cotizaciones, IReadOnlyList<PortalHito> LineaTiempo);
+public sealed record PortalSolicitudDetalle(Guid Id, string Estado, int NumeroRevision, string? EstadoRevision, string? Comentario, DateTime? EnviadaEn, DateTime? RespondidaEn, bool PuedeResponder, IReadOnlyList<PortalMuestraSolicitud> Muestras, IReadOnlyList<PortalAnalisisSolicitud> Analisis);
+public sealed record PortalMuestraSolicitud(string Nombre, string? Matriz, string? Cantidad, string? Observaciones);
+public sealed record PortalAnalisisSolicitud(string Codigo, string Nombre);
 public sealed record PortalHito(DateTime Fecha, string Titulo, string? Descripcion);
 public sealed record PortalLineaCotizacion(string Codigo, string Descripcion, string? MetodoNorma, string? Unidad, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
 public sealed record PortalCotizacionDetalle(Guid Id, int NumeroVersion, string Estado, decimal Subtotal, decimal Descuento, decimal PorcentajeImpuesto, decimal Impuesto, decimal Total, DateOnly? VigenteHasta, string? Observaciones, DateTime? EmitidaEn, bool DocumentoDisponible, IReadOnlyList<PortalLineaCotizacion> Lineas, string? Decision, string? ComentarioRespuesta, DateTime? RespondidaEn, bool PuedeResponder);
 public sealed record RespuestaCotizacionPortal(Guid Id, Guid CotizacionId, string Decision, string? Comentario, DateTime RespondidaEn);
+public sealed record RespuestaSolicitudPortal(Guid Id, Guid SolicitudId, int NumeroRevision, string Estado, string? Comentario, DateTime? RespondidaEn);
 public sealed record PortalInformeResumen(Guid Id, string NumeroOrden, int NumeroVersion, DateTime EmitidoEn, bool DocumentoDisponible);

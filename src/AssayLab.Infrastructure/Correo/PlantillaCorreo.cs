@@ -6,6 +6,7 @@ public enum TipoPlantillaCorreo
 {
     Activacion,
     ConfiguracionUsuario,
+    RevisionSolicitud,
     Cotizacion,
     Recotizacion,
     VistaPrevia,

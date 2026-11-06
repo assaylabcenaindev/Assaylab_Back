@@ -2061,6 +2061,76 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.ToTable("respuesta_cotizacion_cliente", "assaylab");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Portal.RevisionSolicitudCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("ClaveIdempotencia")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("clave_idempotencia");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("comentario");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CuentaPortalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cuenta_portal_id");
+
+                    b.Property<DateTime>("EnviadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviada_en");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("estado");
+
+                    b.Property<int>("NumeroRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_revision");
+
+                    b.Property<DateTime?>("RespondidaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("respondida_en");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitud_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveIdempotencia")
+                        .IsUnique()
+                        .HasFilter("clave_idempotencia IS NOT NULL");
+
+                    b.HasIndex("CuentaPortalId");
+
+                    b.HasIndex("SolicitudId", "NumeroRevision")
+                        .IsUnique();
+
+                    b.ToTable("revision_solicitud_cliente", "assaylab");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Portal.TokenActivacionPortal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3824,6 +3894,23 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("CuentaPortal");
                 });
 
+            modelBuilder.Entity("AssayLab.Domain.Portal.RevisionSolicitudCliente", b =>
+                {
+                    b.HasOne("AssayLab.Domain.Portal.CuentaPortal", "CuentaPortal")
+                        .WithMany()
+                        .HasForeignKey("CuentaPortalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Solicitudes.Solicitud", null)
+                        .WithMany("RevisionesCliente")
+                        .HasForeignKey("SolicitudId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CuentaPortal");
+                });
+
             modelBuilder.Entity("AssayLab.Domain.Portal.TokenActivacionPortal", b =>
                 {
                     b.HasOne("AssayLab.Domain.Portal.CuentaPortal", "CuentaPortal")
@@ -4092,6 +4179,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Navigation("AnalisisSolicitados");
 
                     b.Navigation("Muestras");
+
+                    b.Navigation("RevisionesCliente");
                 });
 
             modelBuilder.Entity("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", b =>

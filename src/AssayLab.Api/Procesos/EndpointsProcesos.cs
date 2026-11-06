@@ -1,6 +1,8 @@
 using AssayLab.Api.Notificaciones;
 using AssayLab.Api.Portal;
 using AssayLab.Domain.Cotizaciones;
+using AssayLab.Domain.Portal;
+using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +36,7 @@ public static class EndpointsProcesos
         string? nombre,
         string? identificacion,
         string? numeroOrden,
+        string? estado,
         int? page,
         int? pageSize,
         AssayLabDbContext db,
@@ -42,7 +45,7 @@ public static class EndpointsProcesos
         var pagina = Math.Max(page ?? 1, 1);
         var tamanoPagina = Math.Clamp(pageSize ?? 20, 1, 50);
         var consulta = db.Solicitudes.AsNoTracking()
-            .Where(s => db.Cotizaciones.Any(c => c.SolicitudId == s.Id));
+            .Where(s => db.Cotizaciones.Any(c => c.SolicitudId == s.Id && c.Estado != EstadoCotizacion.Borrador));
 
         if (!string.IsNullOrWhiteSpace(nombre))
         {
@@ -58,6 +61,32 @@ public static class EndpointsProcesos
         {
             var exacto = numeroOrden.Trim();
             consulta = consulta.Where(s => s.NumeroOrden == exacto);
+        }
+        var estadoNormalizado = estado?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(estadoNormalizado) && estadoNormalizado != "TODOS")
+        {
+            consulta = estadoNormalizado switch
+            {
+                "EN_ESPERA_RESPUESTA" => consulta.Where(s => s.Estado == EstadoSolicitud.Cotizada
+                    && db.Cotizaciones.Any(c => c.SolicitudId == s.Id
+                        && c.NumeroVersion == db.Cotizaciones.Where(v => v.SolicitudId == s.Id).Max(v => v.NumeroVersion)
+                        && c.Estado == EstadoCotizacion.Emitida
+                        && !db.RespuestasCotizacionCliente.Any(r => r.CotizacionId == c.Id))),
+                "CORRECCION_SOLICITADA" => consulta.Where(s => s.Estado == EstadoSolicitud.Cotizada
+                    && (db.RespuestasCotizacionCliente.Any(r => r.Decision == DecisionCotizacionCliente.Recotizar
+                            && db.Cotizaciones.Any(c => c.Id == r.CotizacionId
+                                && c.SolicitudId == s.Id
+                                && c.NumeroVersion == db.Cotizaciones.Where(v => v.SolicitudId == s.Id).Max(v => v.NumeroVersion)))
+                        || (db.Cotizaciones.Any(c => c.SolicitudId == s.Id
+                                && c.NumeroVersion == db.Cotizaciones.Where(v => v.SolicitudId == s.Id).Max(v => v.NumeroVersion)
+                                && c.Estado == EstadoCotizacion.Borrador)
+                            && db.RespuestasCotizacionCliente.Any(r => r.Decision == DecisionCotizacionCliente.Recotizar
+                                && db.Cotizaciones.Any(c => c.Id == r.CotizacionId && c.SolicitudId == s.Id))))),
+                "EN_ESPERA_PAGO" => consulta.Where(s => s.Estado == EstadoSolicitud.Aprobada),
+                "PAGADO" => consulta.Where(s => s.Estado == EstadoSolicitud.Pagada),
+                "RECHAZADO" => consulta.Where(s => s.Estado == EstadoSolicitud.CerradaRechazada),
+                _ => consulta.Where(_ => false),
+            };
         }
 
         var total = await consulta.CountAsync(ct);
@@ -96,11 +125,27 @@ public static class EndpointsProcesos
         var pagos = await db.RegistrosPago.AsNoTracking()
             .Where(p => ids.Contains(p.SolicitudId))
             .ToDictionaryAsync(p => p.SolicitudId, ct);
+        var cotizacionIds = cotizaciones.Select(c => c.Id).ToArray();
+        var respuestas = await db.RespuestasCotizacionCliente.AsNoTracking()
+            .Where(r => cotizacionIds.Contains(r.CotizacionId))
+            .ToDictionaryAsync(r => r.CotizacionId, ct);
 
         var items = solicitudes.Select(s =>
         {
             actuales.TryGetValue(s.Id, out var cotizacion);
             pagos.TryGetValue(s.Id, out var pago);
+            RespuestaCotizacionCliente? respuesta = null;
+            if (cotizacion is not null)
+            {
+                respuestas.TryGetValue(cotizacion.Id, out respuesta);
+                if (respuesta is null && cotizacion.Estado == EstadoCotizacion.Borrador)
+                {
+                    respuesta = cotizaciones
+                        .Where(c => c.SolicitudId == s.Id && c.NumeroVersion < cotizacion.NumeroVersion)
+                        .Select(c => respuestas.GetValueOrDefault(c.Id))
+                        .FirstOrDefault(r => r is not null);
+                }
+            }
             return new ProcesoInternoRespuesta(
                 s.Id,
                 s.NumeroOrden,
@@ -114,6 +159,10 @@ public static class EndpointsProcesos
                 cotizacion?.Total,
                 cotizacion?.EmitidaEn,
                 cotizacion?.Version,
+                EstadoSeguimiento(s.Estado, cotizacion?.Estado, respuesta?.Decision, pago?.Pagado),
+                respuesta?.Decision.ToString().ToUpperInvariant(),
+                respuesta?.Comentario,
+                respuesta?.RespondidaEn,
                 pago?.Pagado,
                 pago?.Fecha,
                 pago?.Referencia,
@@ -121,6 +170,22 @@ public static class EndpointsProcesos
         }).ToArray();
         return Results.Ok(new PaginaProcesosRespuesta(items, pagina, tamanoPagina, total));
     }
+
+    private static string EstadoSeguimiento(
+        EstadoSolicitud estado,
+        EstadoCotizacion? estadoCotizacion,
+        DecisionCotizacionCliente? decision,
+        bool? pagado) =>
+        estado switch
+        {
+            EstadoSolicitud.CerradaRechazada => "RECHAZADO",
+            EstadoSolicitud.Pagada when pagado == true => "PAGADO",
+            EstadoSolicitud.Aprobada => "EN_ESPERA_PAGO",
+            EstadoSolicitud.Cotizada when decision == DecisionCotizacionCliente.Recotizar
+                && estadoCotizacion is EstadoCotizacion.Emitida or EstadoCotizacion.Borrador => "CORRECCION_SOLICITADA",
+            EstadoSolicitud.Cotizada => "EN_ESPERA_RESPUESTA",
+            _ => estado.ToString().ToUpperInvariant(),
+        };
 
     private static async Task<IResult> Reenviar(
         Guid id,
@@ -176,6 +241,10 @@ public static class EndpointsProcesos
         decimal? Total,
         DateTime? EmitidaEn,
         uint? Version,
+        string EstadoSeguimiento,
+        string? DecisionCliente,
+        string? ComentarioCliente,
+        DateTime? RespondidaEn,
         bool? Pagado,
         DateOnly? FechaPago,
         string? ReferenciaPago,

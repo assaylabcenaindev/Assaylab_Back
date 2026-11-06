@@ -52,11 +52,46 @@ public sealed class PortalClienteTests
         Assert.Equal(EstadoSolicitud.CerradaRechazada, rechazada.Estado);
     }
 
+    [Fact]
+    public void RevisionSolicitud_ExigeComentarioParaCorregirYEsIdempotente()
+    {
+        var revision = new RevisionSolicitudCliente(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            1,
+            DateTime.UtcNow);
+
+        Assert.Throws<ArgumentException>(() => revision.Responder(
+            DecisionSolicitudCliente.Corregir,
+            " ",
+            "revision-1",
+            DateTime.UtcNow));
+
+        Assert.True(revision.Responder(
+            DecisionSolicitudCliente.Corregir,
+            "Falta indicar la cantidad de muestra",
+            "revision-2",
+            DateTime.UtcNow));
+        Assert.False(revision.Responder(
+            DecisionSolicitudCliente.Corregir,
+            "Falta indicar la cantidad de muestra",
+            "revision-2",
+            DateTime.UtcNow));
+        Assert.Equal(EstadoRevisionSolicitudCliente.CorreccionSolicitada, revision.Estado);
+        Assert.Throws<InvalidOperationException>(() => revision.Responder(
+            DecisionSolicitudCliente.Aprobar,
+            null,
+            "revision-3",
+            DateTime.UtcNow));
+    }
+
     private static Solicitud CrearCotizada()
     {
         var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
         solicitud.Actualizar("FISICOQUIMICO", Guid.CreateVersion7(), [new MuestraEntrada("Muestra")], [Guid.CreateVersion7()]);
         Assert.True(solicitud.Validar());
+        solicitud.EnviarARevisionCliente();
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);
         solicitud.MarcarCotizada();
         return solicitud;
     }

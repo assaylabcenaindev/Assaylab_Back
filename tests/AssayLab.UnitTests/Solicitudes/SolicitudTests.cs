@@ -1,3 +1,4 @@
+using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 
 namespace AssayLab.UnitTests.Solicitudes;
@@ -15,6 +16,43 @@ public sealed class SolicitudTests
     [Fact]
     public void NumeroNoPuedeCambiar()
     { var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético")); solicitud.AsignarNumero(2026, 1, "2026-00001"); Assert.Throws<InvalidOperationException>(() => solicitud.AsignarNumero(2026, 2, "2026-00002")); }
+
+    [Fact]
+    public void Solicitud_PasaPorCorreccionYRequiereAprobacionAntesDeCotizar()
+    {
+        var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
+        solicitud.Actualizar("FISICOQUIMICO", Guid.CreateVersion7(), [new MuestraEntrada("Agua")], [Guid.CreateVersion7()]);
+        Assert.True(solicitud.Validar());
+
+        solicitud.EnviarARevisionCliente();
+        Assert.Equal(EstadoSolicitud.PendienteRevisionCliente, solicitud.Estado);
+        Assert.Throws<InvalidOperationException>(() => solicitud.Actualizar(null, null, null, null));
+
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Corregir);
+        Assert.Equal(EstadoSolicitud.CorreccionSolicitada, solicitud.Estado);
+        solicitud.Actualizar("FISICOQUIMICO", solicitud.CasoEstudioId, null, null);
+        Assert.True(solicitud.Validar());
+
+        solicitud.EnviarARevisionCliente();
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);
+        Assert.Equal(EstadoSolicitud.SolicitudAprobada, solicitud.Estado);
+        solicitud.MarcarCotizada();
+        Assert.Equal(EstadoSolicitud.Cotizada, solicitud.Estado);
+    }
+
+    [Fact]
+    public void Solicitud_RechazadaQuedaCerrada()
+    {
+        var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
+        solicitud.Actualizar(null, null, [new MuestraEntrada("Agua")], [Guid.CreateVersion7()]);
+        Assert.True(solicitud.Validar());
+
+        solicitud.EnviarARevisionCliente();
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Rechazar);
+
+        Assert.Equal(EstadoSolicitud.CerradaRechazada, solicitud.Estado);
+        Assert.Throws<InvalidOperationException>(() => solicitud.EnviarARevisionCliente());
+    }
 
     [Fact]
     public void Solicitud_ExigeDatosDeBloquesCondicionalesCuandoAplican()

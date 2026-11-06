@@ -56,6 +56,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
     public DbSet<CuentaPortal> CuentasPortal => Set<CuentaPortal>();
     public DbSet<CuentaPortalCliente> CuentasPortalClientes => Set<CuentaPortalCliente>();
     public DbSet<TokenActivacionPortal> TokensActivacionPortal => Set<TokenActivacionPortal>();
+    public DbSet<RevisionSolicitudCliente> RevisionesSolicitudCliente => Set<RevisionSolicitudCliente>();
     public DbSet<RespuestaCotizacionCliente> RespuestasCotizacionCliente => Set<RespuestaCotizacionCliente>();
     public DbSet<NotificacionInterna> NotificacionesInternas => Set<NotificacionInterna>();
     public DbSet<NotificacionDestinatario> NotificacionesDestinatarios => Set<NotificacionDestinatario>();
@@ -426,6 +427,17 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
             e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<RevisionSolicitudCliente>(e =>
+        {
+            e.ToTable("revision_solicitud_cliente");
+            e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Comentario).HasMaxLength(2000);
+            e.Property(x => x.ClaveIdempotencia).HasMaxLength(128);
+            e.HasIndex(x => new { x.SolicitudId, x.NumeroRevision }).IsUnique();
+            e.HasIndex(x => x.ClaveIdempotencia).IsUnique().HasFilter("clave_idempotencia IS NOT NULL");
+            e.HasOne<Solicitud>().WithMany(x => x.RevisionesCliente).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<NotificacionInterna>(e =>
         {

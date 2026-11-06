@@ -2353,12 +2353,68 @@
         ]
       }
     },
+    "/api/v1/solicitudes/{id}/enviar-revision": {
+      "post": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "summary": "Envía una solicitud completa al portal del cliente para aprobación o corrección.",
+        "operationId": "EnviarSolicitudRevisionCliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/solicitudes/{id}/cotizaciones": {
       "post": {
         "tags": [
           "Cotizaciones"
         ],
-        "summary": "Crea el borrador V1 desde una solicitud completa y congela sus precios vigentes.",
+        "summary": "Crea el borrador V1 desde una solicitud aprobada por el cliente y congela sus precios vigentes.",
         "operationId": "CrearCotizacion",
         "parameters": [
           {
@@ -3143,6 +3199,87 @@
         ]
       }
     },
+    "/api/v1/portal/solicitudes/{id}/respuesta": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "ResponderSolicitudPortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ResponderSolicitudRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSolicitudPortal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/portal/informes": {
       "get": {
         "tags": [
@@ -3566,6 +3703,13 @@
           },
           {
             "name": "numeroOrden",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
             "in": "query",
             "schema": {
               "type": "string"
@@ -8413,6 +8557,21 @@
           }
         }
       },
+      "PortalAnalisisSolicitud": {
+        "required": [
+          "codigo",
+          "nombre"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "PortalCotizacionDetalle": {
         "required": [
           "id",
@@ -8713,6 +8872,38 @@
           }
         }
       },
+      "PortalMuestraSolicitud": {
+        "required": [
+          "nombre",
+          "matriz",
+          "cantidad",
+          "observaciones"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "matriz": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cantidad": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observaciones": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PortalProcesoDetalle": {
         "required": [
           "numeroOrden",
@@ -8720,6 +8911,7 @@
           "tipoServicio",
           "creadoEn",
           "actualizadoEn",
+          "solicitud",
           "cotizaciones",
           "lineaTiempo"
         ],
@@ -8744,6 +8936,9 @@
           "actualizadoEn": {
             "type": "string",
             "format": "date-time"
+          },
+          "solicitud": {
+            "$ref": "#/components/schemas/PortalSolicitudDetalle"
           },
           "cotizaciones": {
             "type": "array",
@@ -8792,6 +8987,79 @@
                 "$ref": "#/components/schemas/PortalCotizacionResumen"
               }
             ]
+          }
+        }
+      },
+      "PortalSolicitudDetalle": {
+        "required": [
+          "id",
+          "estado",
+          "numeroRevision",
+          "estadoRevision",
+          "comentario",
+          "enviadaEn",
+          "respondidaEn",
+          "puedeResponder",
+          "muestras",
+          "analisis"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "numeroRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estadoRevision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enviadaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "puedeResponder": {
+            "type": "boolean"
+          },
+          "muestras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalMuestraSolicitud"
+            }
+          },
+          "analisis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalAnalisisSolicitud"
+            }
           }
         }
       },
@@ -8984,6 +9252,10 @@
           "total",
           "emitidaEn",
           "version",
+          "estadoSeguimiento",
+          "decisionCliente",
+          "comentarioCliente",
+          "respondidaEn",
           "pagado",
           "fechaPago",
           "referenciaPago",
@@ -9059,6 +9331,28 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "estadoSeguimiento": {
+            "type": "string"
+          },
+          "decisionCliente": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comentarioCliente": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "pagado": {
             "type": [
@@ -9201,6 +9495,24 @@
           }
         }
       },
+      "ResponderSolicitudRequest": {
+        "required": [
+          "decision",
+          "comentario"
+        ],
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RespuestaCotizacionPortal": {
         "required": [
           "id",
@@ -9230,6 +9542,51 @@
           },
           "respondidaEn": {
             "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RespuestaSolicitudPortal": {
+        "required": [
+          "id",
+          "solicitudId",
+          "numeroRevision",
+          "estado",
+          "comentario",
+          "respondidaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "solicitudId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -9355,7 +9712,8 @@
           "casoEstudioId",
           "muestras",
           "analisisIds",
-          "version"
+          "version",
+          "revisionCliente"
         ],
         "type": "object",
         "properties": {
@@ -9421,6 +9779,61 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "revisionCliente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SolicitudRevisionRespuesta"
+              }
+            ]
+          }
+        }
+      },
+      "SolicitudRevisionRespuesta": {
+        "required": [
+          "id",
+          "numeroRevision",
+          "estado",
+          "comentario",
+          "enviadaEn",
+          "respondidaEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enviadaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respondidaEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

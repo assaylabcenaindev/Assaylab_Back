@@ -1,8 +1,24 @@
 using AssayLab.Domain.Common;
+using AssayLab.Domain.Portal;
 
 namespace AssayLab.Domain.Solicitudes;
 
-public enum EstadoSolicitud { Borrador, Incompleta, Completa, Cotizada, Aprobada, Pagada, EnAnalisis, EnInforme, Finalizada, CerradaRechazada }
+public enum EstadoSolicitud
+{
+    Borrador,
+    Incompleta,
+    Completa,
+    PendienteRevisionCliente,
+    CorreccionSolicitada,
+    SolicitudAprobada,
+    Cotizada,
+    Aprobada,
+    Pagada,
+    EnAnalisis,
+    EnInforme,
+    Finalizada,
+    CerradaRechazada,
+}
 public enum FormaEntregaInforme { Fisico, Digital, FisicoYDigital }
 public enum ConservacionMuestra { Ambiente, Refrigeracion, Congelacion }
 public enum TipoSuperficie { Viva, Inerte }
@@ -68,6 +84,7 @@ public sealed class Solicitud : Entidad
     public DateOnly? FechaRecepcion { get; private set; }
     public ICollection<Muestra> Muestras { get; } = [];
     public ICollection<SolicitudAnalisis> AnalisisSolicitados { get; } = [];
+    public ICollection<RevisionSolicitudCliente> RevisionesCliente { get; } = [];
     public void AsignarNumero(int anio, int secuencia, string numero) { if (!string.IsNullOrWhiteSpace(NumeroOrden)) throw new InvalidOperationException("El número de orden es inmutable."); AnioOrden = anio; SecuenciaOrden = secuencia; NumeroOrden = numero; }
     public void Actualizar(
         string? tipoServicio,
@@ -79,6 +96,8 @@ public sealed class Solicitud : Entidad
         EntregaSolicitudEntrada? entrega = null,
         string? numeroOfertaServicios = null)
     {
+        if (Estado is not (EstadoSolicitud.Borrador or EstadoSolicitud.Incompleta or EstadoSolicitud.Completa or EstadoSolicitud.CorreccionSolicitada))
+            throw new InvalidOperationException("La solicitud no admite edición en su estado actual.");
         if (tipoServicio is not null) TipoServicio = Limpiar(tipoServicio);
         CasoEstudioId = casoEstudioId;
         if (facturacion is not null) AplicarFacturacion(facturacion);
@@ -133,12 +152,39 @@ public sealed class Solicitud : Entidad
         if (AnalisisSolicitados.Count == 0) faltantes.Add("analisis");
         return faltantes;
     }
-    public bool Validar() { var f = Faltantes(); Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta; return f.Count == 0; }
+    public bool Validar()
+    {
+        if (Estado is not (EstadoSolicitud.Borrador or EstadoSolicitud.Incompleta or EstadoSolicitud.Completa or EstadoSolicitud.CorreccionSolicitada))
+            throw new InvalidOperationException("La solicitud no admite validación en su estado actual.");
+        var f = Faltantes();
+        Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta;
+        return f.Count == 0;
+    }
+
+    public void EnviarARevisionCliente()
+    {
+        if (Estado != EstadoSolicitud.Completa)
+            throw new InvalidOperationException("Solo una solicitud completa puede enviarse al cliente para revisión.");
+        Estado = EstadoSolicitud.PendienteRevisionCliente;
+    }
+
+    public void RegistrarDecisionSolicitud(DecisionSolicitudCliente decision)
+    {
+        if (Estado != EstadoSolicitud.PendienteRevisionCliente)
+            throw new InvalidOperationException("La solicitud no está pendiente de respuesta del cliente.");
+        Estado = decision switch
+        {
+            DecisionSolicitudCliente.Aprobar => EstadoSolicitud.SolicitudAprobada,
+            DecisionSolicitudCliente.Corregir => EstadoSolicitud.CorreccionSolicitada,
+            DecisionSolicitudCliente.Rechazar => EstadoSolicitud.CerradaRechazada,
+            _ => throw new ArgumentOutOfRangeException(nameof(decision)),
+        };
+    }
     public void MarcarCotizada()
     {
         if (Estado == EstadoSolicitud.Cotizada) return;
-        if (Estado != EstadoSolicitud.Completa)
-            throw new InvalidOperationException("Solo una solicitud completa puede marcarse como cotizada.");
+        if (Estado is not (EstadoSolicitud.Completa or EstadoSolicitud.SolicitudAprobada))
+            throw new InvalidOperationException("Solo una solicitud aprobada puede marcarse como cotizada.");
         Estado = EstadoSolicitud.Cotizada;
     }
 

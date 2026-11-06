@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AssayLab.Api.Portal;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Solicitudes;
@@ -40,6 +41,12 @@ public static class EndpointsSolicitudes
             .Produces(StatusCodes.Status412PreconditionFailed).ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         solicitudes.MapPost("/{id:guid}/validar", Validar).RequireAuthorization(Permisos.SolicitudEditar)
             .WithName("ValidarSolicitud").Produces<ValidacionRespuesta>().Produces(StatusCodes.Status404NotFound);
+        solicitudes.MapPost("/{id:guid}/enviar-revision", EnviarRevision).RequireAuthorization(Permisos.SolicitudEditar)
+            .WithName("EnviarSolicitudRevisionCliente")
+            .WithSummary("Envía una solicitud completa al portal del cliente para aprobación o corrección.")
+            .Produces<SolicitudRespuesta>(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return app;
     }
 
@@ -110,7 +117,7 @@ public static class EndpointsSolicitudes
         if (pagina < 1 || tamano is < 1 or > 100)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["paginacion"] = ["La página debe ser positiva y el tamaño debe estar entre 1 y 100."] }, statusCode: 422);
         var consulta = db.Solicitudes.AsNoTracking()
-            .Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados)
+            .Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).Include(x => x.RevisionesCliente)
             .AsSplitQuery();
         if (!string.IsNullOrWhiteSpace(filtro))
         {
@@ -127,7 +134,7 @@ public static class EndpointsSolicitudes
 
     private static async Task<IResult> Obtener(Guid id, HttpResponse http, AssayLabDbContext db, CancellationToken ct)
     {
-        var x = await db.Solicitudes.AsNoTracking().Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var x = await db.Solicitudes.AsNoTracking().Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).Include(x => x.RevisionesCliente).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (x is null) return Results.NotFound();
         http.Headers.ETag = Etag(x.Version);
         return Results.Ok(Respuesta(x));
@@ -135,7 +142,7 @@ public static class EndpointsSolicitudes
 
     private static async Task<IResult> Actualizar(Guid id, ActualizarSolicitudRequest? req, HttpRequest http, AssayLabDbContext db, CancellationToken ct)
     {
-        var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).Include(x => x.RevisionesCliente).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (x is null) return Results.NotFound();
         if (!TryIfMatch(http, x.Version, out var error)) { http.HttpContext.Response.Headers.ETag = Etag(x.Version); return error!; }
         if (req is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = ["El cuerpo es obligatorio."] });
@@ -155,18 +162,54 @@ public static class EndpointsSolicitudes
             await db.SaveChangesAsync(ct);
         }
         catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = [ex.Message] }, statusCode: 422); }
+        catch (InvalidOperationException ex) { return Results.Conflict(new { title = ex.Message }); }
         http.HttpContext.Response.Headers.ETag = Etag(x.Version);
         return Results.Ok(Respuesta(x));
     }
 
     private static async Task<IResult> Validar(Guid id, HttpResponse response, AssayLabDbContext db, CancellationToken ct)
     {
-        var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var x = await db.Solicitudes.Include(x => x.Cliente).Include(x => x.Muestras).Include(x => x.AnalisisSolicitados).Include(x => x.RevisionesCliente).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (x is null) return Results.NotFound();
-        var completa = x.Validar();
+        bool completa;
+        try { completa = x.Validar(); }
+        catch (InvalidOperationException ex) { return Results.Conflict(new { title = ex.Message }); }
         await db.SaveChangesAsync(ct);
         response.Headers.ETag = Etag(x.Version);
         return Results.Ok(new ValidacionRespuesta(completa, x.Faltantes(), x.Version));
+    }
+
+    private static async Task<IResult> EnviarRevision(
+        Guid id,
+        ServicioPortalCliente portal,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var solicitud = await db.Solicitudes
+            .Include(x => x.Cliente)
+            .Include(x => x.Muestras)
+            .Include(x => x.AnalisisSolicitados)
+            .Include(x => x.RevisionesCliente)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (solicitud is null) return Results.NotFound();
+        try
+        {
+            await portal.PrepararRevisionSolicitudAsync(solicitud, ct);
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return Results.Accepted($"/api/v1/solicitudes/{solicitud.Id}", Respuesta(solicitud));
+        }
+        catch (ConflictoCuentaPortalException ex)
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.Conflict(new { title = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            await transaccion.RollbackAsync(ct);
+            return Results.Conflict(new { title = ex.Message });
+        }
     }
 
     private static bool TryIfMatch(HttpRequest request, uint version, out IResult? error)
@@ -189,7 +232,10 @@ public static class EndpointsSolicitudes
         entrada.Celular ?? cliente.Celular,
         entrada.Email ?? cliente.Email);
 
-    private static SolicitudRespuesta Respuesta(Solicitud x) => new(
+    private static SolicitudRespuesta Respuesta(Solicitud x)
+    {
+        var revision = x.RevisionesCliente.OrderByDescending(r => r.NumeroRevision).FirstOrDefault();
+        return new(
         x.Id,
         x.NumeroOrden,
         x.Estado.ToString().ToUpperInvariant(),
@@ -226,7 +272,17 @@ public static class EndpointsSolicitudes
             m.ContenidoDeclarado, m.ContenidoEncontrado, m.TipoEnvase,
             new OrganolepticosRespuesta(m.Color, m.Olor, m.Sabor, m.Textura, m.Aspecto, m.EstadoOrganoleptico, m.Apariencia))).ToList(),
         x.AnalisisSolicitados.Select(a => a.AnalisisId).ToList(),
-        x.Version);
+        x.Version,
+        revision is null
+            ? null
+            : new SolicitudRevisionRespuesta(
+                revision.Id,
+                revision.NumeroRevision,
+                revision.Estado.ToString(),
+                revision.Comentario,
+                revision.EnviadaEn,
+                revision.RespondidaEn));
+    }
     public sealed record ClienteEntrada(string Identificacion, string? RazonSocial, string? Email = null, string? Telefono = null, string? Direccion = null, string? Celular = null);
     public sealed record CrearSolicitudRequest(ClienteEntrada Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds, DatosInformeEntrada? DatosInforme = null, EntregaSolicitudEntrada? Entrega = null, string? NumeroOfertaServicios = null);
     public sealed record ActualizarSolicitudRequest(ClienteEntrada? Cliente, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraEntrada>? Muestras, IReadOnlyList<Guid>? AnalisisIds, DatosInformeEntrada? DatosInforme = null, EntregaSolicitudEntrada? Entrega = null, string? NumeroOfertaServicios = null);
@@ -238,7 +294,8 @@ public static class EndpointsSolicitudes
     public sealed record ValidacionDesinfectanteRespuesta(bool Aplica, string? TiemposAccion);
     public sealed record OrganolepticosRespuesta(string? Color, string? Olor, string? Sabor, string? Textura, string? Aspecto, string? Estado, string? Apariencia);
     public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante, string? Descripcion, DateTime? FechaHoraToma, string? LugarToma, string? MuestraTomadaPor, DateOnly? FechaRecepcion, DateOnly? PeriodoEnsayoInicio, DateOnly? PeriodoEnsayoFin, string? CondicionesRecepcion, string? TemperaturaRecepcion, string? ContenidoDeclarado, string? ContenidoEncontrado, string? TipoEnvase, OrganolepticosRespuesta Organolepticos);
-    public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, DatosInformeRespuesta DatosInforme, EntregaSolicitudRespuesta Entrega, string? NumeroOfertaServicios, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version);
+    public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, DatosInformeRespuesta DatosInforme, EntregaSolicitudRespuesta Entrega, string? NumeroOfertaServicios, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version, SolicitudRevisionRespuesta? RevisionCliente);
+    public sealed record SolicitudRevisionRespuesta(Guid Id, int NumeroRevision, string Estado, string? Comentario, DateTime EnviadaEn, DateTime? RespondidaEn);
     public sealed record PaginaSolicitudesRespuesta(IReadOnlyList<SolicitudRespuesta> Items, int Pagina, int Tamano, int Total);
     public sealed record ValidacionRespuesta(bool Completa, IReadOnlyList<string> Faltantes, uint Version);
 }

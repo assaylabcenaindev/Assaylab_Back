@@ -13,6 +13,7 @@ internal static class PlantillasCorreoHtml
         {
             TipoPlantillaCorreo.Activacion => TextoActivacion(variables),
             TipoPlantillaCorreo.ConfiguracionUsuario => TextoConfiguracionUsuario(variables),
+            TipoPlantillaCorreo.RevisionSolicitud => TextoRevisionSolicitud(variables),
             TipoPlantillaCorreo.Cotizacion => TextoCotizacion(variables, esNuevaVersion: false),
             TipoPlantillaCorreo.Recotizacion => TextoCotizacion(variables, esNuevaVersion: true),
             TipoPlantillaCorreo.VistaPrevia => TextoDocumento(variables, esFinal: false),
@@ -28,6 +29,7 @@ internal static class PlantillasCorreoHtml
         {
             TipoPlantillaCorreo.Activacion => Activacion(variables),
             TipoPlantillaCorreo.ConfiguracionUsuario => ConfiguracionUsuario(variables),
+            TipoPlantillaCorreo.RevisionSolicitud => RevisionSolicitud(variables),
             TipoPlantillaCorreo.Cotizacion => Cotizacion(variables, esNuevaVersion: false),
             TipoPlantillaCorreo.Recotizacion => Cotizacion(variables, esNuevaVersion: true),
             TipoPlantillaCorreo.VistaPrevia => Documento(variables, esFinal: false),
@@ -99,6 +101,32 @@ internal static class PlantillasCorreoHtml
             portal,
             manual,
             "Si no reconoces este proceso, no abras los enlaces y comunícate directamente con el laboratorio.");
+    }
+
+    private static string RevisionSolicitud(IReadOnlyDictionary<string, string> variables)
+    {
+        var cliente = Valor(variables, "clienteNombre", "Cliente");
+        var numeroOrden = Valor(variables, "numeroOrden", "tu proceso");
+        var revision = Valor(variables, "version", "1");
+        var portal = Url(variables, "portalUrl");
+        var manual = Url(variables, "manualUrl");
+        return Diseno(
+            "Revisa tu solicitud de análisis",
+            $"Hola, {cliente}",
+            $"La revisión {revision} de la solicitud <strong>{numeroOrden}</strong> está disponible. Confirma que las muestras, análisis y datos registrados sean correctos antes de que el laboratorio prepare la cotización.",
+            "Revisar solicitud",
+            portal,
+            "Puedes aprobarla, solicitar una corrección con comentarios o rechazar el proceso.",
+            "Antes de responder",
+            [
+                "Comprueba los datos de la empresa y del informe.",
+                "Verifica las muestras y los análisis solicitados.",
+                "Si falta algo, solicita una corrección e indica exactamente qué debe cambiarse.",
+                "La cotización se preparará únicamente después de tu aprobación.",
+            ],
+            portal,
+            manual,
+            "Si no reconoces esta solicitud, recházala desde el portal y comunícate directamente con el laboratorio.");
     }
 
     private static string RecuperacionClave(IReadOnlyDictionary<string, string> variables)
@@ -229,6 +257,22 @@ internal static class PlantillasCorreoHtml
             Si no reconoces este proceso, no abras los enlaces y comunícate directamente con el laboratorio.
             """;
     }
+
+    private static string TextoRevisionSolicitud(IReadOnlyDictionary<string, string> variables)
+        => $"""
+            Hola, {ValorTexto(variables, "clienteNombre", "Cliente")}.
+
+            REVISA TU SOLICITUD DE ANÁLISIS
+            Proceso: {ValorTexto(variables, "numeroOrden", "tu proceso")}
+            Revisión: {ValorTexto(variables, "version", "1")}
+
+            Revisa las muestras, los análisis y los datos registrados desde el portal:
+            {UrlTexto(variables, "portalUrl")}
+
+            Puedes aprobar la solicitud, pedir una corrección con comentarios o rechazar el proceso. La cotización se preparará únicamente después de tu aprobación.
+
+            Guía de uso: {UrlTexto(variables, "manualUrl")}
+            """;
 
     private static string TextoRecuperacion(IReadOnlyDictionary<string, string> variables)
         => $"""

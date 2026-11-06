@@ -23,7 +23,7 @@ public static class EndpointsCotizaciones
         solicitudes.MapPost("/{id:guid}/cotizaciones", Crear)
             .RequireAuthorization(Permisos.CotizacionEmitir)
             .WithName("CrearCotizacion")
-            .WithSummary("Crea el borrador V1 desde una solicitud completa y congela sus precios vigentes.")
+            .WithSummary("Crea el borrador V1 desde una solicitud aprobada por el cliente y congela sus precios vigentes.")
             .Accepts<CrearCotizacionRequest>("application/json")
             .Produces<CotizacionRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
@@ -83,8 +83,8 @@ public static class EndpointsCotizaciones
             .Include(x => x.AnalisisSolicitados)
             .FirstOrDefaultAsync(x => x.Id == id, ct);
         if (solicitud is null) return Results.NotFound();
-        if (solicitud.Estado != EstadoSolicitud.Completa)
-            return Results.UnprocessableEntity(new { title = "La solicitud debe estar completa antes de cotizar." });
+        if (solicitud.Estado != EstadoSolicitud.SolicitudAprobada)
+            return Results.UnprocessableEntity(new { title = "La solicitud debe estar aprobada por el cliente antes de cotizar." });
         if (await db.Cotizaciones.AnyAsync(x => x.SolicitudId == id && x.NumeroVersion == 1, ct))
             return Results.Conflict(new { title = "La solicitud ya tiene una cotización V1." });
 
