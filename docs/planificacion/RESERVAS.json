@@ -5,7 +5,7 @@
     {
       "tarea": "T-002, T-006, T-013, T-021, T-033",
       "jira": "GS-2, GS-8, GS-14, GS-64, GS-72",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "ci-formato-backend",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261106T1659Z-ci-formato-backend",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:identidad", "CONTRATO:cotizaciones", "CONTRATO:portal", "CONTRATO:formulas", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-11-06T16:59:18Z",
-      "ultima_actividad_utc": "2026-11-06T16:59:18Z",
-      "cerrada_utc": null,
-      "nota": "La QA 42258564076 aprobó formato y compilación y detectó 18 integraciones desalineadas por semillas opcionales, selección global de correos y nuevos prerrequisitos de solicitud/fórmula. Se corrige la regresión sin tocar main, Jira, Supabase ni reglas productivas."
+      "ultima_actividad_utc": "2026-11-06T23:08:43Z",
+      "cerrada_utc": "2026-11-06T23:08:43Z",
+      "nota": "Completada en BE@855a52a + BE@cdc6edb + BE@2e3907b. Se normalizó formato y codificación, se aislaron semillas opcionales y se alinearon las integraciones con revisión y aprobación de solicitudes, recuperación personalizada, CORS del puerto 460 y ciclo vigente de fórmulas. QA 42309278127 aprobó formato, Release, 71/71 unitarias y 91/91 integraciones; Gobierno 42309278122 aprobado. Main, Jira, Supabase, credenciales y reglas productivas no se modificaron."
     },
     {
       "tarea": "T-002, T-003, T-010, T-033",

@@ -3,6 +3,7 @@
 Fecha: 2026-11-06  
 Alcance: T-002, T-003, T-010 y T-033  
 Par de código: `BE@b09cf26 + FE@20d10a4` en `developer`
+Saneamiento de regresión: `BE@2e3907b`
 
 ## Resultado
 
@@ -30,10 +31,12 @@ Cuando estas transiciones se amplíen, deben exigir motivo, confirmación explí
 
 - Backend Release: compilación aprobada con `0` advertencias y `0` errores.
 - Backend: `71/71` pruebas unitarias aprobadas.
+- Backend: `91/91` pruebas de integración aprobadas en el QA remoto.
 - Lector XLSX: `2/2` pruebas específicas aprobadas; la plantilla real generada fue aceptada por el lector estricto.
 - Frontend: build de producción aprobado, `150/150` pruebas aprobadas, control preventivo aprobado y `npm audit --omit=dev` con `0` vulnerabilidades.
 - Artefactos locales: SPA `http://127.0.0.1:460`, API `http://127.0.0.1:5087/health/ready` y plantilla estática respondieron HTTP 200.
 - Navegador: se comprobó la importación guiada y las dos etapas de retiro con datos sintéticos y rutas API simuladas. No se eliminó ni modificó información real.
+- CI backend: [Calidad 42309278127](https://github.com/JOURT1/Assaylab_Back/actions/runs/42309278127) y [Gobierno 42309278122](https://github.com/JOURT1/Assaylab_Back/actions/runs/42309278122), ambos aprobados sobre `BE@2e3907b`.
 
 ## Límites
 
