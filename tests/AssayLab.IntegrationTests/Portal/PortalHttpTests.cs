@@ -646,7 +646,21 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var solicitud = (await crear.Content.ReadFromJsonAsync<JsonSolicitud>())!;
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/validar", null)).StatusCode);
+        await AprobarSolicitudAsync(servicios, solicitud.Id);
         return solicitud;
+    }
+
+    private static async Task AprobarSolicitudAsync(IServiceProvider servicios, Guid solicitudId)
+    {
+        using var alcance = servicios.CreateScope();
+        var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        var solicitud = await db.Solicitudes.Include(x => x.RevisionesCliente)
+            .SingleAsync(x => x.Id == solicitudId);
+        var revision = solicitud.RevisionesCliente.OrderByDescending(x => x.NumeroRevision).First();
+        revision.Responder(DecisionSolicitudCliente.Aprobar, null,
+            $"prueba-aprobar-{Guid.CreateVersion7():N}", DateTime.UtcNow);
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);
+        await db.SaveChangesAsync();
     }
 
     private static async Task<ConfiguracionResultados> PrepararAnalisisConFormulaAsync(
@@ -708,9 +722,27 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
                 new { nombre = "masa_inicial", etiqueta = "Masa inicial", unidad = "g", tipo = "Decimal" },
                 new { nombre = "masa_final", etiqueta = "Masa final", unidad = "g", tipo = "Decimal" },
             },
+            casosPrueba = new[]
+            {
+                new
+                {
+                    nombre = "Caso sintético",
+                    valores = new Dictionary<string, string>
+                    {
+                        ["masa_inicial"] = "3",
+                        ["masa_final"] = "2",
+                    },
+                    resultadoEsperado = 33.33m,
+                    tolerancia = 0.01m,
+                },
+            },
         });
         Assert.Equal(HttpStatusCode.Created, crearFormula.StatusCode);
         var formula = (await crearFormula.Content.ReadFromJsonAsync<JsonFormulaVersion>())!;
+        Assert.Equal(HttpStatusCode.OK,
+            (await direccion.PostAsync($"/api/v1/formulas/{formula.Id}/validar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await direccion.PostAsync($"/api/v1/formulas/{formula.Id}/aprobar", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent,
             (await direccion.PostAsync($"/api/v1/formulas/{formula.Id}/activar", null)).StatusCode);
         return new ConfiguracionResultados(analisisDirectoId, analisisFormula.Id, formula.Id);

@@ -6,6 +6,7 @@ using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -440,7 +441,21 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var validar = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/validar", null);
         Assert.Equal(HttpStatusCode.OK, validar.StatusCode);
         Assert.True((await validar.Content.ReadFromJsonAsync<JsonValidacion>())!.Completa);
+        await AprobarSolicitudAsync(servicios, solicitud.Id);
         return solicitud;
+    }
+
+    private static async Task AprobarSolicitudAsync(IServiceProvider servicios, Guid solicitudId)
+    {
+        using var alcance = servicios.CreateScope();
+        var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        var solicitud = await db.Solicitudes.Include(x => x.RevisionesCliente)
+            .SingleAsync(x => x.Id == solicitudId);
+        var revision = solicitud.RevisionesCliente.OrderByDescending(x => x.NumeroRevision).First();
+        revision.Responder(DecisionSolicitudCliente.Aprobar, null,
+            $"prueba-aprobar-{Guid.CreateVersion7():N}", DateTime.UtcNow);
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);
+        await db.SaveChangesAsync();
     }
 
     private static async Task CambiarListaVigenteAsync(IServiceProvider servicios, Guid objetivoId, decimal precioNuevo)

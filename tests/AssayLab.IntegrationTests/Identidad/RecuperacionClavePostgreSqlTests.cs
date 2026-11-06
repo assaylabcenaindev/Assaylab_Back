@@ -48,13 +48,16 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
             var recuperacion = alcance.ServiceProvider.GetRequiredService<ServicioRecuperacionClave>();
             await recuperacion.SolicitarAsync(correo, CancellationToken.None);
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla).OrderByDescending(x => x.CreadoEn).FirstAsync();
+            var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla)
+                .Where(x => x.Destinatario == correo)
+                .OrderByDescending(x => x.CreadoEn)
+                .FirstAsync();
             var contenido = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correoEncolado);
             Assert.Equal(TipoPlantillaCorreo.RecuperacionClave, correoEncolado.Plantilla.Tipo);
             Assert.Contains("Hola, Prueba de recuperación.", contenido.CuerpoTexto, StringComparison.Ordinal);
             Assert.Contains("Hola, Prueba de recuperación", contenido.CuerpoHtml, StringComparison.Ordinal);
             Assert.Contains("Restablece tu contraseña", contenido.CuerpoHtml, StringComparison.Ordinal);
-            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider);
+            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider, correo);
         }
 
         using (var alcance = servicios.CreateScope())
@@ -97,7 +100,7 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
 
         string token;
         using (var alcance = servicios.CreateScope())
-            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider);
+            token = await ObtenerTokenEncoladoAsync(alcance.ServiceProvider, correo);
         await using (var db = fixture.CrearContexto())
         {
             var expirada = DateTime.UtcNow.AddMinutes(-1);
@@ -137,7 +140,10 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         await recuperacion.SolicitarConfiguracionUsuarioAsync(correo, CancellationToken.None);
 
         var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-        var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla).OrderByDescending(x => x.CreadoEn).FirstAsync();
+        var correoEncolado = await db.CorreosSalida.Include(x => x.Plantilla)
+            .Where(x => x.Destinatario == correo)
+            .OrderByDescending(x => x.CreadoEn)
+            .FirstAsync();
         var contenido = alcance.ServiceProvider.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correoEncolado);
         Assert.Equal(TipoPlantillaCorreo.ConfiguracionUsuario, correoEncolado.Plantilla.Tipo);
         Assert.Equal("Verifica tu usuario y crea tu contraseña | AssayLab", contenido.Asunto);
@@ -169,10 +175,13 @@ public sealed class RecuperacionClavePostgreSqlTests(PostgreSqlFixture fixture) 
         return servicios.BuildServiceProvider();
     }
 
-    private static async Task<string> ObtenerTokenEncoladoAsync(IServiceProvider servicios)
+    private static async Task<string> ObtenerTokenEncoladoAsync(IServiceProvider servicios, string destinatario)
     {
         var db = servicios.GetRequiredService<AssayLabDbContext>();
-        var correo = await db.CorreosSalida.OrderByDescending(x => x.CreadoEn).FirstAsync();
+        var correo = await db.CorreosSalida
+            .Where(x => x.Destinatario == destinatario)
+            .OrderByDescending(x => x.CreadoEn)
+            .FirstAsync();
         var contenido = servicios.GetRequiredService<ServicioBandejaCorreo>().Desproteger(correo).CuerpoTexto;
         const string marcador = "token=";
         var inicio = contenido.IndexOf(marcador, StringComparison.Ordinal);

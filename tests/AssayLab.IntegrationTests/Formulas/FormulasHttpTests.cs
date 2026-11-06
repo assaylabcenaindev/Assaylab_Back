@@ -53,11 +53,11 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
             Assert.Equal("33.33", json.RootElement.GetProperty("resultado").GetString());
             Assert.False(json.RootElement.TryGetProperty("esPrototipo", out _));
         }
-        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync($"/api/v1/formulas/{v1.Id}/activar", null)).StatusCode);
+        await PublicarFormulaAsync(cliente, v1.Id);
 
         var v2 = await CrearFormulaAsync(cliente, analisisId, "ROUND((masa_inicial-masa_final)/masa_inicial*100, 1)");
         Assert.Equal(2, v2.NumeroVersion);
-        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync($"/api/v1/formulas/{v2.Id}/activar", null)).StatusCode);
+        await PublicarFormulaAsync(cliente, v2.Id);
 
         var listado = await cliente.GetFromJsonAsync<FormulaDto[]>($"/api/v1/formulas?analisisId={analisisId}");
         Assert.Equal(2, listado!.Length);
@@ -121,6 +121,16 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         return (await respuesta.Content.ReadFromJsonAsync<FormulaDto>())!;
     }
 
+    private static async Task PublicarFormulaAsync(HttpClient cliente, Guid formulaId)
+    {
+        Assert.Equal(HttpStatusCode.OK,
+            (await cliente.PostAsync($"/api/v1/formulas/{formulaId}/validar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await cliente.PostAsync($"/api/v1/formulas/{formulaId}/aprobar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await cliente.PostAsync($"/api/v1/formulas/{formulaId}/activar", null)).StatusCode);
+    }
+
     private static object Definicion(Guid analisisId, string expresion) => new
     {
         analisisId,
@@ -131,6 +141,20 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         {
             new { nombre = "masa_inicial", etiqueta = "Masa inicial", unidad = "g", tipo = "decimal" },
             new { nombre = "masa_final", etiqueta = "Masa final", unidad = "g", tipo = "decimal" },
+        },
+        casosPrueba = new[]
+        {
+            new
+            {
+                nombre = "Caso sintético",
+                valores = new Dictionary<string, string>
+                {
+                    ["masa_inicial"] = "3",
+                    ["masa_final"] = "2",
+                },
+                resultadoEsperado = 33.33m,
+                tolerancia = 0.1m,
+            },
         },
     };
 
