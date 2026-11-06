@@ -5,7 +5,7 @@
     {
       "tarea": "T-011, T-012, T-013, T-014, T-021, T-024, T-026",
       "jira": "GS-6, GS-7, GS-8, GS-14, GS-15, GS-17, GS-18, GS-61",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "flujo-solicitud-cotizacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261106T1449Z-flujo-solicitud-cotizacion",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:solicitudes", "CONTRATO:cotizaciones", "CONTRATO:portal", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-11-06T14:49:48Z",
-      "ultima_actividad_utc": "2026-11-06T14:49:48Z",
-      "cerrada_utc": null,
-      "nota": "Reserva publicada antes de editar. Jira no se modifica; main permanece intocable."
+      "ultima_actividad_utc": "2026-11-06T16:26:59Z",
+      "cerrada_utc": "2026-11-06T16:26:59Z",
+      "nota": "Flujo publicado en BE@7b10840 + FE@2500bed: revisión del cliente antes de cotizar, solicitudes aprobadas como única fuente de cotización, seguimiento comercial por estado y navegación Angular sin recarga completa. Main y Jira no se modificaron."
     },
     {
       "tarea": "T-000, T-042, T-050, T-052",

@@ -4,6 +4,8 @@
 
 ## Integración publicada y estado operativo confirmado — 2026-11-06
 
+El flujo comercial más reciente quedó publicado en `BE@7b10840 + FE@2500bed`: la solicitud requiere decisión del cliente antes de cotizar, las correcciones conservan observaciones, solo lo aprobado llega a generación de cotización y el seguimiento clasifica respuesta, pago, rechazo y baja. La navegación entre las dos vistas de cotización ya no fuerza una recarga completa. La evidencia está en [`../evidencias/T-014/flujo-revision-solicitud-20261106.md`](../evidencias/T-014/flujo-revision-solicitud-20261106.md).
+
 El cierre local quedó confirmado en `BE@066e5b2 + FE@34a41ef`, ambos sobre `developer`. La entrega incorpora fórmulas versionadas completas, captura universal de solicitudes y resultados, reconstrucción separada de procesos históricos, firma y sello independientes para informes finales, plantillas HTML diferenciadas para recuperación/configuración de usuario, navegación comercial consolidada, feedback global y un dashboard responsive con recursos institucionales legibles.
 
 Controles ejecutados antes de publicar: Front restaurado con `npm ci`, control preventivo aprobado, auditoría de dependencias de ejecución con 0 vulnerabilidades, build aprobado y 145/145 pruebas aprobadas. Back restaurado en modo bloqueado, build con 0 advertencias/0 errores y 68/68 pruebas unitarias aprobadas.

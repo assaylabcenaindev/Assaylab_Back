@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-06 — T-011 / T-012 / T-013 / T-014 — REVISIÓN DE SOLICITUD Y SEGUIMIENTO COMERCIAL
+
+- Par publicado: `BE@7b10840 + FE@2500bed` en `developer`; `main` no intervino.
+- Resultado: el cliente puede aprobar, solicitar correcciones con observaciones o rechazar la solicitud; solo las solicitudes aprobadas ingresan a generación de cotización.
+- La bandeja de seguimiento distingue espera de respuesta, espera de pago, pagada, rechazada y baja. El cambio entre pestañas usa enrutamiento Angular y conserva la estructura visible durante la consulta.
+- Verificación: Back build sin advertencias/errores y 71/71 pruebas unitarias; Front build, control preventivo, auditoría de dependencias de ejecución sin vulnerabilidades y 146/146 pruebas.
+- La migración del flujo fue aplicada y verificada en Supabase durante la sesión de implementación. Jira no fue modificado.
+- Evidencia: [`../evidencias/T-014/flujo-revision-solicitud-20261106.md`](../evidencias/T-014/flujo-revision-solicitud-20261106.md).
+
 ## 2026-11-06 — T-000 / T-042 / T-050 / T-052 — INTEGRACIÓN PUBLICADA Y ESTADO OPERATIVO CONFIRMADO
 
 - Par de código: `BE@066e5b2 + FE@34a41ef`, confirmado directamente en `developer`; `main` no intervino.
