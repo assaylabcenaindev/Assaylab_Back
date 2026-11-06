@@ -2,6 +2,14 @@
 
 > **Estado verificado el 2026-10-28.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
+## Actualización de integración del 2026-11-06
+
+El cierre local quedó confirmado en `BE@066e5b2 + FE@34a41ef`, ambos sobre `developer`. La entrega incorpora fórmulas versionadas completas, captura universal de solicitudes y resultados, reconstrucción separada de procesos históricos, firma y sello independientes para informes finales, plantillas HTML diferenciadas para recuperación/configuración de usuario, navegación comercial consolidada, feedback global y un dashboard responsive con recursos institucionales legibles.
+
+Controles ejecutados antes de publicar: Front restaurado con `npm ci`, control preventivo aprobado, auditoría de dependencias de ejecución con 0 vulnerabilidades, build aprobado y 145/145 pruebas aprobadas. Back restaurado en modo bloqueado, build con 0 advertencias/0 errores y 68/68 pruebas unitarias aprobadas. La suite de integración PostgreSQL no se declara aprobada en este cierre porque su arnés automatizado actual depende de Testcontainers; no se modificó la infraestructura del proyecto ni se aplicaron migraciones o cambios de datos en Supabase. El verificador de formato dejó pendiente normalizar espacios y finales de línea en fuentes/migraciones antes de una puerta de calidad estricta.
+
+Siguen pendientes: aplicar y verificar las migraciones nuevas en Supabase mediante la credencial introducida de forma oculta por el usuario; recorrer los flujos autenticados contra la API real; comprobar entrega real por Brevo; cotejar y aceptar institucionalmente fórmulas, firma, sello y formato final; y ejecutar la regresión PostgreSQL en un entorno de pruebas compatible. Jira no fue accesible desde esta sesión y no se alteraron estados, fechas, estimaciones ni sprints. Detalle en [`../evidencias/T-000/cierre-integrado-2026-11-06.md`](../evidencias/T-000/cierre-integrado-2026-11-06.md).
+
 ## Verificación operativa del 2026-10-28
 
 El control de transcripciones históricas se reforzó en `BE@4637796 + FE@5c4cb86`: editar una fila o las observaciones obliga a repetir el cotejo; el servidor no acepta confirmar filas sin parámetro o valor. El contrato OpenAPI se actualizó en `BE@c4752e1`. La QA backend `40907060309` aprobó 64 pruebas unitarias y 86 de integración PostgreSQL; la QA frontend `40740954131` aprobó. Esto no valida por sí mismo las 86 filas históricas ni altera sus datos en Supabase.
