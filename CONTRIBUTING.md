@@ -19,7 +19,11 @@ Toda contribución se realiza directamente en `developer`. No usar `main`, `deve
 6. Antes del push, hacer `git fetch origin`, comprobar que `git rev-parse origin/developer` siga siendo la base esperada y validar que el árbol esté limpio.
 7. Publicar con `git push origin developer`. Nunca forzar ni reescribir commits publicados.
 8. QA revisa ese SHA desde un checkout limpio/detached. Los defectos se corrigen con commits posteriores en `developer`.
-9. Con evidencia suficiente, actualizar reserva, documentación y Jira. No cerrar por maquetas, mocks o regresiones que no cubran los criterios.
+9. Esperar y comprobar los workflows requeridos para el SHA publicado. Un workflow verde cubre únicamente los controles que ejecutó.
+10. Desplegar ese SHA al entorno autorizado y ejecutar la verificación posterior. Si no existe VPS/staging autorizado o falta una dependencia externa, registrar `PENDIENTE_DESPLIEGUE` con causa, responsable y evidencia faltante; no sustituirlo con `localhost`.
+11. Actualizar evidencia, estado, reserva, documentación y Jira con el resultado real. No cerrar por maquetas, mocks, CI parcial o regresiones que no cubran los criterios.
+
+La Definition of Done, estados y evidencia mínima obligatoria están en [`docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md`](docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md).
 
 Ejemplo:
 

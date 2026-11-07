@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: **PROPUESTA** basada en S03 (alternativa 2 seleccionada, C4 N2), R-FE y S01. Decisión D-02 en `DECISIONES_Y_BLOQUEOS.md`. Cualquier cambio de estilo arquitectónico requiere una decisión nueva con evidencia, alternativas e impacto.
+Estado: **IMPLEMENTADA Y EVOLUTIVA**. El monolito modular, Angular 20, PostgreSQL y SMTP genérico están integrados; la infraestructura remota continúa pendiente. Decisiones vigentes en `DECISIONES_Y_BLOQUEOS.md`. Cualquier cambio de estilo arquitectónico requiere una decisión nueva con evidencia, alternativas e impacto.
 
 Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10.0.401 verificado. El frontend se mantiene en Angular 20, conforme a la documentación académica y D-30 vigente. Activación de clientes mediante enlace de un solo uso (D-17), no envío de contraseña. Las tablas siguientes conservan línea base/modelo propuesto: los campos de credenciales se adaptarán a activación en T-002/T-021, sin inventar que estén implementados. PostgreSQL/EF continúan en T-001b. Consulte ESTADO_PROYECTO para implementación actual.
 
@@ -21,19 +21,19 @@ Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10
 | Runtime FE (build) | Node.js | Rango declarado por `engines`; `.nvmrc` 22.14.0 | R-FE, compatibilidad oficial Angular 20 | Confirmar `npm ci` con la versión fijada en el SHA integrado. |
 | Pruebas FE | Karma + Jasmine | 6.4 / 5.9 | R-FE | E2E: Playwright (propuesta, T-016). |
 | Backend | .NET / ASP.NET Core | 10.0; SDK 10.0.401 fijado por `global.json` | S03, S04, S05; T-001a | Verificado en EQUIPO-01; comprobar al incorporar EQUIPO-02 y en CI. |
-| ORM | Entity Framework Core + Npgsql | 10.x | S03 ("EF Core") | Confirmar versión de Npgsql compatible en T-001b. |
+| ORM | Entity Framework Core + Npgsql | 10.x | S03 ("EF Core"); implementación | Verificado en el proyecto y CI. |
 | Identidad | ASP.NET Core Identity + JWT Bearer | .NET 10 | S03, S05 | — |
-| Base de datos | PostgreSQL | Propuesta: 17 (a confirmar) | S01, S03 | Confirmar versión soportada por Npgsql 10 y disponible en la imagen oficial; registrar en T-001b. |
+| Base de datos | PostgreSQL | 17 | S01, S03; D-36 | Supabase solo como PostgreSQL administrado temporal; migración a PostgreSQL 17 nativo en VPS pendiente. |
 | Pruebas BE | xUnit + Testcontainers (PostgreSQL real) | — | Propuesta | T-001a/T-001b. |
 | PDF | QuestPDF + configuración JSON versionada | 2026.9.1 | ADR-0001 / D-23 | Prototipo T-023; formato oficial pendiente de la empresa. |
 | QR | Biblioteca QR para .NET | — | S03 GS-40 | Elegir en T-050. |
-| Correo | Amazon SES (API v2 o SMTP) | — | S01, S04 diap.14 | Región y modo (API/SMTP) en T-051. |
-| Proxy | Nginx | — | S03 §2, S05 | Fase final. |
-| Contenedores | Docker + Docker Compose | — | S03, S01 §14 | Fase final. |
+| Correo | MailKit + SMTP; Brevo actual; Zoho Mail para buzón corporativo futuro | configurable | implementación, confirmación del usuario 2026-11-06; D-03 | Cuenta Brevo definitiva, Zoho Mail y autenticación DNS en T-051/T-056. |
+| Proxy | Nginx | — | S03 §2, S05 | Fase final en VPS. |
+| Ejecución VPS | `systemd` + publicación .NET + SPA estática | — | D-38; instrucción 2026-11-06 | Docker no es requisito operativo. |
 | CI | GitHub Actions | — | S03 §5.6 | T-001c, T-005. |
 | Servidor | VPS OVH Linux | Plan no definido (D-22) | S01 | — |
 
-## 3. C4 Nivel 2 — Contenedores (objetivo final)
+## 3. C4 Nivel 2 — Componentes de ejecución (objetivo final)
 
 ```
 [Cliente externo]  [Personal Assaylab: ADMIN, SECRETARIA, ANALISTA, DIRECCION_TECNICA, AUDITOR]
@@ -47,13 +47,13 @@ Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10
                                    - worker de bandeja de salida (BackgroundService)
                                    - renderizado PDF/QR
                                         |                 \
-                                  [Volumen de archivos]   HTTPS ---> [Amazon SES] ---> correo del cliente
+                                  [Volumen de archivos]   SMTP/TLS -> [Brevo] ------> correo del cliente
                                   (PDF emitidos, firmas,
                                    adjuntos, plantillas)
 [Respaldo] -> copia lógica de PostgreSQL + volumen de archivos -> almacenamiento externo
 ```
 
-Un conjunto por entorno (staging y producción) con redes, bases, usuarios, volúmenes y secretos distintos (REQ-OPS-02). Solo Nginx expone puertos (80/443). PostgreSQL no se publica fuera de la red interna.
+Un conjunto por entorno (staging y producción) con bases, usuarios, directorios y secretos distintos (REQ-OPS-02). Solo Nginx expone puertos (80/443). PostgreSQL escucha únicamente en la interfaz/red necesaria y no se publica a Internet.
 
 ## 4. C4 Nivel 3 — Módulos del backend
 
@@ -66,7 +66,7 @@ Assaylab_Back/
   src/
     AssayLab.Domain/            entidades, value objects, reglas y máquinas de estado (sin dependencias)
     AssayLab.Application/       casos de uso por módulo, puertos (interfaces), DTO, validación
-    AssayLab.Infrastructure/    EF Core + Npgsql, migraciones, SES, almacenamiento, PDF, QR, reloj, numeración
+    AssayLab.Infrastructure/    EF Core + Npgsql, migraciones, SMTP, almacenamiento, PDF, QR, reloj, numeración
     AssayLab.Api/               host ASP.NET Core, endpoints, autenticación/autorización, OpenAPI, ProblemDetails
   tests/
     AssayLab.UnitTests/
@@ -211,27 +211,27 @@ El QR contiene una URL con un token opaco no adivinable (`qr_token`) que lleva a
 
 ## 11. Procesos en segundo plano
 
-- `BackgroundService` que procesa `correo_salida`: toma lotes con `FOR UPDATE SKIP LOCKED`, envía por SES, marca `ENVIADO` o reprograma con retroceso exponencial; tras N intentos queda `FALLIDO` y genera notificación interna (REQ-NOT-02).
-- Rebotes y quejas de SES: vía notificaciones SNS a un endpoint firmado o revisión manual (decisión en T-051).
+- `BackgroundService` que procesa `correo_salida`: toma lotes con `FOR UPDATE SKIP LOCKED`, entrega mediante `IProveedorCorreo` (SMTP/Brevo en el entorno actual), marca `ENVIADO` o reprograma con retroceso exponencial; tras N intentos queda `FALLIDO` y genera notificación interna (REQ-NOT-02).
+- Rebotes, bloqueos y quejas: revisión en Brevo y procedimiento documentado; automatización por webhook/API se evalúa en T-051 sin acoplar los casos de uso al proveedor.
 - Sin colas externas en el MVP.
 
 ## 12. Auditoría y observabilidad
 
 - `auditoria_evento` escrito por un interceptor de `SaveChanges` para entidades auditables y por los casos de uso para acciones de negocio (aprobar, emitir, firmar, enviar, consultar documento). El usuario de base de datos de la aplicación no tiene `UPDATE`/`DELETE` sobre esa tabla.
 - Logs estructurados JSON a stdout con id de correlación; separados de la auditoría funcional (S06 p.9).
-- `/health/live` y `/health/ready` (base de datos, volumen, SES opcional).
-- Alertas mínimas en la fase final: contenedor caído, disco > 80 %, respaldo fallido, correos fallidos.
+- `/health/live` y `/health/ready` (base de datos y dependencias críticas; el proveedor SMTP se valida con un smoke test controlado, no enviando desde readiness).
+- Alertas mínimas en la fase final: servicio caído, disco > 80 %, respaldo fallido y correos fallidos.
 
 ## 13. Configuración por entorno y secretos
 
 | Entorno | Backend | Frontend | Base | Correo |
 |---|---|---|---|---|
-| Development | `appsettings.Development.json` + `dotnet user-secrets` | `environment.development.ts` (`http://localhost:5000`) | PostgreSQL local (Testcontainers o contenedor de desarrollo) | Proveedor "archivo/consola" (no envía) |
-| Staging | Variables de entorno del proyecto Compose de staging | build `staging` con `/api` | Base y usuario propios de staging | SES con destinatarios de prueba o sandbox |
-| Production | Variables de entorno del proyecto Compose de producción | build `production` | Base y usuario propios | SES producción |
+| Development | `appsettings.Development.json` + `dotnet user-secrets` | proxy local desde `http://127.0.0.1:4600` | PostgreSQL en Supabase; Testcontainers opcional para pruebas | Archivo local o Brevo con lista permitida |
+| Staging | Gestor de secretos del entorno | build `staging` con `/api` | PostgreSQL 17 y usuario propios | Brevo definitivo con lista de destinatarios permitidos |
+| Production | Gestor de secretos del entorno | build `production` | PostgreSQL 17 y usuario propios | Brevo definitivo con dominio/remitente autenticados |
 
-Secretos (cadenas de conexión, clave de firma JWT, credenciales SES, token Jira) nunca en archivos versionados; `.env.example` sin valores. Los agentes no imprimen secretos en logs, commits, Jira ni respuestas.
+Secretos (cadenas de conexión, firma JWT, clave SMTP de Brevo, DNS, VPS y token Jira) nunca en archivos versionados; `.env.example` sin valores. En local se usa `.NET User Secrets` de `AssayLab.Api.csproj`; los agentes no imprimen secretos en logs, commits, Jira ni respuestas.
 
 ## 14. Pruebas y entrega
 
-Ver `PLAN_PRUEBAS.md` (niveles y evidencias) y `PLAN_MAESTRO_IMPLEMENTACION.md` §6 (fase final: contenedores, staging, producción autorizada).
+Ver `PLAN_PRUEBAS.md` (niveles y evidencias), `../operaciones/CICLO_CAMBIO_DESPLIEGUE.md` y `PLAN_MAESTRO_IMPLEMENTACION.md` §6 (staging, respaldo, reversión y producción autorizada).

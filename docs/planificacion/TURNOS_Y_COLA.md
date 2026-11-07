@@ -27,4 +27,4 @@ Punto de continuidad al 2026-10-21: T-034 y R3 están completadas; el bloque Lab
 
 ## Selección y bloqueo
 
-Una tarea está lista cuando sus dependencias técnicas están integradas, tiene criterios verificables y no existe otra reserva activa sobre el repositorio o recurso. Si faltan precios, fórmulas, formatos, dominio, VPS, AWS o aprobación humana, se registra la dependencia concreta y se continúa con datos sintéticos/prototipos sin declararlos oficiales.
+Una tarea está lista cuando sus dependencias técnicas están integradas, tiene criterios verificables y no existe otra reserva activa sobre el repositorio o recurso. Si faltan precios, fórmulas, formatos, acceso DNS, VPS, Zoho Mail, cuenta Brevo definitiva o aprobación humana, se registra la dependencia concreta y se continúa con datos sintéticos/prototipos sin declararlos oficiales.

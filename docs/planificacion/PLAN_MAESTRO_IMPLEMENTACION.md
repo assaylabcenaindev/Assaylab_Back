@@ -40,8 +40,8 @@ Detalle: `INVENTARIO_FUENTES.md`.
 ## 4. Decisiones que gobiernan el plan
 
 - Arquitectura vigente: SPA Angular 20 + API monolítica modular .NET 10 + PostgreSQL (D-02, D-30).
-- Correo: Amazon SES para transaccional (D-03); servicio de correo en la VPS sin definir (D-20).
-- Infraestructura final: VPS OVH, Docker Compose, Nginx, staging y producción aislados (S01; D-22).
+- Correo: SMTP genérico con Brevo para transaccional y Zoho Mail para el buzón corporativo (D-03, D-20, D-39).
+- Infraestructura final: VPS Linux, Nginx, servicios sin privilegios, PostgreSQL 17 nativo, staging y producción aislados; Docker no es requisito operativo (D-22, D-38).
 - Fechas y estimaciones de Jira intocables (D-18).
 - Número de orden único por proceso (D-04).
 - Documentos emitidos inmutables; PDF exacto conservado con SHA-256 (ARQUITECTURA §8).
@@ -54,25 +54,25 @@ Detalle: `INVENTARIO_FUENTES.md`.
 | H1 = R1 | S1 (hasta 9 oct) | Acceso por roles, solicitud según formato real, cotización base | T-002, T-003, T-010…T-016 |
 | H2 = R2 | S2 (12–30 oct) | Recotización con versiones, portal del cliente, correo (bandeja de salida), procesos, campana, pago | T-020…T-028 |
 | H3 = R3 | S3 (2–20 nov) | OT automática, bandejas colaborativas, fórmulas versionadas, resultados | T-030…T-034, T-044 |
-| H4 = R4 | S4 (23 nov–11 dic) | Correcciones y cierre técnico, consulta de auditoría, vista previa; dominio/SES en preparación | T-040…T-045, T-056 |
-| H5 = R5 | S5 (14 dic–8 ene) | Informe final con firma y QR, SES real, informes en portal, pruebas finales, documentación | T-050…T-054 |
-| H6 Entrega | S5 | Contenedores, staging OVH, respaldo/restauración, candidata; producción solo con autorización | T-055a…T-055f |
+| H4 = R4 | S4 (23 nov–11 dic) | Correcciones y cierre técnico, consulta de auditoría, vista previa; dominio/correo en preparación | T-040…T-045, T-056 |
+| H5 = R5 | S5 (14 dic–8 ene) | Informe final con firma y QR, Brevo, informes en portal, pruebas finales, documentación | T-050…T-054 |
+| H6 Entrega | S5 | Empaquetado, staging VPS, respaldo/restauración, candidata; producción solo con autorización | T-055a…T-055f |
 
 Cantidades: 7 hitos (H0–H6), 6 épicas existentes, 46 tareas del plan (25 mapeadas a incidencias existentes, 21 como nuevas incidencias sin estimación).
 
 ## 6. Fases de entrega
 
-1. **Desarrollo e integración (S1–S5):** todo trabajo se confirma y publica directamente en `developer` de ambos repos, sin ramas de tarea; `main` queda intocable hasta la promoción final (D-35). Un escritor por repositorio y QA sobre SHAs exactos en checkouts temporales. Configuración reproducible (`global.json`, `.nvmrc`, `.env.example`, PostgreSQL de desarrollo), sin despliegues.
+1. **Desarrollo e integración (S1–S5):** todo trabajo se confirma y publica directamente en `developer` de ambos repos, sin ramas de tarea; `main` queda intocable hasta la promoción final (D-35). Cada cambio actualiza documentación, espera CI y aplica la Definition of Done de D-38.
 2. **Validación funcional (cierre de cada release):** QA por una sesión distinta; regresión según `PLAN_PRUEBAS.md` §4.
-3. **Fase final (tras T-053):** contenerizar (T-055a) → probar contenerizado (T-055b) → staging en OVH con migraciones (T-055c) → respaldo y restauración (T-055d) → regresión completa, reversión y candidata con evidencias (T-055e) → **autorización humana** → promoción y verificación posterior (T-055f). Las pruebas previas a Docker no sustituyen las del entorno final.
+3. **Fase final (tras T-053):** empaquetar para VPS (T-055a) → probar el sistema desplegable (T-055b) → staging con PostgreSQL 17 y migraciones (T-055c) → respaldo y restauración (T-055d) → regresión completa, reversión y candidata con evidencias (T-055e) → **autorización humana** → promoción y verificación posterior (T-055f). Las pruebas locales no sustituyen las del entorno remoto.
 
 ## 7. Infraestructura final prevista (sin especificaciones inventadas)
 
-- Una VPS OVH (plan por definir, D-22) con dos proyectos Compose aislados: `assaylab-staging` y `assaylab-prod`.
-- Por entorno: contenedores nginx, api, postgres (y renderizador PDF si el ADR de T-023 lo exige); red interna propia; base, usuario y contraseña propios; volúmenes `pgdata` y `archivos` propios; secretos propios.
+- Una VPS Linux (proveedor/plan por definir, D-22) con staging y producción aislados.
+- Por entorno: Nginx, API como servicio `systemd` sin privilegios, PostgreSQL 17 con base/roles propios, directorio de archivos privado y secretos propios.
 - Exposición: solo Nginx en 80/443 con TLS; subdominios por entorno (D-21); PostgreSQL no expuesto; SSH por llave.
-- Logs: stdout JSON por contenedor con rotación; auditoría funcional en la base.
-- Monitoreo y alertas mínimas: salud de contenedores, disco, respaldo fallido, correos fallidos.
+- Logs: salida estructurada administrada por `journald`/rotación; auditoría funcional en la base.
+- Monitoreo y alertas mínimas: salud de servicios, disco, respaldo fallido y correos fallidos.
 - Respaldos externos: lógico diario de la base + volumen de archivos, snapshot semanal, verificación mensual de restauración (REQ-OPS-01).
 - "Dividir la VPS" se interpreta como aislamiento lógico de entornos, no como particiones de disco.
 
@@ -81,16 +81,16 @@ Cantidades: 7 hitos (H0–H6), 6 épicas existentes, 46 tareas del plan (25 mape
 | Tema | Plan | Automatizable | Requiere persona |
 |---|---|---|---|
 | Uso | Envío transaccional: credenciales, cotizaciones, vista previa, informe final, recuperación de clave, alertas internas | — | — |
-| Recepción/buzones/relay en VPS | No definido → D-20; no se instala hasta decidir | — | Definir necesidad |
-| Dominio y remitentes | `no-reply@<dominio>` e `informes@<dominio>` (propuesta) | — | Proveer dominio (D-21) |
-| SPF, DKIM, DMARC | Easy DKIM de SES, SPF con `include:amazonses.com` (con MAIL FROM propio), DMARC inicial `p=none` con reportes y endurecimiento posterior | Generar registros y verificarlos | Publicar en DNS |
-| MX | Solo si D-20 define recepción | — | — |
-| Credenciales | Usuario IAM de solo envío restringido a la identidad; secretos por entorno | — | Crear en consola AWS |
+| Recepción/buzones | Zoho Mail; no se instala servidor de correo en la VPS | Verificación DNS | Contratar y administrar Zoho |
+| Dominio y remitentes | `assaylabcenain.com.ec`; direcciones definitivas por confirmar con el laboratorio | Verificar dominio público | Confirmar acceso DNS y buzones |
+| Autenticación | Registros de Zoho para recepción y código Brevo + DKIM + DMARC para envío | Consultar/validar registros | Publicar en DNS |
+| MX | Valores proporcionados por Zoho Mail | Verificar propagación | Publicar en DNS |
+| Credenciales | Clave SMTP Brevo por entorno; no API key ni clave web | — | Crear en Brevo y cargar en secretos |
 | Plantillas | Versionadas (T-022) | Sí | Aprobar textos |
 | Envío asíncrono, reintentos, no duplicados | Bandeja de salida + worker + clave de idempotencia (T-022) | Sí | — |
 | Registro de envíos y errores | `correo_salida` + notificación de fallos | Sí | — |
-| Rebotes y quejas | Eventos SES (SNS) o revisión manual; lista de supresión (T-051) | Parcial | Configurar SNS |
-| Restricciones de SES | Sandbox por defecto → solicitar salida en S4 (T-056) | — | Solicitud a AWS |
+| Rebotes y bloqueos | Revisión Brevo y procedimiento operativo; automatización posterior si aporta valor | Parcial | Configurar cuenta definitiva |
+| Migración de proveedor | Probar cuenta Brevo definitiva y rotar secretos con reversión | Sí, salvo secretos | Autorizar corte |
 | Pruebas vs reales | Staging solo envía a lista permitida o direcciones de prueba | Sí | — |
 | Datos sensibles | Contraseña temporal solo en el primer correo (D-17); informes como adjunto o enlace autenticado; nada en asuntos | Sí | Aprobar D-17 |
 
@@ -128,7 +128,7 @@ Roles, límites, entradas, entregables, evidencias y escalamiento: `PROTOCOLO_MU
 | Sincronización y recuperación entre repos | Herramienta con manifiesto y hashes; detección de copia desactualizada o editada (protocolo §9). |
 | Compatibilidad FE/BE | Par de commits registrado en cada tarea transversal (protocolo §8). |
 | Historial documental | Documentos emitidos inmutables, plantillas versionadas (ARQUITECTURA §8). |
-| Staging vs producción | Aislamiento por proyecto Compose, base, usuario, volúmenes y secretos (§7). |
-| Docker al final | Solo en H6 (T-055a+). |
-| Credenciales | Solo variables de entorno; token expuesto debe revocarse (RK-02). |
+| Staging vs producción | Aislamiento por servicios, base, usuario, directorios y secretos (§7). |
+| Empaquetado final | Publicación .NET, SPA estática, Nginx y `systemd`; Docker no es requisito operativo. |
+| Credenciales | User Secrets en local y gestor de secretos/variables protegidas en servidores; cualquier token expuesto debe revocarse. |
 | `main` protegido | Prohibido sin autorización (protocolo §14; T-055f). |

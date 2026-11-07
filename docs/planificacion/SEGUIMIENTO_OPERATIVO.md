@@ -1,6 +1,6 @@
 # Seguimiento operativo
 
-Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
+Actualizado: 2026-11-06 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jira ni `RESERVAS.json`.
 
 ## Estado verificable
 
@@ -17,25 +17,7 @@ Actualizado: 2026-10-21 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 
 ## Ejecución local recomendada
 
-La ruta reproducible es Docker Compose:
-
-```powershell
-cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Back"
-Copy-Item deploy/.env.example deploy/.env
-notepad deploy/.env
-docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
-docker compose --env-file deploy/.env -f deploy/compose.local.yml ps
-```
-
-Crear una sola vez el primer administrador persistente:
-
-```powershell
-$env:ASSAYLAB_ADMIN_PASSWORD = Read-Host "Clave inicial segura del ADMIN" -MaskInput
-docker compose --env-file deploy/.env -f deploy/compose.local.yml run --rm -e ASSAYLAB_ADMIN_PASSWORD provisioning admin-crear --email admin@assaylab.com --nombre "Administrador AssayLab"
-Remove-Item Env:ASSAYLAB_ADMIN_PASSWORD
-```
-
-Abrir `http://127.0.0.1:8088/login`. La cuenta y su hash permanecen en PostgreSQL; no cambian al reiniciar. No existen contraseñas predeterminadas ni cuentas sembradas repetitivamente.
+La operación vigente ejecuta la API en `http://127.0.0.1:5087` y Angular en `http://127.0.0.1:4600`, conectados a PostgreSQL en Supabase. La cadena de conexión, JWT y SMTP permanecen en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`. Docker es opcional para pruebas aisladas y no se usa como evidencia de despliegue.
 
 Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md` y `../operaciones/POSTGRESQL_PORTABLE.md`.
 
@@ -51,23 +33,25 @@ Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md`
 
 | Orden | Tarea | Condición de salida |
 | --- | --- | --- |
-| 1 | Ejecutar T-041 | Exponer la auditoría capturada con permisos, filtros y evidencia de inmutabilidad. |
-| 2 | Preparar T-042 | Construir vista previa de informe sobre el motor documental; conservar X04 como dependencia externa. |
-| 3 | Preparar T-045 | Definir la regresión R4 sobre cierre, auditoría y vista previa. |
+| 1 | Aprovisionar T-055c | VPS/staging con Nginx, servicios, PostgreSQL 17, TLS y secretos protegidos. |
+| 2 | Ejecutar T-055d | Migrar Supabase y documentos; probar respaldo/restauración y regresión. |
+| 3 | Completar T-056 | Zoho Mail, dominio DNS, cuenta Brevo definitiva y PR-MAIL-03. |
+| 4 | Automatizar el cierre D-38 | Desplegar SHA aprobado, smoke test y reversión; sin destino mantener `PENDIENTE_DESPLIEGUE`. |
 
 ## Bloqueos externos que no paralizan el desarrollo
 
 | Bloqueo | Avance permitido |
 | --- | --- |
 | Formatos, catálogo, precios, métodos y fórmulas oficiales | Datos y plantillas sintéticos, deterministas, versionados y claramente no oficiales. |
-| Dominio y AWS SES | Outbox y proveedor local; adaptador SES queda en T-051/T-056. |
-| VPS | PostgreSQL 17 portable, respaldo lógico, Docker local y checklist de migración. |
+| Acceso DNS, Zoho Mail y Brevo definitivo | Outbox y SMTP actual siguen operativos; T-051/T-056 cierran el corte corporativo. |
+| VPS | Supabase como PostgreSQL temporal, respaldo lógico y checklist de migración. |
 | Firma y autorización final | Permisos y flujo técnico sin fabricar firma ni aprobación. |
-| Contraseña Supabase expuesta | No usarla; rotarla y luego ejecutar la validación compartida de T-007. |
+| Cualquier credencial visible anteriormente | No reutilizarla; rotarla e introducirla únicamente mediante entrada oculta/gestor de secretos. |
 
 ## Reglas de avance
 
 - Trabajar y publicar solo en `developer`; no tocar `main` hasta la promoción final.
+- Actualizar documentación, commit, push, CI y despliegue verificable según `../operaciones/CICLO_CAMBIO_DESPLIEGUE.md`.
 - Conservar Angular 20.
 - No cerrar Jira sin criterios, pruebas y evidencia; tampoco inventar revisión independiente.
 - No poner secretos, contraseñas ni atribuciones de herramientas en Git, Jira o capturas.

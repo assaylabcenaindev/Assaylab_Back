@@ -7,26 +7,25 @@ Documento operativo para clonar, levantar, demostrar y continuar AssayLab. La pl
 - API: .NET 10, ASP.NET Core Identity, Entity Framework Core 10.0.13 y Npgsql.
 - Base: PostgreSQL 17, esquema `assaylab`.
 - SPA: Angular 20.3.x, PrimeNG y TypeScript 5.9.
-- Ejecución reproducible: Docker Compose con PostgreSQL, migrador, API y Nginx.
-- Pruebas: xUnit/Testcontainers, Karma/ChromeHeadless y Playwright para recorridos reales.
+- Ejecución actual: API y SPA locales contra PostgreSQL administrado temporalmente en Supabase; secretos del backend en `.NET User Secrets` de `AssayLab.Api.csproj`.
+- Pruebas: xUnit, integración PostgreSQL opcionalmente aislada con Testcontainers, Karma/ChromeHeadless y Playwright.
 
-Sprint 1 está cerrado técnicamente. Sprint 2 **no está cerrado todavía**: T-020, T-022, T-023, T-028, T-021, T-024, T-025 y T-026 están completas técnicamente; falta la regresión T-027. T-007 mantiene únicamente la validación externa contra Supabase con clave rotada.
+El flujo funcional vigente está integrado en `developer`; Supabase y Brevo fueron confirmados por el usuario. El despliegue remoto continúa pendiente de VPS/staging, PostgreSQL 17 nativo, DNS/TLS, respaldo/restauración y correo corporativo definitivo.
 
 ## 2. Requisitos de una computadora nueva
 
 - Git con identidad humana configurada.
-- Docker Desktop con motor Linux activo.
-- Para ejecución sin contenedores: .NET SDK 10, Node.js 22, npm 10, PowerShell 7 y Chrome.
+- .NET SDK 10, Node.js 22, npm 10, PowerShell 7 y Chrome.
+- Docker Desktop es opcional para la suite aislada de integración; no es necesario para la operación local actual.
 
 ```powershell
 git --version
-docker version
 dotnet --info
 node --version
 npm --version
 ```
 
-`docker version` debe mostrar la sección `Server`.
+Si se ejecutan pruebas Testcontainers, `docker version` debe mostrar la sección `Server`; esto no convierte Docker en infraestructura operativa.
 
 ## 3. Clonar y actualizar
 
@@ -44,9 +43,9 @@ git -C Assaylab_Front config core.hooksPath .githooks
 
 No crear ramas de tarea ni hacer `push --force`.
 
-## 4. Opción recomendada: todo con Docker
+## 4. Opción aislada de QA con Docker (no es la ruta actual)
 
-Desde el backend:
+Este conjunto se conserva para pruebas reproducibles con una base temporal. No se usa para la operación cotidiana, no reemplaza Supabase y no acredita un despliegue. Desde el backend:
 
 ```powershell
 cd "D:\noveno semestre\Proyecto Capstone\Assaylab_Back"
@@ -89,7 +88,7 @@ docker compose --env-file deploy/.env -f deploy/compose.local.yml start
 
 No ejecutar `down -v` sobre una base que se desea conservar.
 
-## 5. Opción para desarrollo: API y Angular por separado
+## 5. Ruta actual de desarrollo: API y Angular por separado
 
 Backend:
 
@@ -100,7 +99,7 @@ $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet run --project src/AssayLab.Api --launch-profile http
 ```
 
-El script, pese a su nombre histórico, no crea cuentas locales por rol: guarda conexión/JWT en `user-secrets`, ejecuta el migrador y aprovisiona un ADMIN persistente.
+El script, pese a su nombre histórico, no crea cuentas locales por rol: solicita valores de forma oculta, guarda conexión/JWT en `user-secrets` de `AssayLab.Api.csproj`, ejecuta el migrador y aprovisiona un ADMIN persistente. No reutilizar ninguna clave que haya aparecido en chats, capturas o texto visible.
 
 Frontend, en otra terminal:
 
@@ -160,7 +159,7 @@ El `npm audit` completo conserva avisos de Karma/Chokidar/Braces exclusivos del 
 
 ## 8. Supabase temporal y futura VPS
 
-Supabase se usa solo como PostgreSQL compartido. Antes de conectarlo se debe rotar la contraseña que fue expuesta. No se reutiliza ni se documenta.
+Supabase se usa solo como PostgreSQL compartido y las migraciones vigentes fueron confirmadas por el usuario. No se reutilizan claves visibles en mensajes o capturas; cualquier credencial expuesta debe rotarse y nunca documentarse.
 
 La migración posterior a VPS no exige reescribir la aplicación:
 
@@ -175,19 +174,17 @@ La migración posterior a VPS no exige reescribir la aplicación:
 
 Procedimiento completo: [`operaciones/POSTGRESQL_PORTABLE.md`](operaciones/POSTGRESQL_PORTABLE.md).
 
-Para probar correo sin envío externo, activar SMTP con destinatarios de prueba o cambiar después a un proveedor corporativo, seguir [`operaciones/CORREO_SMTP.md`](operaciones/CORREO_SMTP.md). El proveedor predeterminado conserva los mensajes como archivos locales; la entrega real requiere dominio, remitente y credenciales SMTP verificados.
+Para probar correo sin envío externo, usar archivo local o SMTP con destinatarios permitidos. Brevo es el proveedor comprobado; la cuenta definitiva se configurará después de crear Zoho Mail y autenticar `assaylabcenain.com.ec`. Seguir [`operaciones/CORREO_SMTP.md`](operaciones/CORREO_SMTP.md).
 
 ## 9. Estado funcional por grupo
 
 | Grupo | Estado comprobado | Pendiente principal |
 | --- | --- | --- |
 | Sprint 1 / R1 | cerrado técnicamente | insumos y aceptación oficial no alteran el cierre técnico |
-| T-007 PostgreSQL portable | implementación y QA local completas | repetir contra Supabase después de rotar la clave |
-| T-008 UX | completada en `FE@d8acfac`; build, 70 pruebas, navegador y QA independiente aprobados | seguimiento de avisos dev no bloqueantes |
-| Sprint 2 comercial | parcial | flujo funcional hasta pago administrativo completo; falta T-027 E2E y cierre de release |
-| Laboratorio | pendiente | OT, fórmulas versionadas, bandejas y resultados |
-| Informe final | pendiente | vista previa, aprobación, firma, QR, emisión y descarga cliente |
-| Servicios externos | pendiente | AWS SES, dominio, VPS, TLS, respaldos y autorización de producción |
+| T-007 PostgreSQL portable | Supabase validado como PostgreSQL administrado temporal | migrar y restaurar en PostgreSQL 17 nativo de staging |
+| Flujo funcional | integrado en `developer`; recorridos y migraciones confirmados por el usuario | mantener regresión por cada cambio |
+| Correo | Brevo actual comprobado; SMTP genérico implementado | Zoho Mail, cuenta Brevo definitiva, DNS y prueba de staging |
+| Servicios externos | pendiente de despliegue remoto | VPS, TLS, PostgreSQL nativo, respaldos, reversión y autorización de producción |
 
 Jira conserva sus fechas, estimaciones y sprints originales. Un elemento se marca Done únicamente cuando sus criterios y pruebas están completos; una subtarea técnica no cierra por sí sola la historia agrupadora.
 
@@ -201,3 +198,5 @@ Jira conserva sus fechas, estimaciones y sprints originales. Un elemento se marc
 - Decisiones/bloqueos: `docs/planificacion/DECISIONES_Y_BLOQUEOS.md`
 
 Cada entrega registra comandos, resultado, SHA backend/frontend, limitaciones y revisión independiente. No se modifica todavía el Word académico; estas evidencias alimentarán implementación, pruebas, resultados, conclusiones y anexos cuando el producto esté listo.
+
+La política obligatoria de documentación, commit, push, CI y despliegue está en [`operaciones/CICLO_CAMBIO_DESPLIEGUE.md`](operaciones/CICLO_CAMBIO_DESPLIEGUE.md).

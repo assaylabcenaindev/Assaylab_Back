@@ -19,7 +19,7 @@ Al 2026-09-29 UTC todas las pruebas de §6 están `DEFINIDA`. Única ejecución 
 | UF — Unitaria FE | Karma + Jasmine | Servicios, guardas por rol, formularios y validaciones | Cada cambio FE; pre-merge |
 | E — Extremo a extremo | Playwright (propuesta) contra BE + FE + PostgreSQL | Flujos de usuario completos | Cierre de cada release (MVP n) y regresión completa |
 | M — Manual guiada | Guion + capturas | Usabilidad, documentos PDF, correos reales, compatibilidad de navegadores | Cierre de release y UAT |
-| O — Operación | Scripts + guion | Contenedores, persistencia, respaldo/restauración, reversión | Solo fase final (T-055*) |
+| O — Operación | Scripts + guion | Servicios VPS, persistencia, respaldo/restauración y reversión | Solo fase final (T-055*) |
 
 ## 3. Línea base registrada
 
@@ -98,7 +98,7 @@ Nivel: ver §2. Todas `DEFINIDA`.
 | PR-NOT-01 | A, UF | Cada evento de D-26 | Notificación al rol/usuario correcto; marcar leída |
 | PR-MAIL-01 | I | Worker de bandeja de salida con proveedor falso | Envío único por clave de idempotencia |
 | PR-MAIL-02 | I | Proveedor falla N veces | Reintentos con retroceso; `FALLIDO` + notificación; reintento manual posible |
-| PR-MAIL-03 | M | Envío real por SES en staging | SPF/DKIM/DMARC `pass` en cabeceras del correo recibido |
+| PR-MAIL-03 | M | Envío real por Brevo en staging desde el remitente corporativo | Dominio autenticado; DKIM/DMARC válidos en cabeceras; recepción y trazabilidad comprobadas sin enviar a clientes reales |
 
 ### Pago y órdenes de trabajo
 | ID | Nivel | Caso | Resultado esperado |

@@ -2,13 +2,13 @@
 
 API del Sistema Integral de Gestión de Laboratorio AssayLab. La solución usa .NET 10 y una arquitectura monolítica modular con dependencias dirigidas hacia el dominio.
 
-Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCION_Y_ESTADO.md). Incluye clonación, PostgreSQL, secretos locales, arranque coordinado API + Angular 20, pruebas, módulos pendientes y Definition of Done.
+Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCION_Y_ESTADO.md). La arquitectura vigente y la Definition of Done están en [`docs/operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md`](docs/operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md) y [`docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md`](docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md).
 
 ## Requisitos
 
 - SDK .NET 10.0.401 o una revisión posterior de la misma feature band, según `global.json`.
 - Git con `core.hooksPath` configurado en `.githooks`.
-- Docker con motor Linux operativo para las pruebas de integración (PostgreSQL real).
+- Docker con motor Linux es opcional para ejecutar la suite de integración aislada; no forma parte de la operación local actual ni equivale a un despliegue.
 - PostgreSQL 17 para desarrollo; EF Core 10.0.13 y Npgsql EF 10.0.3 están fijados en el proyecto.
 
 Comprueba el SDK activo:
@@ -64,19 +64,19 @@ tests/
   AssayLab.IntegrationTests/ PostgreSQL real, migraciones, HTTP, UTC y concurrencia.
 ```
 
-La persistencia PostgreSQL y la identidad están disponibles; las entidades de negocio pertenecen a tareas posteriores. El contenedor de pruebas no es un despliegue del producto.
+La persistencia PostgreSQL, la identidad y los módulos de negocio están implementados. El entorno compartido actual usa Supabase únicamente como PostgreSQL administrado; no usa Supabase Auth, Storage, Realtime ni Data API. Un contenedor de pruebas o una ejecución local no es un despliegue del producto.
 
 ## Identidad persistente
 
 La API no contiene cuentas ni claves predeterminadas y no crea usuarios al arrancar. Los roles se aplican con `AssayLab.DatabaseMigrator`; el primer ADMIN se crea una sola vez con `AssayLab.Provisioning`. Si la cuenta ya existe, el aprovisionador se detiene sin cambiar su contraseña. Las cuentas y hashes viven en PostgreSQL y son los mismos al reiniciar o usar otra computadora contra la misma base.
 
-La ruta recomendada para ejecutar PostgreSQL, migraciones, API y Angular es Docker Compose. Consultar [`docs/operaciones/POSTGRESQL_PORTABLE.md`](docs/operaciones/POSTGRESQL_PORTABLE.md) para el arranque completo, Supabase temporal, aprovisionamiento, respaldo y transición a VPS.
+La ruta operativa actual ejecuta la API y Angular localmente contra PostgreSQL en Supabase, con la conexión guardada en `.NET User Secrets` para `src/AssayLab.Api/AssayLab.Api.csproj`. Consultar [`docs/operaciones/POSTGRESQL_PORTABLE.md`](docs/operaciones/POSTGRESQL_PORTABLE.md) para Supabase temporal, aprovisionamiento, respaldo y transición a PostgreSQL 17 nativo en VPS. Docker queda disponible para pruebas aisladas y la futura fase de infraestructura, no como requisito del arranque cotidiano.
 
 `POST /api/v1/auth/recuperar` y `POST /api/v1/auth/restablecer` mantienen una respuesta genérica de aceptación para no filtrar cuentas. La recuperación genera un enlace de un solo uso, guarda únicamente su hash y encola el mensaje de forma transaccional. La activación del portal permanece en T-021.
 
-## Correo local de desarrollo
+## Correo transaccional
 
-El mecanismo de salida está disponible para desarrollo, pero no envía mensajes reales. El worker guarda archivos `.eml` fuera del repositorio en `%LOCALAPPDATA%\AssayLab\correo-salida` y solo acepta direcciones configuradas explícitamente en una lista permitida. No registrar direcciones personales, enlaces ni tokens en Git, Jira o capturas.
+El mecanismo usa una bandeja de salida transaccional y un adaptador SMTP genérico. Para pruebas sin proveedor puede guardar `.eml` fuera del repositorio en `%LOCALAPPDATA%\AssayLab\correo-salida`; el entorno actual también ha comprobado Brevo por SMTP. En desarrollo y staging solo acepta destinatarios permitidos. No registrar direcciones personales, enlaces, claves SMTP ni tokens en Git, Jira o capturas.
 
 Para habilitar una cuenta sintética de demostración, configurar únicamente en `user-secrets`:
 
@@ -84,7 +84,7 @@ Para habilitar una cuenta sintética de demostración, configurar únicamente en
 dotnet user-secrets set "Correo:Desarrollo:DestinatariosPermitidos:0" "admin@assaylab.local" --project src/AssayLab.Api
 ```
 
-El directorio predeterminado es privado y queda fuera de Git. Si se necesita una ubicación temporal distinta, definir `Correo:Desarrollo:DirectorioSalida` también en `user-secrets`. Fuera de `Development` y `Testing`, el proveedor local se niega a escribir; Amazon SES continúa pendiente de T-051.
+El directorio predeterminado es privado y queda fuera de Git. Si se necesita una ubicación temporal distinta, definir `Correo:Desarrollo:DirectorioSalida` también en `user-secrets`. Fuera de `Development` y `Testing`, el proveedor local se niega a escribir. La meta productiva es una cuenta Brevo definitiva con remitente del dominio corporativo y buzón en Zoho Mail; consultar [`docs/operaciones/CORREO_SMTP.md`](docs/operaciones/CORREO_SMTP.md).
 
 ## Documentos PDF de cotización
 
@@ -102,24 +102,15 @@ Antes de cambiar el motor o usarlo comercialmente, revisar [`docs/adr/0001-motor
 
 ## PostgreSQL, migraciones y administrador inicial
 
-Docker Desktop debe mostrar `Server` en `docker version`. Las pruebas usan PostgreSQL 17 efímero con Testcontainers; el entorno manual recomendado usa `deploy/compose.local.yml` y separa las identidades de propietario, migrador y aplicación.
+El entorno compartido usa PostgreSQL en Supabase mediante Npgsql. La conexión y claves se guardan en `.NET User Secrets`; las migraciones se aplican con `AssayLab.DatabaseMigrator` y el primer ADMIN se aprovisiona con `AssayLab.Provisioning`, solicitando la clave de forma oculta. El ADMIN debe cambiarla en el primer acceso y crear cuentas individuales para los demás roles. No existe `admin/admin`, no se regeneran claves y no se guardan contraseñas en Git.
 
-```powershell
-Copy-Item deploy/.env.example deploy/.env
-notepad deploy/.env
-docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
-$env:ASSAYLAB_ADMIN_PASSWORD = Read-Host "Clave inicial segura" -MaskInput
-docker compose --env-file deploy/.env -f deploy/compose.local.yml run --rm -e ASSAYLAB_ADMIN_PASSWORD provisioning admin-crear --email admin@assaylab.com --nombre "Administrador AssayLab"
-Remove-Item Env:ASSAYLAB_ADMIN_PASSWORD
-```
-
-Abrir `http://127.0.0.1:8088/login`. El ADMIN debe cambiar su clave en el primer acceso y luego crear cuentas individuales para los demás roles desde la interfaz. No existe `admin/admin`, no se regeneran claves y no se guardan contraseñas en Git.
+Docker/Testcontainers queda disponible exclusivamente para pruebas aisladas contra PostgreSQL 17 efímero. No es la ruta operativa actual ni un sustituto de la futura validación en VPS.
 
 Para ejecución directa, `scripts/configurar-usuarios-locales.ps1` conserva su nombre por compatibilidad, pero ahora configura conexión/JWT, ejecuta migraciones y aprovisiona solamente el ADMIN solicitado.
 
 El historial EF reside en `assaylab.__EFMigrationsHistory`. `NormalizadorHistorialMigraciones` mueve una historia heredada desde `public`, rechaza bases con historias divergentes y no elimina datos para resolver inconsistencias.
 
-La recuperación de clave usa tokens Identity con vencimiento y consumo único. El endpoint no devuelve el token en entornos distintos de `Development`; el adaptador de correo local/SES queda para T-022. Para pruebas locales explícitas puede habilitarse solo en secretos de usuario:
+La recuperación de clave usa tokens Identity con vencimiento y consumo único. El endpoint no devuelve el token en entornos distintos de `Development`; el mensaje se encola y se entrega mediante el proveedor configurado. Para pruebas locales explícitas puede habilitarse solo en secretos de usuario:
 
 ```powershell
 dotnet user-secrets set "Identidad:Recuperacion:DevolverTokenEnDesarrollo" "true" --project src/AssayLab.Api

@@ -156,8 +156,9 @@ Cadena de trazabilidad: **Fuente → requisito → tarea del plan / clave Jira �
 | REQ-OPS-02 | Staging y producción separados (bases, usuarios, credenciales, volúmenes). | S01 §14; S03 §5.7 |
 | REQ-OPS-03 | Integración continua: compilación y pruebas en GitHub Actions. | S03 §5.6 |
 | REQ-OPS-04 | HTTPS obligatorio y CORS restringido a dominios autorizados. | S05 p.11 |
-| REQ-OPS-05 | Contenedores Docker y Docker Compose en la VPS OVH en la fase final. | S01 §14; S03 §5.6 |
-| REQ-OPS-06 | Correo transaccional por Amazon SES con SPF, DKIM y DMARC. | S01 §15; S04 diap.14 |
+| REQ-OPS-05 | Despliegue reproducible en VPS Linux con Nginx, servicios sin privilegios, PostgreSQL 17 nativo, secretos por entorno, salud y reversión; Docker no es requisito operativo. | Instrucción del usuario 2026-11-06; D-38 |
+| REQ-OPS-06 | Correo transaccional por SMTP/Brevo con dominio/remitente autenticados, DKIM y DMARC; buzón corporativo en Zoho Mail. | Instrucción del usuario 2026-11-06; D-03, D-39 |
+| REQ-OPS-07 | Cada cambio actualiza documentación, se publica en `developer`, espera CI y se despliega/verifica cuando exista un destino autorizado; sin destino queda `PENDIENTE_DESPLIEGUE`. | Instrucción del usuario 2026-11-06; D-38 |
 
 ### 3.12 Exclusiones (no se implementan)
 

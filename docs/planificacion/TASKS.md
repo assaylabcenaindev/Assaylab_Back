@@ -41,7 +41,7 @@
 | H3 = R3 | S3 (2–20 nov) | T-030, T-044, T-031, T-033, T-032, T-034 | Ejecución técnica registrada (MVP 3) |
 | H4 = R4 | S4 (23 nov–11 dic) | T-040, T-041, T-042, T-056, T-045 | Cierre técnico, auditoría y vista previa (MVP 4) |
 | H5 = R5 | S5 (14 dic 2026–8 ene 2027) | T-050, T-051, T-052, T-053, T-054 | Informe final, correo real, portal completo, documentación |
-| H6 Entrega final | S5 | T-055a…T-055f | Contenedores, staging OVH, respaldo, candidata, producción autorizada |
+| H6 Entrega final | S5 | T-055a…T-055f | Empaquetado VPS, staging, respaldo, candidata y producción autorizada |
 
 Grafo de dependencias (sin ciclos; `A → B` = B depende de A):
 
@@ -421,7 +421,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Jira:** GS-58 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA (`0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones) · Complejidad: M · Riesgo: alto · Recursos liberados: `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** tabla `correo_salida`, puerto `IProveedorCorreo` con implementación de desarrollo (escribe `.eml` en una carpeta privada fuera de Git y registra solo metadatos no sensibles), worker `BackgroundService` con reintentos exponenciales y `FOR UPDATE SKIP LOCKED`, clave de idempotencia única, plantillas versionadas (activación, cotización, recotización, vista previa, informe final y recuperación), reintento manual y notificación ante `FALLIDO`.
 - **Requisitos:** REQ-NOT-02, REQ-POR-02 (mecanismo); C-11; D-03.
-- **Alcance:** mecanismo. **Exclusiones:** Amazon SES real (T-051).
+- **Alcance:** mecanismo. **Exclusiones:** cuenta/dominio Brevo definitivos y operación corporativa (T-051/T-056).
 - **Repos:** BE `Modules/Notificaciones/Correo`.
 - **Dependencias:** T-001b, T-004.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisa `SEGURIDAD_DATOS` (datos sensibles en correos).
@@ -670,7 +670,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-042 — Vista previa del informe y revisión técnica
-- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** IMPLEMENTADA / PENDIENTE_DESPLIEGUE (migración Supabase y recorrido integrado pendientes) · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
+- **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** `informe` (tipo PREVIO/FINAL) con `datos_snapshot`; PDF de vista previa **sin encabezado ni logos**; envío por correo solo a pedido (queda evidencia; no se publica en el portal); revisión `EN_REVISION ⇄ CORRECCION_SOLICITADA` por la Dirección Técnica; los valores sin fórmula se imprimen tal cual.
 - **Requisitos:** REQ-INF-01, REQ-INF-02, REQ-SOL-03; D-15.
 - **Repos:** BE `Modules/Informes`; FE `modules/informes` (sustituye la maqueta `autorizacion-informe`).
@@ -683,14 +683,14 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Conflictos:** `PLANTILLAS`, `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
-### T-056 — Dominio y Amazon SES listos para producción
-- **Jira:** GS-65 (subtarea de GS-43, sin estimación) · Sprint 5 en Jira (hereda el sprint de GS-43), pero debe empezarse en el Sprint 4 por RK-06 · **Estado:** BLOQUEADA (D-20, D-21; cuenta AWS) · Complejidad: M · Riesgo: alto · Recursos: `INFRA`
-- **Resultado:** identidad de dominio verificada en SES; registros DNS SPF, DKIM (Easy DKIM) y DMARC publicados; MAIL FROM personalizado opcional; solicitud de salida del sandbox presentada y aprobada; usuario IAM de mínimo privilegio (solo envío, restringido a la identidad); eventos de rebote y queja configurados; remitentes definidos; separación de remitentes o conjuntos de configuración para staging y producción. MX solo si D-20 define recepción.
-- **Requisitos:** REQ-OPS-06; S01 §15; D-03, D-20, D-21.
-- **Acciones humanas:** consola AWS, DNS del dominio, aprobación de salida del sandbox.
-- **Acciones automatizables:** lista de registros, verificación con `nslookup`/`dig`, envío de prueba.
-- **Criterios de aceptación:** PR-MAIL-03 aprobada en staging; credenciales solo como secretos del entorno.
-- **Riesgos:** aprobación de AWS tardía (RK-06).
+### T-056 — Dominio, Zoho Mail y Brevo listos para producción
+- **Jira:** GS-65 (subtarea de GS-43, sin estimación; conservar título histórico en Jira hasta autorización) · Sprint 5 · **Estado:** BLOQUEADA por acceso DNS, compra de Zoho Mail y cuenta Brevo definitiva · Complejidad: M · Riesgo: alto · Recursos: `INFRA`
+- **Resultado:** control de `assaylabcenain.com.ec` confirmado; Zoho Mail Lite activo con buzón corporativo y MX verificados; cuenta Brevo definitiva separada; dominio/remitente autenticados con código Brevo, DKIM y DMARC; clave SMTP en secretos; staging y producción separados; procedimiento de rebotes/bloqueos, rotación y reversión documentado.
+- **Requisitos:** REQ-OPS-06; D-03, D-20, D-21, D-39.
+- **Acciones humanas:** contratar Zoho Mail, acceder a DNS, crear/validar las cuentas definitivas y autorizar el corte.
+- **Acciones automatizables:** verificar DNS, configuración no secreta, envío de prueba, cabeceras y recepción.
+- **Criterios de aceptación:** PR-MAIL-03 aprobada en staging; credenciales solo como secretos; la cuenta anterior no se retira hasta verificar la nueva.
+- **Riesgos:** propagación DNS, conflicto de registros y activación de proveedores (RK-06).
 - **Traspaso:** lista de pasos humanos pendientes en la entrega.
 
 ### T-045 — Calidad MVP 4
@@ -699,7 +699,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 
 ### T-050 — Informe final: autorización, firma, QR y emisión inmutable
-- **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** IMPLEMENTADA / PENDIENTE_DESPLIEGUE (migración Supabase y recorrido integrado pendientes) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
+- **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** gestión de la imagen de firma por su titular (`firma_usuario`); autorización del informe por Dirección Técnica; emisión: snapshot final, PDF con encabezado, firma y QR (`qr_token` opaco que abre el portal), SHA-256, estado `EMITIDO` inmutable; anulación con motivo que crea nueva versión; encolado del correo "informe final" y publicación en el portal.
 - **Requisitos:** REQ-INF-02…06, REQ-ADM-04; D-13, D-14, D-19.
 - **Repos:** BE `Modules/Informes`, `Infrastructure/Qr`; FE `modules/informes`, `modules/admin/firma` (sustituye la maqueta `informe-final`).
@@ -715,21 +715,21 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Conflictos:** `PLANTILLAS`, `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
-### T-051 — Integración con Amazon SES
-- **Jira:** GS-42 (US 5.2) + GS-43 (Tarea 5.2.1) · Sprint 5 · **Estado:** PENDIENTE (T-022; envío real requiere T-056) · Complejidad: M · Riesgo: alto
-- **Resultado:** implementación de `IProveedorCorreo` para SES (API v2 o SMTP; decisión registrada), adjuntos, id de mensaje del proveedor, distinción de errores transitorios y permanentes, procesamiento de rebotes y quejas (SNS → endpoint validado, o proceso manual documentado), lista de supresión.
+### T-051 — Integración SMTP transaccional con Brevo
+- **Jira:** GS-42 (US 5.2) + GS-43 (Tarea 5.2.1; conservar título histórico en Jira) · Sprint 5 · **Estado:** IMPLEMENTADA / PENDIENTE_MIGRACION_CORREO_CORPORATIVO (T-056) · Complejidad: M · Riesgo: alto
+- **Resultado:** `IProveedorCorreo` SMTP con TLS, adjuntos MIME, identificación del proveedor, allowlist fuera de producción, distinción de errores y reintentos mediante outbox. Brevo actual fue comprobado; la cuenta definitiva, dominio corporativo y procedimiento operativo de rebotes/bloqueos se completan en T-056.
 - **Requisitos:** REQ-NOT-02, REQ-OPS-06, REQ-INF-04.
-- **Repos:** BE `Infrastructure/Correo/Ses`.
+- **Repos:** BE `Infrastructure/Correo`.
 - **Dependencias:** T-022; T-056 para envío real.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisa `SEGURIDAD_DATOS`.
-- **Criterios de aceptación:** PR-MAIL-02 (con SES simulado) y PR-MAIL-03 (real en staging) aprobadas; ningún correo de staging llega a clientes reales.
+- **Criterios de aceptación:** PR-MAIL-02 aprobada; PR-MAIL-03 con la cuenta Brevo definitiva pendiente de T-056; ningún correo de staging llega a clientes reales.
 - **Pruebas:** I, M.
 - **Evidencias:** reporte; cabeceras de un correo recibido (sin datos personales).
 - **Conflictos:** ninguno exclusivo.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-052 — Portal: informes finales, descarga segura y QR
-- **Jira:** GS-44 (US 5.3) + GS-45 (Tarea 5.3.1) · Sprint 5 · **Estado:** IMPLEMENTADA / PENDIENTE_DESPLIEGUE (migración Supabase y recorrido integrado pendientes) · Complejidad: M · Riesgo: alto
+- **Jira:** GS-44 (US 5.3) + GS-45 (Tarea 5.3.1) · Sprint 5 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: alto
 - **Resultado:** el portal lista informes finales emitidos del cliente; descarga con verificación de hash y de propietario; registro de descarga en auditoría; ruta de destino del QR que exige login y redirige al proceso.
 - **Requisitos:** REQ-POR-05, REQ-POR-06, REQ-POR-07, REQ-ACC-07, REQ-INF-04.
 - **Repos:** BE `Modules/Portal`; FE `modules/portal`.
@@ -752,19 +752,19 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Resultado:** manual de usuario por rol, manual del cliente v2, manual técnico (instalación, configuración, respaldo, restauración), C4 N2/N3/N4 y modelo ER actualizados, secciones 6.x del documento Capstone (diseño, desarrollo, pruebas, resultados) con evidencias reales.
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 
-### T-055a — Contenerización
-- **Jira:** GS-66 (subtarea de GS-50, sin estimación) · Sprint 5 · **Estado:** PENDIENTE (T-053) · Complejidad: M · Riesgo: medio · Recursos: `INFRA`
-- **Resultado:** Dockerfile multi-etapa del BE (usuario no root), build del FE servido por Nginx (según D-07), `compose.yaml` con nginx, api, postgres (y renderizador PDF si el ADR lo exige), volúmenes nombrados, red interna, healthchecks, `.env.example` sin secretos.
-- **Requisitos:** REQ-OPS-05; S01 §14 (solo en la fase final).
-- **Criterios de aceptación:** `docker compose up` local levanta todo; PR-OPS-01 en local.
+### T-055a — Empaquetado reproducible para VPS
+- **Jira:** GS-66 (subtarea histórica de GS-50, sin estimación) · Sprint 5 · **Estado:** PENDIENTE (T-053) · Complejidad: M · Riesgo: medio · Recursos: `INFRA`
+- **Resultado:** `dotnet publish` reproducible para la API, build estático del frontend servido por Nginx, unidades `systemd` sin privilegios, directorios y permisos de datos definidos, healthchecks y plantilla de variables sin secretos. Docker no es requisito operativo.
+- **Requisitos:** REQ-OPS-05; D-38.
+- **Criterios de aceptación:** instalación automatizada en staging limpio y PR-OPS-01 aprobada.
 
-### T-055b — Pruebas del sistema contenerizado
+### T-055b — Pruebas del sistema desplegable
 - **Jira:** GS-67 (subtarea de GS-50, sin estimación) · **Estado:** PENDIENTE (T-055a)
-- **Resultado:** E y A ejecutadas contra el stack contenerizado; persistencia tras reinicio; conectividad interna; tamaño de imágenes y tiempos registrados. Las pruebas previas a Docker no sustituyen estas.
+- **Resultado:** E y A ejecutadas contra el stack de staging; persistencia tras reinicio de servicios/VPS, conectividad interna, permisos, tiempos y consumo registrados. Las pruebas locales no sustituyen estas.
 
 ### T-055c — Staging en la VPS OVH
 - **Jira:** GS-68 (subtarea de GS-50, sin estimación) · **Estado:** BLOQUEADA (D-21, D-22) · Recursos: `INFRA`
-- **Resultado:** proyecto Compose `assaylab-staging` aislado (red, base, usuario de base, volúmenes y secretos propios), Nginx con TLS para el subdominio de staging, firewall solo 22/80/443, SSH por llave, migraciones aplicadas, monitoreo y alertas de ARQUITECTURA §12.
+- **Resultado:** entorno `assaylab-staging` aislado con PostgreSQL 17, roles, directorios y secretos propios; Nginx con TLS, API como servicio sin privilegios, firewall solo 22/80/443, SSH por llave, migraciones aplicadas, monitoreo y alertas de ARQUITECTURA §12.
 - **Acciones humanas:** acceso a la VPS y al DNS.
 - **Criterios de aceptación:** PR-OPS-01, PR-OPS-03 y PR-SEC-01 en staging.
 
@@ -780,5 +780,5 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-055f — Promoción a producción (requiere autorización humana)
 - **Jira:** GS-71 (subtarea de GS-50, sin estimación) · **Estado:** BLOQUEADA hasta autorización humana explícita · Riesgo: alto
-- **Resultado:** con autorización escrita (quién, cuándo, qué candidata): merge de la candidata a `main` en ambos repos, despliegue del proyecto Compose de producción aislado y verificación posterior (salud, login, flujo mínimo, correo real, respaldo inicial).
+- **Resultado:** con autorización escrita (quién, cuándo, qué candidata): promoción controlada de la candidata a `main` en ambos repos, despliegue del entorno de producción aislado y verificación posterior (salud, login, flujo mínimo, correo real, respaldo inicial).
 - **Regla:** ningún agente ejecuta esta tarea sin la autorización registrada en `DECISIONES_Y_BLOQUEOS.md`.

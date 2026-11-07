@@ -6,8 +6,8 @@ Guía operativa de T-007. AssayLab usa PostgreSQL 17 como única base de datos. 
 
 | Entorno | Uso | Base | Regla |
 | --- | --- | --- | --- |
-| Docker local | desarrollo y demostración reproducible | `postgres:17.9-alpine` | es la ruta recomendada mientras se contrata la VPS |
-| Supabase compartido | integración entre computadoras | PostgreSQL 17 administrado | usar únicamente conexión PostgreSQL y secretos externos a Git |
+| Supabase compartido | operación local e integración entre computadoras | PostgreSQL 17 administrado | ruta actual; usar únicamente conexión PostgreSQL y secretos externos a Git |
+| Docker local opcional | pruebas aisladas reproducibles | `postgres:17.9-alpine` | no es operación ni despliegue; usar solo cuando la suite lo requiera |
 | VPS | staging y luego producción | PostgreSQL 17 en volumen persistente | se promueve mediante respaldo/restauración y validación, no copiando carpetas internas del motor |
 
 El esquema funcional y el historial de Entity Framework están en `assaylab`. Las cuentas, hashes de contraseña, roles, tokens de renovación y claves de Data Protection se conservan en PostgreSQL; reiniciar o clonar el código no genera contraseñas nuevas.
@@ -23,9 +23,9 @@ El esquema funcional y el historial de Entity Framework están en `assaylab`. La
 
 Una cuenta administrativa puede verse desde dos computadoras porque vive en la misma base; la contraseña no es aleatoria en cada inicio. Para conservar auditoría personal se deben crear cuentas distintas para cada integrante desde el módulo de usuarios después del primer acceso.
 
-## 3. Arranque completo con Docker
+## 3. Prueba aislada opcional con Docker
 
-Desde `Assaylab_Back`:
+Este procedimiento conserva una base efímera/reproducible para QA. No es la ruta operativa actual y no se presenta como despliegue. Desde `Assaylab_Back`:
 
 ```powershell
 Copy-Item deploy/.env.example deploy/.env
@@ -66,9 +66,9 @@ docker compose --env-file deploy/.env -f deploy/compose.local.yml stop
 
 `down -v` borra la base y los documentos del conjunto local y solo se usa sobre un proyecto temporal de QA explícitamente identificado.
 
-## 4. Ejecución directa con .NET y Angular
+## 4. Ejecución actual con .NET, Angular y Supabase PostgreSQL
 
-La alternativa para desarrollo con una base ya disponible es:
+La ruta actual, con una base ya disponible, es:
 
 ```powershell
 cd Assaylab_Back
@@ -76,7 +76,7 @@ cd Assaylab_Back
 dotnet run --project src/AssayLab.Api --launch-profile http
 ```
 
-El nombre histórico del script se conserva para no romper instrucciones existentes, pero ya no crea usuarios locales ni reinicia contraseñas. Solicita conexión, JWT y clave inicial, ejecuta el migrador y el aprovisionador, y guarda únicamente conexión/JWT en `user-secrets`.
+El nombre histórico del script se conserva para no romper instrucciones existentes, pero ya no crea usuarios locales ni reinicia contraseñas. Solicita conexión, JWT y clave inicial de forma oculta, ejecuta el migrador y el aprovisionador, y guarda únicamente conexión/JWT en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`.
 
 En otra terminal:
 
@@ -166,12 +166,14 @@ La transición Supabase → VPS será:
 
 `scripts/probar-backup-local.ps1` ya comprueba el ciclo migrar → respaldar → restaurar contra PostgreSQL 17 limpio.
 
-## 7. Pendientes que no bloquean el desarrollo local
+## 7. Estado actual y pendientes de infraestructura
 
-- credencial rotada de Supabase para validar el entorno compartido real;
-- proveedor de VPS (OVHcloud u otra opción), IP, DNS, TLS y política de respaldo;
-- cuenta AWS, dominio y remitentes verificados para SES;
+- Supabase ya está operativo como PostgreSQL administrado temporal y las migraciones vigentes fueron confirmadas por el usuario; no se utilizan servicios propietarios de Supabase;
+- proveedor de VPS, IP, acceso por llave, DNS, TLS y política de respaldo;
+- PostgreSQL 17 nativo en staging, restauración del dump, permisos finales y regresión;
+- Zoho Mail para el buzón corporativo sobre `assaylabcenain.com.ec`, sujeto a confirmar control DNS;
+- cuenta Brevo definitiva, dominio/remitente autenticados y credenciales SMTP rotadas mediante secretos;
 - formatos oficiales, precios, fórmulas, firma y aceptación del laboratorio;
 - certificado PFX y gestor de secretos para staging/producción.
 
-Hasta recibirlos se usan datos sintéticos y documentos marcados, sin presentarlos como oficiales.
+Hasta completar la VPS, el sistema puede continuar localmente contra Supabase, pero permanece `PENDIENTE_DESPLIEGUE`. La base compartida, CI o `localhost` no se presentan como despliegue remoto.

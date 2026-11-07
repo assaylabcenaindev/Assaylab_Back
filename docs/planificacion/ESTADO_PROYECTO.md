@@ -2,6 +2,12 @@
 
 > **Estado verificado el 2026-11-06.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
+## Gobierno e infraestructura vigentes — 2026-11-06
+
+Todo cambio ordinario se realiza y publica únicamente en `developer` de backend y frontend; `main` permanece intocable salvo promoción final autorizada. La nueva Definition of Done exige documentación, commit, push, CI y despliegue/verificación del mismo SHA cuando exista un destino autorizado. Como todavía no hay VPS/staging aprovisionado en los repositorios, el estado remoto correcto es `PENDIENTE_DESPLIEGUE`; ejecutar en `localhost`, publicar o aprobar CI no equivale a desplegar. Ver [`../operaciones/CICLO_CAMBIO_DESPLIEGUE.md`](../operaciones/CICLO_CAMBIO_DESPLIEGUE.md).
+
+La operación actual usa Supabase únicamente como PostgreSQL administrado temporal y Brevo mediante el adaptador SMTP genérico. No usa Supabase Auth, Storage, Realtime ni Data API. El objetivo es migrar a PostgreSQL 17 nativo en VPS y cambiar a una cuenta Brevo definitiva después de crear el buzón corporativo en Zoho Mail y autenticar el dominio público `assaylabcenain.com.ec`. Antes de tocar DNS se debe confirmar acceso y titularidad. Detalle en [`../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md`](../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md).
+
 ## Plantilla controlada y retiros históricos — 2026-11-06
 
 El par `BE@b09cf26 + FE@20d10a4` añadió la plantilla oficial descargable de Lista AssayLab, validación estricta de sus tres columnas y retiro lógico versionado del catálogo. Usuarios permite eliminar acceso sin borrar su cuenta ni sus documentos, y fórmulas permite retirar la versión activa sin afectar cálculos anteriores. Todas estas acciones requieren dos confirmaciones y explican qué historial se conserva.
@@ -39,7 +45,7 @@ La adaptación del informe de resultados al formato recibido incorpora membrete,
 | API y SPA locales | `/health/ready` responde `Healthy`; login frontend responde HTTP 200. | No equivale a despliegue público ni a regresión completa. |
 | PostgreSQL en Supabase | 10 informes históricos importados; los 10 PDF guardados coinciden por SHA-256 con los originales; 86 filas transcritas; 8 versiones de fórmula. | Ninguna de las 86 filas está marcada como verificada por el laboratorio. No atribuir aprobaciones, pagos ni órdenes inexistentes a esos PDF. |
 | Flujo nuevo de demostración | Solicitud `2026-00001` y cotización V1 emitida para un cliente sintético, con HUMEDAD y SODIO y precios referenciales señalados como demostración. | No existe aún respuesta del cliente, pago, OT, resultado ni informe emitido por AssayLab. La bandeja de OT muestra cero por la regla del flujo, no por pérdida de las diez fuentes históricas. |
-| Correo | La bandeja de salida local registra un envío fallido por destinatario fuera de la lista permitida. El adaptador SMTP con TLS y lista de prueba está publicado en BE `cb36b8b`; CI de backend [40458159884](https://github.com/JOURT1/Assaylab_Back/actions/runs/40458159884) aprobada. | No hay proveedor externo configurado ni entrega real probada. El cambio a Brevo o SES exige cuenta, dominio/remitente verificados y secretos fuera de Git. |
+| Correo | Outbox y adaptador SMTP/TLS publicados; el usuario confirmó Brevo comprobado en el entorno actual. | Falta crear Zoho Mail y la cuenta Brevo definitiva, autenticar dominio/remitente, rotar secretos y ejecutar PR-MAIL-03 en staging. |
 | Interfaz de órdenes | FE `e040204` explica cómo nace una orden y ofrece rutas al flujo; build, 130 pruebas y revisión de seguridad aprobados. | La prueba extremo a extremo con Cliente 2, pago administrativo y OT está pendiente. |
 | Entrega | CI de backend y frontend ya existe en GitHub Actions. | CD a staging/VPS, respaldo, reversión y aceptación institucional siguen pendientes. |
 
@@ -54,9 +60,9 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 | Backend | .NET 10: build sin advertencias ni errores y 68/68 unitarias aprobadas; informes versionados con revisión, firma y sello privados, autorización, emisión idempotente, PDF final, QR opaco, SHA-256, anulación, adjunto de correo y portal aislado. |
 | Frontend | Angular 20: build y 145/145 pruebas aprobadas; bandeja de revisión/autorización/emisión, gestión independiente de firma y sello, portal de informes y dashboard responsive disponibles por permiso. |
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
-| Reservas activas | La reserva integrada de T-000/T-042/T-050/T-052 quedó cerrada como completada; T-041 permanece lista como trabajo independiente. |
+| Reservas activas | La reserva de gobierno/infraestructura 2026-11-06 actualiza política y arquitectura; consultar siempre `RESERVAS.json` remoto. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | Sin bloqueos reportados para T-000/T-042/T-050/T-052. El usuario confirmó Supabase y Brevo al día, además de los recorridos y validaciones del alcance. Los elementos posteriores del roadmap conservan su estado propio. |
+| Bloqueos | Sin bloqueos reportados para T-000/T-042/T-050/T-052. Para despliegue remoto faltan VPS/staging, acceso DNS, Zoho Mail, cuenta Brevo definitiva, PostgreSQL 17 nativo, respaldo/restauración y autorización de producción. |
 
 ## 2. Trabajo inmediato
 
@@ -102,7 +108,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-014 | GS-8 | COMPLETADA | Angular 20 `9e8a5cf`, 52/52 pruebas, CI y recorrido real aprobados. |
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
-| T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
+| T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. La operación Brevo definitiva queda en T-051/T-056. |
 | T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; validación institucional de X02 confirmada en T-000. |
 | T-028 | GS-60 (sub. de GS-14) | COMPLETADA_TECNICAMENTE | `BE@fd64428`; manual v1, PDF de 6 páginas, capturas sanitizadas, hash, revisión visual y actualización institucional completados. |
 | T-021 | GS-14, GS-15 | COMPLETADA_TECNICAMENTE | `BE@be66cdd` + `FE@ebe88a5`; activación, aislamiento, proceso, documento, decisiones, auditoría y notificación probados. |
@@ -119,10 +125,10 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
 | T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
 | T-042 | GS-35, GS-36 | COMPLETADA_TECNICAMENTE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; migración Supabase y recorrido integrado confirmados. |
-| T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | D-20, D-21, cuenta AWS |
+| T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | Requiere acceso DNS, Zoho Mail, cuenta Brevo definitiva y autorización de corte. |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |
 | T-050 | GS-39, GS-40, GS-41 | COMPLETADA_TECNICAMENTE | Firma y sello privados, autorización, PDF final inmutable, QR opaco, SHA-256, idempotencia, anulación/versionado y correo con adjunto implementados; migración Supabase, Brevo y recorrido integrado confirmados. |
-| T-051 | GS-42, GS-43 | PENDIENTE | T-022; T-056 |
+| T-051 | GS-42, GS-43 | IMPLEMENTADA / PENDIENTE_MIGRACION_CORREO_CORPORATIVO | SMTP/TLS, adjuntos, allowlist y outbox implementados; T-056 completa cuenta, dominio y prueba de staging definitivos. |
 | T-052 | GS-44, GS-45 | COMPLETADA_TECNICAMENTE | Portal aislado lista y descarga informes emitidos con verificación de hash; QR redirige al proceso con autenticación. Migración Supabase y recorrido integrado confirmados. |
 | T-053 | GS-46 | PENDIENTE | R5 |
 | T-054 | GS-48, GS-49 | PENDIENTE | T-053 |

@@ -23,6 +23,8 @@ La copia de planificación del frontend es generada y de solo lectura. Jira nunc
 - No se usa force-push, rebase de commits publicados ni `reset --hard` sobre trabajo compartido.
 - Si el remoto avanzó, el escritor se detiene, compara y concilia de forma explícita.
 - Si el CI posterior falla, se publica una corrección en un commit nuevo.
+- Cada cambio terminado actualiza documentación, se publica en `developer`, espera CI y se despliega/verifica cuando existe un destino autorizado. Si el destino no existe, el estado es `PENDIENTE_DESPLIEGUE` con bloqueo concreto.
+- `localhost`, Docker local, un push o CI verde no equivalen a despliegue.
 
 ## 3. Arranque obligatorio
 
@@ -130,6 +132,8 @@ git push origin developer
 ```
 
 El primer push de una reserva y los siguientes commits siguen el mismo control. Un rechazo nunca se resuelve forzando.
+
+Después del push se espera el CI del SHA exacto. Si existe un entorno autorizado, se despliega ese mismo SHA y se registran salud, smoke test y reversión. Si no existe, se conserva la reserva hasta documentar `PENDIENTE_DESPLIEGUE` y se cierra la intervención sin afirmar que hubo despliegue. La política completa está en `../operaciones/CICLO_CAMBIO_DESPLIEGUE.md`.
 
 ## 8. QA independiente
 

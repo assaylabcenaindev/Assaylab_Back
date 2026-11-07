@@ -9,7 +9,7 @@ Regla: un agente **no** cambia el estado de una decisión a `APROBADA` sin una c
 
 ## 1. Jerarquía de fuentes aplicada
 
-1. Instrucciones explícitas del usuario (S01) — gobiernan flujo de trabajo, autorizaciones, VPS OVH, Amazon SES, ramas.
+1. Instrucciones explícitas del usuario — gobiernan flujo de trabajo, autorizaciones, VPS, PostgreSQL, Brevo/Zoho Mail y ramas; la instrucción más reciente sustituye una alternativa anterior cuando la contradice expresamente.
 2. Requisitos documentados: S02 (flujo acordado con la empresa, más reciente y más detallado) > S07 (carta de auspicio, alcance firmado) > S03/S04 (anteproyecto) > S05/S06 (propuesta comercial, no aprobada como alcance del Capstone).
 3. Jira `GS` (estado operativo; fechas y estimaciones **no se modifican**, por instrucción de S01).
 4. Código (R-BE vacío, R-FE maquetas).
@@ -18,6 +18,11 @@ Regla: un agente **no** cambia el estado de una decisión a `APROBADA` sin una c
 Cuando S02 y S03 difieren en detalle funcional, prevalece S02 porque declara corregir lo anterior ("cambian varias cosas", S02 l.1), salvo que S02 contradiga la carta firmada S07.
 
 ## 2. Decisiones
+
+### Resoluciones aprobadas el 2026-11-06
+
+- D-38 APROBADA: cada cambio terminado actualiza documentación, se publica con commit y push en `developer`, espera sus controles CI y se despliega/verifica cuando exista un entorno autorizado. `main` no se toca en el trabajo ordinario. Sin VPS/staging autorizado, el estado correcto es `PENDIENTE_DESPLIEGUE`; local, push y CI no equivalen a despliegue.
+- D-39 APROBADA: Brevo continúa como entrega SMTP transaccional mediante el adaptador genérico existente. El objetivo corporativo es alojar el buzón del dominio en Zoho Mail y migrar a una cuenta Brevo definitiva con dominio/remitente autenticados; no se implementa Amazon SES ni un servidor de buzones en la VPS.
 
 ### Resolución aprobada el 2026-10-11
 
@@ -45,7 +50,7 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 |---|---|---|---|---|---|
 | D-01 | Rama de integración del frontend | **APROBADA** por el usuario el 2026-09-29 (respuesta en la sesión de planificación): opción B | S01 exige `developer` en ambos repos. R-FE solo tenía `develop` (README: integración/staging). A) Usar `develop`. B) Crear `developer` desde `develop`. | Se creó `developer` en el frontend desde `develop` (`0f2e00e`). `developer` es la rama de integración en **ambos** repos. `develop` queda en desuso: ningún agente integra en ella ni la elimina; su retiro lo decide una persona. El README del frontend se actualiza en T-005. | Todas las tareas FE. |
 | D-02 | Estilo arquitectónico | APROBADA | S03 elige monolito modular y su C4 muestra SPA Angular 20 + API. S05/S06 proponen microservicios fuera del Capstone. | SPA Angular 20 + API REST monolítica modular ASP.NET Core .NET 10 con Clean Architecture y una sola base PostgreSQL. Sin API Gateway ni microservicios. | T-001…T-005 y todo el diseño. |
-| D-03 | Correo | PROPUESTA (envío) / PENDIENTE (servicio en VPS) | S01: Amazon SES + "servicio de correo en la VPS". S04 diap.14: Amazon SES. S05/S06: Brevo. Jira GS-43: "SMTP". No hay requisito de recepción de correo ni de buzones. | SES (API v2 o SMTP) para envío transaccional. El "servicio de correo en la VPS" queda sin implementar hasta que se defina si es recepción, buzones o relay (ver D-20). | T-022, T-051, T-056. |
+| D-03 | Correo | **APROBADA por el usuario el 2026-11-06; sustituye la selección histórica de SES** | El sistema ya posee outbox y SMTP genérico; el usuario confirmó Brevo y definió Zoho Mail para el buzón corporativo futuro. | Brevo entrega correo transaccional; Zoho Mail aloja el buzón del dominio. El cambio de cuenta se hace por secretos/configuración y no acopla casos de uso al proveedor. | T-022, T-051, T-056. |
 | D-04 | Número de orden único | PENDIENTE (no bloquea: formato configurable) | S02 l.6: el mismo número de orden en registro de análisis, cotización y orden de trabajo. S03 RF-04: "mismo número o identificador". Prototipos S03 usan códigos distintos (`SOL-`, `COT-`, `OT-`, `ORD-`, `INF-`). S09 tiene "Número de oferta de servicios". | Asignar el número al crear la solicitud, correlativo anual sin huecos por transacción (`AAAA-NNNNN`), inmutable. Cotización = número + versión (`V1`, `V2`). OT e informe reutilizan el número. Formato parametrizable hasta confirmación. | T-011, T-013, T-020, T-030, T-050. |
 | D-05 | Insumos de negocio de la empresa | **PARCIAL (bloqueo reducido)** | S14 aporta 10 informes PDF y una referencia XLSX de sodio; 10 registros XLS están cifrados. Siguen faltando precios/catálogo validados, cotización, OT y plantilla editable de informe con/sin encabezado. | Mantener originales fuera de Git; obtener clave o copias descifradas de XLS y solicitar X02/X03/X04 editables. Usar `docs/evidencias/T-000/README.md` como inventario sanitizado. | T-042/T-050 pueden avanzar como prototipo estructural; datos y emisión oficiales siguen bloqueados hasta aceptación. |
 | D-06 | Impuestos, descuentos, vigencia y condiciones de la cotización | PENDIENTE | No definido en ninguna fuente. El prototipo muestra "vigencia comercial 15 días" sin respaldo documental. | Modelar líneas, subtotal, descuento opcional, impuesto parametrizable y vigencia parametrizable; confirmar valores con la empresa. | T-015, T-013. |
@@ -62,9 +67,9 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | D-17 | Activación del acceso del cliente | APROBADA por el usuario el 2026-09-30 | S02 l.5 proponía contraseña aleatoria por correo, con riesgo de exposición. | Enlace de activación con vencimiento y un solo uso; el cliente define su contraseña. Guardar hash del token y no registrar/enviar contraseñas. | T-002, T-021, T-022. |
 | D-18 | Fechas y estimaciones de Jira | APROBADA por S01 | S01: "los tiempos tienes que dejarles tal y cual". | No modificar fechas de sprint, fechas de vencimiento ni estimaciones originales de GS-1…GS-50. Las subtareas nuevas se crean **sin estimación** para no alterar el total de 616 h. | Todo Jira. |
 | D-19 | Retención de registros | PENDIENTE | ISO/IEC 17025 exige conservar registros según los procedimientos del laboratorio (S10: pirámide documental). No hay plazo en las fuentes. | Por defecto: no se elimina físicamente ningún registro ni documento emitido; plazo a definir por el laboratorio. | T-050, T-055d. |
-| D-20 | Servicio de correo en la VPS | PENDIENTE | S01 lo menciona sin propósito definido. | Definir si es recepción (MX, buzones), relay saliente o nada. Hasta entonces no se instala. | T-056. |
-| D-21 | Dominio y subdominios | PENDIENTE | S03: dominio USD 25/año; ninguno nombrado. | Proveer dominio; propuesta de subdominios: `app.` (producción), `staging.` (staging), API bajo `/api` del mismo host. | T-055c, T-056. |
-| D-22 | Especificación de la VPS OVH | PENDIENTE | S01: VPS OVH; no hay plan ni recursos. S05 cita Hostinger 4 vCPU/16 GB (no aplicable). | Proveer plan contratado; staging y producción aislados en la misma VPS con proyectos Compose, redes, bases, usuarios y secretos separados, salvo decisión distinta. | T-055*. |
+| D-20 | Servicio de correo en la VPS | **APROBADA por el usuario el 2026-11-06** | El usuario definió Zoho Mail para el buzón y Brevo para envío transaccional. | No instalar servidor de correo ni buzones en la VPS. La VPS aloja SPA, API, PostgreSQL y documentos; correo permanece en proveedores administrados. | T-055*, T-056. |
+| D-21 | Dominio y subdominios | **PARCIALMENTE RESUELTA el 2026-11-06** | El sitio público vigente es `assaylabcenain.com.ec` y el usuario indicó que el dominio ya pertenece al proyecto. Falta comprobar acceso DNS antes de cualquier cambio. | Usar el dominio corporativo solo después de validar control DNS. Propuesta: raíz o `app.` para producción, `staging.` para staging y `/api` bajo el mismo origen. | T-055c, T-056. |
+| D-22 | Especificación de la VPS | PENDIENTE | Se requiere VPS, pero todavía no hay proveedor/plan, recursos ni acceso confirmados. | Proveer plan contratado; staging y producción aislados con servicios, bases, usuarios, directorios y secretos separados. Nginx + `systemd` + PostgreSQL 17 nativo; Docker no es requisito operativo. | T-055*. |
 | D-23 | Motor de PDF y plantillas | **ACEPTADA PARA PROTOTIPO** 2026-10-15 (`ADR-0001`) | S02: formatos cambiables por admin; S03 RNF-06: cambios sin alterar históricos. | QuestPDF 2026.9.1 y configuración JSON versionada con campos administrables y validados. Se conserva el PDF exacto con SHA-256; el formato oficial se incorporará como una nueva versión. | T-023, T-042, T-050. |
 | D-24 | SDK .NET 10 en ambas computadoras | ACCIÓN | La computadora de planificación solo tiene SDK 7.0.410 y 9.0.201. | Instalar SDK .NET 10 y fijarlo con `global.json` en T-001a. | T-001a. |
 | D-25 | Funciones de la propuesta comercial no incluidas en el Capstone | PROPUESTA | S05/S06: análisis subcontratados, normas aplicables, estimación de tiempos, muestreo con GPS, aprobación formal de fórmulas, "hasta 10 tipos de informe". | Fuera del MVP salvo las que S02/S03/S07 recogen (fórmulas versionadas, formatos configurables). Registrar como trabajo futuro. | — |
@@ -78,6 +83,8 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | D-35 | Flujo Git directo en `developer` | **APROBADA por el usuario el 2026-10-11** | Ambos repositorios deben conservar solamente `main` y `developer`; `main` no se toca hasta la promoción final. | Implementar y publicar directamente en `developer`, sin ramas de tarea. Un escritor por repositorio; BE y FE pueden avanzar en paralelo. QA revisa el SHA exacto en checkout temporal o detached. Antes de cada push: actualizar, probar y comprobar que el remoto no avanzó. Nunca reescribir historia para corregir un fallo posterior. | Todas. |
 | D-36 | Base compartida temporal | **APROBADA por el usuario el 2026-10-15** | El usuario creó un proyecto Supabase para avanzar antes de adquirir la VPS y pidió que la migración posterior sea directa. | Usar solo PostgreSQL estándar en el esquema `assaylab`; Session Pooler con TLS para integración; roles mínimos; respaldo lógico y restauración periódica en PostgreSQL 17. | T-007, T-055*. |
 | D-37 | Identidades persistentes | **APROBADA por el usuario el 2026-10-15** | El usuario pidió las mismas cuentas en ambas computadoras y continuidad al migrar a la VPS. | Conservar ASP.NET Core Identity y hashes; aprovisionar ADMIN una vez; invitar usuarios con activación; deshabilitar en lugar de eliminar; no semillas repetitivas ni claves débiles. | T-002, T-007, T-021. |
+| D-38 | Cierre de cambios | **APROBADA por el usuario el 2026-11-06** | El usuario pidió que cada cambio se documente, confirme, publique y despliegue, siempre en `developer`. | Aplicar `docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md`; no declarar despliegue sin destino y smoke test verificables. | Todas. |
+| D-39 | Proveedores de correo corporativo | **APROBADA por el usuario el 2026-11-06** | Brevo está comprobado actualmente; el buzón corporativo se creará en Zoho Mail y después se migrará a otra cuenta Brevo. | Mantener SMTP genérico; rotar cuenta/clave por configuración; autenticar dominio, DKIM y DMARC; probar con lista permitida antes del corte. | T-051, T-056. |
 
 ## 3. Contradicciones registradas
 
@@ -85,7 +92,7 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 |---|---|---|---|
 | C-01 | Microservicios (propuesta comercial) vs monolito modular (anteproyecto) | S05, S06 vs S03 §2 | D-02. |
 | C-02 | MVC/Razor (texto de S03) vs Angular SPA (C4 N2 de S03, prototipos de S03 tomados de R-FE, R-FE) | S03 texto vs S03 figuras, R-FE | D-02: Angular SPA + API. |
-| C-03 | Brevo vs SMTP vs Amazon SES | S05, GS-43, S04, S01 | D-03: SES. |
+| C-03 | Brevo vs SMTP vs Amazon SES | S05, GS-43, S04, S01 y confirmación 2026-11-06 | D-03/D-39: SMTP genérico con Brevo; Zoho Mail para buzón corporativo; SES descartado. |
 | C-04 | Hostinger vs VPS genérica vs OVH | S05, S03, S01 | OVH por S01. |
 | C-05 | Números distintos por documento vs número de orden único | Prototipos S03 vs S02 l.6, S03 RF-04 | D-04. |
 | C-06 | Fechas de sprint de S03 tabla 24 (p. ej. S1 21/09–30/10, S2 21/09–20/11) vs Jira (S1 21 sep–9 oct, S2 12–30 oct…) | S03 vs S11 | Prevalece Jira (D-18). S03 tabla 26 coincide aproximadamente con Jira. |
@@ -93,7 +100,7 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | C-08 | Registro público de usuarios (R-FE) vs cuentas de cliente creadas por el sistema | R-FE `register` vs S02 l.5 | Eliminar registro público (T-005). |
 | C-09 | Campos del formulario de solicitud de R-FE (GPS, toma de muestra, costo, forma de pago, cierre) vs formato real S09 | R-FE vs S09 | Prevalece S09 + S02 (T-012). |
 | C-10 | "Responsable técnico" (S03) vs "Doctora Vivian" con todos los permisos (S02) | S03 vs S02 | Rol `DIRECCION_TECNICA` con todos los permisos y auditoría completa; firma según D-14. |
-| C-11 | Correo en Sprint 5 (GS-42/43) vs correos necesarios desde Sprint 2 (credenciales y cotización) | S11 vs S02 | Subtarea T-022 en Sprint 2 con bandeja de salida y proveedor de desarrollo; SES en T-051. |
+| C-11 | Correo en Sprint 5 (GS-42/43) vs correos necesarios desde Sprint 2 (credenciales y cotización) | S11 vs S02 | T-022 implementó bandeja y proveedor; T-051/T-056 cierran operación Brevo definitiva y dominio corporativo. |
 | C-12 | Manual guía requerido en el primer correo (Sprint 2) vs manuales en Sprint 5 (GS-49) | S02 l.5 vs S11 | Subtarea T-028 (versión 1 del manual del cliente) en Sprint 2. |
 | C-13 | Auditoría consultable en Sprint 4 (GS-33) vs toda acción crítica auditada desde el inicio (RNF-02) | S11 vs S03 | Captura de auditoría en T-004 (Sprint 1); consulta en T-041 (Sprint 4). |
 | C-14 | Rama `developer` (S01) vs `develop` (R-FE) | S01 vs R-FE | D-01 aprobada: `developer` en ambos repos. |
@@ -105,7 +112,7 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | ~~B-01~~ | Acceso a Jira — **resuelto 2026-09-29** | — | — |
 | B-02 | Insumos de negocio (D-05) | Datos reales de catálogo, fórmulas y plantillas; cierre de T-010, T-033, T-044, T-042, T-050 | Usuario con la empresa |
 | ~~B-03~~ | Rama del frontend (D-01) — **resuelto 2026-09-29** | — | — |
-| B-04 | Dominio, VPS, cuenta AWS (D-21, D-22) | T-055c…T-055f, T-056 (Sprint 5) | Usuario |
+| B-04 | Acceso VPS/DNS, Zoho Mail y cuenta Brevo definitiva (D-21, D-22, D-39) | T-055c…T-055f y T-056 | Usuario |
 
 ## 5. Defectos detectados en el código existente
 
@@ -128,7 +135,7 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | RK-03 | Sprint 1 termina el 9 oct 2026 con backend vacío y sin SDK .NET 10 en la computadora de planificación | Alta / Alta | Empezar T-001a y T-005 en paralelo de inmediato. |
 | RK-04 | Insumos de negocio tardíos | Alta / Alta | Modelo de catálogo y fórmulas genérico con datos de prueba; datos reales al llegar D-05. |
 | RK-05 | Varios analistas editan la misma OT | Media / Alta | Concurrencia optimista por línea de resultado + auditoría por campo (T-032). |
-| RK-06 | Salida de sandbox de Amazon SES requiere solicitud y aprobación de AWS | Media / Alta | Solicitarla en Sprint 4 (T-056) con dominio verificado. |
+| RK-06 | La compra de Zoho Mail, acceso DNS o activación/autenticación de la cuenta Brevo definitiva puede retrasar el corte | Media / Alta | Preparar registros, lista permitida, smoke test y reversión en T-056; no retirar la cuenta actual antes de verificar entrega. |
 | RK-07 | Staging y producción en la misma VPS compiten por recursos | Media / Media | Límites de recursos por contenedor; staging apagable; monitoreo (T-055c). |
 | RK-08 | Documentos emitidos regenerados no reproducen el mismo archivo | Media / Alta | Conservar el PDF exacto emitido con SHA-256 (T-050). |
 | RK-09 | Dos agentes toman la misma tarea | Media / Media | Reservas por Git con push no forzado (`PROTOCOLO_MULTIAGENTE.md` §5). |
