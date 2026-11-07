@@ -17,7 +17,7 @@ Actualizado: 2026-11-06 por EQUIPO-01. Este resumen no reemplaza `TASKS.md`, Jir
 
 ## Ejecución local recomendada
 
-La operación vigente ejecuta la API en `http://127.0.0.1:5087` y Angular en `http://127.0.0.1:4600`, conectados a PostgreSQL en Supabase. La cadena de conexión, JWT y SMTP permanecen en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`. Docker es opcional para pruebas aisladas y no se usa como evidencia de despliegue.
+La operación vigente ejecuta la API en `http://127.0.0.1:5087` y Angular en `http://127.0.0.1:460`, conectados a PostgreSQL en Supabase. La cadena de conexión, JWT y SMTP permanecen en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`. Docker es opcional para pruebas aisladas y no se usa como evidencia de despliegue.
 
 Para ejecutar API y Angular por separado, seguir `../GUIA_EJECUCION_Y_ESTADO.md` y `../operaciones/POSTGRESQL_PORTABLE.md`.
 

@@ -226,7 +226,7 @@ El QR contiene una URL con un token opaco no adivinable (`qr_token`) que lleva a
 
 | Entorno | Backend | Frontend | Base | Correo |
 |---|---|---|---|---|
-| Development | `appsettings.Development.json` + `dotnet user-secrets` | proxy local desde `http://127.0.0.1:4600` | PostgreSQL en Supabase; Testcontainers opcional para pruebas | Archivo local o Brevo con lista permitida |
+| Development | `appsettings.Development.json` + `dotnet user-secrets` | proxy local desde `http://127.0.0.1:460` | PostgreSQL en Supabase; Testcontainers opcional para pruebas | Archivo local o Brevo con lista permitida |
 | Staging | Gestor de secretos del entorno | build `staging` con `/api` | PostgreSQL 17 y usuario propios | Brevo definitivo con lista de destinatarios permitidos |
 | Production | Gestor de secretos del entorno | build `production` | PostgreSQL 17 y usuario propios | Brevo definitivo con dominio/remitente autenticados |
 
