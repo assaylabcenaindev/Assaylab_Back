@@ -38,4 +38,10 @@ Rama: `developer` en backend y frontend; `main` no interviene.
 
 ## Verificación
 
-Los SHAs, workflows y resultados finales se registran al publicar y cerrar la reserva. Las validaciones mínimas son: JSON de reservas, pruebas de gobierno/planificación, enlaces internos, `git diff --check`, CI backend y CI frontend.
+- Publicación: `BE@4ecac52 + FE@5270db4`, ambos en `developer`; `main` no cambió.
+- Validación local: `RESERVAS.json` válido, `git diff --check`, 8/8 pruebas de gobierno, 20/20 pruebas de planificación, enlaces Markdown internos y control preventivo frontend aprobados.
+- Gobierno backend: [42331422844](https://github.com/JOURT1/Assaylab_Back/actions/runs/42331422844), aprobado.
+- Calidad backend: [42331422756](https://github.com/JOURT1/Assaylab_Back/actions/runs/42331422756), formato y build aprobados, 71/71 unitarias y 91/91 integraciones PostgreSQL.
+- Calidad frontend: [42331462883](https://github.com/JOURT1/Assaylab_Front/actions/runs/42331462883), reglas de commits, seguridad, auditoría de producción con 0 vulnerabilidades, build y 150/150 pruebas aprobados.
+- La copia de planificación del frontend se sincronizó desde `BE@4ecac52` y pasó la verificación del manifiesto.
+- No hubo despliegue remoto: el cierre permanece `PENDIENTE_DESPLIEGUE` hasta aprovisionar un destino autorizado.

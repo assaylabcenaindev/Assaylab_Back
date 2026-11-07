@@ -60,7 +60,7 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 | Backend | .NET 10: build sin advertencias ni errores y 68/68 unitarias aprobadas; informes versionados con revisión, firma y sello privados, autorización, emisión idempotente, PDF final, QR opaco, SHA-256, anulación, adjunto de correo y portal aislado. |
 | Frontend | Angular 20: build y 145/145 pruebas aprobadas; bandeja de revisión/autorización/emisión, gestión independiente de firma y sello, portal de informes y dashboard responsive disponibles por permiso. |
 | Jira | Sprint 2 está activo y conserva 9/9 elementos en Finalizada, incluida GS-23 después de comprobar que GS-24…GS-31 están finalizadas. Fechas, estimaciones y pertenencia se conservaron. |
-| Reservas activas | La reserva de gobierno/infraestructura 2026-11-06 actualiza política y arquitectura; consultar siempre `RESERVAS.json` remoto. |
+| Reservas activas | La reserva de gobierno/infraestructura 2026-11-06 quedó completada en `BE@4ecac52 + FE@5270db4`; consultar siempre `RESERVAS.json` remoto antes de iniciar otra intervención. |
 | Copia de documentación en frontend | Ver §5 |
 | Bloqueos | Sin bloqueos reportados para T-000/T-042/T-050/T-052. Para despliegue remoto faltan VPS/staging, acceso DNS, Zoho Mail, cuenta Brevo definitiva, PostgreSQL 17 nativo, respaldo/restauración y autorización de producción. |
 

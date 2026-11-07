@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-06 — T-006 / T-007 / T-051 / T-055 / T-056 — POLÍTICA OPERATIVA E INFRAESTRUCTURA
+
+- Par publicado: `BE@4ecac52 + FE@5270db4` en `developer`; `main` no intervino.
+- Se estableció como Definition of Done obligatoria: documentación, commit, push, CI y despliegue/verificación cuando exista un destino autorizado. `localhost`, push y CI no equivalen a despliegue.
+- Arquitectura vigente: Angular 20 + .NET 10 + PostgreSQL 17; Supabase solo como PostgreSQL administrado temporal; SMTP genérico con Brevo comprobado. Objetivo: PostgreSQL 17 nativo en VPS, Zoho Mail para buzón corporativo y cuenta Brevo definitiva autenticada sobre `assaylabcenain.com.ec`.
+- Validación: gobierno backend [42331422844](https://github.com/JOURT1/Assaylab_Back/actions/runs/42331422844), calidad backend [42331422756](https://github.com/JOURT1/Assaylab_Back/actions/runs/42331422756) con formato, build, 71/71 unitarias y 91/91 integraciones, y calidad frontend [42331462883](https://github.com/JOURT1/Assaylab_Front/actions/runs/42331462883) con seguridad, auditoría de producción sin vulnerabilidades, build y 150/150 pruebas.
+- Estado operativo: `PENDIENTE_DESPLIEGUE` porque todavía no existe VPS/staging aprovisionado y autorizado. No se modificaron Supabase, DNS, Zoho, Brevo, Jira, datos ni secretos.
+- Evidencia: [`../evidencias/T-006/politica-operativa-infraestructura-20261106.md`](../evidencias/T-006/politica-operativa-infraestructura-20261106.md).
+
 ## 2026-11-06 — T-002 / T-003 / T-010 / T-033 — PLANTILLA Y RETIROS HISTÓRICOS
 
 - Par publicado: `BE@b09cf26 + FE@20d10a4` en `developer`; `main` no intervino.

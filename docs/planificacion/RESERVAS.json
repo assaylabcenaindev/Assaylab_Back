@@ -5,7 +5,7 @@
     {
       "tarea": "T-006, T-007, T-051, T-055, T-056",
       "jira": "GS-42, GS-43, GS-50, GS-65, GS-72, GS-75",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "politica-operativa-infraestructura",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261107T0240Z-politica-operativa-infraestructura",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "INFRA", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-11-07T02:40:27Z",
-      "ultima_actividad_utc": "2026-11-07T02:40:27Z",
-      "cerrada_utc": null,
-      "nota": "Actualización documental solicitada por el usuario. No autoriza desplegar producción, modificar main, migrar datos, cambiar DNS, crear cuentas ni exponer secretos."
+      "ultima_actividad_utc": "2026-11-07T02:58:27Z",
+      "cerrada_utc": "2026-11-07T02:58:27Z",
+      "nota": "Política y arquitectura publicadas en BE@4ecac52 + FE@5270db4. Gobierno BE 42331422844, calidad BE 42331422756 (71 unitarias y 91 integraciones) y calidad FE 42331462883 (build, auditoría sin vulnerabilidades y 150 pruebas) aprobados. La copia de planificación quedó sincronizada. Estado de infraestructura: PENDIENTE_DESPLIEGUE por no existir VPS/staging autorizado; no se modificaron main, Supabase, DNS, Zoho, Brevo, Jira, datos ni secretos."
     },
     {
       "tarea": "T-002, T-006, T-013, T-021, T-033",
