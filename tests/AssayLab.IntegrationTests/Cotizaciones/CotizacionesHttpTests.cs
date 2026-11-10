@@ -6,6 +6,7 @@ using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
@@ -413,7 +414,9 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         using (var alcance = servicios.CreateScope())
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var relacion = await db.CasoEstudioAnalisis.AsNoTracking().FirstAsync();
+            var relacion = await db.CasoEstudioAnalisis.AsNoTracking()
+                .FirstAsync(x => db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId
+                    && f.Estado == EstadoFormula.Activa));
             casoEstudioId = relacion.CasoEstudioId;
             analisisId = relacion.AnalisisId;
         }

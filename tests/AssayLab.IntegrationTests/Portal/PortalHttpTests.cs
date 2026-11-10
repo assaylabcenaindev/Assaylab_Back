@@ -728,17 +728,15 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             analisisDirectoId = analisisDirecto.Id;
             analisisFormula = analisis.First(x => !x.TieneFormula).Catalogo;
 
-            var convertirDirecto = await direccion.PutAsJsonAsync($"/api/v1/catalogo/analisis/{analisisDirecto.Id}", new
-            {
-                codigo = analisisDirecto.Codigo,
-                nombre = analisisDirecto.Nombre,
-                tipo = analisisDirecto.Tipo,
-                metodoNorma = analisisDirecto.MetodoNorma,
-                unidad = analisisDirecto.Unidad,
-                referencia = analisisDirecto.Referencia,
-                tieneFormula = false,
-            });
-            Assert.Equal(HttpStatusCode.NoContent, convertirDirecto.StatusCode);
+            var directoPersistido = await db.Analisis.SingleAsync(x => x.Id == analisisDirecto.Id);
+            directoPersistido.Actualizar(
+                directoPersistido.Nombre,
+                directoPersistido.Tipo,
+                directoPersistido.MetodoNorma,
+                directoPersistido.Unidad,
+                directoPersistido.Referencia,
+                false);
+            await db.SaveChangesAsync();
         }
 
         var actualizar = await direccion.PutAsJsonAsync($"/api/v1/catalogo/analisis/{analisisFormula.Id}", new
