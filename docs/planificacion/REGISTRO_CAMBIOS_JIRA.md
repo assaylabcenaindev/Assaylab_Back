@@ -236,6 +236,7 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 
 | Fecha UTC | Operación | Clave | Valor previo (resumen) | Resultado | Sesión |
 |---|---|---|---|---|---|
+| 2026-11-10 | Cierre T-041 | GS-33, GS-34 | En curso | Ambas incidencias pasaron a Finalizada después de aprobar CI BE/FE, aplicar y verificar la migración Supabase y comprobar API/frontend locales. Se agregó evidencia idempotente; fechas, estimaciones, sprint, descripción y asignación se conservaron. | EQUIPO-01 / implementación auditoría |
 | 2026-11-10 | Inicio T-041 | GS-33, GS-34 | Tareas por hacer | Ambas incidencias pasaron a En curso después de verificar la reserva; fechas, estimaciones y sprint se conservaron. El cierre espera CI y la migración administrativa de Supabase. | EQUIPO-01 / implementación auditoría |
 | 2026-09-29 | Intento de acceso | — | — | NO REALIZADO: faltaban `JIRA_BASE_URL` y `JIRA_EMAIL` (D-10). El token no se usó contra ningún sitio no confirmado. | Planificación inicial (Claude) |
 | 2026-09-29 | Autenticación | — | — | OK (`GET /myself`) con el sitio confirmado por el usuario | EQUIPO-01, Claude |

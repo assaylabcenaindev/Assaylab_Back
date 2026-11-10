@@ -5,7 +5,7 @@
     {
       "tarea": "T-041",
       "jira": "GS-33, GS-34",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion-auditoria-consulta",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta",
@@ -15,9 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:auditoria", "SHARED-FE", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-11-10T14:34:04Z",
-      "ultima_actividad_utc": "2026-11-10T14:34:04Z",
-      "cerrada_utc": null,
-      "nota": "Base BE@07c6ff1 + FE@b25d720. Jira GS-33 y GS-34 verificados en Tareas por hacer; no se alteraron fechas, estimaciones ni sprint."
+      "ultima_actividad_utc": "2026-11-10T15:45:56Z",
+      "cerrada_utc": "2026-11-10T15:45:56Z",
+      "nota": "Completada en BE@bba6192 + FE@b9cba5f. Calidad BE 42846665698, gobierno BE 42846665750 y calidad FE 42846723084 aprobados. Migración 20261110144216 aplicada mediante entrada oculta; API live/ready y frontend HTTP 200. GS-33 y GS-34 Finalizadas con evidencia. Main y secretos no se modificaron; despliegue remoto pendiente de VPS/staging."
     },
     {
       "tarea": "T-006, T-007, T-051, T-055, T-056",

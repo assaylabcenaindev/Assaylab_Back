@@ -36,9 +36,11 @@
 
 ## Integración continua publicada
 
-- Backend, calidad: [42842431514](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431514), aprobado sobre `bb84b28` con formato, build Release, 74/74 unitarias y 98/98 integraciones.
-- Backend, gobierno: [42842431444](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431444), aprobado sobre `bb84b28`.
-- Frontend, calidad y seguridad: [42839960002](https://github.com/JOURT1/Assaylab_Front/actions/runs/42839960002), aprobado sobre `067615c` con build y 159/159 pruebas.
+- Backend, calidad: [42846665698](https://github.com/JOURT1/Assaylab_Back/actions/runs/42846665698), aprobado sobre `bba6192` con formato, build Release, 74/74 unitarias y 98/98 integraciones.
+- Backend, gobierno: [42846665750](https://github.com/JOURT1/Assaylab_Back/actions/runs/42846665750), aprobado sobre `bba6192`.
+- Frontend, calidad y seguridad: [42846723084](https://github.com/JOURT1/Assaylab_Front/actions/runs/42846723084), aprobado sobre `b9cba5f` con build y 159/159 pruebas.
+
+Jira GS-33 y GS-34 pasaron de En curso a Finalizada mediante la herramienta segura de conciliación, que agregó la evidencia idempotente sin modificar fechas, estimaciones, sprint, descripción ni asignación.
 
 ## Límite operativo
 
