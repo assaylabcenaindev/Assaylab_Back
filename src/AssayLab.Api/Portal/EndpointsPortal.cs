@@ -148,7 +148,7 @@ public static class EndpointsPortal
         CancellationToken ct)
     {
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
-        if (cuenta is null) return Results.Ok(Array.Empty<PortalInformeResumen>());
+        if (cuenta is null) return Results.NotFound();
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
         var solicitud = await db.Solicitudes.AsNoTracking()
             .Include(x => x.Muestras)
@@ -330,7 +330,7 @@ public static class EndpointsPortal
         CancellationToken ct)
     {
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
-        if (cuenta is null) return Results.Unauthorized();
+        if (cuenta is null) return Results.Ok(Array.Empty<PortalInformeResumen>());
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
         var items = await db.InformesResultados.AsNoTracking()
             .Where(informe => informe.Estado == EstadoInformeResultados.Emitido

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Formulas;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -83,7 +84,9 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
         using (var alcance = fabrica.Services.CreateScope())
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var relacion = await db.CasoEstudioAnalisis.AsNoTracking().FirstAsync();
+            var relacion = await db.CasoEstudioAnalisis.AsNoTracking()
+                .FirstAsync(x => db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId
+                    && f.Estado == EstadoFormula.Activa));
             casoEstudioId = relacion.CasoEstudioId;
             analisisId = relacion.AnalisisId;
         }
@@ -145,7 +148,9 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
         using (var alcance = fabrica.Services.CreateScope())
         {
             var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
-            var relacion = await db.CasoEstudioAnalisis.AsNoTracking().FirstAsync();
+            var relacion = await db.CasoEstudioAnalisis.AsNoTracking()
+                .FirstAsync(x => db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId
+                    && f.Estado == EstadoFormula.Activa));
             casoEstudioId = relacion.CasoEstudioId;
             analisisId = relacion.AnalisisId;
         }

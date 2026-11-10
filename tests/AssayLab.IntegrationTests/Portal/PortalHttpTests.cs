@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using AssayLab.Api.Correo;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Portal;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
@@ -631,7 +632,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             else
             {
                 var relacion = await db.CasoEstudioAnalisis.AsNoTracking()
-                    .Where(x => x.CasoEstudio.Activo)
+                    .Where(x => x.CasoEstudio.Activo
+                        && db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId
+                            && f.Estado == EstadoFormula.Activa))
                     .FirstAsync();
                 casoEstudioId = relacion.CasoEstudioId;
                 analisisIds = [relacion.AnalisisId];
@@ -697,7 +700,10 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             var casoEstudioId = await db.CasoEstudioAnalisis.AsNoTracking()
                 .Where(x => x.CasoEstudio.Activo)
                 .GroupBy(x => x.CasoEstudioId)
-                .Where(x => x.Count() >= 2 && x.Any(y => !y.Analisis.TieneFormula))
+                .Where(x => x.Any(y => !y.Analisis.TieneFormula)
+                    && x.Any(y => y.Analisis.TieneFormula
+                        && db.FormulasVersion.Any(f => f.AnalisisId == y.AnalisisId
+                            && f.Estado == EstadoFormula.Activa)))
                 .Select(x => x.Key)
                 .FirstAsync();
             var analisis = await db.CasoEstudioAnalisis.AsNoTracking()
@@ -714,11 +720,25 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
                         x.Analisis.Unidad,
                         x.Analisis.Referencia),
                     x.Analisis.TieneFormula,
+                    TieneFormulaActiva = db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId
+                        && f.Estado == EstadoFormula.Activa),
                 })
                 .ToListAsync();
-            var analisisDirecto = analisis.First(x => !x.TieneFormula).Catalogo;
+            var analisisDirecto = analisis.First(x => x.TieneFormula && x.TieneFormulaActiva).Catalogo;
             analisisDirectoId = analisisDirecto.Id;
-            analisisFormula = analisis.First(x => x.Catalogo.Id != analisisDirectoId).Catalogo;
+            analisisFormula = analisis.First(x => !x.TieneFormula).Catalogo;
+
+            var convertirDirecto = await direccion.PutAsJsonAsync($"/api/v1/catalogo/analisis/{analisisDirecto.Id}", new
+            {
+                codigo = analisisDirecto.Codigo,
+                nombre = analisisDirecto.Nombre,
+                tipo = analisisDirecto.Tipo,
+                metodoNorma = analisisDirecto.MetodoNorma,
+                unidad = analisisDirecto.Unidad,
+                referencia = analisisDirecto.Referencia,
+                tieneFormula = false,
+            });
+            Assert.Equal(HttpStatusCode.NoContent, convertirDirecto.StatusCode);
         }
 
         var actualizar = await direccion.PutAsJsonAsync($"/api/v1/catalogo/analisis/{analisisFormula.Id}", new
