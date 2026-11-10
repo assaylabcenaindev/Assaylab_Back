@@ -42,4 +42,6 @@
 
 ## Límite operativo
 
-La conexión normal de la API fue usada deliberadamente para comprobar que no puede migrar: Supabase respondió `42501 permission denied`, sin aplicar cambios. No se mostró ni almacenó ninguna credencial. La migración debe ejecutarse con la identidad migradora/administrativa introducida de forma oculta. Tampoco existe un destino VPS/staging autorizado; por ello el cierre remoto es `PENDIENTE_DESPLIEGUE`, no “desplegado”.
+La conexión normal de la API fue usada deliberadamente para comprobar que no puede migrar: Supabase respondió `42501 permission denied`, sin aplicar cambios. Después, el asistente oficial recibió las credenciales administrativa y migradora mediante entrada oculta y aplicó `20261110144216_IndicesConsultaAuditoria`; la comprobación posterior devolvió `Migracion aplicada.`. No se mostró, copió ni almacenó ninguna credencial. La API respondió `200 Healthy` en `/health/live` y `/health/ready`, y el frontend respondió HTTP 200 en `http://127.0.0.1:460/`.
+
+No existe todavía un destino VPS/staging autorizado; por ello el cierre remoto continúa como `PENDIENTE_DESPLIEGUE`, no “desplegado”. El entorno local funcional no sustituye ese despliegue futuro.

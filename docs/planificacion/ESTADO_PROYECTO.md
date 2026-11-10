@@ -14,7 +14,7 @@ T-041 implementa la consulta de la trazabilidad que ya capturaba T-004. La API e
 
 El módulo Usuarios obtiene del backend una guía de responsabilidades y permisos efectivos para los seis roles. DIRECCION_TECNICA se mantiene porque representa la responsabilidad técnica institucional y es el único rol que autoriza el informe final y aplica firma/sello. ADMIN conserva administración, revisión y auditoría, pero ya no recibe `INFORME_AUTORIZAR` ni `INFORME_FIRMAR`.
 
-Validación aprobada: backend Release sin advertencias, 74 pruebas unitarias y 98 integraciones en CI, incluido el contrato HTTP de acceso, filtros, detalle y CSV; frontend build, control preventivo y 159/159 pruebas. La migración `20261110144216_IndicesConsultaAuditoria` agrega índices y retira los dos claims obsoletos de ADMIN. No se aplicó con la conexión operativa: Supabase rechazó DDL con `42501`, como exige la separación de privilegios. Debe ejecutarse con la identidad migradora/administrativa introducida de forma oculta. Sin VPS/staging, el despliegue remoto continúa `PENDIENTE_DESPLIEGUE`.
+Validación aprobada: backend Release sin advertencias, 74 pruebas unitarias y 98 integraciones en CI, incluido el contrato HTTP de acceso, filtros, detalle y CSV; frontend build, control preventivo y 159/159 pruebas. La migración `20261110144216_IndicesConsultaAuditoria`, que agrega índices y retira los dos claims obsoletos de ADMIN, fue aplicada con el asistente oficial y credenciales introducidas de forma oculta. La verificación devolvió `Migracion aplicada.`; API live/ready y frontend respondieron HTTP 200 en `127.0.0.1:5087` y `127.0.0.1:460`. Sin VPS/staging, el despliegue remoto continúa `PENDIENTE_DESPLIEGUE`.
 
 ## Variantes de cálculo por análisis — trabajo local del 2026-11-09
 
@@ -159,7 +159,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
-| T-041 | GS-33, GS-34 | IMPLEMENTADA_Y_VALIDADA / PENDIENTE_MIGRACION_SUPABASE / PENDIENTE_DESPLIEGUE | Consulta, filtros, detalle, CSV y guía de roles en `BE@bb84b28 + FE@067615c`; CI BE/FE aprobado, migración administrativa pendiente. |
+| T-041 | GS-33, GS-34 | COMPLETADA_TECNICAMENTE / PENDIENTE_DESPLIEGUE | Consulta, filtros, detalle, CSV y guía de roles en `BE@bb84b28 + FE@067615c`; CI BE/FE aprobado, migración Supabase aplicada y entorno local saludable. |
 | T-042 | GS-35, GS-36 | COMPLETADA_TECNICAMENTE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; migración Supabase y recorrido integrado confirmados. |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | Requiere acceso DNS, Zoho Mail, cuenta Brevo definitiva y autorización de corte. |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |

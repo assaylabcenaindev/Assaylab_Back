@@ -656,7 +656,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** evidencia y capturas sanitizadas en `docs/evidencias/T-040/`; QA automática aprobada en backend `39686310893` y frontend `39687611854`.
 
 ### T-041 — Consulta de auditoría
-- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** IMPLEMENTADA_Y_VALIDADA_LOCALMENTE / PENDIENTE_MIGRACION_SUPABASE / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: medio
+- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** COMPLETADA_TECNICAMENTE / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: medio
 - **Resultado:** pantalla de auditoría con filtros combinables (texto, usuario, acción, entidad, identificador, número de orden, rol, tema, resultado, correlación y rango de fechas), resumen, paginación de 20, detalle antes/después y exportación CSV; acceso `AUDITORIA_CONSULTAR` para ADMIN, DIRECCION_TECNICA y AUDITOR; el auditor solo lectura. Usuarios muestra la guía efectiva de los seis roles. Dirección Técnica conserva la responsabilidad exclusiva de autorizar, firmar y sellar; ADMIN administra y audita, pero no sustituye esa responsabilidad.
 - **Requisitos:** REQ-AUD-02; D-28.
 - **Repos:** BE `Modules/Auditoria` (consulta); FE `modules/auditoria` (sustituye la maqueta).
