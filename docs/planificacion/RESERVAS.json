@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-041",
+      "jira": "GS-33, GS-34",
+      "estado": "ACTIVA",
+      "agente": "implementacion-auditoria-consulta",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Consulta robusta de trazabilidad de auditoría, filtros, detalle antes/después, exportación CSV y guía informativa de permisos por rol",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:auditoria", "SHARED-FE", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-11-10T14:34:04Z",
+      "ultima_actividad_utc": "2026-11-10T14:34:04Z",
+      "cerrada_utc": null,
+      "nota": "Base BE@07c6ff1 + FE@b25d720. Jira GS-33 y GS-34 verificados en Tareas por hacer; no se alteraron fechas, estimaciones ni sprint."
+    },
+    {
       "tarea": "T-006, T-007, T-051, T-055, T-056",
       "jira": "GS-42, GS-43, GS-50, GS-65, GS-72, GS-75",
       "estado": "COMPLETADA",
