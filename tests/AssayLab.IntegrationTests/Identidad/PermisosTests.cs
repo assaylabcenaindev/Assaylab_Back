@@ -19,8 +19,14 @@ public sealed class PermisosTests
     }
 
     [Fact]
-    public void Administrador_TieneTodosLosPermisosDefinidos()
+    public void FirmaYSello_SonResponsabilidadExclusivaDeDireccionTecnica()
     {
-        Assert.Equal(Permisos.Todos.Order(), Permisos.Roles["ADMIN"].Order());
+        Assert.DoesNotContain(Permisos.InformeFirmar, Permisos.Roles["ADMIN"]);
+        Assert.DoesNotContain(Permisos.InformeAutorizar, Permisos.Roles["ADMIN"]);
+        Assert.Contains(Permisos.InformeFirmar, Permisos.Roles["DIRECCION_TECNICA"]);
+        Assert.Contains(Permisos.InformeAutorizar, Permisos.Roles["DIRECCION_TECNICA"]);
+        Assert.Contains(Permisos.ConsultarAuditoria, Permisos.Roles["ADMIN"]);
+        Assert.Contains(Permisos.ConsultarAuditoria, Permisos.Roles["DIRECCION_TECNICA"]);
+        Assert.Contains(Permisos.ConsultarAuditoria, Permisos.Roles["AUDITOR"]);
     }
 }

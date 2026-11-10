@@ -2930,6 +2930,14 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OcurridoEn");
+
+                    b.HasIndex("Accion", "OcurridoEn");
+
+                    b.HasIndex("ActorId", "OcurridoEn");
+
+                    b.HasIndex("Resultado", "OcurridoEn");
+
                     b.HasIndex("TipoEntidad", "EntidadId", "OcurridoEn");
 
                     b.ToTable("auditoria_evento", "assaylab");

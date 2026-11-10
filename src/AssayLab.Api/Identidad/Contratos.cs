@@ -9,4 +9,5 @@ public sealed record CrearUsuario(string Nombre, string Email, IReadOnlyCollecti
 public sealed record UsuarioCreadoRespuesta(Guid Id);
 public sealed record EditarUsuario(string Nombre, IReadOnlyCollection<string> Roles, bool Activo);
 public sealed record UsuarioRespuesta(Guid Id, string Nombre, string Email, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Permisos, bool RequiereCambioClave, bool Activo);
+public sealed record RolPermisosRespuesta(string Codigo, string Nombre, string Proposito, IReadOnlyCollection<string> Puede, IReadOnlyCollection<string> NoPuede, IReadOnlyCollection<string> Permisos);
 public sealed record SesionRespuesta(string AccessToken, int ExpiresIn, UsuarioRespuesta Usuario);

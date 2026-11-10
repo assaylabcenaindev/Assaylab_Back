@@ -24,6 +24,8 @@ public static class SemillaIdentidad
             }
             var rol = await roles.FindByNameAsync(par.Key) ?? throw new InvalidOperationException("Rol no disponible.");
             var existentes = await roles.GetClaimsAsync(rol);
+            foreach (var obsoleto in existentes.Where(x => x.Type == "permiso" && !par.Value.Contains(x.Value, StringComparer.Ordinal)))
+                await roles.RemoveClaimAsync(rol, obsoleto);
             foreach (var permiso in par.Value)
                 if (!existentes.Any(x => x.Type == "permiso" && x.Value == permiso))
                     await roles.AddClaimAsync(rol, new System.Security.Claims.Claim("permiso", permiso));

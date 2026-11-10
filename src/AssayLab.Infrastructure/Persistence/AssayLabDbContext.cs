@@ -138,6 +138,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             entidad.Property(evento => evento.AntesJson).HasColumnType("jsonb");
             entidad.Property(evento => evento.DespuesJson).HasColumnType("jsonb");
             entidad.HasIndex(evento => new { evento.TipoEntidad, evento.EntidadId, evento.OcurridoEn });
+            entidad.HasIndex(evento => evento.OcurridoEn);
+            entidad.HasIndex(evento => new { evento.ActorId, evento.OcurridoEn });
+            entidad.HasIndex(evento => new { evento.Accion, evento.OcurridoEn });
+            entidad.HasIndex(evento => new { evento.Resultado, evento.OcurridoEn });
         });
         modelBuilder.Entity<CasoEstudio>(e => { e.HasIndex(x => x.Codigo).IsUnique(); e.Property(x => x.Codigo).HasMaxLength(50); e.Property(x => x.Nombre).HasMaxLength(200); });
         modelBuilder.Entity<Analisis>(e =>

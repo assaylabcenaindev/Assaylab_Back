@@ -96,6 +96,13 @@ public static class EndpointsIdentidad
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
         var gestion = app.MapGroup("/api/v1/usuarios").WithTags("Usuarios").RequireAuthorization(Permisos.GestionarUsuarios);
+        gestion.MapGet("/roles", () => Results.Ok(Permisos.Roles.Select(par =>
+        {
+            var informacion = Permisos.InformacionRoles[par.Key];
+            return new RolPermisosRespuesta(par.Key, informacion.Nombre, informacion.Proposito,
+                informacion.Puede, informacion.NoPuede, par.Value);
+        }).ToArray())).WithName("ObtenerGuiaRoles")
+            .WithSummary("Explica responsabilidades, límites y permisos efectivos de cada rol.");
         gestion.MapGet("/", async (UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>
         {
             var lista = usuarios.Users.OrderBy(x => x.Email).ToArray();
