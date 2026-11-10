@@ -68,7 +68,7 @@ public static class EndpointsFormulas
 
         grupo.MapPost("/{id:guid}/activar", Activar)
             .WithName("ActivarFormula")
-            .WithSummary("Activa una versión y retira atómicamente la versión anterior del análisis.")
+            .WithSummary("Activa una variante de cálculo sin retirar las demás variantes activas del análisis.")
             .Produces(204).Produces(401).Produces(403).Produces(404).Produces(409).Produces(422);
 
         grupo.MapPost("/{id:guid}/retirar", Retirar)
@@ -97,17 +97,23 @@ public static class EndpointsFormulas
         CrearFormulaRequest? solicitud,
         AssayLabDbContext db,
         EvaluadorFormulaDecimal evaluador,
+        TimeProvider reloj,
         CancellationToken ct)
     {
         if (solicitud is null)
             return Invalida("formula", "La definición de la fórmula es obligatoria.");
-        if (solicitud.AnalisisId == Guid.Empty || solicitud.Variables is null)
-            return Invalida("formula", "El análisis y las variables son obligatorios.");
+        if (solicitud.AnalisisId == Guid.Empty)
+            return Invalida("analisisId", "El análisis es obligatorio.");
 
-        var analisis = await db.Analisis.AsNoTracking().SingleOrDefaultAsync(x => x.Id == solicitud.AnalisisId, ct);
+        var analisis = await db.Analisis.SingleOrDefaultAsync(x => x.Id == solicitud.AnalisisId, ct);
         if (analisis is null) return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_INEXISTENTE", "El análisis indicado no existe."));
-        if (!analisis.Activo || !analisis.TieneFormula)
-            return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_NO_HABILITADO", "El análisis debe estar activo y marcado con fórmula."));
+        if (!analisis.Activo)
+            return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_NO_HABILITADO", "El análisis debe estar activo."));
+
+        if (solicitud.TipoConfiguracion == TipoConfiguracionFormula.ValorConstante)
+            return await CrearValorConstante(solicitud, analisis, db, reloj, ct);
+        if (solicitud.Variables is null || solicitud.Variables.Count == 0)
+            return Invalida("variables", "La fórmula debe declarar al menos un campo para el analista.");
 
         var constantes = solicitud.Constantes ?? [];
         var dependencias = solicitud.Dependencias ?? [];
@@ -141,6 +147,10 @@ public static class EndpointsFormulas
         }
 
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var errorVariante = await ValidarTipoVarianteAsync(
+            db, solicitud.AnalisisId, solicitud.VarianteId, solicitud.TipoConfiguracion, ct);
+        if (errorVariante is not null)
+            return Results.UnprocessableEntity(errorVariante);
         var numeroVersion = (await db.FormulasVersion
             .Where(x => x.AnalisisId == solicitud.AnalisisId)
             .MaxAsync(x => (int?)x.NumeroVersion, ct) ?? 0) + 1;
@@ -158,7 +168,8 @@ public static class EndpointsFormulas
                 dependencias.Select(x => new DependenciaFormulaEntrada(
                     x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)),
                 calculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)),
+                solicitud.VarianteId);
             foreach (var caso in casosPrueba)
             {
                 _ = ParsearValoresPrueba(caso.Valores, formula, incluirConstantes: false);
@@ -180,6 +191,9 @@ public static class EndpointsFormulas
         }
 
         db.FormulasVersion.Add(formula);
+        if (!analisis.TieneFormula)
+            analisis.Actualizar(analisis.Nombre, analisis.Tipo, analisis.MetodoNorma,
+                analisis.Unidad, analisis.Referencia, true, AssayLab.Domain.Catalogo.TipoOrigenResultado.Formula);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -191,6 +205,96 @@ public static class EndpointsFormulas
         }
 
         return Results.Created($"/api/v1/formulas?analisisId={formula.AnalisisId}", Mapear(formula));
+    }
+
+    private static async Task<IResult> CrearValorConstante(
+        CrearFormulaRequest solicitud,
+        AssayLab.Domain.Catalogo.Analisis analisis,
+        AssayLabDbContext db,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        if (solicitud.ValorConstante is null)
+            return Invalida("valorConstante", "El valor constante es obligatorio.");
+        if (string.IsNullOrWhiteSpace(solicitud.UnidadResultado))
+            return Invalida("unidadResultado", "La unidad de medición es obligatoria.");
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var errorVariante = await ValidarTipoVarianteAsync(
+            db, solicitud.AnalisisId, solicitud.VarianteId, solicitud.TipoConfiguracion, ct);
+        if (errorVariante is not null)
+            return Results.UnprocessableEntity(errorVariante);
+        var numeroVersion = (await db.FormulasVersion
+            .Where(x => x.AnalisisId == solicitud.AnalisisId)
+            .MaxAsync(x => (int?)x.NumeroVersion, ct) ?? 0) + 1;
+        FormulaVersion formula;
+        try
+        {
+            formula = FormulaVersion.CrearValorConstante(
+                solicitud.AnalisisId,
+                numeroVersion,
+                solicitud.ValorConstante.Value,
+                solicitud.UnidadResultado,
+                reloj.GetUtcNow().UtcDateTime,
+                solicitud.VarianteId);
+        }
+        catch (ArgumentException ex)
+        {
+            return Invalida("valorConstante", ex.Message);
+        }
+
+        db.FormulasVersion.Add(formula);
+        if (solicitud.VarianteId is Guid varianteId)
+        {
+            var anteriorActiva = await db.FormulasVersion.SingleOrDefaultAsync(x =>
+                x.AnalisisId == solicitud.AnalisisId
+                && x.VarianteId == varianteId
+                && x.Estado == EstadoFormula.Activa, ct);
+            anteriorActiva?.Retirar(reloj.GetUtcNow().UtcDateTime);
+        }
+        if (!analisis.TieneFormula)
+            analisis.Actualizar(analisis.Nombre, analisis.Tipo, analisis.MetodoNorma,
+                analisis.Unidad, analisis.Referencia, true, AssayLab.Domain.Catalogo.TipoOrigenResultado.Formula);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            return Results.Conflict(new { title = "Otra variante fue creada simultáneamente. Vuelva a intentar." });
+        }
+
+        return Results.Created($"/api/v1/formulas?analisisId={formula.AnalisisId}", Mapear(formula));
+    }
+
+    private static async Task<ErrorFormula?> ValidarTipoVarianteAsync(
+        AssayLabDbContext db,
+        Guid analisisId,
+        Guid? varianteId,
+        TipoConfiguracionFormula tipoSolicitado,
+        CancellationToken ct)
+    {
+        if (varianteId is null || varianteId == Guid.Empty) return null;
+
+        var versionExistente = await db.FormulasVersion
+            .AsNoTracking()
+            .Where(x => x.AnalisisId == analisisId && x.VarianteId == varianteId)
+            .OrderByDescending(x => x.NumeroVersion)
+            .Select(x => new { EsValorConstante = !x.Variables.Any() })
+            .FirstOrDefaultAsync(ct);
+        if (versionExistente is null)
+            return new ErrorFormula(
+                "FORMULA_VARIANTE_INEXISTENTE", "La variante indicada no pertenece al análisis seleccionado.");
+
+        var tipoExistente = versionExistente.EsValorConstante
+            ? TipoConfiguracionFormula.ValorConstante
+            : TipoConfiguracionFormula.Formula;
+        return tipoExistente == tipoSolicitado
+            ? null
+            : new ErrorFormula(
+                "FORMULA_TIPO_VARIANTE_INMUTABLE",
+                "Una variante conserva su tipo en todo el historial. Crea otra variante para cambiar entre fórmula calculada y valor fijo.");
     }
 
     private static async Task<IResult> Probar(
@@ -324,8 +428,6 @@ public static class EndpointsFormulas
             {
                 formula.Validar(ahora);
                 formula.Aprobar(aprobadorId.Value, ahora);
-                var anteriorActiva = versionesExistentes.FirstOrDefault(x => x.Estado == EstadoFormula.Activa);
-                anteriorActiva?.Retirar(ahora);
                 formula.Activar(ahora);
             }
             db.FormulasVersion.Add(formula);
@@ -493,15 +595,14 @@ public static class EndpointsFormulas
         }
 
         var ahora = reloj.GetUtcNow().UtcDateTime;
-        var anterior = await db.FormulasVersion.SingleOrDefaultAsync(
-            x => x.AnalisisId == formula.AnalisisId && x.Estado == EstadoFormula.Activa, ct);
         try
         {
-            if (anterior is not null)
-            {
-                anterior.Retirar(ahora);
-                await db.SaveChangesAsync(ct);
-            }
+            var anteriorActiva = await db.FormulasVersion.SingleOrDefaultAsync(x =>
+                x.AnalisisId == formula.AnalisisId
+                && x.VarianteId == formula.VarianteId
+                && x.Estado == EstadoFormula.Activa
+                && x.Id != formula.Id, ct);
+            anteriorActiva?.Retirar(ahora);
             formula.Activar(ahora);
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
@@ -538,10 +639,12 @@ public static class EndpointsFormulas
     }
 
     private static FormulaRespuesta Mapear(FormulaVersion formula) => new(
-        formula.Id, formula.AnalisisId, formula.NumeroVersion, formula.Expresion,
+        formula.Id, formula.AnalisisId, formula.VarianteId, formula.NumeroVersion, formula.Expresion,
         formula.UnidadResultado, formula.EscalaResultado, formula.Estado,
         formula.Estado == EstadoFormula.Activa, formula.VigenteDesde, formula.VigenteHasta,
         formula.ValidadaEn, formula.AprobadaEn, formula.AprobadaPorId,
+        formula.EsValorConstante() ? TipoConfiguracionFormula.ValorConstante : TipoConfiguracionFormula.Formula,
+        formula.EsValorConstante() ? formula.Expresion : null,
         formula.Variables.OrderBy(x => x.Orden)
             .Select(x => new VariableFormulaRespuesta(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray(),
         formula.Constantes.OrderBy(x => x.Orden)
@@ -672,7 +775,10 @@ public static class EndpointsFormulas
         IReadOnlyList<ConstanteFormulaRequest>? Constantes = null,
         IReadOnlyList<DependenciaFormulaRequest>? Dependencias = null,
         IReadOnlyList<CasoPruebaFormulaRequest>? CasosPrueba = null,
-        IReadOnlyList<CalculoDerivadoFormulaRequest>? CalculosDerivados = null);
+        IReadOnlyList<CalculoDerivadoFormulaRequest>? CalculosDerivados = null,
+        TipoConfiguracionFormula TipoConfiguracion = TipoConfiguracionFormula.Formula,
+        decimal? ValorConstante = null,
+        Guid? VarianteId = null);
     public sealed record VariableFormulaRequest(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRequest(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRequest(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
@@ -694,9 +800,10 @@ public static class EndpointsFormulas
         CalculoPlantilla[] CalculosDerivados,
         Dictionary<string, string> Valores, decimal Esperado, decimal Tolerancia);
     public sealed record FormulaRespuesta(
-        Guid Id, Guid AnalisisId, int NumeroVersion, string Expresion, string UnidadResultado,
+        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string Expresion, string UnidadResultado,
         int EscalaResultado, EstadoFormula Estado, bool Activa, DateTime? VigenteDesde,
         DateTime? VigenteHasta, DateTime? ValidadaEn, DateTime? AprobadaEn, Guid? AprobadaPorId,
+        TipoConfiguracionFormula TipoConfiguracion, string? ValorConstante,
         IReadOnlyList<VariableFormulaRespuesta> Variables,
         IReadOnlyList<ConstanteFormulaRespuesta> Constantes,
         IReadOnlyList<DependenciaFormulaRespuesta> Dependencias,

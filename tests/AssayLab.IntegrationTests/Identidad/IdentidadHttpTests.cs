@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AssayLab.Api.Identidad;
+using AssayLab.Domain.Portal;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using AssayLab.IntegrationTests.Persistencia;
@@ -203,6 +204,7 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
             activo = true,
         });
         var deshabilitar = await cliente.PostAsync($"/api/v1/usuarios/{inexistente}/deshabilitar", null);
+        var eliminar = await cliente.DeleteAsync($"/api/v1/usuarios/{inexistente}");
 
         if (permitido)
         {
@@ -210,10 +212,11 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
             Assert.Equal(HttpStatusCode.BadRequest, creacion.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, edicion.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, deshabilitar.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, eliminar.StatusCode);
         }
         else
         {
-            Assert.All(new[] { listado, creacion, edicion, deshabilitar }, respuesta =>
+            Assert.All(new[] { listado, creacion, edicion, deshabilitar, eliminar }, respuesta =>
                 Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode));
         }
     }
@@ -232,9 +235,59 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
             await cliente.PostAsJsonAsync("/api/v1/usuarios/", new { }),
             await cliente.PutAsJsonAsync($"/api/v1/usuarios/{id}", new { }),
             await cliente.PostAsync($"/api/v1/usuarios/{id}/deshabilitar", null),
+            await cliente.DeleteAsync($"/api/v1/usuarios/{id}"),
         };
 
         Assert.All(respuestas, respuesta => Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode));
+    }
+
+    [Fact]
+    public async Task EliminarUsuario_BorraFisicamenteCuentaSinHistorial()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var administrador = await CrearUsuarioAsync(fabrica.Services, "eliminar-admin", "ADMIN");
+        var objetivo = await CrearUsuarioAsync(fabrica.Services, "eliminar-objetivo", "ANALISTA");
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = administrador.Email, clave = Clave });
+        var sesion = await login.Content.ReadFromJsonAsync<SesionRespuesta>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
+
+        var respuesta = await cliente.DeleteAsync($"/api/v1/usuarios/{objetivo.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        using var alcance = fabrica.Services.CreateScope();
+        var usuarios = alcance.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        Assert.Null(await usuarios.FindByIdAsync(objetivo.Id.ToString()));
+    }
+
+    [Fact]
+    public async Task EliminarUsuario_RechazaSesionActualEHistorialRelacionado()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var administrador = await CrearUsuarioAsync(fabrica.Services, "eliminar-proteccion-admin", "ADMIN");
+        var objetivo = await CrearUsuarioAsync(fabrica.Services, "eliminar-proteccion-cliente", "CLIENTE");
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            db.CuentasPortal.Add(new CuentaPortal(objetivo.Id));
+            await db.SaveChangesAsync();
+        }
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = administrador.Email, clave = Clave });
+        var sesion = await login.Content.ReadFromJsonAsync<SesionRespuesta>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.DeleteAsync($"/api/v1/usuarios/{administrador.Id}")).StatusCode);
+        var respuestaHistorial = await cliente.DeleteAsync($"/api/v1/usuarios/{objetivo.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, respuestaHistorial.StatusCode);
+        var problema = await respuestaHistorial.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("Eliminar acceso", problema.GetProperty("detail").GetString());
+        using var verificacion = fabrica.Services.CreateScope();
+        var usuarios = verificacion.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+        Assert.NotNull(await usuarios.FindByIdAsync(objetivo.Id.ToString()));
     }
 
     [Fact]

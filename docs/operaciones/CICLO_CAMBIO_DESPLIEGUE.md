@@ -25,6 +25,13 @@ Un cambio se cierra solamente cuando cumple, en este orden, todos los controles 
 9. **Verificación posterior:** se comprueban salud, recorrido mínimo, correo cuando aplique, persistencia y reversión; se registra entorno, fecha, SHA, resultado y responsable.
 10. **Cierre:** se actualiza la evidencia final, se sincroniza la copia de planificación al frontend y se libera la reserva.
 
+### Validación visual bajo solicitud
+
+- La aceptación visual e interactiva la realiza el usuario sobre la aplicación local.
+- No se ejecutan Playwright, Computer Use ni otras automatizaciones de navegador por defecto. Solo se habilitan cuando el usuario las solicita explícitamente en el turno actual.
+- En ausencia de esa autorización, los controles técnicos se limitan a compilación, pruebas automatizadas no visuales, análisis estático y comprobaciones HTTP, dejando la revisión visual como validación humana pendiente.
+- Una autorización anterior no se presume para cambios posteriores: cada nuevo recorrido visual automatizado requiere una solicitud explícita.
+
 ## 3. Estados permitidos
 
 | Estado | Significado |

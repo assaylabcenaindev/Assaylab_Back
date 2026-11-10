@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.OrdenesTrabajo;
+using AssayLab.Domain.Resultados;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +62,15 @@ public static class EndpointsOrdenesTrabajo
             .WithSummary("Consulta una orden de trabajo y sus análisis sin información comercial.")
             .Produces<OrdenTrabajoRespuesta>()
             .Produces(404);
+
+        app.MapPost("/api/v1/ot/{id:guid}/analisis/{otAnalisisId:guid}/seleccionar-variante", SeleccionarVariante)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Órdenes de trabajo")
+            .WithName("SeleccionarVarianteFormulaOrdenTrabajo")
+            .WithSummary("Fija la variante activa que utilizará un análisis antes de iniciar su resultado.")
+            .Produces<OrdenTrabajoRespuesta>()
+            .ProducesValidationProblem(422)
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409);
         return app;
     }
 
@@ -146,6 +157,78 @@ public static class EndpointsOrdenesTrabajo
         return Results.Ok(await MapearDetalleAsync(orden, db, ct));
     }
 
+    private static async Task<IResult> SeleccionarVariante(
+        Guid id,
+        Guid otAnalisisId,
+        SeleccionarVarianteRequest? solicitud,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        if (solicitud is null || solicitud.FormulaVersionId == Guid.Empty)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["formulaVersionId"] = ["Selecciona una variante válida."],
+            }, statusCode: 422);
+
+        var orden = await db.OrdenesTrabajo
+            .Include(x => x.Analisis).ThenInclude(x => x.Resultado).ThenInclude(x => x.Campos)
+            .Include(x => x.Asignaciones)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (orden is null) return Results.NotFound();
+        if (!orden.Asignaciones.Any(x => x.UsuarioId == usuarioId)) return Results.Forbid();
+        var detalle = orden.Analisis.SingleOrDefault(x => x.Id == otAnalisisId);
+        if (detalle is null) return Results.NotFound();
+        if (detalle.Estado != EstadoOrdenTrabajoAnalisis.Pendiente
+            || detalle.Resultado.Estado != EstadoResultadoAnalisis.Pendiente)
+            return Results.Conflict(new { title = "La variante solo puede elegirse antes de iniciar el análisis." });
+
+        var formula = await db.FormulasVersion.AsNoTracking()
+            .Include(x => x.Variables)
+            .Include(x => x.Constantes)
+            .Include(x => x.Dependencias)
+            .Include(x => x.CalculosDerivados)
+            .Include(x => x.CasosPrueba)
+            .SingleOrDefaultAsync(x => x.Id == solicitud.FormulaVersionId
+                && x.AnalisisId == detalle.AnalisisId
+                && x.Estado == EstadoFormula.Activa, ct);
+        if (formula is null)
+            return Results.Conflict(new { title = "La variante seleccionada ya no está activa para este análisis." });
+
+        try
+        {
+            if (formula.EsValorConstante())
+            {
+                detalle.Resultado.ConfigurarValorConstante(
+                    formula.Id, formula.Expresion, formula.UnidadResultado);
+            }
+            else
+            {
+                detalle.Resultado.ConfigurarFormula(
+                    formula.Id,
+                    formula.UnidadResultado,
+                    formula.Variables.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
+                        x.Nombre,
+                        x.Etiqueta,
+                        x.Unidad,
+                        x.Tipo switch
+                        {
+                            TipoVariableFormula.Decimal => TipoCampoResultado.Decimal,
+                            TipoVariableFormula.Entero => TipoCampoResultado.Entero,
+                            _ => TipoCampoResultado.Texto,
+                        },
+                        x.Orden)));
+            }
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(await MapearDetalleAsync(orden, db, ct));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Conflict(new { title = ex.Message });
+        }
+    }
+
     private static async Task<IResult> EnviarAInforme(
         Guid id,
         ClaimsPrincipal principal,
@@ -216,11 +299,32 @@ public static class EndpointsOrdenesTrabajo
             .Where(x => x.Resultado.FormulaVersionId is not null)
             .Select(x => x.Resultado.FormulaVersionId!.Value)
             .ToArray();
-        Dictionary<Guid, int> versionesFormula = formulasCongeladas.Length == 0
-            ? []
-            : await db.FormulasVersion.AsNoTracking()
-                .Where(x => formulasCongeladas.Contains(x.Id))
-                .ToDictionaryAsync(x => x.Id, x => x.NumeroVersion, ct);
+        var idsAnalisis = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
+        var formulasDisponibles = await db.FormulasVersion.AsNoTracking()
+            .Include(x => x.Variables)
+            .Include(x => x.Constantes)
+            .Include(x => x.Dependencias)
+            .Include(x => x.CalculosDerivados)
+            .Include(x => x.CasosPrueba)
+            .Where(x => idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
+            .OrderBy(x => x.NumeroVersion)
+            .ToListAsync(ct);
+        var versionesFormula = formulasDisponibles
+            .Where(x => formulasCongeladas.Contains(x.Id))
+            .ToDictionary(x => x.Id, x => x.NumeroVersion);
+        var variantesPorAnalisis = formulasDisponibles
+            .GroupBy(x => x.AnalisisId)
+            .ToDictionary(
+                x => x.Key,
+                x => (IReadOnlyList<VarianteFormulaRespuesta>)x.Select(formula =>
+                    new VarianteFormulaRespuesta(
+                        formula.Id,
+                        formula.NumeroVersion,
+                        formula.EsValorConstante() ? "valorConstante" : "formula",
+                        formula.EsValorConstante()
+                            ? $"Valor fijo: {formula.Expresion} {formula.UnidadResultado}".Trim()
+                            : $"Fórmula V{formula.NumeroVersion}",
+                        formula.UnidadResultado)).ToArray());
         return new OrdenTrabajoRespuesta(
             orden.Id,
             orden.SolicitudId,
@@ -247,9 +351,11 @@ public static class EndpointsOrdenesTrabajo
                         x.Id, x.MuestraId, x.MuestraNombre, x.AnalisisId, x.CodigoAnalisis,
                         x.DescripcionAnalisis, x.MetodoNorma, x.Unidad, x.Estado.ToString(),
                         esFormula ? "formula" : "directa",
+                        x.Resultado.FormulaVersionId,
                         x.Resultado.FormulaVersionId is Guid formulaId
                             ? versionesFormula.GetValueOrDefault(formulaId)
                             : null,
+                        variantesPorAnalisis.GetValueOrDefault(x.AnalisisId, []),
                         valor,
                         x.Resultado.UnidadResultado ?? x.Unidad,
                         x.Resultado.EditadoEn);
@@ -323,8 +429,14 @@ public static class EndpointsOrdenesTrabajo
     public sealed record OrdenTrabajoAnalisisRespuesta(
         Guid Id, Guid MuestraId, string MuestraNombre, Guid AnalisisId, string CodigoAnalisis,
         string DescripcionAnalisis, string? MetodoNorma, string? Unidad, string Estado,
-        string TipoCaptura, int? FormulaVersion, string? ValorResultado,
+        string TipoCaptura, Guid? FormulaVersionId, int? FormulaVersion,
+        IReadOnlyList<VarianteFormulaRespuesta> VariantesFormula, string? ValorResultado,
         string? UnidadResultado, DateTime? ResultadoRegistradoEn);
+
+    public sealed record VarianteFormulaRespuesta(
+        Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado);
+
+    public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId);
 
     public sealed record AnalistaAsignadoRespuesta(Guid UsuarioId, string Nombre, DateTime TomadaEn);
 

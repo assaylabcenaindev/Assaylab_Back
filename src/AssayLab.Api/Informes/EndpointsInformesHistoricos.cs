@@ -281,7 +281,7 @@ public static class EndpointsInformesHistoricos
     private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
     {
         var clienteIds = await ClientesPortal(principal, db, ct);
-        if (clienteIds is null) return Results.Unauthorized();
+        if (clienteIds is null) return Results.Ok(Array.Empty<InformeHistoricoPortal>());
         var informes = await db.InformesHistoricos.AsNoTracking()
             .Where(x => clienteIds.Contains(x.ClienteId))
             .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))

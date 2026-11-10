@@ -12,7 +12,7 @@ public sealed class GeneradorPdfInformeResultadosTests
           "organizacion": "Laboratorio CENAIN AssayLab Cía. Ltda.",
           "titulo": "INFORME DE RESULTADOS",
           "subtitulo": "Laboratorio de ensayo",
-          "colorPrimario": "#718700",
+          "colorPrimario": "#44ad33",
           "piePagina": "Quito, Ecuador",
           "responsable": "Dirección Técnica",
           "cargoResponsable": "Responsable autorizado",

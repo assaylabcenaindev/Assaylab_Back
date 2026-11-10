@@ -68,7 +68,15 @@ public static partial class EndpointsResultados
         if (contexto is null) return Results.NotFound();
         if (!EstaAsignado(contexto.Orden, usuarioId)) return Results.Forbid();
         if (contexto.AnalisisCatalogo.TieneFormula && contexto.Formula is null)
-            return Results.Conflict(new { title = "El análisis requiere una fórmula activa antes de capturar resultados." });
+            return Results.Conflict(new { title = "Selecciona una variante en la orden de trabajo antes de capturar resultados." });
+        if (contexto.Formula?.EsValorConstante() == true && contexto.Resultado.FormulaVersionId is null)
+        {
+            contexto.Resultado.ConfigurarValorConstante(
+                contexto.Formula.Id,
+                contexto.Formula.Expresion,
+                contexto.Formula.UnidadResultado);
+            await db.SaveChangesAsync(ct);
+        }
         response.Headers.ETag = Etag(contexto.Resultado.Version);
         return Results.Ok(Mapear(contexto));
     }
@@ -107,24 +115,35 @@ public static partial class EndpointsResultados
                 if (formula is null)
                     return Results.Conflict(new { title = "La versión de fórmula cambió o ya no está activa. Recargue el formulario." });
                 contexto.Formula = formula;
-                var definiciones = DefinicionesFormula(formula);
-                contexto.Resultado.ConfigurarFormula(formula.Id, formula.UnidadResultado, definiciones);
-                ValidarClaves(solicitud.Valores, DefinicionesVariables(formula));
-                ValidarValoresFormula(solicitud.Valores, formula);
-                var combinados = CombinarValores(contexto.Resultado, solicitud.Valores);
-                var dependencias = ResolverDependencias(contexto, formula);
-                foreach (var (nombre, valor) in dependencias) combinados[nombre] = valor;
-                valoresParaGuardar = combinados;
-                if (formula.Variables.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor))
-                    && formula.Dependencias.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor)))
+                if (formula.EsValorConstante())
                 {
-                    var decimales = ValoresCalculo(formula, combinados);
-                    calculado = evaluador.Evaluar(
-                            formula.Expresion,
-                            decimales,
-                            formula.EscalaResultado,
-                            NombresFormula(formula))
-                        .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
+                    if (contexto.Resultado.FormulaVersionId is null)
+                        contexto.Resultado.ConfigurarValorConstante(
+                            formula.Id, formula.Expresion, formula.UnidadResultado);
+                    calculado = formula.Expresion;
+                    valoresParaGuardar = new Dictionary<string, string?>();
+                }
+                else
+                {
+                    var definiciones = DefinicionesFormula(formula);
+                    contexto.Resultado.ConfigurarFormula(formula.Id, formula.UnidadResultado, definiciones);
+                    ValidarClaves(solicitud.Valores, DefinicionesVariables(formula));
+                    ValidarValoresFormula(solicitud.Valores, formula);
+                    var combinados = CombinarValores(contexto.Resultado, solicitud.Valores);
+                    var dependencias = ResolverDependencias(contexto, formula);
+                    foreach (var (nombre, valor) in dependencias) combinados[nombre] = valor;
+                    valoresParaGuardar = combinados;
+                    if (formula.Variables.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor))
+                        && formula.Dependencias.All(x => combinados.TryGetValue(x.Nombre, out var valor) && !string.IsNullOrWhiteSpace(valor)))
+                    {
+                        var decimales = ValoresCalculo(formula, combinados);
+                        calculado = evaluador.Evaluar(
+                                formula.Expresion,
+                                decimales,
+                                formula.EscalaResultado,
+                                NombresFormula(formula))
+                            .ToString($"F{formula.EscalaResultado}", CultureInfo.InvariantCulture);
+                    }
                 }
             }
             else
@@ -337,13 +356,19 @@ public static partial class EndpointsResultados
         FormulaVersion? formula = null;
         if (analisisCatalogo.TieneFormula)
         {
-            formula = resultado.FormulaVersionId is not null
-                ? await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
-                    .Include(x => x.Constantes).Include(x => x.Dependencias)
-                    .SingleOrDefaultAsync(x => x.Id == resultado.FormulaVersionId, ct)
-                : await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
-                    .Include(x => x.Constantes).Include(x => x.Dependencias)
-                    .SingleOrDefaultAsync(x => x.AnalisisId == analisisOt.AnalisisId && x.Estado == EstadoFormula.Activa, ct);
+            if (resultado.FormulaVersionId is not null)
+            {
+                formula = await ConsultaFormulaCompleta(db)
+                    .SingleOrDefaultAsync(x => x.Id == resultado.FormulaVersionId, ct);
+            }
+            else
+            {
+                var activas = await ConsultaFormulaCompleta(db)
+                    .Where(x => x.AnalisisId == analisisOt.AnalisisId && x.Estado == EstadoFormula.Activa)
+                    .Take(2)
+                    .ToListAsync(ct);
+                formula = activas.Count == 1 ? activas[0] : null;
+            }
         }
         string? nombreEditor = null;
         if (resultado.EditadoPorId is not null)
@@ -404,6 +429,8 @@ public static partial class EndpointsResultados
             formulaRespuesta = new FormulaFormularioRespuesta(
                 formula.Id, formula.NumeroVersion, formula.UnidadResultado,
                 formula.EscalaResultado,
+                formula.EsValorConstante() ? "valorConstante" : "formula",
+                formula.EsValorConstante() ? formula.Expresion : null,
                 formula.Variables.OrderBy(x => x.Orden).Select(x => new VariableFormulaFormularioRespuesta(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray(),
                 formula.Constantes.OrderBy(x => x.Orden).Select(x => new ConstanteFormulaFormularioRespuesta(
@@ -422,6 +449,7 @@ public static partial class EndpointsResultados
         }
 
         var valorResultado = contexto.Resultado.ValorCalculado
+            ?? (formula?.EsValorConstante() == true ? formula.Expresion : null)
             ?? (!contexto.AnalisisCatalogo.TieneFormula
                 ? existentes.GetValueOrDefault("valor")?.Valor
                 : null);
@@ -549,6 +577,14 @@ public static partial class EndpointsResultados
         .Concat(formula.Constantes.Select(x => x.Nombre))
         .Concat(formula.Dependencias.Select(x => x.Nombre))
         .ToArray();
+
+    private static IQueryable<FormulaVersion> ConsultaFormulaCompleta(AssayLabDbContext db) =>
+        db.FormulasVersion.AsNoTracking()
+            .Include(x => x.Variables)
+            .Include(x => x.Constantes)
+            .Include(x => x.Dependencias)
+            .Include(x => x.CalculosDerivados)
+            .Include(x => x.CasosPrueba);
 
     private static TipoCampoResultado MapearTipo(TipoVariableFormula tipo) => tipo switch
     {
@@ -697,6 +733,8 @@ public static partial class EndpointsResultados
         int NumeroVersion,
         string UnidadResultado,
         int EscalaResultado,
+        string TipoConfiguracion,
+        string? ValorConstante,
         IReadOnlyList<VariableFormulaFormularioRespuesta> Variables,
         IReadOnlyList<ConstanteFormulaFormularioRespuesta> Constantes,
         IReadOnlyList<DependenciaFormulaFormularioRespuesta> Dependencias);

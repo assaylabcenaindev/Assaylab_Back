@@ -80,6 +80,18 @@ public sealed class ResultadoAnalisis : Entidad
         UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
     }
 
+    public void ConfigurarValorConstante(Guid formulaVersionId, string valor, string unidadResultado)
+    {
+        if (formulaVersionId == Guid.Empty)
+            throw new ArgumentException("La variante constante es obligatoria.", nameof(formulaVersionId));
+        if (Estado != EstadoResultadoAnalisis.Pendiente || Campos.Count > 0 || FormulaVersionId is not null)
+            throw new InvalidOperationException("La variante de un resultado iniciado es inmutable.");
+        FormulaVersionId = formulaVersionId;
+        ValorCalculado = Requerido(valor, nameof(valor), 200);
+        UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
+        Origen = TipoOrigenResultado.Formula;
+    }
+
     public void ConfigurarDirecto(string unidad, string etiqueta = "Resultado")
     {
         if (FormulaVersionId is not null)
@@ -121,7 +133,8 @@ public sealed class ResultadoAnalisis : Entidad
     public void Completar(Guid usuarioId, DateTime ahoraUtc)
     {
         if (Estado == EstadoResultadoAnalisis.Completado) return;
-        if (Campos.Count == 0 || Campos.Any(x => string.IsNullOrWhiteSpace(x.Valor)))
+        if ((Campos.Count == 0 && (FormulaVersionId is null || string.IsNullOrWhiteSpace(ValorCalculado)))
+            || Campos.Any(x => string.IsNullOrWhiteSpace(x.Valor)))
             throw new InvalidOperationException("Todos los campos del análisis deben tener un valor antes de completarlo.");
         if (FormulaVersionId is not null && string.IsNullOrWhiteSpace(ValorCalculado))
             throw new InvalidOperationException("La fórmula debe calcularse correctamente antes de completar el análisis.");

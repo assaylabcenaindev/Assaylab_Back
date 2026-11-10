@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AssayLab.Api.Portal;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Numeracion;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
@@ -110,7 +111,7 @@ public static class EndpointsSolicitudes
         return Convert.ToInt32(await comando.ExecuteScalarAsync(ct));
     }
 
-    private static async Task<IResult> Listar(int? pagina, int? tamano, string? filtro, AssayLabDbContext db, CancellationToken ct)
+    private static async Task<IResult> Listar(int? pagina, int? tamano, string? filtro, string? grupoEstado, AssayLabDbContext db, CancellationToken ct)
     {
         pagina ??= 1;
         tamano ??= 20;
@@ -125,6 +126,35 @@ public static class EndpointsSolicitudes
             consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, $"%{termino}%")
                 || EF.Functions.ILike(x.Cliente.RazonSocial, $"%{termino}%")
                 || EF.Functions.ILike(x.Cliente.Identificacion, $"%{termino}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(grupoEstado))
+        {
+            var grupoNormalizado = grupoEstado.Trim().ToLowerInvariant();
+            if (grupoNormalizado is not ("todas" or "borradores" or "listas" or "revision" or "aprobadas" or "cerradas"))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["grupoEstado"] = ["Use todas, borradores, listas, revision, aprobadas o cerradas."],
+                }, statusCode: 422);
+
+            consulta = grupoNormalizado switch
+            {
+                "borradores" => consulta.Where(x =>
+                    x.Estado == EstadoSolicitud.Borrador
+                    || x.Estado == EstadoSolicitud.Incompleta
+                    || x.Estado == EstadoSolicitud.CorreccionSolicitada),
+                "listas" => consulta.Where(x => x.Estado == EstadoSolicitud.Completa),
+                "revision" => consulta.Where(x => x.Estado == EstadoSolicitud.PendienteRevisionCliente),
+                "aprobadas" => consulta.Where(x =>
+                    x.Estado == EstadoSolicitud.SolicitudAprobada
+                    || x.Estado == EstadoSolicitud.Cotizada
+                    || x.Estado == EstadoSolicitud.Aprobada
+                    || x.Estado == EstadoSolicitud.Pagada
+                    || x.Estado == EstadoSolicitud.EnAnalisis
+                    || x.Estado == EstadoSolicitud.EnInforme
+                    || x.Estado == EstadoSolicitud.Finalizada),
+                "cerradas" => consulta.Where(x => x.Estado == EstadoSolicitud.CerradaRechazada),
+                _ => consulta,
+            };
         }
         var total = await consulta.CountAsync(ct);
         var items = await consulta.OrderByDescending(x => x.AnioOrden).ThenByDescending(x => x.SecuenciaOrden)
@@ -219,10 +249,14 @@ public static class EndpointsSolicitudes
     {
         var ids = analisisIds?.Distinct().ToArray() ?? [];
         if (casoEstudioId is null)
-            return ids.Length == 0 || await db.Analisis.CountAsync(x => ids.Contains(x.Id) && x.Activo, ct) == ids.Length;
+            return ids.Length == 0 || await db.Analisis.CountAsync(x => ids.Contains(x.Id) && x.Activo
+                && db.FormulasVersion.Any(f => f.AnalisisId == x.Id && f.Estado == EstadoFormula.Activa), ct) == ids.Length;
         if (!await db.CasosEstudio.AnyAsync(x => x.Id == casoEstudioId && x.Activo, ct)) return false;
         if (ids.Length == 0) return true;
-        return await db.CasoEstudioAnalisis.CountAsync(x => x.CasoEstudioId == casoEstudioId && ids.Contains(x.AnalisisId), ct) == ids.Length;
+        return await db.CasoEstudioAnalisis.CountAsync(x => x.CasoEstudioId == casoEstudioId
+            && ids.Contains(x.AnalisisId)
+            && x.Analisis.Activo
+            && db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId && f.Estado == EstadoFormula.Activa), ct) == ids.Length;
     }
     private static DatosFacturacionEntrada Facturacion(ClienteEntrada entrada, Cliente cliente) => new(
         entrada.RazonSocial ?? cliente.RazonSocial,

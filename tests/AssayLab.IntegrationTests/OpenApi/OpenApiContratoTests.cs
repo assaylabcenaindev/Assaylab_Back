@@ -186,6 +186,25 @@ public sealed class OpenApiContratoTests
         var activar = rutas.GetProperty("/api/v1/formulas/{id}/activar").GetProperty("post");
         foreach (var estado in new[] { "204", "401", "403", "404", "409", "422" })
             Assert.True(activar.GetProperty("responses").TryGetProperty(estado, out _));
+
+        var seleccionarVariante = rutas
+            .GetProperty("/api/v1/ot/{id}/analisis/{otAnalisisId}/seleccionar-variante")
+            .GetProperty("post");
+        Assert.True(seleccionarVariante.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        foreach (var estado in new[] { "200", "401", "403", "404", "409", "422" })
+            Assert.True(seleccionarVariante.GetProperty("responses").TryGetProperty(estado, out _));
+
+        var tipos = documento.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("TipoConfiguracionFormula").GetProperty("enum")
+            .EnumerateArray().Select(x => x.GetString()).ToArray();
+        Assert.Contains("formula", tipos);
+        Assert.Contains("valorConstante", tipos);
+        var formulaRespuesta = documento.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("FormulaRespuesta");
+        Assert.Contains(formulaRespuesta.GetProperty("required").EnumerateArray(),
+            propiedad => propiedad.GetString() == "varianteId");
+        Assert.Equal("uuid", formulaRespuesta.GetProperty("properties")
+            .GetProperty("varianteId").GetProperty("format").GetString());
     }
 
     [Fact]
@@ -259,7 +278,7 @@ public sealed class OpenApiContratoTests
 
         var listado = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/solicitudes").GetProperty("get");
         Assert.True(listado.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
-        foreach (var nombre in new[] { "pagina", "tamano", "filtro" })
+        foreach (var nombre in new[] { "pagina", "tamano", "filtro", "grupoEstado" })
         {
             var parametro = listado.GetProperty("parameters").EnumerateArray().Single(x => x.GetProperty("name").GetString() == nombre);
             Assert.False(parametro.TryGetProperty("required", out var requerido) && requerido.GetBoolean());
@@ -293,6 +312,10 @@ public sealed class OpenApiContratoTests
         var deshabilitar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/usuarios/{id}/deshabilitar").GetProperty("post").GetProperty("responses");
         Assert.True(deshabilitar.TryGetProperty("204", out _));
         Assert.True(deshabilitar.TryGetProperty("404", out _));
+        var eliminar = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/usuarios/{id}").GetProperty("delete").GetProperty("responses");
+        Assert.True(eliminar.TryGetProperty("204", out _));
+        Assert.True(eliminar.TryGetProperty("409", out _));
+        Assert.True(eliminar.TryGetProperty("404", out _));
 
         var analisis = publicado.RootElement.GetProperty("paths").GetProperty("/api/v1/catalogo/analisis");
         Assert.True(analisis.GetProperty("get").GetProperty("responses").TryGetProperty("200", out _));

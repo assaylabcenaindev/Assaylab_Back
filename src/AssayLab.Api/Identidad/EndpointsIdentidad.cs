@@ -5,6 +5,7 @@ using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace AssayLab.Api.Identidad;
 
@@ -141,6 +142,81 @@ public static class EndpointsIdentidad
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_DESHABILITADO", "OK", DespuesJson: "{\"activo\":false}"));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
+        gestion.MapDelete("/{id:guid}", async (
+            Guid id,
+            ClaimsPrincipal principal,
+            UserManager<UsuarioAssayLab> usuarios,
+            ServicioSesion sesiones,
+            IAuditoria auditoria,
+            AssayLabDbContext db,
+            CancellationToken ct) =>
+        {
+            var actorTexto = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(actorTexto, out var actorId)) return Results.Unauthorized();
+            if (actorId == id)
+            {
+                return Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "No puedes eliminar tu propia cuenta.",
+                    detail: "Inicia sesión con otro administrador para realizar esta operación.");
+            }
+
+            var usuario = await usuarios.FindByIdAsync(id.ToString());
+            if (usuario is null) return Results.NotFound();
+            var roles = await usuarios.GetRolesAsync(usuario);
+            if (roles.Contains("ADMIN", StringComparer.Ordinal))
+            {
+                var administradores = await usuarios.GetUsersInRoleAsync("ADMIN");
+                if (administradores.Count <= 1)
+                {
+                    return Results.Problem(
+                        statusCode: StatusCodes.Status409Conflict,
+                        title: "No se puede eliminar el último administrador.",
+                        detail: "Asigna primero el rol ADMIN a otra cuenta.");
+                }
+            }
+
+            await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "Usuario",
+                    usuario.Id.ToString(),
+                    "USUARIO_ELIMINADO",
+                    "OK",
+                    AntesJson: JsonSerializer.Serialize(new
+                    {
+                        activo = usuario.LockoutEnd is null,
+                        roles,
+                    })));
+                await db.SaveChangesAsync(ct);
+
+                var resultado = await usuarios.DeleteAsync(usuario);
+                if (!resultado.Succeeded)
+                {
+                    await transaccion.RollbackAsync(ct);
+                    return Results.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["usuario"] = resultado.Errors.Select(error => error.Description).ToArray(),
+                    });
+                }
+
+                await transaccion.CommitAsync(ct);
+                return Results.NoContent();
+            }
+            catch (DbUpdateException)
+            {
+                await transaccion.RollbackAsync(ct);
+                return Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "El usuario tiene historial relacionado.",
+                    detail: "La cuenta no puede borrarse físicamente porque participa en registros del laboratorio. Utiliza Eliminar acceso para conservar el historial.");
+            }
+        }).Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
         return app;
     }

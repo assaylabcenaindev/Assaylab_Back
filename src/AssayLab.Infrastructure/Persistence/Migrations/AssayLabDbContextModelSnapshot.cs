@@ -1083,6 +1083,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("validada_en");
 
+                    b.Property<Guid>("VarianteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variante_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -1099,11 +1103,12 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AnalisisId")
-                        .IsUnique()
-                        .HasFilter("estado = 'Activa'");
+                    b.HasIndex("AnalisisId", "Estado");
 
                     b.HasIndex("AnalisisId", "NumeroVersion")
+                        .IsUnique();
+
+                    b.HasIndex("AnalisisId", "VarianteId", "NumeroVersion")
                         .IsUnique();
 
                     b.ToTable("formula_version", "assaylab");

@@ -73,6 +73,39 @@ public sealed class FormulaVersionTests
         Assert.Single(formula.CasosPrueba);
     }
 
+    [Fact]
+    public void CrearValorConstante_QuedaActivoSinCamposNiSimulacion()
+    {
+        var ahora = DateTime.SpecifyKind(new DateTime(2026, 11, 9, 20, 0, 0), DateTimeKind.Utc);
+
+        var formula = FormulaVersion.CrearValorConstante(
+            Guid.CreateVersion7(), 3, 12.50m, "mg/100 g", ahora);
+
+        Assert.Equal(EstadoFormula.Activa, formula.Estado);
+        Assert.Equal("12.50", formula.Expresion);
+        Assert.Equal("mg/100 g", formula.UnidadResultado);
+        Assert.Empty(formula.Variables);
+        Assert.Empty(formula.CasosPrueba);
+        Assert.True(formula.EsValorConstante());
+        Assert.Equal(ahora, formula.VigenteDesde);
+    }
+
+    [Fact]
+    public void CrearVersion_ConservaLaVarianteIndicada()
+    {
+        var varianteId = Guid.CreateVersion7();
+
+        var formula = new FormulaVersion(
+            Guid.CreateVersion7(), 2, "masa", "g", 2,
+            [new("masa", "Masa", "g", TipoVariableFormula.Decimal)],
+            varianteId: varianteId);
+        var constante = FormulaVersion.CrearValorConstante(
+            formula.AnalisisId, 3, 10m, "g", DateTime.UtcNow, varianteId);
+
+        Assert.Equal(varianteId, formula.VarianteId);
+        Assert.Equal(varianteId, constante.VarianteId);
+    }
+
     private static FormulaVersion Crear() => new(
         Guid.CreateVersion7(), 1, "(masa_inicial-masa_final)/masa_inicial*100", "%", 2,
         [

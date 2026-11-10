@@ -19,6 +19,12 @@ public enum TipoVariableFormula
     Texto,
 }
 
+public enum TipoConfiguracionFormula
+{
+    Formula,
+    ValorConstante,
+}
+
 public sealed record VariableFormulaEntrada(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
 public sealed record ConstanteFormulaEntrada(string Nombre, string Etiqueta, string Unidad, decimal Valor);
 public sealed record DependenciaFormulaEntrada(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
@@ -33,6 +39,32 @@ public sealed class FormulaVersion : Entidad
 
     private FormulaVersion() { }
 
+    public static FormulaVersion CrearValorConstante(
+        Guid analisisId,
+        int numeroVersion,
+        decimal valor,
+        string unidadResultado,
+        DateTime ahoraUtc,
+        Guid? varianteId = null)
+    {
+        if (analisisId == Guid.Empty) throw new ArgumentException("El análisis es obligatorio.", nameof(analisisId));
+        if (numeroVersion <= 0) throw new ArgumentOutOfRangeException(nameof(numeroVersion));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+
+        var formula = new FormulaVersion
+        {
+            AnalisisId = analisisId,
+            NumeroVersion = numeroVersion,
+            Expresion = valor.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50),
+            EscalaResultado = ObtenerEscala(valor),
+            Estado = EstadoFormula.Activa,
+            VigenteDesde = ahoraUtc,
+        };
+        formula.VarianteId = varianteId is null || varianteId == Guid.Empty ? formula.Id : varianteId.Value;
+        return formula;
+    }
+
     public FormulaVersion(
         Guid analisisId,
         int numeroVersion,
@@ -42,7 +74,8 @@ public sealed class FormulaVersion : Entidad
         IEnumerable<VariableFormulaEntrada> variables,
         IEnumerable<ConstanteFormulaEntrada>? constantes = null,
         IEnumerable<DependenciaFormulaEntrada>? dependencias = null,
-        IEnumerable<CalculoDerivadoFormulaEntrada>? calculosDerivados = null)
+        IEnumerable<CalculoDerivadoFormulaEntrada>? calculosDerivados = null,
+        Guid? varianteId = null)
     {
         if (analisisId == Guid.Empty) throw new ArgumentException("El análisis es obligatorio.", nameof(analisisId));
         if (numeroVersion <= 0) throw new ArgumentOutOfRangeException(nameof(numeroVersion));
@@ -50,6 +83,7 @@ public sealed class FormulaVersion : Entidad
             throw new ArgumentOutOfRangeException(nameof(escalaResultado), "La escala debe estar entre 0 y 12.");
 
         AnalisisId = analisisId;
+        VarianteId = varianteId is null || varianteId == Guid.Empty ? Id : varianteId.Value;
         NumeroVersion = numeroVersion;
         Expresion = Requerido(expresion, nameof(expresion), 2000);
         UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
@@ -118,6 +152,7 @@ public sealed class FormulaVersion : Entidad
     }
 
     public Guid AnalisisId { get; private set; }
+    public Guid VarianteId { get; private set; }
     public int NumeroVersion { get; private set; }
     public string Expresion { get; private set; } = null!;
     public string UnidadResultado { get; private set; } = null!;
@@ -133,6 +168,18 @@ public sealed class FormulaVersion : Entidad
     public ICollection<FormulaDependencia> Dependencias { get; } = [];
     public ICollection<FormulaCalculoDerivado> CalculosDerivados { get; } = [];
     public ICollection<CasoPruebaFormula> CasosPrueba { get; } = [];
+
+    public bool EsValorConstante() =>
+        Variables.Count == 0
+        && Constantes.Count == 0
+        && Dependencias.Count == 0
+        && CalculosDerivados.Count == 0
+        && CasosPrueba.Count == 0
+        && decimal.TryParse(
+            Expresion,
+            System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out _);
 
     public void Validar(DateTime ahoraUtc)
     {
@@ -183,6 +230,12 @@ public sealed class FormulaVersion : Entidad
     {
         if (!NombreVariableValido.IsMatch(nombre?.Trim() ?? string.Empty))
             throw new ArgumentException("Cada nombre debe iniciar con una letra y contener solo letras ASCII, números o guion bajo.", parametro);
+    }
+
+    private static int ObtenerEscala(decimal valor)
+    {
+        var escala = (decimal.GetBits(valor)[3] >> 16) & 0x7F;
+        return Math.Min(escala, 12);
     }
 }
 

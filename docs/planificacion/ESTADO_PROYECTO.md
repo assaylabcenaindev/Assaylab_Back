@@ -8,6 +8,34 @@ Todo cambio ordinario se realiza y publica únicamente en `developer` de backend
 
 La operación actual usa Supabase únicamente como PostgreSQL administrado temporal y Brevo mediante el adaptador SMTP genérico. No usa Supabase Auth, Storage, Realtime ni Data API. El objetivo es migrar a PostgreSQL 17 nativo en VPS y cambiar a una cuenta Brevo definitiva después de crear el buzón corporativo en Zoho Mail y autenticar el dominio público `assaylabcenain.com.ec`. Antes de tocar DNS se debe confirmar acceso y titularidad. Detalle en [`../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md`](../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md).
 
+## Variantes de cálculo por análisis — trabajo local del 2026-11-09
+
+El módulo de fórmulas admite dos configuraciones por análisis: fórmula calculada con el asistente existente y valor fijo con valor/unidad, sin simulación. Un análisis puede conservar varias variantes activas. Solicitudes solo ofrece análisis que poseen al menos una configuración activa; en la orden de trabajo una variante única se resuelve automáticamente y varias variantes obligan a seleccionar una antes de capturar el resultado. El valor constante se completa sin campos de medición y conserva la versión elegida en el resultado histórico.
+
+La migración `20261109233000_VariantesFormulaPorAnalisis` reemplaza la restricción de una sola fórmula activa por análisis y quedó aplicada en Supabase mediante el migrador seguro, sin mostrar ni conservar credenciales. El cambio local fue validado con build backend sin advertencias, 73 pruebas unitarias, 9 controles OpenAPI, build Angular, 155 pruebas frontend y readiness saludable. Por instrucción del usuario este bloque permanece sin commit, push ni despliegue hasta agrupar los siguientes cambios.
+
+La revisión visual posterior separa variante e historial mediante `variante_id`: **Ver y editar** obliga a elegir la variante cuando existe más de una y el editor muestra únicamente sus versiones. Una nueva versión reemplaza solo la versión activa de su misma variante; las demás continúan disponibles. El selector de tipo recibió fondo claro, texto oscuro y contraste reforzado. La migración `AgruparHistorialPorVarianteFormula` quedó aplicada en Supabase, conserva las versiones históricas previas y agrupa la cadena original sin reescribir resultados ya registrados. Validación local: backend sin advertencias, 74 pruebas unitarias, 9 controles OpenAPI y 156 pruebas frontend.
+
+La corrección posterior detectó un registro legado que compartía `variante_id` entre una fórmula calculada y un valor fijo. La migración `20261110030307_SepararHistorialesVariantesFormula` quedó aplicada en Supabase y separó cada tipo bajo su propia identidad; la comprobación posterior confirmó cero grupos mezclados. La API ahora rechaza crear una versión de tipo distinto dentro de una variante existente con `FORMULA_TIPO_VARIANTE_INMUTABLE`: para cambiar entre fórmula calculada y valor fijo se debe crear otra variante. El cierre local aprobó build backend sin advertencias, 74 pruebas unitarias, 9 controles OpenAPI y 151 pruebas frontend.
+
+## Plantillas institucionales fijas — trabajo local del 2026-11-09
+
+Se retiró del frontend el módulo administrativo **Plantillas de documentos**, incluidos su acceso lateral, tarjeta del dashboard, ruta, componente y cliente HTTP. Cotizaciones, órdenes de trabajo e informes usan desde ahora las plantillas institucionales fijas definidas por el sistema; el usuario no puede crear versiones ni cambiar cuál está activa desde la aplicación.
+
+El motor documental y sus registros internos no se eliminaron: conservan la configuración con la que se generaron documentos anteriores y evitan alterar su trazabilidad. El cambio fue validado con build Angular, 151 pruebas frontend y disponibilidad HTTP 200 de frontend y API. Permanece sin commit, push ni despliegue por instrucción expresa del usuario.
+
+## Bandejas de solicitudes — trabajo local del 2026-11-09
+
+El módulo **Solicitud** separa el formulario de seis pasos y el archivo persistente en las pestañas **Crear solicitud** y **Solicitudes guardadas**. La segunda vista permite buscar por número, cliente o identificación; filtrar borradores/correcciones, completas, en revisión, aprobadas/en flujo y cerradas; y navegar en páginas de 20 registros. **Continuar borrador** abre el formulario editable con sus datos persistidos, mientras **Ver solicitud** conserva el modo de solo lectura para estados bloqueados. Iniciar otra solicitud limpia el formulario solo después de advertir si hay cambios sin guardar.
+
+El endpoint paginado acepta `grupoEstado` y el contrato OpenAPI versionado fue regenerado. Validación local: build backend y frontend aprobados, 155 pruebas frontend y 9 controles OpenAPI. El cambio permanece sin commit, push ni despliegue por instrucción del usuario.
+
+## Identidad visual verde y experiencia transversal — trabajo local del 2026-11-09
+
+La identidad visual de la SPA, el portal del cliente, los estados globales, formularios, pestañas, bandejas y módulos administrativos usa `#44AD33` como verde principal. Los fondos, bordes, focos y textos auxiliares se derivan de esa base para conservar contraste y jerarquía. El sistema incorpora entrada suave de vistas, respuesta visual en botones y campos, realce de filas y tarjetas, animaciones de acceso y dashboard, y una alternativa sin movimiento mediante `prefers-reduced-motion`.
+
+Las plantillas HTML de correo también usan `#44AD33` en títulos, botones, enlaces, separadores y avisos. Las plantillas institucionales de cotización, orden de trabajo e informe adoptan el mismo color mediante una nueva versión automática cuando la configuración activa todavía usa una identidad anterior; los documentos ya emitidos conservan su versión histórica. Este alcance permanece local y sin commit, push ni despliegue hasta instrucción expresa del usuario.
+
 ## Plantilla controlada y retiros históricos — 2026-11-06
 
 El par `BE@b09cf26 + FE@20d10a4` añadió la plantilla oficial descargable de Lista AssayLab, validación estricta de sus tres columnas y retiro lógico versionado del catálogo. Usuarios permite eliminar acceso sin borrar su cuenta ni sus documentos, y fórmulas permite retirar la versión activa sin afectar cálculos anteriores. Todas estas acciones requieren dos confirmaciones y explican qué historial se conserva.

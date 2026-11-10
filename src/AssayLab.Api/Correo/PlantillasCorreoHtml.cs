@@ -340,7 +340,7 @@ internal static class PlantillasCorreoHtml
     {
         var lista = string.Join("", elementos.Select(x => $"""
             <tr>
-              <td style="padding:0 10px 12px 0;color:#86a900;font-size:18px;line-height:24px;vertical-align:top;">&#10003;</td>
+              <td style="padding:0 10px 12px 0;color:#44ad33;font-size:18px;line-height:24px;vertical-align:top;">&#10003;</td>
               <td style="padding:0 0 12px;color:#35415a;font-size:15px;line-height:23px;vertical-align:top;">{x}</td>
             </tr>
             """));
@@ -354,33 +354,33 @@ internal static class PlantillasCorreoHtml
               <meta name="viewport" content="width=device-width,initial-scale=1">
               <title>{{preencabezado}}</title>
             </head>
-            <body style="margin:0;padding:0;background:#f3f6ed;font-family:Arial,Helvetica,sans-serif;color:#263047;">
+            <body style="margin:0;padding:0;background:#f6fbf5;font-family:Arial,Helvetica,sans-serif;color:#263047;">
               <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{preencabezado}}</div>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#f3f6ed;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#f6fbf5;">
                 <tr>
                   <td align="center" style="padding:28px 12px;">
-                    <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border:1px solid #dce6c4;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(55,75,19,.10);">
+                    <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border:1px solid #b9dfb3;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(35,111,36,.12);">
                       <tr>
-                        <td align="center" style="padding:26px 24px 20px;background:#ffffff;border-bottom:5px solid #91b400;">
+                        <td align="center" style="padding:26px 24px 20px;background:#ffffff;border-bottom:5px solid #44ad33;">
                           <img src="cid:assaylab-logo" width="214" alt="Laboratorio CENAIN AssayLab Cía. Ltda." style="display:block;width:214px;max-width:100%;height:auto;border:0;">
                         </td>
                       </tr>
                       <tr>
                         <td style="padding:36px 42px 16px;">
-                          <h1 style="margin:0 0 18px;color:#6f8a00;font-size:28px;line-height:35px;font-weight:700;">{{preencabezado}}</h1>
+                          <h1 style="margin:0 0 18px;color:#44ad33;font-size:28px;line-height:35px;font-weight:700;">{{preencabezado}}</h1>
                           <p style="margin:0 0 16px;color:#263047;font-size:17px;line-height:26px;font-weight:700;">{{saludo}}</p>
                           <p style="margin:0;color:#536079;font-size:16px;line-height:25px;">{{introduccion}}</p>
                         </td>
                       </tr>
                       <tr>
                         <td align="center" style="padding:18px 42px 10px;">
-                          <a href="{{enlaceBoton}}" style="display:inline-block;background:#91b400;color:#ffffff;text-decoration:none;font-size:17px;line-height:21px;font-weight:700;padding:15px 28px;border-radius:9px;">{{textoBoton}}</a>
+                          <a href="{{enlaceBoton}}" style="display:inline-block;background:#44ad33;color:#ffffff;text-decoration:none;font-size:17px;line-height:21px;font-weight:700;padding:15px 28px;border-radius:9px;">{{textoBoton}}</a>
                           <p style="margin:13px 0 0;color:#78839a;font-size:13px;line-height:20px;">{{notaBoton}}</p>
                         </td>
                       </tr>
                       <tr>
                         <td style="padding:26px 42px 12px;">
-                          <div style="height:1px;background:#e7ecd9;margin-bottom:24px;"></div>
+                          <div style="height:1px;background:#b9dfb3;margin-bottom:24px;"></div>
                           <h2 style="margin:0 0 18px;color:#263047;font-size:19px;line-height:26px;">{{tituloLista}}</h2>
                           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{{lista}}</table>
                         </td>
@@ -388,7 +388,7 @@ internal static class PlantillasCorreoHtml
                       {{enlaces}}
                       <tr>
                         <td style="padding:20px 42px 30px;">
-                          <div style="background:#f7f9f1;border-left:4px solid #91b400;border-radius:8px;padding:15px 17px;color:#667188;font-size:13px;line-height:20px;">
+                          <div style="background:#eaf7e8;border-left:4px solid #44ad33;border-radius:8px;padding:15px 17px;color:#536079;font-size:13px;line-height:20px;">
                             <strong style="color:#46516a;">Seguridad:</strong> {{seguridad}}
                           </div>
                         </td>
@@ -416,13 +416,13 @@ internal static class PlantillasCorreoHtml
             : "";
         var enlacePortal = string.IsNullOrWhiteSpace(portal)
             ? ""
-            : $"<a href=\"{portal}\" style=\"color:#6f8a00;text-decoration:underline;font-weight:700;\">Abrir portal cliente</a>";
+            : $"<a href=\"{portal}\" style=\"color:#44ad33;text-decoration:underline;font-weight:700;\">Abrir portal cliente</a>";
         var enlaceManual = string.IsNullOrWhiteSpace(manual)
             ? ""
-            : $"<a href=\"{manual}\" style=\"color:#6f8a00;text-decoration:underline;font-weight:700;\">Consultar guía de uso</a>";
+            : $"<a href=\"{manual}\" style=\"color:#44ad33;text-decoration:underline;font-weight:700;\">Consultar guía de uso</a>";
         return $"""
             <tr>
-              <td align="center" style="padding:5px 42px 10px;color:#6f8a00;font-size:14px;line-height:22px;">
+              <td align="center" style="padding:5px 42px 10px;color:#44ad33;font-size:14px;line-height:22px;">
                 {enlacePortal}{separador}{enlaceManual}
               </td>
             </tr>

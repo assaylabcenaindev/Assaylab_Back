@@ -25,6 +25,24 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private const string ClaveCliente = "PortalCliente!2026";
 
     [Fact]
+    public async Task Portal_ClienteValidoSinProcesos_RecibeListasVacias()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "portal-sin-procesos", "CLIENTE");
+        await AutenticarAsync(cliente, usuario.Email!, ClaveInterna);
+
+        var procesos = await cliente.GetFromJsonAsync<IReadOnlyList<JsonProcesoResumen>>("/api/v1/portal/procesos");
+        var informes = await cliente.GetFromJsonAsync<IReadOnlyList<JsonInformePortal>>("/api/v1/portal/informes");
+        var historicos = await cliente.GetFromJsonAsync<IReadOnlyList<JsonInformeHistoricoPortal>>("/api/v1/portal/informes-historicos");
+
+        Assert.Empty(procesos!);
+        Assert.Empty(informes!);
+        Assert.Empty(historicos!);
+    }
+
+    [Fact]
     public async Task Portal_ActivaCuentaUnaVez_AislaClientesYRegistraDecisionIdempotente()
     {
         await PrepararBaseAsync();
@@ -819,6 +837,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
     private sealed record JsonCotizacion(Guid Id, uint Version);
     private sealed record JsonCotizacionResumen(Guid Id, string? Decision);
     private sealed record JsonProcesoResumen(string NumeroOrden, JsonCotizacionResumen? CotizacionVigente);
+    private sealed record JsonInformePortal(Guid Id);
+    private sealed record JsonInformeHistoricoPortal(Guid Id);
     private sealed record JsonCotizacionDetalle(Guid Id, string? Decision, string? ComentarioRespuesta, bool PuedeResponder);
     private sealed record JsonHito(string Titulo);
     private sealed record JsonProcesoDetalle(string NumeroOrden, string Estado, IReadOnlyList<JsonCotizacionDetalle> Cotizaciones, IReadOnlyList<JsonHito> LineaTiempo);

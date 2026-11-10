@@ -282,7 +282,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         {
             nombre = "Vista previa de cotización",
             tipo = "cotizacion",
-            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Documento de laboratorio\",\"aviso\":\"Documento generado por AssayLab\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
+            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Documento de laboratorio\",\"aviso\":\"Documento generado por AssayLab\",\"colorPrimario\":\"#44ad33\",\"piePagina\":\"Documento generado por AssayLab\"}",
         });
         Assert.Equal(HttpStatusCode.OK, vistaPrevia.StatusCode);
         Assert.Equal("application/pdf", vistaPrevia.Content.Headers.ContentType?.MediaType);
@@ -294,7 +294,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         {
             nombre = "Vista previa de orden",
             tipo = "ordenTrabajo",
-            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"Documento interno\",\"colorPrimario\":\"#718700\",\"piePagina\":\"Documento generado por AssayLab\"}",
+            configuracionJson = "{\"organizacion\":\"Laboratorio CENAIN\",\"titulo\":\"Orden de trabajo\",\"aviso\":\"Documento interno\",\"colorPrimario\":\"#44ad33\",\"piePagina\":\"Documento generado por AssayLab\"}",
         });
         Assert.Equal(HttpStatusCode.Conflict, vistaPreviaOrdenSinRegistro.StatusCode);
 

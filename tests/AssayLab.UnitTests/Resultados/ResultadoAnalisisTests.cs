@@ -49,6 +49,22 @@ public sealed class ResultadoAnalisisTests
     }
 
     [Fact]
+    public void CompletarValorConstante_NoExigeCamposDelAnalista()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var usuarioId = Guid.NewGuid();
+        var formulaId = Guid.NewGuid();
+
+        resultado.ConfigurarValorConstante(formulaId, "12.50", "mg/100 g");
+        resultado.Completar(usuarioId, DateTime.UtcNow);
+
+        Assert.Equal(EstadoResultadoAnalisis.Completado, resultado.Estado);
+        Assert.Equal(formulaId, resultado.FormulaVersionId);
+        Assert.Equal("12.50", resultado.ValorCalculado);
+        Assert.Empty(resultado.Campos);
+    }
+
+    [Fact]
     public void CompletarAnalisis_AvanzaOrdenSinEnviarlaAInforme()
     {
         var orden = new OrdenTrabajo(Guid.NewGuid(), Guid.NewGuid(), "2026-00001", [

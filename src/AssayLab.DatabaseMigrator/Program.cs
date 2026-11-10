@@ -2,6 +2,7 @@ using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 var configuracion = new ConfigurationBuilder()
     .AddEnvironmentVariables()
@@ -23,6 +24,63 @@ if (args.FirstOrDefault() == "conexion-esperar")
 {
     await PreparadorRolesPostgreSql.EsperarConexionAsync(conexion);
     Console.WriteLine("Conexion PostgreSQL disponible despues de la propagacion de credenciales.");
+    return;
+}
+
+if (args.FirstOrDefault() == "migracion-verificar")
+{
+    var migracionId = args.ElementAtOrDefault(1);
+    if (string.IsNullOrWhiteSpace(migracionId)
+        || !System.Text.RegularExpressions.Regex.IsMatch(migracionId, "^[0-9]{14}_[A-Za-z0-9_]+$"))
+        throw new InvalidOperationException("Indique un identificador de migración válido.");
+
+    await using var conexionDb = new NpgsqlConnection(conexion);
+    await conexionDb.OpenAsync();
+    await using var comando = conexionDb.CreateCommand();
+    comando.CommandText = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM assaylab."__EFMigrationsHistory"
+            WHERE "MigrationId" = @migracion_id
+        );
+        """;
+    comando.Parameters.AddWithValue("migracion_id", migracionId);
+    var aplicada = (bool)(await comando.ExecuteScalarAsync() ?? false);
+    Console.WriteLine(aplicada ? "Migracion aplicada." : "Migracion pendiente.");
+    Environment.ExitCode = aplicada ? 0 : 2;
+    return;
+}
+
+if (args.FirstOrDefault() == "variantes-formula-verificar")
+{
+    await using var conexionDb = new NpgsqlConnection(conexion);
+    await conexionDb.OpenAsync();
+    await using var comando = conexionDb.CreateCommand();
+    comando.CommandText = """
+        WITH clasificadas AS (
+            SELECT
+                f.analisis_id,
+                f.variante_id,
+                NOT EXISTS (
+                    SELECT 1
+                    FROM assaylab.formula_variable v
+                    WHERE v.formula_version_id = f.id
+                ) AS es_valor_constante
+            FROM assaylab.formula_version f
+        )
+        SELECT COUNT(*)
+        FROM (
+            SELECT analisis_id, variante_id
+            FROM clasificadas
+            GROUP BY analisis_id, variante_id
+            HAVING COUNT(DISTINCT es_valor_constante) > 1
+        ) mezcladas;
+        """;
+    var mezcladas = Convert.ToInt64(await comando.ExecuteScalarAsync());
+    Console.WriteLine(mezcladas == 0
+        ? "Variantes de formula separadas correctamente."
+        : $"Se detectaron {mezcladas} variantes con historiales mezclados.");
+    Environment.ExitCode = mezcladas == 0 ? 0 : 3;
     return;
 }
 

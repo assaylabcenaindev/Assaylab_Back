@@ -18,7 +18,11 @@ public static class EndpointsCatalogo
         catalogo.MapGet("/casos-estudio/{id:guid}/analisis", async (Guid id, DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
         {
             var dia = fecha ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            return Results.Ok(await db.CasoEstudioAnalisis.AsNoTracking().Where(x => x.CasoEstudioId == id && x.Analisis.Activo).OrderBy(x => x.Analisis.Codigo).Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, x.Analisis.TieneFormula, x.Analisis.TipoResultado.ToString(), x.Analisis.TieneFormula ? null : "valor directo al informe", x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
+            return Results.Ok(await db.CasoEstudioAnalisis.AsNoTracking()
+                .Where(x => x.CasoEstudioId == id && x.Analisis.Activo
+                    && db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId && f.Estado == EstadoFormula.Activa))
+                .OrderBy(x => x.Analisis.Codigo)
+                .Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, true, x.Analisis.TipoResultado.ToString(), null, x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
         }).RequireAuthorization()
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);

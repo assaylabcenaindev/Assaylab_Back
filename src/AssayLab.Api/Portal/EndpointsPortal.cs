@@ -108,7 +108,10 @@ public static class EndpointsPortal
         CancellationToken ct)
     {
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
-        if (cuenta is null) return Results.Unauthorized();
+        // Un cliente puede haber creado su contraseña antes de que el laboratorio
+        // le asocie la primera solicitud. Es un estado vacío válido, no un fallo de
+        // autenticación: el grupo de rutas ya verificó sesión, permiso y rol.
+        if (cuenta is null) return Results.Ok(Array.Empty<PortalProcesoResumen>());
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
         var solicitudes = await db.Solicitudes.AsNoTracking()
             .Where(x => clienteIds.Contains(x.ClienteId))
@@ -145,7 +148,7 @@ public static class EndpointsPortal
         CancellationToken ct)
     {
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
-        if (cuenta is null) return Results.Unauthorized();
+        if (cuenta is null) return Results.Ok(Array.Empty<PortalInformeResumen>());
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
         var solicitud = await db.Solicitudes.AsNoTracking()
             .Include(x => x.Muestras)

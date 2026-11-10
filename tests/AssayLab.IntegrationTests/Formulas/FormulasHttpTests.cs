@@ -18,7 +18,7 @@ namespace AssayLab.IntegrationTests.Formulas;
 public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
     [Fact]
-    public async Task Administracion_VersionaEvaluaActivaYConservaHistorico()
+    public async Task Administracion_CreaVariantesActivasYConservaHistorico()
     {
         await using (var migrador = fixture.CrearContexto()) await migrador.Database.MigrateAsync();
         using var fabrica = new FabricaApi(fixture.Conexion, "Development");
@@ -61,14 +61,14 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
 
         var listado = await cliente.GetFromJsonAsync<FormulaDto[]>($"/api/v1/formulas?analisisId={analisisId}");
         Assert.Equal(2, listado!.Length);
-        Assert.Equal("retirada", listado.Single(x => x.Id == v1.Id).Estado);
+        Assert.Equal("activa", listado.Single(x => x.Id == v1.Id).Estado);
         Assert.Equal("activa", listado.Single(x => x.Id == v2.Id).Estado);
         Assert.Equal("(masa_inicial-masa_final)/masa_inicial*100", listado.Single(x => x.Id == v1.Id).Expresion);
 
         using var verificacion = fabrica.Services.CreateScope();
         var contexto = verificacion.ServiceProvider.GetRequiredService<AssayLabDbContext>();
         Assert.Equal(2, await contexto.FormulasVersion.CountAsync(x => x.AnalisisId == analisisId));
-        Assert.Equal(1, await contexto.FormulasVersion.CountAsync(x => x.AnalisisId == analisisId && x.Estado == EstadoFormula.Activa));
+        Assert.Equal(2, await contexto.FormulasVersion.CountAsync(x => x.AnalisisId == analisisId && x.Estado == EstadoFormula.Activa));
         Assert.True(await contexto.AuditoriaEventos.AnyAsync(x => x.TipoEntidad == nameof(FormulaVersion) && x.Accion == "CREACION"));
         Assert.True(await contexto.AuditoriaEventos.AnyAsync(x => x.TipoEntidad == nameof(FormulaVersion) && x.Accion == "MODIFICACION"));
     }
@@ -112,6 +112,108 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         Assert.Equal(HttpStatusCode.UnprocessableEntity, division.StatusCode);
         using (var json = JsonDocument.Parse(await division.Content.ReadAsStringAsync()))
             Assert.Equal("FORMULA_DIVISION_CERO", json.RootElement.GetProperty("codigo").GetString());
+    }
+
+    [Fact]
+    public async Task ValorConstante_SeGuardaActivoSinCasosNiSimulacion()
+    {
+        await using (var migrador = fixture.CrearContexto()) await migrador.Database.MigrateAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var administrador = await CrearUsuarioAsync(fabrica.Services, "formulas-constante", "ADMIN");
+        Guid analisisId;
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var analisis = Analisis.CrearBasico($"FIJO-{Guid.CreateVersion7():N}"[..20], "Valor fijo");
+            db.Analisis.Add(analisis);
+            await db.SaveChangesAsync();
+            analisisId = analisis.Id;
+        }
+        await AutenticarAsync(cliente, administrador.Email!);
+
+        var respuesta = await cliente.PostAsJsonAsync("/api/v1/formulas", new
+        {
+            analisisId,
+            tipoConfiguracion = "valorConstante",
+            valorConstante = 12.5m,
+            expresion = "",
+            unidadResultado = "mg/100 g",
+            escalaResultado = 0,
+            variables = Array.Empty<object>(),
+        });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var formula = (await respuesta.Content.ReadFromJsonAsync<FormulaDto>())!;
+        Assert.Equal("activa", formula.Estado);
+        Assert.Equal("valorConstante", formula.TipoConfiguracion);
+        Assert.Equal("12.5", formula.ValorConstante);
+        Assert.Empty(formula.Variables);
+    }
+
+    [Fact]
+    public async Task Variante_ConservaSuTipoYNoMezclaHistoriales()
+    {
+        await using (var migrador = fixture.CrearContexto()) await migrador.Database.MigrateAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var administrador = await CrearUsuarioAsync(fabrica.Services, "formulas-variantes", "ADMIN");
+        Guid analisisId;
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var analisis = Analisis.CrearBasico($"VAR-{Guid.CreateVersion7():N}"[..20], "Variantes separadas");
+            db.Analisis.Add(analisis);
+            await db.SaveChangesAsync();
+            analisisId = analisis.Id;
+        }
+        await AutenticarAsync(cliente, administrador.Email!);
+
+        var calculada = await CrearFormulaAsync(cliente, analisisId, "masa_inicial / masa_final");
+        var mezcla = await cliente.PostAsJsonAsync("/api/v1/formulas", new
+        {
+            analisisId,
+            varianteId = calculada.VarianteId,
+            tipoConfiguracion = "valorConstante",
+            valorConstante = 16m,
+            expresion = "",
+            unidadResultado = "g",
+            escalaResultado = 0,
+            variables = Array.Empty<object>(),
+        });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, mezcla.StatusCode);
+        using (var json = JsonDocument.Parse(await mezcla.Content.ReadAsStringAsync()))
+            Assert.Equal("FORMULA_TIPO_VARIANTE_INMUTABLE", json.RootElement.GetProperty("codigo").GetString());
+
+        var nueva = await cliente.PostAsJsonAsync("/api/v1/formulas", new
+        {
+            analisisId,
+            tipoConfiguracion = "valorConstante",
+            valorConstante = 16m,
+            expresion = "",
+            unidadResultado = "g",
+            escalaResultado = 0,
+            variables = Array.Empty<object>(),
+        });
+        Assert.Equal(HttpStatusCode.Created, nueva.StatusCode);
+        var constante = (await nueva.Content.ReadFromJsonAsync<FormulaDto>())!;
+        Assert.NotEqual(calculada.VarianteId, constante.VarianteId);
+
+        var versionNueva = await cliente.PostAsJsonAsync("/api/v1/formulas", new
+        {
+            analisisId,
+            varianteId = constante.VarianteId,
+            tipoConfiguracion = "valorConstante",
+            valorConstante = 18m,
+            expresion = "",
+            unidadResultado = "g",
+            escalaResultado = 0,
+            variables = Array.Empty<object>(),
+        });
+        Assert.Equal(HttpStatusCode.Created, versionNueva.StatusCode);
+        var constanteV2 = (await versionNueva.Content.ReadFromJsonAsync<FormulaDto>())!;
+        Assert.Equal(constante.VarianteId, constanteV2.VarianteId);
     }
 
     private static async Task<FormulaDto> CrearFormulaAsync(HttpClient cliente, Guid analisisId, string expresion)
@@ -179,8 +281,8 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
 
     private const string Clave = "ClaveLocalPrueba!2026";
     private sealed record FormulaDto(
-        Guid Id, Guid AnalisisId, int NumeroVersion, string Expresion, string UnidadResultado,
+        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string Expresion, string UnidadResultado,
         int EscalaResultado, string Estado, bool Activa, DateTime? VigenteDesde, DateTime? VigenteHasta,
-        VariableDto[] Variables);
+        VariableDto[] Variables, string TipoConfiguracion, string? ValorConstante);
     private sealed record VariableDto(string Nombre, string Etiqueta, string Unidad, string Tipo);
 }

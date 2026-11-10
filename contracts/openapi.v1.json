@@ -467,6 +467,97 @@
         ]
       }
     },
+    "/api/v1/ot/{id}/analisis/{otAnalisisId}/seleccionar-variante": {
+      "post": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Fija la variante activa que utilizará un análisis antes de iniciar su resultado.",
+        "operationId": "SeleccionarVarianteFormulaOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otAnalisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SeleccionarVarianteRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenTrabajoRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/cotizaciones/{id}/reenviar": {
       "post": {
         "tags": [
@@ -1379,6 +1470,61 @@
             "bearerAuth": [ ]
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "Usuarios"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/v1/usuarios/{id}/deshabilitar": {
@@ -2128,6 +2274,13 @@
           },
           {
             "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grupoEstado",
             "in": "query",
             "schema": {
               "type": "string"
@@ -4176,7 +4329,7 @@
         "tags": [
           "Fórmulas"
         ],
-        "summary": "Activa una versión y retira atómicamente la versión anterior del análisis.",
+        "summary": "Activa una variante de cálculo sin retirar las demás variantes activas del análisis.",
         "operationId": "ActivarFormula",
         "parameters": [
           {
@@ -6449,6 +6602,25 @@
             "items": {
               "$ref": "#/components/schemas/CalculoDerivadoFormulaRequest"
             }
+          },
+          "tipoConfiguracion": {
+            "$ref": "#/components/schemas/TipoConfiguracionFormula"
+          },
+          "valorConstante": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "varianteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6964,6 +7136,8 @@
           "numeroVersion",
           "unidadResultado",
           "escalaResultado",
+          "tipoConfiguracion",
+          "valorConstante",
           "variables",
           "constantes",
           "dependencias"
@@ -6993,6 +7167,15 @@
             ],
             "format": "int32"
           },
+          "tipoConfiguracion": {
+            "type": "string"
+          },
+          "valorConstante": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "variables": {
             "type": "array",
             "items": {
@@ -7017,6 +7200,7 @@
         "required": [
           "id",
           "analisisId",
+          "varianteId",
           "numeroVersion",
           "expresion",
           "unidadResultado",
@@ -7028,6 +7212,8 @@
           "validadaEn",
           "aprobadaEn",
           "aprobadaPorId",
+          "tipoConfiguracion",
+          "valorConstante",
           "variables",
           "constantes",
           "dependencias",
@@ -7041,6 +7227,10 @@
             "format": "uuid"
           },
           "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "varianteId": {
             "type": "string",
             "format": "uuid"
           },
@@ -7106,6 +7296,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "tipoConfiguracion": {
+            "$ref": "#/components/schemas/TipoConfiguracionFormula"
+          },
+          "valorConstante": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "variables": {
             "type": "array",
@@ -8062,7 +8261,9 @@
           "unidad",
           "estado",
           "tipoCaptura",
+          "formulaVersionId",
           "formulaVersion",
+          "variantesFormula",
           "valorResultado",
           "unidadResultado",
           "resultadoRegistradoEn"
@@ -8108,6 +8309,13 @@
           "tipoCaptura": {
             "type": "string"
           },
+          "formulaVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "formulaVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -8116,6 +8324,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "variantesFormula": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VarianteFormulaRespuesta"
+            }
           },
           "valorResultado": {
             "type": [
@@ -9665,6 +9879,18 @@
           }
         }
       },
+      "SeleccionarVarianteRequest": {
+        "required": [
+          "formulaVersionId"
+        ],
+        "type": "object",
+        "properties": {
+          "formulaVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "SesionRespuesta": {
         "required": [
           "accessToken",
@@ -9975,6 +10201,12 @@
           "texto"
         ]
       },
+      "TipoConfiguracionFormula": {
+        "enum": [
+          "formula",
+          "valorConstante"
+        ]
+      },
       "TipoOrigenResultado": {
         "enum": [
           "formula",
@@ -10227,6 +10459,39 @@
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoVariableFormula"
+          }
+        }
+      },
+      "VarianteFormulaRespuesta": {
+        "required": [
+          "id",
+          "numeroVersion",
+          "tipo",
+          "resumen",
+          "unidadResultado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "resumen": {
+            "type": "string"
+          },
+          "unidadResultado": {
+            "type": "string"
           }
         }
       }

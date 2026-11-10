@@ -160,7 +160,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.UnidadResultado).HasMaxLength(50);
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => new { x.AnalisisId, x.NumeroVersion }).IsUnique();
-            e.HasIndex(x => x.AnalisisId).IsUnique().HasFilter("estado = 'Activa'");
+            e.HasIndex(x => new { x.AnalisisId, x.Estado });
+            e.HasIndex(x => new { x.AnalisisId, x.VarianteId, x.NumeroVersion }).IsUnique();
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Variables).WithOne(x => x.FormulaVersion)
                 .HasForeignKey(x => x.FormulaVersionId).OnDelete(DeleteBehavior.Restrict);

@@ -99,7 +99,7 @@ public static class SemillaCatalogo
             organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
             titulo = "COTIZACIÓN",
             aviso = "Documento generado por AssayLab.",
-            colorPrimario = "#718700",
+            colorPrimario = "#44ad33",
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
         });
         var configuracionOrden = JsonSerializer.Serialize(new
@@ -107,7 +107,7 @@ public static class SemillaCatalogo
             organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
             titulo = "ORDEN DE TRABAJO",
             aviso = "Documento interno de ejecución del laboratorio.",
-            colorPrimario = "#718700",
+            colorPrimario = "#44ad33",
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
         });
         var configuracionInforme = JsonSerializer.Serialize(new
@@ -115,7 +115,7 @@ public static class SemillaCatalogo
             organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
             titulo = "INFORME DE RESULTADOS",
             subtitulo = "Análisis físico-químico y microbiológico de alimentos, aguas y afines",
-            colorPrimario = "#718700",
+            colorPrimario = "#44ad33",
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
             responsable = "Dirección Técnica",
             cargoResponsable = "Responsable autorizado del laboratorio",
@@ -200,8 +200,7 @@ public static class SemillaCatalogo
         string configuracion)
     {
         var activas = await db.PlantillasDocumento.Where(x => x.Tipo == tipo && x.Activa).ToListAsync();
-        if (activas.Any(x => !x.Nombre.Contains("prototipo", StringComparison.OrdinalIgnoreCase)
-                             && !x.ConfiguracionJson.Contains("prototipo", StringComparison.OrdinalIgnoreCase)))
+        if (activas.Any(x => x.Nombre == nombre && x.ConfiguracionJson == configuracion))
             return;
         foreach (var activa in activas) activa.Desactivar();
         var siguiente = (await db.PlantillasDocumento.Where(x => x.Tipo == tipo)

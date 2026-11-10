@@ -21,6 +21,7 @@ public sealed class PlantillasCorreoHtmlTests
         Assert.Contains("Hola, Ana & Equipo.", texto, StringComparison.Ordinal);
         Assert.Contains("Restablece tu contraseña", html, StringComparison.Ordinal);
         Assert.Contains("Hola, Ana &amp; Equipo", html, StringComparison.Ordinal);
+        Assert.Contains("#44ad33", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Hola, Ana & Equipo", html, StringComparison.Ordinal);
     }
 
