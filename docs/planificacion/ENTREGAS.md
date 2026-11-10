@@ -4,11 +4,11 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 
 ## 2026-11-10 — T-041 — CONSULTA DE AUDITORÍA Y GUÍA DE ROLES
 
-- Código preparado en `BE@31ae0e4 + FE@b226cc0`, exclusivamente sobre `developer`; `main` no intervino.
+- Código y contrato publicados en `BE@bb84b28 + FE@067615c`, exclusivamente sobre `developer`; `main` no intervino.
 - La auditoría permite filtrar por fechas, usuario, acción, entidad, orden, tema, rol, resultado y correlación; muestra antes/después, resumen, paginación de 20 y exportación CSV con límite de 50.000 eventos.
 - ADMIN, DIRECCION_TECNICA y AUDITOR pueden consultar. AUDITOR es de solo lectura. DIRECCION_TECNICA se conserva y es el único rol que autoriza, firma y sella informes finales; ADMIN no sustituye esa responsabilidad.
 - Usuarios incorpora una guía obtenida desde permisos efectivos del servidor, con propósito, acciones permitidas, límites y permisos técnicos de cada rol.
-- Validación local: backend Release 0 advertencias/errores, 74 unitarias y 7 pruebas de permisos; frontend build, seguridad preventiva y 159/159 pruebas. Las integraciones HTTP PostgreSQL nuevas quedaron compiladas para ejecutarse en CI.
+- Validación aprobada: backend Release 0 advertencias/errores, 74 unitarias y 98 integraciones en [calidad 42842431514](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431514), además de [gobierno 42842431444](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431444); frontend build, seguridad preventiva y 159/159 pruebas en [calidad 42839960002](https://github.com/JOURT1/Assaylab_Front/actions/runs/42839960002).
 - La migración `20261110144216_IndicesConsultaAuditoria` no se aplicó con el usuario operativo de Supabase: PostgreSQL rechazó DDL con `42501`, control esperado. Requiere credencial migradora/administrativa oculta. El despliegue remoto permanece `PENDIENTE_DESPLIEGUE` porque no existe VPS/staging autorizado.
 - Evidencia: [`../evidencias/T-041/README.md`](../evidencias/T-041/README.md).
 

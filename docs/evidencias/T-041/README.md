@@ -28,11 +28,17 @@
 | Build backend Release | Aprobado, 0 advertencias y 0 errores |
 | Pruebas unitarias backend | 74/74 aprobadas |
 | Matriz de permisos | 7/7 aprobadas |
-| Integraciones HTTP de auditoría | Compiladas; ejecución completa corresponde a CI con PostgreSQL aislado |
+| Integraciones backend | 98/98 aprobadas en CI con PostgreSQL aislado, incluidas consulta, permisos, filtros, detalle y CSV |
 | Build frontend | Aprobado |
 | Pruebas frontend | 159/159 aprobadas |
 | Seguridad preventiva frontend | Aprobada |
 | Playwright | No ejecutado por instrucción expresa del usuario |
+
+## Integración continua publicada
+
+- Backend, calidad: [42842431514](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431514), aprobado sobre `bb84b28` con formato, build Release, 74/74 unitarias y 98/98 integraciones.
+- Backend, gobierno: [42842431444](https://github.com/JOURT1/Assaylab_Back/actions/runs/42842431444), aprobado sobre `bb84b28`.
+- Frontend, calidad y seguridad: [42839960002](https://github.com/JOURT1/Assaylab_Front/actions/runs/42839960002), aprobado sobre `067615c` con build y 159/159 pruebas.
 
 ## Límite operativo
 
