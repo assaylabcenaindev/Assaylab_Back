@@ -167,7 +167,8 @@ Matriz inicial rol × permiso (fuente §1 de `REQUISITOS_Y_TRAZABILIDAD.md`):
 | `PAGO_REGISTRAR` | ✔ | ✔ | | ✔ | | |
 | `OT_BANDEJA` / `OT_TOMAR` / `RESULTADO_REGISTRAR` | ✔ | | ✔ | ✔ | | |
 | `RESULTADO_CORREGIR` / `OT_CERRAR` | ✔ | | ✔ | ✔ | | |
-| `INFORME_REVISAR` / `AUTORIZAR` | ✔ | | | ✔ | | |
+| `INFORME_REVISAR` | ✔ | | | ✔ | | |
+| `INFORME_AUTORIZAR` | | | | ✔ (responsabilidad técnica institucional) | | |
 | `INFORME_FIRMAR` | | | | ✔ (solo titular de la firma, D-14) | | |
 | `VISTA_PREVIA_ENVIAR` | ✔ | ✔ | | ✔ | | |
 | `AUDITORIA_CONSULTAR` | ✔ | | | ✔ | ✔ | |

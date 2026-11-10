@@ -12,7 +12,7 @@ Cadena de trazabilidad: **Fuente → requisito → tarea del plan / clave Jira �
 
 | Rol (código) | Descripción | Permisos base | Fuente |
 |---|---|---|---|
-| `ADMIN` | Administrador del sistema | Todos los permisos | S02 l.21; S03 §2 C4 |
+| `ADMIN` | Administrador del sistema | Administración integral y consulta de auditoría; no autoriza, firma ni sella el informe final | S02 l.21; S03 §2 C4; D-14 |
 | `SECRETARIA` | Secretaria / recepción / personal administrativo | Todo, excepto cambiar formatos, fórmulas y aplicar firmas | S02 l.22; S03 C4 |
 | `ANALISTA` | Analista de laboratorio | Solo órdenes de trabajo, bandejas y resultados | S02 l.23; S03 RF-05 |
 | `DIRECCION_TECNICA` | Dra. Vivien Hernández (responsable técnico / gerente) | Todos los permisos y acceso a todos los apartados; **todas sus acciones se auditan**; firma de informes (D-14) | S02 l.14, l.24; S03 C4 "Responsable técnico" |
@@ -226,7 +226,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-ADM-03 | T-010, T-033 | GS-9, GS-27 | — | PR-RES-07 | — |
 | REQ-ADM-04 | T-050 | GS-41 | — | PR-INF-03 | — |
 | REQ-AUD-01, REQ-AUD-03, REQ-AUD-04 | T-004 | GS-3 (subtarea) | — | PR-AUD-01, PR-AUD-02 | — |
-| REQ-AUD-02 | T-041 | GS-33, GS-34 | — | PR-AUD-03 | — |
+| REQ-AUD-02 | T-041 | GS-33, GS-34 | `EndpointsAuditoria`, `AuditoriaComponent`, guía efectiva de roles | Build BE/FE, 74 unitarias, 7 permisos y 159 frontend; integración HTTP compilada para CI | `docs/evidencias/T-041/README.md` |
 | REQ-RNF-03 | T-053 | GS-46 | — | PR-UAT-01 | — |
 | REQ-RNF-04 | T-032, T-053 | GS-27, GS-46 | — | PR-RES-08 | — |
 | REQ-RNF-05 | T-053 | GS-46 | — | PR-PERF-01 | — |

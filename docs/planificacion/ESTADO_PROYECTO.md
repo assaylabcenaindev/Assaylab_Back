@@ -8,6 +8,14 @@ Todo cambio ordinario se realiza y publica únicamente en `developer` de backend
 
 La operación actual usa Supabase únicamente como PostgreSQL administrado temporal y Brevo mediante el adaptador SMTP genérico. No usa Supabase Auth, Storage, Realtime ni Data API. El objetivo es migrar a PostgreSQL 17 nativo en VPS y cambiar a una cuenta Brevo definitiva después de crear el buzón corporativo en Zoho Mail y autenticar el dominio público `assaylabcenain.com.ec`. Antes de tocar DNS se debe confirmar acceso y titularidad. Detalle en [`../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md`](../operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md).
 
+## Consulta de auditoría y responsabilidades — 2026-11-10
+
+T-041 implementa la consulta de la trazabilidad que ya capturaba T-004. La API expone consulta paginada, catálogo de filtros y exportación CSV; permite buscar por usuario, acción, entidad, proceso, fechas, tema, resultado, rol y correlación. La interfaz presenta resumen, 20 eventos por página y el estado anterior/posterior sin permitir editar el historial. El acceso real corresponde a ADMIN, DIRECCION_TECNICA y AUDITOR; este último conserva un perfil estrictamente de lectura.
+
+El módulo Usuarios obtiene del backend una guía de responsabilidades y permisos efectivos para los seis roles. DIRECCION_TECNICA se mantiene porque representa la responsabilidad técnica institucional y es el único rol que autoriza el informe final y aplica firma/sello. ADMIN conserva administración, revisión y auditoría, pero ya no recibe `INFORME_AUTORIZAR` ni `INFORME_FIRMAR`.
+
+Validación local: backend Release sin advertencias, 74 pruebas unitarias y 7 pruebas de la matriz de permisos; frontend build, control preventivo y 159/159 pruebas. La prueba HTTP PostgreSQL de acceso, filtros, detalle y CSV quedó compilada para CI. La migración `20261110144216_IndicesConsultaAuditoria` agrega índices y retira los dos claims obsoletos de ADMIN. No se aplicó con la conexión operativa: Supabase rechazó DDL con `42501`, como exige la separación de privilegios. Debe ejecutarse con la identidad migradora/administrativa introducida de forma oculta. Sin VPS/staging, el despliegue remoto continúa `PENDIENTE_DESPLIEGUE`.
+
 ## Variantes de cálculo por análisis — trabajo local del 2026-11-09
 
 El módulo de fórmulas admite dos configuraciones por análisis: fórmula calculada con el asistente existente y valor fijo con valor/unidad, sin simulación. Un análisis puede conservar varias variantes activas. Solicitudes solo ofrece análisis que poseen al menos una configuración activa; en la orden de trabajo una variante única se resuelve automáticamente y varias variantes obligan a seleccionar una antes de capturar el resultado. El valor constante se completa sin campos de medición y conserva la versión elegida en el resultado histórico.
@@ -83,7 +91,7 @@ Los diez informes originales se consultan en **Informes de resultados** como his
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 completada y T-041 lista. T-007 fue validada contra Supabase. |
+| Fase | R1, Sprint 2/R2 y Sprint 3/R3 cerrados técnicamente; T-040 y T-041 implementadas. T-041 espera migración Supabase y despliegue remoto. |
 | Sprint en curso (Jira) | Sprint 1 completado; Sprint 2 activo con fechas originales 12–30 oct 2026 y 9/9 elementos en Finalizada. |
 | Backend | .NET 10: build sin advertencias ni errores y 68/68 unitarias aprobadas; informes versionados con revisión, firma y sello privados, autorización, emisión idempotente, PDF final, QR opaco, SHA-256, anulación, adjunto de correo y portal aislado. |
 | Frontend | Angular 20: build y 145/145 pruebas aprobadas; bandeja de revisión/autorización/emisión, gestión independiente de firma y sello, portal de informes y dashboard responsive disponibles por permiso. |
@@ -151,7 +159,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
 | T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
-| T-041 | GS-33, GS-34 | LISTA | T-004 completada; consulta de auditoría puede iniciar. |
+| T-041 | GS-33, GS-34 | IMPLEMENTADA_Y_VALIDADA_LOCALMENTE / PENDIENTE_MIGRACION_SUPABASE / PENDIENTE_DESPLIEGUE | Consulta, filtros, detalle, CSV y guía de roles en `BE@31ae0e4 + FE@b226cc0`; CI y migración administrativa pendientes. |
 | T-042 | GS-35, GS-36 | COMPLETADA_TECNICAMENTE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; migración Supabase y recorrido integrado confirmados. |
 | T-056 | GS-65 (sub. de GS-43) | BLOQUEADA | Requiere acceso DNS, Zoho Mail, cuenta Brevo definitiva y autorización de corte. |
 | T-045 | GS-37, GS-38 | PENDIENTE | R4 |

@@ -2,6 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-10 — T-041 — CONSULTA DE AUDITORÍA Y GUÍA DE ROLES
+
+- Código preparado en `BE@31ae0e4 + FE@b226cc0`, exclusivamente sobre `developer`; `main` no intervino.
+- La auditoría permite filtrar por fechas, usuario, acción, entidad, orden, tema, rol, resultado y correlación; muestra antes/después, resumen, paginación de 20 y exportación CSV con límite de 50.000 eventos.
+- ADMIN, DIRECCION_TECNICA y AUDITOR pueden consultar. AUDITOR es de solo lectura. DIRECCION_TECNICA se conserva y es el único rol que autoriza, firma y sella informes finales; ADMIN no sustituye esa responsabilidad.
+- Usuarios incorpora una guía obtenida desde permisos efectivos del servidor, con propósito, acciones permitidas, límites y permisos técnicos de cada rol.
+- Validación local: backend Release 0 advertencias/errores, 74 unitarias y 7 pruebas de permisos; frontend build, seguridad preventiva y 159/159 pruebas. Las integraciones HTTP PostgreSQL nuevas quedaron compiladas para ejecutarse en CI.
+- La migración `20261110144216_IndicesConsultaAuditoria` no se aplicó con el usuario operativo de Supabase: PostgreSQL rechazó DDL con `42501`, control esperado. Requiere credencial migradora/administrativa oculta. El despliegue remoto permanece `PENDIENTE_DESPLIEGUE` porque no existe VPS/staging autorizado.
+- Evidencia: [`../evidencias/T-041/README.md`](../evidencias/T-041/README.md).
+
 ## 2026-11-06 — T-006 / T-007 / T-051 / T-055 / T-056 — POLÍTICA OPERATIVA E INFRAESTRUCTURA
 
 - Par publicado: `BE@4ecac52 + FE@5270db4` en `developer`; `main` no intervino.

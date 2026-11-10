@@ -656,18 +656,18 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** evidencia y capturas sanitizadas en `docs/evidencias/T-040/`; QA automática aprobada en backend `39686310893` y frontend `39687611854`.
 
 ### T-041 — Consulta de auditoría
-- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** LISTA · Complejidad: M · Riesgo: medio
-- **Resultado:** pantalla de auditoría con filtros (usuario, acción, entidad, número de orden, rango de fechas), detalle antes/después, exportación CSV; acceso `AUDITORIA_CONSULTAR`; el auditor solo lectura.
+- **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** IMPLEMENTADA_Y_VALIDADA_LOCALMENTE / PENDIENTE_MIGRACION_SUPABASE / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: medio
+- **Resultado:** pantalla de auditoría con filtros combinables (texto, usuario, acción, entidad, identificador, número de orden, rol, tema, resultado, correlación y rango de fechas), resumen, paginación de 20, detalle antes/después y exportación CSV; acceso `AUDITORIA_CONSULTAR` para ADMIN, DIRECCION_TECNICA y AUDITOR; el auditor solo lectura. Usuarios muestra la guía efectiva de los seis roles. Dirección Técnica conserva la responsabilidad exclusiva de autorizar, firmar y sellar; ADMIN administra y audita, pero no sustituye esa responsabilidad.
 - **Requisitos:** REQ-AUD-02; D-28.
 - **Repos:** BE `Modules/Auditoria` (consulta); FE `modules/auditoria` (sustituye la maqueta).
 - **Dependencias:** T-004.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisa `SEGURIDAD_DATOS`.
-- **Contratos:** `GET /api/v1/auditoria?...&page=`, `GET /api/v1/auditoria/exportar?...`.
-- **Criterios de aceptación:** PR-AUD-03 aprobada; consulta paginada < 3 s con volumen de prueba.
+- **Contratos:** `GET /api/v1/auditoria?...&pagina=`, `GET /api/v1/auditoria/opciones`, `GET /api/v1/auditoria/exportar?...`, `GET /api/v1/usuarios/roles`.
+- **Criterios de aceptación:** PR-AUD-03 aprobada en build y pruebas locales; la medición < 3 s con volumen representativo queda para el entorno que aplique la migración de índices.
 - **Pruebas:** A, UF, E.
-- **Evidencias:** reporte.
-- **Conflictos:** ninguno exclusivo.
-- **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
+- **Evidencias:** `docs/evidencias/T-041/README.md`.
+- **Conflictos:** `MIGRACIONES`, `CONTRATO:auditoria`, `CONTRATO:identidad`.
+- **Traspaso:** código `BE@31ae0e4 + FE@b226cc0`; la migración `20261110144216_IndicesConsultaAuditoria` requiere la identidad administrativa/migradora de Supabase introducida de forma oculta. La conexión operativa `assaylab_app` rechazó DDL como corresponde.
 
 ### T-042 — Vista previa del informe y revisión técnica
 - **Jira:** GS-35 (US 4.3) + GS-36 (Tarea 4.3.1) · Sprint 4 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: L · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
