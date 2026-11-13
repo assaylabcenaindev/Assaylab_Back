@@ -1,5 +1,11 @@
 # Evidencia T-032 — Registro dinámico de resultados
 
+## Ampliación y cierre del 2026-11-13
+
+En Fibra Cruda, cuando las dos pesadas del residuo son iguales, el cálculo da `0,00 %` y la API permite completar ese análisis sin inventar valores de Humedad o Grasa que todavía no estén terminados. La condición solo aplica a ese cero comprobable; el resto de cálculos mantiene sus dependencias obligatorias. La interfaz aclara el caso y presenta un solo error si la operación falla.
+
+Código en `developer`: backend `c46b9e6`, contrato y pruebas `389e2d8`, frontend `d340e34`. [Calidad backend 43437192537](https://github.com/JOURT1/Assaylab_Back/actions/runs/43437192537): 94 unitarias y 103 integraciones aprobadas, formato, Release y artefacto de API. [Calidad frontend 43374917656](https://github.com/JOURT1/Assaylab_Front/actions/runs/43374917656): build, seguridad y 194 pruebas aprobadas. La API y la interfaz locales respondieron HTTP 200. No se ejecutó revisión visual automatizada. Despliegue remoto `PENDIENTE_DESPLIEGUE` hasta disponer de VPS/staging configurado.
+
 ## Resultado
 
 Se completó la captura persistente de resultados por análisis de una orden de trabajo, con formulario dinámico, cálculo exclusivo en servidor, control de concurrencia, auditoría por campo y actualización del avance de la orden.

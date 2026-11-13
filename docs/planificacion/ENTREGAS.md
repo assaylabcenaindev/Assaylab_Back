@@ -2,6 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-13 — T-032 — CIERRE DE FIBRA Y PUBLICACIÓN ACUMULADA
+
+- Código publicado solo en `developer`: backend `c46b9e6` y corrección de pruebas/contrato `389e2d8`; frontend `d340e34`. La rama `main` no se modificó.
+- Fibra Cruda puede completarse con resultado calculado `0,00 %` cuando las dos pesadas del residuo son iguales. Humedad y Grasa pendientes quedan explícitamente sin valor; para un resultado distinto de cero siguen siendo obligatorias. El aviso de conflicto ya no se duplica.
+- El trabajo local acumulado de solicitudes, cotizaciones, fórmulas y órdenes de trabajo también quedó incluido en esos commits. El contrato OpenAPI versionado incorpora la previsualización de correcciones de resultados.
+- CI backend [43437192537](https://github.com/JOURT1/Assaylab_Back/actions/runs/43437192537): formato, Release, 94/94 unitarias, 103/103 integraciones PostgreSQL y empaquetado aprobados. CI frontend [43374917656](https://github.com/JOURT1/Assaylab_Front/actions/runs/43374917656): build, seguridad y 194/194 pruebas aprobados.
+- API y frontend locales respondieron HTTP 200. No se realizó aceptación visual automatizada por preferencia del usuario. Despliegue remoto: `PENDIENTE_DESPLIEGUE` por ausencia de VPS/staging configurado; localhost, CI y artefactos no equivalen a despliegue.
+
 ## 2026-11-10 — T-041 — CONSULTA DE AUDITORÍA Y GUÍA DE ROLES
 
 - Código y contrato publicados en `BE@bb84b28 + FE@067615c`, exclusivamente sobre `developer`; `main` no intervino.

@@ -4,7 +4,7 @@
 
 Cuando las pesadas de papel con residuo y papel con ceniza son idénticas, el numerador de Fibra Cruda es cero. La API permite completar ese resultado calculado como **0,00 %**, aun cuando la Humedad o la Grasa de la misma muestra sigan pendientes. Solo se omiten esas dependencias en este caso comprobado: se conservan sin valor y no se inventa una medición. Para cualquier resultado distinto de cero continúan siendo obligatorias. La interfaz explica que las otras pruebas siguen pendientes y evita avisos duplicados ante un conflicto.
 
-Verificación local: 94/94 pruebas unitarias .NET, formato .NET, compilación Release de la solución, compilación Angular, control de seguridad frontend y respuesta HTTP 200 de la API y el frontend. La aceptación visual corresponde al usuario; no se automatizó el navegador. Publicación en `developer` y CI en curso. No existe todavía un destino remoto de staging o producción autorizado: `PENDIENTE_DESPLIEGUE`.
+Verificación: 94/94 pruebas unitarias y 103/103 pruebas de integración PostgreSQL en el CI del backend [43437192537](https://github.com/JOURT1/Assaylab_Back/actions/runs/43437192537), con formato, compilación Release y paquete de API aprobados. El CI del frontend [43374917656](https://github.com/JOURT1/Assaylab_Front/actions/runs/43374917656) aprobó compilación, seguridad y 194/194 pruebas. La API y el frontend locales devolvieron HTTP 200. La aceptación visual corresponde al usuario; no se automatizó el navegador para esta revisión. Todo el código quedó publicado en `developer`; no existe todavía un destino remoto de staging o producción autorizado: `PENDIENTE_DESPLIEGUE`.
 
 ## Reserva visible de análisis — trabajo local del 2026-11-12
 

@@ -5,7 +5,7 @@
     {
       "tarea": "T-032",
       "jira": "GS-27",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261113T0543Z-cierre-fibra",
@@ -15,8 +15,9 @@
       "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:resultados", "CI:BE", "CI:FE"],
       "rama": "developer",
       "creada_utc": "2026-11-13T05:43:26Z",
-      "ultima_actividad_utc": "2026-11-13T05:43:26Z",
-      "nota": "Reserva para publicación coordinada. Base BE@d7f91f3; base FE por verificar. VPS y staging no aprovisionados."
+      "ultima_actividad_utc": "2026-11-13T13:54:45Z",
+      "cerrada_utc": "2026-11-13T13:54:45Z",
+      "nota": "Código publicado en BE@389e2d8 + FE@d340e34, solo developer. CI BE 43437192537: 94 unitarias y 103 integraciones aprobadas; CI FE 43374917656: 194 pruebas aprobadas. API y frontend locales HTTP 200. Despliegue remoto PENDIENTE_DESPLIEGUE por ausencia de VPS/staging."
     },
     {
       "tarea": "T-041",
