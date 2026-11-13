@@ -3,19 +3,70 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-033", "jira": "GS-64", "estado": "COMPLETADA",
-      "agente": "codex", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261113-sodio-regresion",
-      "rol": "IMPLEMENTACION", "alcance": "Corregir clasificacion de entrada JSON invalida frente a cortes PostgreSQL detectada por CI",
-      "repos": ["BE", "FE"], "recursos": ["REPO:BE", "REPO:FE"], "rama": "developer",
-      "creada_utc": "2026-11-13T15:54:00Z", "ultima_actividad_utc": "2026-11-13T16:00:00Z",
-      "cerrada_utc": "2026-11-13T16:00:00Z", "nota": "Clasificacion 400/503 corregida; ambas pruebas de entrada invalida y corte PostgreSQL aprobadas. API Release compilada y HTTP 200. CI completo se repite sobre la correccion publicada."
+      "tarea": "T-031",
+      "jira": "GS-25",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-carga-orden",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Resolver detalle de orden bloqueado y restauracion de sesion sin limite de espera",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T18:56:55Z",
+      "ultima_actividad_utc": "2026-11-13T18:56:55Z"
     },
     {
-      "tarea": "T-033", "jira": "GS-64", "estado": "COMPLETADA",
-      "agente": "codex", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261113-sodio",
-      "rol": "IMPLEMENTACION", "alcance": "Corregir reserva de Sodio, calculo segun Excel y etiquetas visibles sin coordenadas",
-      "repos": ["BE", "FE"], "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:resultados"],
-      "rama": "developer", "creada_utc": "2026-11-13T15:30:00Z", "ultima_actividad_utc": "2026-11-13T15:47:29Z",
+      "tarea": "T-033",
+      "jira": "GS-64",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-sodio-regresion",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Corregir clasificacion de entrada JSON invalida frente a cortes PostgreSQL detectada por CI",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T15:54:00Z",
+      "ultima_actividad_utc": "2026-11-13T16:00:00Z",
+      "cerrada_utc": "2026-11-13T16:00:00Z",
+      "nota": "Clasificacion 400/503 corregida; ambas pruebas de entrada invalida y corte PostgreSQL aprobadas. API Release compilada y HTTP 200. CI completo se repite sobre la correccion publicada."
+    },
+    {
+      "tarea": "T-033",
+      "jira": "GS-64",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-sodio",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Corregir reserva de Sodio, calculo segun Excel y etiquetas visibles sin coordenadas",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:resultados"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T15:30:00Z",
+      "ultima_actividad_utc": "2026-11-13T15:47:29Z",
       "cerrada_utc": "2026-11-13T15:47:29Z",
       "nota": "Sodio V4 cargado, constantes y peso molecular verificados, etiquetas sin coordenadas. Recuperacion de reserva idempotente y error transitorio 503 en espanol. 95 unitarias, 9 pruebas OpenAPI y 3 pruebas especificas aprobadas; build BE/FE aprobado. Publicacion y CI en developer; despliegue remoto pendiente de VPS/staging."
     },
