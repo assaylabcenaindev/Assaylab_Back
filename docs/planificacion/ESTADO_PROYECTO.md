@@ -6,6 +6,8 @@ SODIO usa una entrada de cloruro de sodio y las constantes 22,990 y 35,453; calc
 
 La reserva de un análisis reintenta cortes transitorios de PostgreSQL con contexto y transacción nuevos; repetir la operación por el mismo usuario mantiene la reserva sin duplicar el evento. Si se agotan los intentos, la API responde 503 con un mensaje en español. La interfaz limita la espera, libera el indicador «Reservando…» y muestra el problema dentro del detalle de la orden. Datos de prueba para Sodio: [guía 4474](../operaciones/GUIA_4474_REPLICAS.md). Despliegue remoto pendiente de VPS/staging.
 
+La respuesta 503 se limita a excepciones que contienen un fallo transitorio Npgsql. JSON inválido y valores de enumeración no permitidos mantienen HTTP 400; no se confunden con una interrupción de conexión. La regresión detectada en el CI 43456336903 queda cubierta por una prueba específica de esa distinción.
+
 Verificación local: 95 unitarias, 9 pruebas del contrato OpenAPI y 3 pruebas específicas de plantillas/corte de conexión aprobadas; compilación backend y Angular y control de seguridad frontend correctos. Cargadas tres nuevas versiones: SODIO V4, PROTEINA V3 y ENERGIA V5; las dos últimas actualizan las etiquetas. No se cambiaron las mediciones ni los resultados completados. La API responde HTTP 200. La cifra 0,0508421052631579 para reproducir Sodio 20 es un dato de demostración calculado, no una pesada original recuperada.
 
 ## Réplicas y blanco del formato 4474 — 2026-11-13

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AssayLab.Api.Persistencia;
 using Microsoft.AspNetCore.Diagnostics;
+using Npgsql;
 
 namespace AssayLab.Api.Middleware;
 
@@ -11,7 +12,7 @@ public sealed class EntradaInvalidaExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (ReintentoPostgreSql.EsTransitoria(exception))
+        if (EsCortePostgreSql(exception))
         {
             httpContext.Response.Headers.RetryAfter = "2";
             await Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
@@ -33,5 +34,13 @@ public sealed class EntradaInvalidaExceptionHandler : IExceptionHandler
                 ["correlationId"] = httpContext.TraceIdentifier,
             }).ExecuteAsync(httpContext);
         return true;
+    }
+
+    private static bool EsCortePostgreSql(Exception exception)
+    {
+        if (exception is BadHttpRequestException or JsonException) return false;
+        for (Exception? actual = exception; actual is not null; actual = actual.InnerException)
+            if (actual is NpgsqlException) return ReintentoPostgreSql.EsTransitoria(exception);
+        return false;
     }
 }

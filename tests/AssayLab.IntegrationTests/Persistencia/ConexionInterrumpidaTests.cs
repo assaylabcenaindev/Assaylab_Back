@@ -8,6 +8,21 @@ namespace AssayLab.IntegrationTests.Persistencia;
 public sealed class ConexionInterrumpidaTests
 {
     [Fact]
+    public async Task EntradaHttpInvalida_NoSeConfundeConCorteDeConexion()
+    {
+        var servicios = new ServiceCollection();
+        servicios.AddLogging();
+        servicios.AddProblemDetails();
+        using var proveedor = servicios.BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = proveedor };
+        http.Response.Body = new MemoryStream();
+        Assert.True(await new EntradaInvalidaExceptionHandler().TryHandleAsync(http,
+            new BadHttpRequestException("JSON inválido"), CancellationToken.None));
+        Assert.Equal(400, http.Response.StatusCode);
+        Assert.Equal(0, http.Response.Headers.RetryAfter.Count);
+    }
+
+    [Fact]
     public async Task CortePostgreSql_DevuelveServicioTemporalmenteNoDisponibleEnEspanol()
     {
         var servicios = new ServiceCollection();

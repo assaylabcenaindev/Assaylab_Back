@@ -3,11 +3,12 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
-      "tarea": "T-033", "jira": "GS-64", "estado": "ACTIVA",
+      "tarea": "T-033", "jira": "GS-64", "estado": "COMPLETADA",
       "agente": "codex", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261113-sodio-regresion",
       "rol": "IMPLEMENTACION", "alcance": "Corregir clasificacion de entrada JSON invalida frente a cortes PostgreSQL detectada por CI",
       "repos": ["BE", "FE"], "recursos": ["REPO:BE", "REPO:FE"], "rama": "developer",
-      "creada_utc": "2026-11-13T15:54:00Z", "ultima_actividad_utc": "2026-11-13T15:54:00Z"
+      "creada_utc": "2026-11-13T15:54:00Z", "ultima_actividad_utc": "2026-11-13T16:00:00Z",
+      "cerrada_utc": "2026-11-13T16:00:00Z", "nota": "Clasificacion 400/503 corregida; ambas pruebas de entrada invalida y corte PostgreSQL aprobadas. API Release compilada y HTTP 200. CI completo se repite sobre la correccion publicada."
     },
     {
       "tarea": "T-033", "jira": "GS-64", "estado": "COMPLETADA",
