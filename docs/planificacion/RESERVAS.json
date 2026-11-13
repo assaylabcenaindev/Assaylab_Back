@@ -3,6 +3,28 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-033",
+      "jira": "GS-64",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-replicas-excel",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Contrastar y corregir replicas y blanco de formulas Excel 4474, dependencias y orden de ejecucion",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:resultados"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T14:46:42Z",
+      "ultima_actividad_utc": "2026-11-13T14:46:42Z"
+    },
+    {
       "tarea": "T-032",
       "jira": "GS-27",
       "estado": "COMPLETADA",
@@ -11,8 +33,17 @@
       "sesion": "EQUIPO-01-20261113T0543Z-cierre-fibra",
       "rol": "IMPLEMENTACION",
       "alcance": "Corregir cierre de Fibra con residuo nulo y publicar el trabajo local acumulado en backend y frontend",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:resultados", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:resultados",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-13T05:43:26Z",
       "ultima_actividad_utc": "2026-11-13T13:54:45Z",
@@ -28,8 +59,18 @@
       "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta",
       "rol": "IMPLEMENTACION",
       "alcance": "Consulta robusta de trazabilidad de auditoría, filtros, detalle antes/después, exportación CSV y guía informativa de permisos por rol",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:auditoria", "SHARED-FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:auditoria",
+        "SHARED-FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-10T14:34:04Z",
       "ultima_actividad_utc": "2026-11-10T15:45:56Z",
@@ -45,8 +86,18 @@
       "sesion": "EQUIPO-01-20261107T0240Z-politica-operativa-infraestructura",
       "rol": "DOCUMENTACION",
       "alcance": "Establecer cierre obligatorio con documentación, commit, push, CI y despliegue verificable; reafirmar developer como única rama ordinaria; actualizar arquitectura y pendientes reales de PostgreSQL portable Supabase a VPS y correo Zoho Mail con Brevo",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "INFRA", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "GOBIERNO",
+        "INFRA",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-07T02:40:27Z",
       "ultima_actividad_utc": "2026-11-07T02:58:27Z",
@@ -62,8 +113,19 @@
       "sesion": "EQUIPO-01-20261106T1659Z-ci-formato-backend",
       "rol": "IMPLEMENTACION",
       "alcance": "Cerrar la regresión completa detectada por QA: formato y codificación, aislar semillas opcionales en fábricas de prueba, alinear escenarios de cotización con aprobación previa, actualizar pruebas de recuperación y ciclo de fórmulas, y regenerar OpenAPI sin cambiar reglas productivas",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:identidad", "CONTRATO:cotizaciones", "CONTRATO:portal", "CONTRATO:formulas", "CI:BE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:identidad",
+        "CONTRATO:cotizaciones",
+        "CONTRATO:portal",
+        "CONTRATO:formulas",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-06T16:59:18Z",
       "ultima_actividad_utc": "2026-11-06T23:08:43Z",
@@ -79,8 +141,21 @@
       "sesion": "EQUIPO-01-20261106T1628Z-catalogo-retiros-historicos",
       "rol": "IMPLEMENTACION",
       "alcance": "Plantilla XLSX controlada para importar catálogo; validación estricta de columnas; retiro reversible de análisis, usuarios y fórmulas con doble confirmación y conservación de históricos; criterio documentado de cancelación o anulación para documentos operativos",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "PLANTILLAS", "CONTRATO:catalogo", "CONTRATO:identidad", "CONTRATO:formulas", "SHARED-FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "PLANTILLAS",
+        "CONTRATO:catalogo",
+        "CONTRATO:identidad",
+        "CONTRATO:formulas",
+        "SHARED-FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-06T16:28:30Z",
       "ultima_actividad_utc": "2026-11-06T16:55:52Z",
@@ -96,8 +171,21 @@
       "sesion": "EQUIPO-01-20261106T1449Z-flujo-solicitud-cotizacion",
       "rol": "IMPLEMENTACION",
       "alcance": "Eliminar recargas completas entre pestañas de cotización; incorporar revisión, observaciones, corrección y aprobación del cliente sobre la solicitud antes de cotizar; limitar la generación a solicitudes aprobadas; clasificar seguimiento por respuesta, pago, rechazo y baja",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:solicitudes", "CONTRATO:cotizaciones", "CONTRATO:portal", "SHARED-FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:solicitudes",
+        "CONTRATO:cotizaciones",
+        "CONTRATO:portal",
+        "SHARED-FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-06T14:49:48Z",
       "ultima_actividad_utc": "2026-11-06T16:26:59Z",
@@ -113,8 +201,27 @@
       "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales",
       "rol": "IMPLEMENTACION",
       "alcance": "Integracion funcional de los 21 insumos oficiales en catalogo, formulas y flujo de resultados; revision tecnica, firma propia, autorizacion, emision final inmutable con QR, anulacion versionada, correo local seguro y descarga aislada en portal sin alterar historicos",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "PLANTILLAS", "CONTRATO:formulas", "CONTRATO:resultados", "CONTRATO:documentos", "CONTRATO:catalogo", "CONTRATO:informes", "CONTRATO:portal", "CONTRATO:correo", "SHARED-BE", "SHARED-FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "PLANTILLAS",
+        "CONTRATO:formulas",
+        "CONTRATO:resultados",
+        "CONTRATO:documentos",
+        "CONTRATO:catalogo",
+        "CONTRATO:informes",
+        "CONTRATO:portal",
+        "CONTRATO:correo",
+        "SHARED-BE",
+        "SHARED-FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-22T18:57:58Z",
       "ultima_actividad_utc": "2026-11-06T07:30:42Z",
@@ -130,8 +237,21 @@
       "sesion": "EQUIPO-01-20261022T1752Z-ux-real",
       "rol": "IMPLEMENTACION",
       "alcance": "Correccion posterior a entrega del lenguaje y jerarquia visual; eliminar textos de prototipo y preparar carga segura de insumos reales verificados",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "SHARED-FE", "PLANTILLAS", "MIGRACIONES", "CONTRATO:formulas", "CONTRATO:documentos", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "SHARED-FE",
+        "PLANTILLAS",
+        "MIGRACIONES",
+        "CONTRATO:formulas",
+        "CONTRATO:documentos",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-22T17:52:42Z",
       "ultima_actividad_utc": "2026-10-22T18:44:00Z",
@@ -147,8 +267,19 @@
       "sesion": "EQUIPO-01-20261021T1932Z-cierre-tecnico",
       "rol": "IMPLEMENTACION",
       "alcance": "Correcciones de resultados con motivo e historial inmutable, concurrencia y cierre tecnico de la orden al enviar a informe",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CONTRATO:ot", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:resultados",
+        "CONTRATO:ot",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-21T19:32:19Z",
       "ultima_actividad_utc": "2026-10-21T22:39:00Z",
@@ -164,8 +295,16 @@
       "sesion": "EQUIPO-01-20261021T1241Z-qa-r3",
       "rol": "QA",
       "alcance": "Regresion R1-R2 y recorrido R3 desde pago hasta resultados directos y calculados con dos analistas",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-21T12:41:46Z",
       "ultima_actividad_utc": "2026-10-21T19:22:50Z",
@@ -181,8 +320,18 @@
       "sesion": "EQUIPO-01-20261020T1832Z-resultados",
       "rol": "IMPLEMENTACION",
       "alcance": "Captura dinámica de resultados por análisis de OT, cálculo servidor, borradores concurrentes, auditoría por campo y avance",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:resultados", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:resultados",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-20T18:32:00Z",
       "ultima_actividad_utc": "2026-10-21T12:36:50Z",
@@ -198,8 +347,18 @@
       "sesion": "EQUIPO-01-20261020T1736Z-formulas",
       "rol": "IMPLEMENTACION",
       "alcance": "Motor seguro de formulas versionadas con precision decimal, administracion, API, interfaz Angular 20 y pruebas con datos sinteticos",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:formulas", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:formulas",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-20T17:36:35Z",
       "ultima_actividad_utc": "2026-10-20T18:29:00Z",
@@ -215,8 +374,15 @@
       "sesion": "EQUIPO-01-20261019T1453Z-supabase",
       "rol": "IMPLEMENTACION",
       "alcance": "Validación real de PostgreSQL compartido en Supabase mediante Session Pooler, secretos locales, roles separados, migraciones y aprovisionamiento de ADMIN",
-      "repos": ["BE"],
-      "recursos": ["REPO:BE", "MIGRACIONES", "INFRA", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "MIGRACIONES",
+        "INFRA",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-19T14:53:54Z",
       "ultima_actividad_utc": "2026-10-19T17:18:39Z",
@@ -232,8 +398,18 @@
       "sesion": "EQUIPO-01-20261019T0408Z-bandejas-analista",
       "rol": "IMPLEMENTACION",
       "alcance": "Bandejas general y personal de analistas, asignación colaborativa no exclusiva, avance, permisos, API y experiencia Angular 20",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:ot", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:ot",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-19T04:07:51Z",
       "ultima_actividad_utc": "2026-10-19T14:27:00Z",
@@ -249,8 +425,16 @@
       "sesion": "EQUIPO-01-20261019T0331Z-documento-ot",
       "rol": "IMPLEMENTACION",
       "alcance": "Plantilla versionada y PDF inmutable de orden de trabajo, generación automática, descarga interna autorizada y evidencia visual del prototipo X03",
-      "repos": ["BE"],
-      "recursos": ["REPO:BE", "PLANTILLAS", "MIGRACIONES", "CONTRATO:documentos", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "PLANTILLAS",
+        "MIGRACIONES",
+        "CONTRATO:documentos",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-19T03:31:11Z",
       "ultima_actividad_utc": "2026-10-19T03:58:17Z",
@@ -266,8 +450,15 @@
       "sesion": "EQUIPO-01-20261018T2250Z-orden-trabajo",
       "rol": "IMPLEMENTACION",
       "alcance": "Creacion transaccional e idempotente de la orden de trabajo al confirmar el pago, detalle por muestra y analisis, consulta y notificacion a analistas",
-      "repos": ["BE"],
-      "recursos": ["REPO:BE", "MIGRACIONES", "CONTRATO:ot", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "MIGRACIONES",
+        "CONTRATO:ot",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-18T22:50:08Z",
       "ultima_actividad_utc": "2026-10-18T23:09:01Z",
@@ -283,8 +474,14 @@
       "sesion": "EQUIPO-01-20261018T1610Z-qa-r2",
       "rol": "QA",
       "alcance": "Regresion R2 completa desde solicitud y cotizacion hasta portal, recotizacion, aprobacion y pago administrativo",
-      "repos": ["BE", "FE"],
-      "recursos": ["CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-18T16:10:00Z",
       "ultima_actividad_utc": "2026-10-18T16:35:00Z",
@@ -300,8 +497,18 @@
       "sesion": "EQUIPO-01-20261017T2330Z-pago",
       "rol": "IMPLEMENTACION",
       "alcance": "Registro administrativo idempotente de pago sobre cotizacion aprobada, auditoria, notificacion y pantalla de confirmacion en Procesos",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:pagos", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:pagos",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-17T23:30:00Z",
       "ultima_actividad_utc": "2026-10-18T16:04:12Z",
@@ -317,8 +524,17 @@
       "sesion": "EQUIPO-01-20261017T2257Z-procesos",
       "rol": "IMPLEMENTACION",
       "alcance": "Busqueda paginada de procesos por nombre, identificacion o numero de orden; estado comercial; nueva version y reenvio seguro de cotizacion con manual",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:procesos", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:procesos",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-17T22:57:06Z",
       "ultima_actividad_utc": "2026-10-17T23:27:00Z",
@@ -334,8 +550,18 @@
       "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente",
       "rol": "IMPLEMENTACION",
       "alcance": "Activacion de cliente de un solo uso, aislamiento por cliente, procesos y cotizacion vigente, decision aprobar/rechazar/recotizar, correo inicial y portal Angular 20",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:portal", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:portal",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-16T14:15:48Z",
       "ultima_actividad_utc": "2026-10-17T15:46:00Z",
@@ -351,8 +577,19 @@
       "sesion": "EQUIPO-01-20261017T1450Z-notificaciones",
       "rol": "IMPLEMENTACION",
       "alcance": "Notificaciones internas por usuario o rol, lectura individual, campana Angular 20 y evento de decision del cliente",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:notificaciones", "SHARED-FE", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:notificaciones",
+        "SHARED-FE",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-17T14:50:00Z",
       "ultima_actividad_utc": "2026-10-17T15:46:00Z",
@@ -368,8 +605,17 @@
       "sesion": "EQUIPO-01-20261016T0605Z-fundacion-portable",
       "rol": "IMPLEMENTACION",
       "alcance": "PostgreSQL compartido portable, esquema e historial EF, privilegios, Data Protection compartido, aprovisionamiento seguro y ensayo de migracion a PostgreSQL 17",
-      "repos": ["BE"],
-      "recursos": ["REPO:BE", "SHARED-BE", "MIGRACIONES", "CONTRATO:identidad", "INFRA", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "SHARED-BE",
+        "MIGRACIONES",
+        "CONTRATO:identidad",
+        "INFRA",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-16T06:05:00Z",
       "ultima_actividad_utc": "2026-10-16T14:15:48Z",
@@ -385,8 +631,14 @@
       "sesion": "EQUIPO-01-20261016T0605Z-fundacion-portable",
       "rol": "IMPLEMENTACION",
       "alcance": "Eliminar lenguaje tecnico, metricas de permisos, textos de prototipo y contadores ficticios; conservar Angular 20 y contratos funcionales",
-      "repos": ["FE"],
-      "recursos": ["REPO:FE", "SHARED-FE", "CI:FE"],
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "REPO:FE",
+        "SHARED-FE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-16T06:05:00Z",
       "ultima_actividad_utc": "2026-10-16T14:08:59Z",
@@ -402,8 +654,18 @@
       "sesion": "EQUIPO-01-20261015T1619Z-documentos-pdf",
       "rol": "IMPLEMENTACION",
       "alcance": "ADR del motor PDF, plantillas versionadas, archivos con SHA-256, PDF prototipo de cotización, descarga autorizada y administración de plantillas",
-      "repos": ["BE", "FE"],
-      "recursos": ["PLANTILLAS", "SHARED-BE", "MIGRACIONES", "CONTRATO:documentos", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "PLANTILLAS",
+        "SHARED-BE",
+        "MIGRACIONES",
+        "CONTRATO:documentos",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-15T16:19:00Z",
       "ultima_actividad_utc": "2026-10-15T17:24:00Z",
@@ -419,8 +681,15 @@
       "sesion": "EQUIPO-01-20261015T1410Z-correo-local",
       "rol": "IMPLEMENTACION",
       "alcance": "Bandeja de salida PostgreSQL, plantillas versionadas, proveedor local .eml, allowlist, reintentos, worker e integración atómica de recuperación",
-      "repos": ["BE"],
-      "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:correo", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "SHARED-BE",
+        "CONTRATO:correo",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-15T14:10:00Z",
       "ultima_actividad_utc": "2026-10-15T16:15:49Z",
@@ -436,8 +705,16 @@
       "sesion": "EQUIPO-01-20261015T0616Z-versionamiento",
       "rol": "IMPLEMENTACION",
       "alcance": "Versionamiento y recotización: Vn+1, historial, motivo, reemplazo de versión emitida, concurrencia e interfaz Angular 20",
-      "repos": ["BE", "FE"],
-      "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "CONTRATO:cotizaciones",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-15T06:16:00Z",
       "ultima_actividad_utc": "2026-10-15T14:00:00Z",
@@ -453,7 +730,10 @@
       "sesion": "EQUIPO-01-20261015T0600Z-qa-r1",
       "rol": "QA",
       "alcance": "Regresión y recorrido integrado R1 sobre cotización base, interfaz, PostgreSQL, CI y navegador",
-      "repos": ["BE", "FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
       "recursos": [],
       "rama": "developer",
       "creada_utc": "2026-10-15T06:00:00Z",
@@ -470,8 +750,14 @@
       "sesion": "EQUIPO-01-20261014T2150Z-cotizaciones",
       "rol": "IMPLEMENTACION",
       "alcance": "Cotización base desde solicitud completa: persistencia, precios congelados, edición de borrador, emisión idempotente y consultas",
-      "repos": ["BE"],
-      "recursos": ["MIGRACIONES", "CONTRATO:cotizaciones", "CI:BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "CONTRATO:cotizaciones",
+        "CI:BE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-14T21:50:00Z",
       "ultima_actividad_utc": "2026-10-15T06:20:00Z",
@@ -487,8 +773,17 @@
       "sesion": "EQUIPO-01-20261011T0039Z-coordinacion",
       "rol": "COORDINACION",
       "alcance": "Sincronización segura, gobierno directo en developer, validación base y conciliación de los incrementos T-002/T-003/T-010/T-011/T-012",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CI:BE", "CI:FE"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "GOBIERNO",
+        "CI:BE",
+        "CI:FE"
+      ],
       "rama": "developer",
       "creada_utc": "2026-10-11T00:39:45Z",
       "ultima_actividad_utc": "2026-10-15T14:12:44Z",
@@ -496,123 +791,368 @@
       "nota": "Gobierno directo en developer publicado y verificado: 8/8 pruebas de commits y gobierno, 20/20 del sincronizador Jira, CI backend 38748788205/38748788212 y frontend 38748041632. GS-72 quedó Finalizada; la verificación idempotente no encontró operaciones pendientes. Fechas, estimaciones y sprints no fueron modificados."
     },
     {
-      "tarea": "T-010", "jira": "GS-57", "estado": "LIBERADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261003T1625Z-codex", "rol": "IMPLEMENTACION",
+      "tarea": "T-010",
+      "jira": "GS-57",
+      "estado": "LIBERADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261003T1625Z-codex",
+      "rol": "IMPLEMENTACION",
       "alcance": "Catálogo de casos de estudio, análisis y listas de precios versionadas; API, migración, semilla de prueba y pruebas de vigencia",
-      "repos": ["BE"], "recursos": ["MIGRACIONES", "CONTRATO:catalogo"], "rama": "feat/T-010-catalogo",
-      "creada_utc": "2026-10-03T16:25:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Implementación integrada parcialmente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva sus pendientes QA."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "CONTRATO:catalogo"
+      ],
+      "rama": "feat/T-010-catalogo",
+      "creada_utc": "2026-10-03T16:25:00Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "Implementación integrada parcialmente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva sus pendientes QA."
     },
     {
-      "tarea": "T-011", "jira": "GS-6", "estado": "LIBERADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261004T0010Z-codex", "rol": "IMPLEMENTACION",
+      "tarea": "T-011",
+      "jira": "GS-6",
+      "estado": "LIBERADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261004T0010Z-codex",
+      "rol": "IMPLEMENTACION",
       "alcance": "Solicitud de análisis: clientes, solicitudes, muestras, análisis solicitados, numeración transaccional y validación de mínimos",
-      "repos": ["BE"], "recursos": ["MIGRACIONES", "CONTRATO:solicitudes"], "rama": "feat/T-011-solicitud-api",
-      "creada_utc": "2026-10-04T00:10:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "API integrada técnicamente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva QA funcional pendiente."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "CONTRATO:solicitudes"
+      ],
+      "rama": "feat/T-011-solicitud-api",
+      "creada_utc": "2026-10-04T00:10:00Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "API integrada técnicamente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva QA funcional pendiente."
     },
     {
-      "tarea": "T-012", "jira": "GS-7", "estado": "LIBERADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261004T0040Z-codex", "rol": "IMPLEMENTACION",
+      "tarea": "T-012",
+      "jira": "GS-7",
+      "estado": "LIBERADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261004T0040Z-codex",
+      "rol": "IMPLEMENTACION",
       "alcance": "Interfaz frontend de solicitud de análisis, borradores, validación de faltantes, caso de estudio y listado editable",
-      "repos": ["FE"], "recursos": ["SHARED-FE", "CONTRATO:solicitudes"], "rama": "feat/T-012-solicitud-ui",
-      "creada_utc": "2026-10-04T00:40:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Frontend integrado técnicamente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva contrato/E2E pendientes."
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "SHARED-FE",
+        "CONTRATO:solicitudes"
+      ],
+      "rama": "feat/T-012-solicitud-ui",
+      "creada_utc": "2026-10-04T00:40:00Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "Frontend integrado técnicamente. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y conserva contrato/E2E pendientes."
     },
     {
-      "tarea": "T-003", "jira": "GS-4", "estado": "LIBERADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
+      "tarea": "T-003",
+      "jira": "GS-4",
+      "estado": "LIBERADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261002T2023Z-codex",
+      "rol": "IMPLEMENTACION",
       "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
-      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-003-qa-equipo-02",
-      "creada_utc": "2026-10-02T20:23:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Correcciones integradas. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y no cierra hasta QA/E2E suficiente."
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "SHARED-FE",
+        "CI:FE"
+      ],
+      "rama": "fix/T-003-qa-equipo-02",
+      "creada_utc": "2026-10-02T20:23:00Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "Correcciones integradas. Reserva fija liberada por D-34; la tarea vuelve a la cola sin preasignación y no cierra hasta QA/E2E suficiente."
     },
     {
-      "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2020Z-codex", "rol": "QA",
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261002T2020Z-codex",
+      "rol": "QA",
       "alcance": "Verificación física adicional en EQUIPO-02 del commit 541961f: restore, build, test y health/live; sin reimplementar ni modificar producto",
-      "repos": ["BE"], "recursos": [], "rama": "qa/T-001a-equipo-02",
-      "creada_utc": "2026-10-02T20:20:00Z", "ultima_actividad_utc": "2026-10-02T20:20:00Z", "cerrada_utc": null, "nota": "Solicitada expresamente por el compañero para completar la evidencia física de EQUIPO-02. T-001a ya está integrada; esta reserva verifica el SHA histórico exacto y luego el contenido integrado."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [],
+      "rama": "qa/T-001a-equipo-02",
+      "creada_utc": "2026-10-02T20:20:00Z",
+      "ultima_actividad_utc": "2026-10-02T20:20:00Z",
+      "cerrada_utc": null,
+      "nota": "Solicitada expresamente por el compañero para completar la evidencia física de EQUIPO-02. T-001a ya está integrada; esta reserva verifica el SHA histórico exacto y luego el contenido integrado."
     },
     {
-      "tarea": "T-006", "jira": "GS-72", "estado": "LIBERADA",
-      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2014Z-codex", "rol": "COORDINACION",
+      "tarea": "T-006",
+      "jira": "GS-72",
+      "estado": "LIBERADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-02",
+      "sesion": "EQUIPO-02-20261002T2014Z-codex",
+      "rol": "COORDINACION",
       "alcance": "Conciliar ramas, documentación, reservas, CI y Jira; corregir sincronización segura contra el workflow real",
-      "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-reconciliacion-equipo-02",
-      "creada_utc": "2026-10-02T20:14:05Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Gobierno integrado. Reserva fija liberada por D-34; cierre pendiente del dictamen del agente QA automático."
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "GOBIERNO"
+      ],
+      "rama": "chore/T-006-reconciliacion-equipo-02",
+      "creada_utc": "2026-10-02T20:14:05Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "Gobierno integrado. Reserva fija liberada por D-34; cierre pendiente del dictamen del agente QA automático."
     },
     {
-      "tarea": "T-028", "jira": "GS-60", "estado": "COMPLETADA",
-      "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261015T1730Z-manual-v1", "rol": "DOCUMENTACION",
+      "tarea": "T-028",
+      "jira": "GS-60",
+      "estado": "COMPLETADA",
+      "agente": "documentacion-manual-cliente",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261015T1730Z-manual-v1",
+      "rol": "DOCUMENTACION",
       "alcance": "Manual guía del cliente v1 de prototipo, generador PDF, revisión visual y control de datos sensibles",
-      "repos": ["BE"], "recursos": [], "rama": "developer",
-      "creada_utc": "2026-10-01T17:30:00Z", "ultima_actividad_utc": "2026-10-15T17:42:00Z", "cerrada_utc": "2026-10-15T17:42:00Z", "nota": "Versión 1.0-prototipo completada con fuente, generador, PDF de cuatro páginas, SHA-256 reproducible y revisión independiente. URL, soporte, capturas definitivas, aprobación del laboratorio y carga en correo permanecen vinculados a T-021."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [],
+      "rama": "developer",
+      "creada_utc": "2026-10-01T17:30:00Z",
+      "ultima_actividad_utc": "2026-10-15T17:42:00Z",
+      "cerrada_utc": "2026-10-15T17:42:00Z",
+      "nota": "Versión 1.0-prototipo completada con fuente, generador, PDF de cuatro páginas, SHA-256 reproducible y revisión independiente. URL, soporte, capturas definitivas, aprobación del laboratorio y carga en correo permanecen vinculados a T-021."
     },
     {
-      "tarea": "T-002", "jira": "GS-2", "estado": "LIBERADA",
-      "agente": "implementacion-identidad-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1500Z-identidad-correccion", "rol": "IMPLEMENTACION",
+      "tarea": "T-002",
+      "jira": "GS-2",
+      "estado": "LIBERADA",
+      "agente": "implementacion-identidad-correccion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261001T1500Z-identidad-correccion",
+      "rol": "IMPLEMENTACION",
       "alcance": "Identidad API, roles, permisos, cuentas internas de demostración configurables, migración y contrato OpenAPI",
-      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES", "CONTRATO:identidad"], "rama": "feat/T-002-identidad",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-08T20:10:36Z", "cerrada_utc": "2026-10-08T20:10:36Z", "nota": "Incremento integrado con pendientes de seguridad. Reserva fija liberada por D-34; vuelve a la cola sin preasignación hasta QA específica."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE",
+        "MIGRACIONES",
+        "CONTRATO:identidad"
+      ],
+      "rama": "feat/T-002-identidad",
+      "creada_utc": "2026-10-01T14:30:00Z",
+      "ultima_actividad_utc": "2026-10-08T20:10:36Z",
+      "cerrada_utc": "2026-10-08T20:10:36Z",
+      "nota": "Incremento integrado con pendientes de seguridad. Reserva fija liberada por D-34; vuelve a la cola sin preasignación hasta QA específica."
     },
     {
-      "tarea": "T-003", "jira": "GS-4", "estado": "TRANSFERIDA",
-      "agente": "implementacion-frontend-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion", "rol": "IMPLEMENTACION",
+      "tarea": "T-003",
+      "jira": "GS-4",
+      "estado": "TRANSFERIDA",
+      "agente": "implementacion-frontend-correccion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion",
+      "rol": "IMPLEMENTACION",
       "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
-      "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": "2026-10-02T20:23:00Z", "nota": "Las correcciones se integraron en frontend developer. Transferida a EQUIPO-02-20261002T2023Z-codex tras QA independiente que detectó guardas por permiso incompletas, cambio obligatorio de clave no forzado y CI rojo por dependencia transitiva."
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "SHARED-FE"
+      ],
+      "rama": "feat/T-003-auth-fe",
+      "creada_utc": "2026-10-01T14:30:00Z",
+      "ultima_actividad_utc": "2026-10-01T15:10:00Z",
+      "cerrada_utc": "2026-10-02T20:23:00Z",
+      "nota": "Las correcciones se integraron en frontend developer. Transferida a EQUIPO-02-20261002T2023Z-codex tras QA independiente que detectó guardas por permiso incompletas, cambio obligatorio de clave no forzado y CI rojo por dependencia transitiva."
     },
     {
-      "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
-      "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
+      "tarea": "T-004",
+      "jira": "GS-55",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-auditoria",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261001T0610Z-auditoria",
+      "rol": "IMPLEMENTACION",
       "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
-      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES"], "rama": "feat/T-004-auditoria",
-      "creada_utc": "2026-10-01T06:10:00Z", "ultima_actividad_utc": "2026-10-01T06:30:00Z", "cerrada_utc": "2026-10-01T06:30:00Z", "nota": "Integrada en backend developer 766a74a tras revisión independiente aprobada. 17 pruebas unitarias y 13 integraciones PostgreSQL correctas. Antes de despliegue, el rol propietario debe aplicar docs/operaciones/PRIVILEGIOS_AUDITORIA_POSTGRESQL.md."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE",
+        "MIGRACIONES"
+      ],
+      "rama": "feat/T-004-auditoria",
+      "creada_utc": "2026-10-01T06:10:00Z",
+      "ultima_actividad_utc": "2026-10-01T06:30:00Z",
+      "cerrada_utc": "2026-10-01T06:30:00Z",
+      "nota": "Integrada en backend developer 766a74a tras revisión independiente aprobada. 17 pruebas unitarias y 13 integraciones PostgreSQL correctas. Antes de despliegue, el rol propietario debe aplicar docs/operaciones/PRIVILEGIOS_AUDITORIA_POSTGRESQL.md."
     },
     {
-      "tarea": "T-015", "jira": "GS-9", "estado": "COMPLETADA",
-      "agente": "implementacion-calculo", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0550Z-calculo", "rol": "IMPLEMENTACION",
+      "tarea": "T-015",
+      "jira": "GS-9",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-calculo",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261001T0550Z-calculo",
+      "rol": "IMPLEMENTACION",
       "alcance": "Motor puro de cotización con decimal, descuento, impuesto, redondeo y pruebas de propiedades",
-      "repos": ["BE"], "recursos": ["DOMINIO:COTIZACIONES"], "rama": "feat/T-015-calculo-cotizacion",
-      "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T06:00:00Z", "cerrada_utc": "2026-10-01T06:00:00Z", "nota": "Integrada en backend developer e606c4b tras revisión independiente aprobada. 17 pruebas unitarias y 9 integraciones correctas; sin persistencia, migraciones ni reglas tributarias reales. Evidencia: docs/evidencias/T-015/revision-independiente-20261001.md."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "DOMINIO:COTIZACIONES"
+      ],
+      "rama": "feat/T-015-calculo-cotizacion",
+      "creada_utc": "2026-10-01T05:50:00Z",
+      "ultima_actividad_utc": "2026-10-01T06:00:00Z",
+      "cerrada_utc": "2026-10-01T06:00:00Z",
+      "nota": "Integrada en backend developer e606c4b tras revisión independiente aprobada. 17 pruebas unitarias y 9 integraciones correctas; sin persistencia, migraciones ni reglas tributarias reales. Evidencia: docs/evidencias/T-015/revision-independiente-20261001.md."
     },
     {
-      "tarea": "T-001c", "jira": "GS-54", "estado": "COMPLETADA",
-      "agente": "implementacion-ci-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0515Z-ci-be", "rol": "IMPLEMENTACION",
+      "tarea": "T-001c",
+      "jira": "GS-54",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-ci-be",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261001T0515Z-ci-be",
+      "rol": "IMPLEMENTACION",
       "alcance": "Workflow CI del backend: restauración, compilación, formato y pruebas contra PostgreSQL real",
-      "repos": ["BE"], "recursos": ["CI:BE"], "rama": "chore/T-001c-ci-backend",
-      "creada_utc": "2026-10-01T05:15:00Z", "ultima_actividad_utc": "2026-10-01T06:50:00Z", "cerrada_utc": "2026-10-01T06:50:00Z", "nota": "Integrada en backend developer con revisión independiente y ejecución remota Calidad del backend 36822097709 correcta."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "CI:BE"
+      ],
+      "rama": "chore/T-001c-ci-backend",
+      "creada_utc": "2026-10-01T05:15:00Z",
+      "ultima_actividad_utc": "2026-10-01T06:50:00Z",
+      "cerrada_utc": "2026-10-01T06:50:00Z",
+      "nota": "Integrada en backend developer con revisión independiente y ejecución remota Calidad del backend 36822097709 correcta."
     },
     {
-      "tarea": "T-005b", "jira": "GS-73", "estado": "CANCELADA",
-      "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
+      "tarea": "T-005b",
+      "jira": "GS-73",
+      "estado": "CANCELADA",
+      "agente": "implementacion-fe",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260930T2023Z-frontend",
+      "rol": "IMPLEMENTACION",
       "alcance": "Registro de migración mayor cancelada; el frontend se mantiene en Angular 20",
-      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
-      "creada_utc": "2026-09-30T20:50:00Z", "ultima_actividad_utc": "2026-10-01T04:00:00Z", "cerrada_utc": "2026-10-01T04:00:00Z", "nota": "Cancelada por instrucción explícita del usuario: mantener Angular 20 conforme a la documentación académica. La prueba de migración se revirtió en d25fa69."
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "SHARED-FE",
+        "CI:FE"
+      ],
+      "rama": "fix/T-005-saneamiento",
+      "creada_utc": "2026-09-30T20:50:00Z",
+      "ultima_actividad_utc": "2026-10-01T04:00:00Z",
+      "cerrada_utc": "2026-10-01T04:00:00Z",
+      "nota": "Cancelada por instrucción explícita del usuario: mantener Angular 20 conforme a la documentación académica. La prueba de migración se revirtió en d25fa69."
     },
     {
-      "tarea": "T-001b", "jira": "GS-53", "estado": "COMPLETADA",
-      "agente": "implementacion-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2041Z-backend", "rol": "IMPLEMENTACION",
+      "tarea": "T-001b",
+      "jira": "GS-53",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-be",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260930T2041Z-backend",
+      "rol": "IMPLEMENTACION",
       "alcance": "PostgreSQL real, EF Core, migración inicial, readiness e integraciones",
-      "repos": ["BE"], "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:health"], "rama": "feat/T-001b-persistencia",
-      "creada_utc": "2026-09-30T20:41:08Z", "ultima_actividad_utc": "2026-10-01T05:30:00Z", "cerrada_utc": "2026-10-01T05:30:00Z", "nota": "Integrada en backend developer 54b3ab3 tras revisión independiente aprobada. Verificación combinada: formato, compilación sin advertencias, 3 unitarias y 9 integraciones PostgreSQL correctas. Evidencia: docs/evidencias/T-001b/revision-independiente-20261001.md."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "MIGRACIONES",
+        "SHARED-BE",
+        "CONTRATO:health"
+      ],
+      "rama": "feat/T-001b-persistencia",
+      "creada_utc": "2026-09-30T20:41:08Z",
+      "ultima_actividad_utc": "2026-10-01T05:30:00Z",
+      "cerrada_utc": "2026-10-01T05:30:00Z",
+      "nota": "Integrada en backend developer 54b3ab3 tras revisión independiente aprobada. Verificación combinada: formato, compilación sin advertencias, 3 unitarias y 9 integraciones PostgreSQL correctas. Evidencia: docs/evidencias/T-001b/revision-independiente-20261001.md."
     },
     {
-      "tarea": "T-006", "jira": "GS-72", "estado": "TRANSFERIDA",
-      "agente": "coordinacion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-coordinacion", "rol": "COORDINACION",
+      "tarea": "T-006",
+      "jira": "GS-72",
+      "estado": "TRANSFERIDA",
+      "agente": "coordinacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260930T2023Z-coordinacion",
+      "rol": "COORDINACION",
       "alcance": "Gobierno, herramientas, contratos de colaboración y documentación; plan autorizado el 2026-09-30",
-      "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-gobierno",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": "2026-10-02T20:14:05Z", "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. Transferida a EQUIPO-02-20261002T2014Z-codex por solicitud expresa de continuidad; no se modificó Word ni producción."
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "GOBIERNO"
+      ],
+      "rama": "chore/T-006-gobierno",
+      "creada_utc": "2026-09-30T20:23:08Z",
+      "ultima_actividad_utc": "2026-10-01T05:45:00Z",
+      "cerrada_utc": "2026-10-02T20:14:05Z",
+      "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. Transferida a EQUIPO-02-20261002T2014Z-codex por solicitud expresa de continuidad; no se modificó Word ni producción."
     },
     {
-      "tarea": "T-005", "jira": "GS-56", "estado": "COMPLETADA",
-      "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
+      "tarea": "T-005",
+      "jira": "GS-56",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-fe",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260930T2023Z-frontend",
+      "rol": "IMPLEMENTACION",
       "alcance": "Saneamiento frontend y CI; sin identidad real ni migración mayor todavía",
-      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T06:50:00Z", "cerrada_utc": "2026-10-01T06:50:00Z", "nota": "Integrada en frontend developer dd878c3 tras revisión independiente. Angular 20.3.33, build y 10 pruebas correctas, auditoría sin vulnerabilidades y ejecución remota Calidad frontend 36822209444 correcta."
+      "repos": [
+        "FE"
+      ],
+      "recursos": [
+        "SHARED-FE",
+        "CI:FE"
+      ],
+      "rama": "fix/T-005-saneamiento",
+      "creada_utc": "2026-09-30T20:23:08Z",
+      "ultima_actividad_utc": "2026-10-01T06:50:00Z",
+      "cerrada_utc": "2026-10-01T06:50:00Z",
+      "nota": "Integrada en frontend developer dd878c3 tras revisión independiente. Angular 20.3.33, build y 10 pruebas correctas, auditoría sin vulnerabilidades y ejecución remota Calidad frontend 36822209444 correcta."
     },
     {
-      "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
-      "agente": "revision-independiente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-qa", "rol": "QA",
+      "tarea": "T-001a",
+      "jira": "GS-52",
+      "estado": "COMPLETADA",
+      "agente": "revision-independiente",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20260930T2023Z-qa",
+      "rol": "QA",
       "alcance": "Revisión independiente real de 541961f desde checkout limpio; sustituye requisito de segunda computadora por instrucción del usuario",
-      "repos": ["BE"], "recursos": [], "rama": "feat/T-001a-solucion-base",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-09-30T20:41:08Z", "cerrada_utc": "2026-09-30T20:41:08Z", "nota": "QA independiente aprobada, integrada en developer d46009d, evidencia d19541d. Cierre Jira en reconciliación por coordinación."
+      "repos": [
+        "BE"
+      ],
+      "recursos": [],
+      "rama": "feat/T-001a-solucion-base",
+      "creada_utc": "2026-09-30T20:23:08Z",
+      "ultima_actividad_utc": "2026-09-30T20:41:08Z",
+      "cerrada_utc": "2026-09-30T20:41:08Z",
+      "nota": "QA independiente aprobada, integrada en developer d46009d, evidencia d19541d. Cierre Jira en reconciliación por coordinación."
     },
     {
       "tarea": "T-001a",
@@ -623,8 +1163,12 @@
       "sesion": "EQUIPO-01-20260929T1546Z-codex",
       "rol": "IMPLEMENTACION",
       "alcance": "Solucion backend base .NET 10, pruebas unitarias y endpoint de salud; sin base de datos, autenticacion ni Docker",
-      "repos": ["BE"],
-      "recursos": ["SHARED-BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE"
+      ],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:00:04Z",
       "ultima_actividad_utc": "2026-09-29T16:17:10Z",
@@ -640,8 +1184,12 @@
       "sesion": "EQUIPO-01-20260929T1653Z-codex",
       "rol": "ARQUITECTURA",
       "alcance": "Revision independiente de arquitectura y criterios tecnicos de la solucion backend base; sin modificar el codigo revisado",
-      "repos": ["BE"],
-      "recursos": ["SHARED-BE"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE"
+      ],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:53:16Z",
       "ultima_actividad_utc": "2026-09-29T16:56:32Z",
@@ -657,8 +1205,13 @@
       "sesion": "EQUIPO-01-20260929T1656Z-codex",
       "rol": "IMPLEMENTACION",
       "alcance": "Corregir exclusivamente los hallazgos de la revision de arquitectura sobre T-001a",
-      "repos": ["BE"],
-      "recursos": ["SHARED-BE", "CONTRATO:health"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE",
+        "CONTRATO:health"
+      ],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:56:32Z",
       "ultima_actividad_utc": "2026-09-29T16:59:47Z",
@@ -674,8 +1227,13 @@
       "sesion": "EQUIPO-01-20260929T1659Z-codex",
       "rol": "ARQUITECTURA",
       "alcance": "Re-revision independiente de los hallazgos ARQ-001/002/003 sobre un checkout limpio",
-      "repos": ["BE"],
-      "recursos": ["SHARED-BE", "CONTRATO:health"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "SHARED-BE",
+        "CONTRATO:health"
+      ],
       "rama": "feat/T-001a-solucion-base",
       "creada_utc": "2026-09-29T16:59:47Z",
       "ultima_actividad_utc": "2026-09-29T17:02:24Z",
