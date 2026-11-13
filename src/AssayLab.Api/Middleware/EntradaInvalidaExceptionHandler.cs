@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AssayLab.Api.Persistencia;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace AssayLab.Api.Middleware;
@@ -10,6 +11,15 @@ public sealed class EntradaInvalidaExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (ReintentoPostgreSql.EsTransitoria(exception))
+        {
+            httpContext.Response.Headers.RetryAfter = "2";
+            await Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "La conexión con la base de datos se interrumpió. Vuelve a intentar la acción.",
+                extensions: new Dictionary<string, object?> { ["correlationId"] = httpContext.TraceIdentifier })
+                .ExecuteAsync(httpContext);
+            return true;
+        }
         if (exception is not BadHttpRequestException && exception is not JsonException)
         {
             return false;

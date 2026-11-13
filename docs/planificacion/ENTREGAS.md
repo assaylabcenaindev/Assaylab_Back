@@ -2,6 +2,14 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-13 — T-033 — SODIO Y RECUPERACIÓN DE RESERVAS
+
+- Sodio: una entrada, constantes 22,990 y 35,453, peso molecular calculado 58,443 y resultado final mg/100 g. SODIO V4 cargado; las variantes de resultado directo conservan su historial.
+- Etiquetas de Proteína y Energía sin coordenadas, incluidas las etiquetas históricas presentadas al analista; constantes visibles en el formulario. Nuevas versiones PROTEINA V3 y ENERGIA V5.
+- Reserva idempotente con reintento de conexión usando contexto/transacción nuevos, mensaje 503 en español si persiste el corte y liberación del indicador de espera en la interfaz. El aviso también aparece dentro del detalle de la orden.
+- Verificación local: 95 unitarias, 9 pruebas OpenAPI y 3 pruebas específicas aprobadas; build backend/Angular y seguridad frontend correctos. Fuente e inversa para Sodio 20: [GUIA_4474_REPLICAS.md](../operaciones/GUIA_4474_REPLICAS.md). La entrada inversa es solo un ejemplo de prueba.
+- Publicación sobre `developer`, CI en los workflows de ambos repositorios. Sin VPS/staging, el despliegue remoto permanece pendiente. Revisión visual a cargo del usuario.
+
 ## 2026-11-13 — T-033 — RÉPLICAS Y BLANCO DEL EXCEL 4474
 
 - `BE@5c8b246 + FE@ec65d68`, solo `developer`. Proteína: 19 entradas, blanco calculado G65, promedio de nitrógeno D70 y proteína final D72. Humedad/Cenizas: 8 entradas; Grasa: 6; Fibra: 3; Carbohidratos y Energía: dependencias automáticas.

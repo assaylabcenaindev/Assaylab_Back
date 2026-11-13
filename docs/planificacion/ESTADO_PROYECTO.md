@@ -1,5 +1,13 @@
 # Estado del proyecto
 
+## Sodio y recuperación de reservas — 2026-11-13
+
+SODIO usa una entrada de cloruro de sodio y las constantes 22,990 y 35,453; calcula el peso molecular y convierte el resultado final a mg/100 g. La carga prioriza el código SODIO y conserva la versión anterior. Las etiquetas de Proteína/Energía y la presentación de fórmulas históricas omiten coordenadas de celdas. Los valores fijos son visibles en el formulario.
+
+La reserva de un análisis reintenta cortes transitorios de PostgreSQL con contexto y transacción nuevos; repetir la operación por el mismo usuario mantiene la reserva sin duplicar el evento. Si se agotan los intentos, la API responde 503 con un mensaje en español. La interfaz limita la espera, libera el indicador «Reservando…» y muestra el problema dentro del detalle de la orden. Datos de prueba para Sodio: [guía 4474](../operaciones/GUIA_4474_REPLICAS.md). Despliegue remoto pendiente de VPS/staging.
+
+Verificación local: 95 unitarias, 9 pruebas del contrato OpenAPI y 3 pruebas específicas de plantillas/corte de conexión aprobadas; compilación backend y Angular y control de seguridad frontend correctos. Cargadas tres nuevas versiones: SODIO V4, PROTEINA V3 y ENERGIA V5; las dos últimas actualizan las etiquetas. No se cambiaron las mediciones ni los resultados completados. La API responde HTTP 200. La cifra 0,0508421052631579 para reproducir Sodio 20 es un dato de demostración calculado, no una pesada original recuperada.
+
 ## Réplicas y blanco del formato 4474 — 2026-11-13
 
 La carga de formatos prioriza los códigos exactos del catálogo (incluidos HUMEDAD, PROTEINA, GRASA-TOTAL y ENERGIA). Proteína incorpora 19 entradas: dos réplicas de siete campos y cinco entradas del blanco; calcula G65 y D70 y usa D72 como resultado final. Se mantienen Humedad y Cenizas con ocho entradas, Grasa con seis, Fibra con tres y Carbohidratos/Energía sin entradas manuales. La orden presenta los análisis en secuencia de cálculo; el formulario explica sus dependencias de la misma muestra. Los borradores con versión retirada pueden actualizarse con confirmación y auditoría de las mediciones anteriores; los resultados calculados/completados permanecen protegidos.

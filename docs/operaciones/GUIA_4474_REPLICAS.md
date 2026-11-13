@@ -43,3 +43,13 @@ Carbohidratos no tiene entradas manuales: D127 = 100 − suma de D121:D125, resu
 ## Borradores anteriores
 
 Los análisis ya completados mantienen su versión y su historial. Para un análisis pendiente que conserva una versión retirada, vuelve al detalle de la orden y pulsa **Actualizar fórmula**. La aplicación solicita confirmación para ingresar de nuevo las mediciones con la estructura corregida, guarda las anteriores en auditoría y abre el formulario nuevo. No se reemplazan resultados ya calculados ni completados mediante esa acción.
+
+## Sodio — SODIO
+
+Fuente adicional: `Càlculo del porcentaje de Sodio MC5.4-F02 REV. 01.xlsx`. La configuración utiliza dos constantes: Peso atómico Sodio (Na), 22,990; Peso atómico Cloro (Cl), 35,453. Su suma calcula el peso molecular del cloruro de sodio: 58,443. El analista ingresa únicamente la cantidad de cloruro de sodio en g/100 g de muestra.
+
+Se calcula `sodio en gramos = 22,990 × cloruro de sodio / 58,443` y el resultado principal es `sodio en mg/100 g = sodio en gramos × 1000`, conforme al resultado final del formato. Con la entrada 1,14 del ejemplo del libro se obtienen 448,45 mg/100 g.
+
+Para reproducir **20,00 mg/100 g** en una demostración del 4474, la entrada inversa es **0,0508421052631579 g de NaCl/100 g**. Este número es un ejemplo calculado para probar la fórmula, no una medición original documentada del laboratorio. En un ensayo real se ingresa la medición obtenida del análisis.
+
+Las coordenadas del Excel se conservan en la documentación de trazabilidad, pero no forman parte de los nombres visibles de variables ni resultados. Las versiones históricas conservan sus datos originales y su presentación omite las referencias internas a celdas.

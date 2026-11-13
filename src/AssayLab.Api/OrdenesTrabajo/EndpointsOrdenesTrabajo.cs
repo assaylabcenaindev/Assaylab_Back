@@ -1,6 +1,7 @@
 using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
+using AssayLab.Api.Persistencia;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Formulas;
 using AssayLab.Domain.OrdenesTrabajo;
@@ -325,6 +326,26 @@ public static class EndpointsOrdenesTrabajo
     }
 
     private static async Task<IResult> TomarAnalisis(
+        Guid id,
+        Guid otAnalisisId,
+        ClaimsPrincipal principal,
+        IServiceScopeFactory scopes,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        // Una reserva es idempotente por usuario. Un contexto nuevo permite recuperarse
+        // también si la conexión se perdió después de confirmar la transacción.
+        return await ReintentoPostgreSql.EjecutarAsync(async () =>
+        {
+            ct.ThrowIfCancellationRequested();
+            await using var scope = scopes.CreateAsyncScope();
+            return await TomarAnalisisUnaVez(id, otAnalisisId, principal,
+                scope.ServiceProvider.GetRequiredService<AssayLabDbContext>(),
+                scope.ServiceProvider.GetRequiredService<IAuditoria>(), reloj, ct);
+        });
+    }
+
+    private static async Task<IResult> TomarAnalisisUnaVez(
         Guid id,
         Guid otAnalisisId,
         ClaimsPrincipal principal,

@@ -10,6 +10,27 @@ namespace AssayLab.IntegrationTests.Formulas;
 public sealed class PlantillasExcelTests
 {
     [Fact]
+    public void Sodio_CalculaPesoMolecularYMiligramosConUnaEntrada()
+    {
+        var metodo = typeof(EndpointsFormulas).GetMethod("PlantillasReales", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var plantillas = ((IEnumerable)metodo.Invoke(null, null)!).Cast<object>().Select(x => JsonSerializer.SerializeToElement(x)).ToArray();
+        Assert.All(plantillas.SelectMany(x => x.GetProperty("CalculosDerivados").EnumerateArray()),
+            x => Assert.DoesNotMatch(@"\([A-Z]{1,3}\d+\)", x.GetProperty("Etiqueta").GetString()!));
+        var p = plantillas.Single(x => x.GetProperty("Nombre").GetString() == "Sodio desde cloruro de sodio");
+        var variables = p.GetProperty("Variables").Deserialize<VariableFormulaEntrada[]>()!;
+        var constantes = p.GetProperty("Constantes").Deserialize<ConstanteFormulaEntrada[]>()!;
+        Assert.Single(variables);
+        Assert.Equal(2, constantes.Length);
+        var formula = new FormulaVersion(Guid.NewGuid(), 1, p.GetProperty("Expresion").GetString()!, p.GetProperty("Unidad").GetString()!, 2, variables, constantes,
+            calculosDerivados: p.GetProperty("CalculosDerivados").Deserialize<CalculoDerivadoFormulaEntrada[]>()!);
+        var resultado = EvaluadorFormulaVersion.EvaluarConPasos(formula,
+            new Dictionary<string, decimal> { ["cloruroSodio"] = .0508421052631579m }, new EvaluadorFormulaDecimal());
+        Assert.Equal(58.443m, resultado.Pasos["pesoMolecularNaCl"]);
+        Assert.InRange(resultado.Pasos["sodioGramos"], .019999999999m, .020000000001m);
+        Assert.Equal(20m, resultado.Valor);
+    }
+
+    [Fact]
     public void ReplicasYBlanco_RespetanEntradasYResultadosDel4474()
     {
         var metodo = typeof(EndpointsFormulas).GetMethod("PlantillasReales", BindingFlags.NonPublic | BindingFlags.Static)!;

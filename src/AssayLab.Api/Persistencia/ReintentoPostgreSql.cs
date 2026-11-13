@@ -29,7 +29,7 @@ internal static class ReintentoPostgreSql
             return true;
         });
 
-    private static bool EsTransitoria(Exception excepcion)
+    internal static bool EsTransitoria(Exception excepcion)
     {
         for (Exception? actual = excepcion; actual is not null; actual = actual.InnerException)
         {
