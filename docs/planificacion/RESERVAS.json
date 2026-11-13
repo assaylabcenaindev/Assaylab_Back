@@ -3,6 +3,22 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-032",
+      "jira": "GS-27",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113T0543Z-cierre-fibra",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Corregir cierre de Fibra con residuo nulo y publicar el trabajo local acumulado en backend y frontend",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:resultados", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T05:43:26Z",
+      "ultima_actividad_utc": "2026-11-13T05:43:26Z",
+      "nota": "Reserva para publicación coordinada. Base BE@d7f91f3; base FE por verificar. VPS y staging no aprovisionados."
+    },
+    {
       "tarea": "T-041",
       "jira": "GS-33, GS-34",
       "estado": "COMPLETADA",
