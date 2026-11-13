@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Carga recuperable de órdenes — 2026-11-13
+
+El detalle de la orden consulta metadatos de variantes sin multiplicar cinco colecciones. Las lecturas reintentan cortes transitorios con contexto nuevo y límite de tiempo. La interfaz permite cerrar/reintentar una apertura, cancela respuestas antiguas y limita la restauración de sesión, mostrando su preparación en lugar de una pantalla vacía. Comprobado el detalle real mediante la API en el puerto 460: HTTP 200, 12 análisis, 14 variantes, aproximadamente 1,2–1,4 segundos. 95 unitarias, 14 verificaciones locales de integración/contrato y 201 pruebas frontend aprobadas. Evidencia: [T-031](../evidencias/T-031/2026-11-13-carga-orden.md). Despliegue remoto PENDIENTE_DESPLIEGUE por ausencia de VPS/staging; revisión visual del usuario.
+
 ## Sodio y recuperación de reservas — 2026-11-13
 
 SODIO usa una entrada de cloruro de sodio y las constantes 22,990 y 35,453; calcula el peso molecular y convierte el resultado final a mg/100 g. La carga prioriza el código SODIO y conserva la versión anterior. Las etiquetas de Proteína/Energía y la presentación de fórmulas históricas omiten coordenadas de celdas. Los valores fijos son visibles en el formulario.

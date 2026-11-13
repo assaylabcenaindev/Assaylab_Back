@@ -5,7 +5,7 @@
     {
       "tarea": "T-031",
       "jira": "GS-25",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261113-carga-orden",
@@ -21,7 +21,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-11-13T18:56:55Z",
-      "ultima_actividad_utc": "2026-11-13T18:56:55Z"
+      "ultima_actividad_utc": "2026-11-13T19:10:51Z",
+      "cerrada_utc": "2026-11-13T19:10:51Z",
+      "nota": "Implementacion y pruebas locales completas: 95 unitarias, 14 contrato/resiliencia, 201 frontend; lectura autenticada real HTTP 200 con 12 analisis y 14 variantes. Publicacion y CI en developer; despliegue remoto pendiente de VPS/staging."
     },
     {
       "tarea": "T-033",

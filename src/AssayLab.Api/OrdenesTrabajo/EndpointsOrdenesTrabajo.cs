@@ -100,7 +100,10 @@ public static class EndpointsOrdenesTrabajo
         return app;
     }
 
-    private static async Task<IResult> BandejaGeneral(AssayLabDbContext db, CancellationToken ct)
+    private static Task<IResult> BandejaGeneral(IServiceScopeFactory scopes, CancellationToken ct) =>
+        ConsultarAsync(scopes, BandejaGeneralUnaVez, ct);
+
+    private static async Task<IResult> BandejaGeneralUnaVez(AssayLabDbContext db, CancellationToken ct)
     {
         var ordenes = await ConsultaBandeja(db)
             .Where(x => x.Estado != EstadoOrdenTrabajo.EnviadaAInforme)
@@ -113,8 +116,12 @@ public static class EndpointsOrdenesTrabajo
     private static async Task<IResult> BandejaPersonal(
         string? estado,
         ClaimsPrincipal principal,
-        AssayLabDbContext db,
-        CancellationToken ct)
+        IServiceScopeFactory scopes,
+        CancellationToken ct) =>
+        await ConsultarAsync(scopes, (db, token) => BandejaPersonalUnaVez(estado, principal, db, token), ct);
+
+    private static async Task<IResult> BandejaPersonalUnaVez(
+        string? estado, ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
     {
         if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
         var filtro = string.IsNullOrWhiteSpace(estado) ? "editables" : estado.Trim().ToLowerInvariant();
@@ -130,6 +137,30 @@ public static class EndpointsOrdenesTrabajo
             : consulta.Where(x => x.Estado == EstadoOrdenTrabajo.Completada || x.Estado == EstadoOrdenTrabajo.EnviadaAInforme);
         var ordenes = await consulta.OrderByDescending(x => x.ActualizadoEn).ToListAsync(ct);
         return Results.Ok(await MapearBandejaAsync(ordenes, db, ct));
+    }
+
+    // Solo lecturas: cada reintento obtiene una conexión/contexto nuevos, sin repetir escrituras.
+    private static async Task<IResult> ConsultarAsync(
+        IServiceScopeFactory scopes,
+        Func<AssayLabDbContext, CancellationToken, Task<IResult>> consulta,
+        CancellationToken ct)
+    {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limite.CancelAfter(TimeSpan.FromSeconds(20));
+        try
+        {
+            return await ReintentoPostgreSql.EjecutarAsync(async () =>
+            {
+                limite.Token.ThrowIfCancellationRequested();
+                await using var scope = scopes.CreateAsyncScope();
+                return await consulta(scope.ServiceProvider.GetRequiredService<AssayLabDbContext>(), limite.Token);
+            });
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested && limite.IsCancellationRequested)
+        {
+            return Results.Problem(
+                title: "La consulta de la orden tardó demasiado. Intenta nuevamente.", statusCode: 503);
+        }
     }
 
     private static async Task<IResult> Tomar(
@@ -225,9 +256,12 @@ public static class EndpointsOrdenesTrabajo
         title: "La asignación cambió mientras intentabas dejar la orden. Actualiza la orden y vuelve a intentarlo.",
         extensions: new Dictionary<string, object?> { ["codigo"] = "ASIGNACION_CAMBIO" });
 
-    private static async Task<IResult> Obtener(Guid id, AssayLabDbContext db, CancellationToken ct)
+    private static Task<IResult> Obtener(Guid id, IServiceScopeFactory scopes, CancellationToken ct) =>
+        ConsultarAsync(scopes, (db, token) => ObtenerUnaVez(id, db, token), ct);
+
+    private static async Task<IResult> ObtenerUnaVez(Guid id, AssayLabDbContext db, CancellationToken ct)
     {
-        var orden = await db.OrdenesTrabajo.AsNoTracking()
+        var orden = await db.OrdenesTrabajo.AsNoTracking().AsSplitQuery()
             .Include(x => x.Analisis).ThenInclude(x => x.Resultado).ThenInclude(x => x.Campos)
             .Include(x => x.Asignaciones)
             .SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -539,13 +573,20 @@ public static class EndpointsOrdenesTrabajo
             .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null)
             .ToDictionaryAsync(x => new { x.MuestraId, x.AnalisisId }, x => x.Seccion, ct);
         var formulasDisponibles = await db.FormulasVersion.AsNoTracking()
-            .Include(x => x.Variables)
-            .Include(x => x.Constantes)
-            .Include(x => x.Dependencias)
-            .Include(x => x.CalculosDerivados)
-            .Include(x => x.CasosPrueba)
             .Where(x => idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
             .OrderBy(x => x.NumeroVersion)
+            .Select(x => new
+            {
+                x.Id,
+                x.AnalisisId,
+                x.NumeroVersion,
+                x.Expresion,
+                x.UnidadResultado,
+                EsDirecta = x.Expresion == "resultado" && x.Variables.Any()
+                    && !x.Constantes.Any() && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
+                SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
+                    && !x.CalculosDerivados.Any() && !x.CasosPrueba.Any(),
+            })
             .ToListAsync(ct);
         var versionesFormula = await db.FormulasVersion.AsNoTracking()
             .Where(x => formulasCongeladas.Contains(x.Id))
@@ -555,18 +596,23 @@ public static class EndpointsOrdenesTrabajo
             .ToDictionary(
                 x => x.Key,
                 x => (IReadOnlyList<VarianteFormulaRespuesta>)x.Select(formula =>
-                    new VarianteFormulaRespuesta(
+                {
+                    var esConstante = formula.SinEntradas && decimal.TryParse(formula.Expresion,
+                        System.Globalization.NumberStyles.Number,
+                        System.Globalization.CultureInfo.InvariantCulture, out _);
+                    return new VarianteFormulaRespuesta(
                         formula.Id,
                         formula.NumeroVersion,
-                        formula.EsResultadoDirecto()
+                        formula.EsDirecta
                             ? "resultadoDirecto"
-                            : formula.EsValorConstante() ? "valorConstante" : "formula",
-                        formula.EsResultadoDirecto()
+                            : esConstante ? "valorConstante" : "formula",
+                        formula.EsDirecta
                             ? $"Resultado directo · {formula.UnidadResultado}"
-                            : formula.EsValorConstante()
+                            : esConstante
                                 ? $"Constante histórica: {formula.Expresion} {formula.UnidadResultado}".Trim()
                                 : $"Fórmula V{formula.NumeroVersion}",
-                        formula.UnidadResultado)).ToArray());
+                        formula.UnidadResultado);
+                }).ToArray());
         return new OrdenTrabajoRespuesta(
             orden.Id,
             orden.SolicitudId,

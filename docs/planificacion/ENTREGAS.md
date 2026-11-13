@@ -2,6 +2,10 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-13 — T-031 — APERTURA DE ÓRDENES SIN ESPERA INDEFINIDA
+
+GS-25. Proyección ligera de variantes, consultas separadas del detalle y reintentos de lectura con contexto nuevo. Apertura cancelable con Reintentar/Cerrar, respuestas tardías descartadas, restauración de sesión con timeout y pantalla inicial informativa. Verificación: 95 unitarias, 14 pruebas locales de contrato/resiliencia, 201 pruebas frontend, build y seguridad correctos. Lectura autenticada de la orden real por el puerto 460: HTTP 200 y 12 análisis, 14 variantes (1,2–1,4 s). [Evidencia y límites](../evidencias/T-031/2026-11-13-carga-orden.md). Publicación solo en developer y CI de ambos repositorios; sin destino remoto, PENDIENTE_DESPLIEGUE.
+
 ## 2026-11-13 — T-033 — SODIO Y RECUPERACIÓN DE RESERVAS
 
 - Sodio: una entrada, constantes 22,990 y 35,453, peso molecular calculado 58,443 y resultado final mg/100 g. SODIO V4 cargado; las variantes de resultado directo conservan su historial.
