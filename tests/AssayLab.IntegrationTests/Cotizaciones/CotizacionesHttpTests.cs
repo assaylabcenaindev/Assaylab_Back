@@ -432,11 +432,12 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
                 celular = "0990000001",
                 email = "cotizacion@prueba.local",
             },
-            datosInforme = completa ? new { razonSocial = "Cliente cotización sintético", destinatario = "Calidad", email = "informe@prueba.local" } : null,
+            datosInforme = completa ? new { razonSocial = "Cliente cotización sintético", direccion = "Dirección sintética", destinatario = "Calidad", identificacion = "0999999999001", email = "informe@prueba.local" } : null,
             tipoServicio = completa ? "FISICOQUIMICO" : null,
             casoEstudioId = completa ? casoEstudioId : (Guid?)null,
-            muestras = completa ? new[] { new { nombre = "Muestra para cotización", matriz = "Agua", cantidad = "1 L" } } : Array.Empty<object>(),
+            muestras = completa ? new[] { new { nombre = "Muestra para cotización", matriz = "Agua", cantidad = "1 L", conservacion = "ambiente", descripcion = "Muestra sintética", muestraTomadaPor = "Cliente", contenidoDeclarado = "1 L", tipoEnvase = "Botella" } } : Array.Empty<object>(),
             analisisIds = completa ? new[] { analisisId } : Array.Empty<Guid>(),
+            entrega = completa ? new { formaInforme = "digital" } : null,
         });
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var solicitud = (await crear.Content.ReadFromJsonAsync<JsonSolicitud>())!;
