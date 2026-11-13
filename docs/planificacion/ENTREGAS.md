@@ -2,6 +2,13 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-13 — T-033 — RÉPLICAS Y BLANCO DEL EXCEL 4474
+
+- `BE@5c8b246 + FE@ec65d68`, solo `developer`. Proteína: 19 entradas, blanco calculado G65, promedio de nitrógeno D70 y proteína final D72. Humedad/Cenizas: 8 entradas; Grasa: 6; Fibra: 3; Carbohidratos y Energía: dependencias automáticas.
+- Corregida la selección del catálogo para priorizar los códigos exactos. Cuatro versiones nuevas cargadas en PostgreSQL; preservadas las versiones históricas. Actualización de borradores con confirmación y mediciones anteriores conservadas en auditoría. Orden de ejecución y mensajes de requisitos previos visibles.
+- [CI backend 43448661446](https://github.com/JOURT1/Assaylab_Back/actions/runs/43448661446): 95 unitarias y 104 integraciones aprobadas. [CI frontend 43448737961](https://github.com/JOURT1/Assaylab_Front/actions/runs/43448737961): compilación, seguridad y pruebas aprobadas. Comprobación directa de las fórmulas y valores del XLS original en modo de solo lectura; ninguna contraseña incluida en archivos.
+- Guía con las entradas: [GUIA_4474_REPLICAS.md](../operaciones/GUIA_4474_REPLICAS.md). API y frontend HTTP 200; revisión visual a cargo del usuario. Despliegue remoto `PENDIENTE_DESPLIEGUE` por ausencia de VPS/staging.
+
 ## 2026-11-13 — T-032 — CIERRE DE FIBRA Y PUBLICACIÓN ACUMULADA
 
 - Código publicado solo en `developer`: backend `c46b9e6` y corrección de pruebas/contrato `389e2d8`; frontend `d340e34`. La rama `main` no se modificó.

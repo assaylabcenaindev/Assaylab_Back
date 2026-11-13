@@ -28,8 +28,34 @@ public sealed class PlantillasExcelTests
             var valores = p.GetProperty("Valores").Deserialize<Dictionary<string, string>>()!
                 .Where(x => decimal.TryParse(x.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
                 .ToDictionary(x => x.Key, x => decimal.Parse(x.Value, CultureInfo.InvariantCulture));
+            // Datos del R2207: las dos columnas iguales siguen siendo dos entradas independientes.
+            if (nombre == "Humedad")
+                foreach (var replica in new[] { "1", "2" })
+                {
+                    valores["pesoCaja" + replica] = 36.4461m;
+                    valores["pesoMuestra" + replica] = 10.6651m;
+                    valores["pesoCajaResiduo" + replica] = 46.9113m;
+                }
+            if (nombre == "Cenizas")
+                foreach (var replica in new[] { "1", "2" })
+                {
+                    valores["pesoCrisol" + replica] = 40.8705m;
+                    valores["pesoMuestra" + replica] = 3.7834m;
+                    valores["pesoCrisolResiduo" + replica] = 40.9113m;
+                }
+            if (nombre == "Grasa total")
+            {
+                valores["humedad"] = 1.87433779336346m;
+                foreach (var replica in new[] { "1", "2" })
+                {
+                    valores["pesoMuestraSeca" + replica] = 2.5605m;
+                    valores["pesoBalon" + replica] = 62.0008m;
+                    valores["pesoBalonResiduo" + replica] = 62.0035m;
+                }
+            }
             var resultado = EvaluadorFormulaVersion.EvaluarConPasos(formula, valores, new EvaluadorFormulaDecimal());
-            Assert.InRange(Math.Abs(resultado.Valor - p.GetProperty("Esperado").GetDecimal()), 0, p.GetProperty("Tolerancia").GetDecimal());
+            var esperado = nombre switch { "Humedad" => 1.87m, "Cenizas" => 1.08m, "Grasa total" => .10m, _ => p.GetProperty("Esperado").GetDecimal() };
+            Assert.InRange(Math.Abs(resultado.Valor - esperado), 0, .001m);
             if (nombre == "Proteína")
             {
                 Assert.Equal(.67m, resultado.Valor);
