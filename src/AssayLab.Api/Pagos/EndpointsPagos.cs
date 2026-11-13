@@ -46,7 +46,9 @@ public static class EndpointsPagos
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({numeroOrden}, 0))", ct);
-        var solicitud = await db.Solicitudes.SingleOrDefaultAsync(x => x.NumeroOrden == numeroOrden, ct);
+        var solicitud = await db.Solicitudes
+            .Include(x => x.AnalisisSolicitados)
+            .SingleOrDefaultAsync(x => x.NumeroOrden == numeroOrden, ct);
         if (solicitud is null) return Results.NotFound();
         if (solicitud.Estado is not (EstadoSolicitud.Aprobada or EstadoSolicitud.Pagada))
             return Results.Conflict(new { title = "La cotización vigente debe estar aprobada antes de registrar el pago." });
@@ -90,6 +92,8 @@ public static class EndpointsPagos
                     solicitud.NumeroOrden,
                     from muestra in muestras
                     from linea in cotizacion.Lineas
+                    where solicitud.AnalisisSolicitados.Any(x => x.AnalisisId == linea.AnalisisId
+                        && (x.MuestraId == null || x.MuestraId == muestra.Id))
                     select new AnalisisOrdenTrabajoEntrada(
                         muestra.Id, muestra.Nombre, linea.AnalisisId, linea.Codigo, linea.Descripcion,
                         linea.MetodoNorma, linea.Unidad));

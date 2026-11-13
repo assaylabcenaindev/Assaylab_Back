@@ -27,7 +27,7 @@ La afirmación de portabilidad debe verificarse con respaldo, restauración limp
 
 El código no depende de una API propietaria de Brevo: implementa `IProveedorCorreo` con SMTP configurable. En el entorno actual, Brevo ya fue comprobado por el usuario; sus credenciales permanecen fuera de Git.
 
-El objetivo corporativo es:
+El dominio `assaylabcenain.com.ec` ya fue comprado en Dominios del Ecuador, según confirmación del usuario el 2026-11-12. Aún falta verificar titularidad y acceso DNS. El objetivo corporativo es:
 
 1. confirmar control DNS del dominio público `assaylabcenain.com.ec` antes de modificarlo;
 2. contratar Zoho Mail Lite para el buzón corporativo requerido y asociar el dominio;
@@ -41,9 +41,11 @@ El objetivo corporativo es:
 
 La referencia comercial de Zoho Mail Lite es USD 1 por usuario/mes para 5 GB con facturación anual; precio, impuestos y disponibilidad regional deben reconfirmarse al comprar. La compra no forma parte del código.
 
+Brevo anuncia 300 envíos diarios en el plan gratuito; es una cuota de la cuenta, no una garantía de entrega ni un requisito implementado por la aplicación. El buzón Zoho se usará para recepción y la cuenta Brevo definitiva para envío SMTP. No se empleará Amazon SES.
+
 ## 4. Infraestructura futura en VPS
 
-El destino previsto es una VPS Linux con:
+El destino previsto es una VPS Linux contratada y pagada por el laboratorio; el equipo implementará su configuración cuando reciba acceso autorizado. La VPS tendrá:
 
 - Nginx y TLS para servir el SPA y enrutar `/api`;
 - API .NET ejecutada con una identidad sin privilegios;

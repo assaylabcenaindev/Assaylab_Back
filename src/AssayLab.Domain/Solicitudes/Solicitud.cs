@@ -107,7 +107,11 @@ public sealed class Solicitud : Entidad
         if (muestras is not null)
         {
             var entradas = muestras.ToList();
+            var muestrasActualizadas = new List<(MuestraEntrada Entrada, Muestra Muestra)>();
             var idsConservados = entradas.Where(x => x.Id.HasValue).Select(x => x.Id!.Value).ToHashSet();
+            foreach (var analisisEliminado in AnalisisSolicitados
+                         .Where(x => x.MuestraId is { } muestraId && !idsConservados.Contains(muestraId)).ToList())
+                AnalisisSolicitados.Remove(analisisEliminado);
             foreach (var eliminada in Muestras.Where(x => !idsConservados.Contains(x.Id)).ToList()) Muestras.Remove(eliminada);
             foreach (var entrada in entradas)
             {
@@ -116,22 +120,74 @@ public sealed class Solicitud : Entidad
                     var existente = Muestras.SingleOrDefault(x => x.Id == id)
                         ?? throw new ArgumentException("La muestra indicada no pertenece a la solicitud.", nameof(muestras));
                     existente.Actualizar(entrada);
+                    muestrasActualizadas.Add((entrada, existente));
                 }
-                else Muestras.Add(new Muestra(Id, entrada));
+                else
+                {
+                    var nueva = new Muestra(Id, entrada);
+                    Muestras.Add(nueva);
+                    muestrasActualizadas.Add((entrada, nueva));
+                }
+            }
+
+            if (entradas.Any(x => x.AnalisisIds is not null || x.SeccionesAnalisis is not null))
+            {
+                AnalisisSolicitados.Clear();
+                foreach (var (entrada, muestra) in muestrasActualizadas)
+                {
+                    var grupos = entrada.SeccionesAnalisis ?? [];
+                    var asignados = new HashSet<Guid>();
+                    for (var orden = 0; orden < grupos.Count; orden++)
+                    {
+                        var grupo = grupos[orden];
+                        if (string.IsNullOrWhiteSpace(grupo.Nombre) || grupo.Nombre.Trim().Length > 120)
+                            throw new ArgumentException("El título de la sección debe tener entre 1 y 120 caracteres.", nameof(muestras));
+                        foreach (var analisisId in grupo.AnalisisIds.Distinct())
+                        {
+                            if (!asignados.Add(analisisId))
+                                throw new ArgumentException("Un análisis solo puede estar en una sección por muestra.", nameof(muestras));
+                            AnalisisSolicitados.Add(new SolicitudAnalisis(Id, analisisId, muestra.Id, grupo.Nombre.Trim(), orden));
+                        }
+                    }
+                    foreach (var analisisId in (entrada.AnalisisIds ?? []).Distinct())
+                        if (asignados.Add(analisisId))
+                            AnalisisSolicitados.Add(new SolicitudAnalisis(Id, analisisId, muestra.Id));
+                }
             }
         }
-        if (analisis is not null) { AnalisisSolicitados.Clear(); foreach (var id in analisis.Distinct()) AnalisisSolicitados.Add(new SolicitudAnalisis(Id, id)); }
+        if (muestras?.Any(x => x.AnalisisIds is not null || x.SeccionesAnalisis is not null) != true && analisis is not null)
+        {
+            AnalisisSolicitados.Clear();
+            foreach (var id in analisis.Distinct()) AnalisisSolicitados.Add(new SolicitudAnalisis(Id, id));
+        }
         Estado = EstadoSolicitud.Incompleta;
     }
     public IReadOnlyList<string> Faltantes()
     {
         var faltantes = new List<string>();
         if (string.IsNullOrWhiteSpace(FacturacionRazonSocial)) faltantes.Add("cliente.razonSocial");
+        if (string.IsNullOrWhiteSpace(FacturacionIdentificacion)) faltantes.Add("cliente.identificacion");
+        if (string.IsNullOrWhiteSpace(FacturacionEmail)) faltantes.Add("cliente.email");
+        if (string.IsNullOrWhiteSpace(FacturacionDireccion)) faltantes.Add("cliente.direccion");
+        if (string.IsNullOrWhiteSpace(InformeRazonSocial)) faltantes.Add("datosInforme.razonSocial");
+        if (string.IsNullOrWhiteSpace(InformeDestinatario)) faltantes.Add("datosInforme.destinatario");
+        if (string.IsNullOrWhiteSpace(InformeIdentificacion)) faltantes.Add("datosInforme.identificacion");
+        if (string.IsNullOrWhiteSpace(InformeEmail)) faltantes.Add("datosInforme.email");
+        if (string.IsNullOrWhiteSpace(InformeDireccion)) faltantes.Add("datosInforme.direccion");
+        if (string.IsNullOrWhiteSpace(TipoServicio)) faltantes.Add("tipoServicio");
+        if (FormaEntregaInforme is null) faltantes.Add("entrega.formaInforme");
         if (Muestras.Count == 0) faltantes.Add("muestras");
         foreach (var muestra in Muestras)
         {
             var prefijo = $"muestras.{muestra.Id}";
             if (string.IsNullOrWhiteSpace(muestra.Nombre)) faltantes.Add($"{prefijo}.nombre");
+            if (string.IsNullOrWhiteSpace(muestra.Matriz)) faltantes.Add($"{prefijo}.matriz");
+            if (string.IsNullOrWhiteSpace(muestra.Cantidad)) faltantes.Add($"{prefijo}.cantidad");
+            if (muestra.Conservacion is null) faltantes.Add($"{prefijo}.conservacion");
+            if (string.IsNullOrWhiteSpace(muestra.Descripcion)) faltantes.Add($"{prefijo}.descripcion");
+            if (string.IsNullOrWhiteSpace(muestra.MuestraTomadaPor)) faltantes.Add($"{prefijo}.muestraTomadaPor");
+            if (string.IsNullOrWhiteSpace(muestra.TipoEnvase)) faltantes.Add($"{prefijo}.tipoEnvase");
+            if (string.IsNullOrWhiteSpace(muestra.ContenidoDeclarado)) faltantes.Add($"{prefijo}.contenidoDeclarado");
             if (muestra.AplicaInformacionSanitariaNutricional)
             {
                 if (string.IsNullOrWhiteSpace(muestra.TipoEmpaque)) faltantes.Add($"{prefijo}.informacionSanitariaNutricional.tipoEmpaque");
@@ -149,7 +205,13 @@ public sealed class Solicitud : Entidad
             if (muestra.AplicaValidacionDesinfectante && string.IsNullOrWhiteSpace(muestra.TiemposAccion))
                 faltantes.Add($"{prefijo}.validacionDesinfectante.tiemposAccion");
         }
+        var analisisGlobales = AnalisisSolicitados.Any(x => x.MuestraId is null);
         if (AnalisisSolicitados.Count == 0) faltantes.Add("analisis");
+        else if (!analisisGlobales)
+        {
+            foreach (var muestra in Muestras.Where(m => !AnalisisSolicitados.Any(a => a.MuestraId == m.Id)))
+                faltantes.Add($"muestras.{muestra.Id}.analisis");
+        }
         return faltantes;
     }
     public bool Validar()
@@ -159,6 +221,20 @@ public sealed class Solicitud : Entidad
         var f = Faltantes();
         Estado = f.Count == 0 ? EstadoSolicitud.Completa : EstadoSolicitud.Incompleta;
         return f.Count == 0;
+    }
+
+    public void ActualizarTrazabilidad(IEnumerable<MuestraTrazabilidadEntrada> entradas)
+    {
+        if (Estado is not (EstadoSolicitud.SolicitudAprobada or EstadoSolicitud.Cotizada
+            or EstadoSolicitud.Aprobada or EstadoSolicitud.Pagada or EstadoSolicitud.EnAnalisis
+            or EstadoSolicitud.EnInforme))
+            throw new InvalidOperationException("La trazabilidad operativa se completa después de que el cliente aprueba la solicitud y antes de finalizar el informe.");
+        foreach (var entrada in entradas)
+        {
+            var muestra = Muestras.SingleOrDefault(x => x.Id == entrada.MuestraId)
+                ?? throw new ArgumentException("La muestra indicada no pertenece a la solicitud.", nameof(entradas));
+            muestra.ActualizarTrazabilidad(entrada);
+        }
     }
 
     public void EnviarARevisionCliente()
@@ -207,6 +283,30 @@ public sealed class Solicitud : Entidad
         if (Estado is not (EstadoSolicitud.Aprobada or EstadoSolicitud.Pagada))
             throw new InvalidOperationException("Solo un proceso con cotización aprobada puede registrar el pago.");
         Estado = pagado ? EstadoSolicitud.Pagada : EstadoSolicitud.Aprobada;
+    }
+
+    public void IniciarAnalisis()
+    {
+        if (Estado == EstadoSolicitud.EnAnalisis) return;
+        if (Estado != EstadoSolicitud.Pagada)
+            throw new InvalidOperationException("El análisis solo puede iniciar después de confirmar el pago.");
+        Estado = EstadoSolicitud.EnAnalisis;
+    }
+
+    public void EnviarAInforme()
+    {
+        if (Estado == EstadoSolicitud.EnInforme) return;
+        if (Estado is not (EstadoSolicitud.Pagada or EstadoSolicitud.EnAnalisis))
+            throw new InvalidOperationException("El proceso no está listo para revisión del informe.");
+        Estado = EstadoSolicitud.EnInforme;
+    }
+
+    public void Finalizar()
+    {
+        if (Estado == EstadoSolicitud.Finalizada) return;
+        if (Estado != EstadoSolicitud.EnInforme)
+            throw new InvalidOperationException("Solo un proceso en informe puede finalizarse.");
+        Estado = EstadoSolicitud.Finalizada;
     }
 
     private void AplicarFacturacion(DatosFacturacionEntrada datos)
@@ -273,7 +373,11 @@ public sealed record MuestraEntrada(
     string? ContenidoDeclarado = null,
     string? ContenidoEncontrado = null,
     string? TipoEnvase = null,
-    OrganolepticosEntrada? Organolepticos = null);
+    OrganolepticosEntrada? Organolepticos = null,
+    IReadOnlyList<Guid>? AnalisisIds = null,
+    IReadOnlyList<SeccionAnalisisEntrada>? SeccionesAnalisis = null);
+
+public sealed record SeccionAnalisisEntrada(string Nombre, IReadOnlyList<Guid> AnalisisIds);
 
 public sealed record OrganolepticosEntrada(
     string? Color = null,
@@ -283,6 +387,18 @@ public sealed record OrganolepticosEntrada(
     string? Aspecto = null,
     string? Estado = null,
     string? Apariencia = null);
+
+public sealed record MuestraTrazabilidadEntrada(
+    Guid MuestraId,
+    DateOnly? FechaRecepcion = null,
+    DateOnly? PeriodoEnsayoInicio = null,
+    DateOnly? PeriodoEnsayoFin = null,
+    string? CondicionesRecepcion = null,
+    string? TemperaturaRecepcion = null,
+    string? ContenidoEncontrado = null,
+    string? TipoEnvase = null,
+    OrganolepticosEntrada? Organolepticos = null,
+    bool ConfirmarRecepcion = false);
 
 [Auditable]
 public sealed class Muestra : Entidad
@@ -332,6 +448,31 @@ public sealed class Muestra : Entidad
     public string? Apariencia { get; private set; }
     public Solicitud Solicitud { get; private set; } = null!;
     public void Actualizar(MuestraEntrada entrada) => Aplicar(entrada, preservarOmitidos: true);
+
+    public void ActualizarTrazabilidad(MuestraTrazabilidadEntrada entrada)
+    {
+        var inicio = entrada.PeriodoEnsayoInicio ?? PeriodoEnsayoInicio;
+        var fin = entrada.PeriodoEnsayoFin ?? PeriodoEnsayoFin;
+        if (inicio is not null && fin is not null && inicio > fin)
+            throw new ArgumentException("El inicio del ensayo no puede ser posterior a su finalización.", nameof(entrada));
+        if (entrada.FechaRecepcion is not null) FechaRecepcion = entrada.FechaRecepcion;
+        if (entrada.PeriodoEnsayoInicio is not null) PeriodoEnsayoInicio = entrada.PeriodoEnsayoInicio;
+        if (entrada.PeriodoEnsayoFin is not null) PeriodoEnsayoFin = entrada.PeriodoEnsayoFin;
+        if (entrada.CondicionesRecepcion is not null) CondicionesRecepcion = Limpiar(entrada.CondicionesRecepcion);
+        if (entrada.TemperaturaRecepcion is not null) TemperaturaRecepcion = Limpiar(entrada.TemperaturaRecepcion);
+        if (entrada.ContenidoEncontrado is not null) ContenidoEncontrado = Limpiar(entrada.ContenidoEncontrado);
+        if (entrada.TipoEnvase is not null) TipoEnvase = Limpiar(entrada.TipoEnvase);
+        if (entrada.Organolepticos is { } organolepticos)
+        {
+            if (organolepticos.Color is not null) Color = Limpiar(organolepticos.Color);
+            if (organolepticos.Olor is not null) Olor = Limpiar(organolepticos.Olor);
+            if (organolepticos.Sabor is not null) Sabor = Limpiar(organolepticos.Sabor);
+            if (organolepticos.Textura is not null) Textura = Limpiar(organolepticos.Textura);
+            if (organolepticos.Aspecto is not null) Aspecto = Limpiar(organolepticos.Aspecto);
+            if (organolepticos.Estado is not null) EstadoOrganoleptico = Limpiar(organolepticos.Estado);
+            if (organolepticos.Apariencia is not null) Apariencia = Limpiar(organolepticos.Apariencia);
+        }
+    }
 
     private void Aplicar(MuestraEntrada entrada, bool preservarOmitidos)
     {
@@ -405,9 +546,11 @@ public sealed class Muestra : Entidad
 public sealed class SolicitudAnalisis : Entidad
 {
     private SolicitudAnalisis() { }
-    public SolicitudAnalisis(Guid solicitudId, Guid analisisId, Guid? muestraId = null) { SolicitudId = solicitudId; AnalisisId = analisisId; MuestraId = muestraId; }
+    public SolicitudAnalisis(Guid solicitudId, Guid analisisId, Guid? muestraId = null, string? seccion = null, int ordenSeccion = 0) { SolicitudId = solicitudId; AnalisisId = analisisId; MuestraId = muestraId; Seccion = seccion; OrdenSeccion = ordenSeccion; }
     public Guid SolicitudId { get; private set; }
     public Guid AnalisisId { get; private set; }
     public Guid? MuestraId { get; private set; }
+    public string? Seccion { get; private set; }
+    public int OrdenSeccion { get; private set; }
     public Solicitud Solicitud { get; private set; } = null!;
 }

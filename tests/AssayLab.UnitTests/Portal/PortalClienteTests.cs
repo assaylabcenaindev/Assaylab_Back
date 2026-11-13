@@ -88,7 +88,22 @@ public sealed class PortalClienteTests
     private static Solicitud CrearCotizada()
     {
         var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
-        solicitud.Actualizar("FISICOQUIMICO", Guid.CreateVersion7(), [new MuestraEntrada("Muestra")], [Guid.CreateVersion7()]);
+        solicitud.Actualizar(
+            "FISICOQUIMICO",
+            Guid.CreateVersion7(),
+            [new MuestraEntrada(
+                "Muestra",
+                Matriz: "Alimentos",
+                Cantidad: "1 unidad",
+                Conservacion: ConservacionMuestra.Ambiente,
+                Descripcion: "Muestra",
+                MuestraTomadaPor: "Cliente",
+                ContenidoDeclarado: "1 unidad",
+                TipoEnvase: "Funda plástica")],
+            [Guid.CreateVersion7()],
+            new("Cliente sintético", "Quito", "0991234567001", null, null, "cliente@prueba.local"),
+            new("Cliente sintético", "Quito", "Cliente sintético", "0991234567001", null, "cliente@prueba.local"),
+            new(FormaEntregaInforme.Digital, null, null, null, null));
         Assert.True(solicitud.Validar());
         solicitud.EnviarARevisionCliente();
         solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);

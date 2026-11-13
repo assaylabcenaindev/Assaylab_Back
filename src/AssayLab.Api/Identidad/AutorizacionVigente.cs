@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AssayLab.Api.Persistencia;
 using AssayLab.Infrastructure.Identidad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -23,30 +24,27 @@ public sealed class UsuarioVigenteHandler(UserManager<UsuarioAssayLab> usuarios)
             return;
         }
 
-        var usuario = await usuarios.FindByIdAsync(id);
-        if (usuario is null || await usuarios.IsLockedOutAsync(usuario))
+        var autorizado = await ReintentoPostgreSql.EjecutarAsync(async () =>
         {
-            return;
-        }
-
-        var roles = await usuarios.GetRolesAsync(usuario);
-        var permisos = roles
-            .SelectMany(rol => Permisos.Roles.TryGetValue(rol, out var permisosRol) ? permisosRol : [])
-            .ToHashSet(StringComparer.Ordinal);
-        if (requirement.Permiso is not null)
-        {
-            if (!permisos.Contains(requirement.Permiso))
+            var usuario = await usuarios.FindByIdAsync(id);
+            if (usuario is null || await usuarios.IsLockedOutAsync(usuario))
             {
-                return;
+                return false;
             }
-        }
 
-        if (requirement.PermisosAlternativos.Count > 0
-            && !requirement.PermisosAlternativos.Any(permisos.Contains))
-        {
-            return;
-        }
+            var roles = await usuarios.GetRolesAsync(usuario);
+            var permisos = roles
+                .SelectMany(rol => Permisos.Roles.TryGetValue(rol, out var permisosRol) ? permisosRol : [])
+                .ToHashSet(StringComparer.Ordinal);
+            if (requirement.Permiso is not null && !permisos.Contains(requirement.Permiso))
+            {
+                return false;
+            }
 
-        context.Succeed(requirement);
+            return requirement.PermisosAlternativos.Count == 0
+                || requirement.PermisosAlternativos.Any(permisos.Contains);
+        });
+
+        if (autorizado) context.Succeed(requirement);
     }
 }

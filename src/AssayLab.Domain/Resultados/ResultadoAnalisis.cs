@@ -80,6 +80,35 @@ public sealed class ResultadoAnalisis : Entidad
         UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
     }
 
+    public void ActualizarFormulaPendiente(
+        Guid formulaVersionId,
+        string unidadResultado,
+        IEnumerable<DefinicionCampoResultado> definiciones)
+    {
+        if (formulaVersionId == Guid.Empty)
+            throw new ArgumentException("La versión de fórmula es obligatoria.", nameof(formulaVersionId));
+        if (Estado == EstadoResultadoAnalisis.Completado || ValorCalculado is not null)
+            throw new InvalidOperationException("Una fórmula con cálculo iniciado o completado no puede cambiar de versión.");
+        var nuevas = definiciones.OrderBy(x => x.Orden).ToArray();
+        if (nuevas.Length == 0 || nuevas.Select(x => x.Clave).Distinct(StringComparer.Ordinal).Count() != nuevas.Length)
+            throw new ArgumentException("La nueva fórmula debe tener campos únicos.", nameof(definiciones));
+
+        var clavesNuevas = nuevas.Select(x => x.Clave).ToHashSet(StringComparer.Ordinal);
+        if (Campos.Any(x => !clavesNuevas.Contains(x.Clave) && !string.IsNullOrWhiteSpace(x.Valor)))
+            throw new InvalidOperationException("Hay mediciones guardadas en campos que la fórmula nueva no utiliza. Revisa el análisis antes de cambiar la versión.");
+
+        foreach (var anterior in Campos.Where(x => !clavesNuevas.Contains(x.Clave)).ToArray())
+            Campos.Remove(anterior);
+        foreach (var definicion in nuevas)
+        {
+            var campo = Campos.SingleOrDefault(x => x.Clave == definicion.Clave);
+            if (campo is null) Campos.Add(new ResultadoCampo(Id, definicion));
+            else campo.ActualizarDefinicion(definicion);
+        }
+        FormulaVersionId = formulaVersionId;
+        UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
+    }
+
     public void ConfigurarValorConstante(Guid formulaVersionId, string valor, string unidadResultado)
     {
         if (formulaVersionId == Guid.Empty)
@@ -130,11 +159,18 @@ public sealed class ResultadoAnalisis : Entidad
         Estado = EstadoResultadoAnalisis.EnProceso;
     }
 
-    public void Completar(Guid usuarioId, DateTime ahoraUtc)
+    public void Completar(Guid usuarioId, DateTime ahoraUtc,
+        IReadOnlySet<string>? dependenciasNoRequeridasParaCero = null)
     {
         if (Estado == EstadoResultadoAnalisis.Completado) return;
+        if (dependenciasNoRequeridasParaCero is { Count: > 0 }
+            && (FormulaVersionId is null || !decimal.TryParse(ValorCalculado,
+                System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture,
+                out var cero) || cero != 0m))
+            throw new InvalidOperationException("Solo un resultado calculado igual a cero admite dependencias pendientes.");
         if ((Campos.Count == 0 && (FormulaVersionId is null || string.IsNullOrWhiteSpace(ValorCalculado)))
-            || Campos.Any(x => string.IsNullOrWhiteSpace(x.Valor)))
+            || Campos.Any(x => string.IsNullOrWhiteSpace(x.Valor)
+                && (dependenciasNoRequeridasParaCero is null || !dependenciasNoRequeridasParaCero.Contains(x.Clave))))
             throw new InvalidOperationException("Todos los campos del análisis deben tener un valor antes de completarlo.");
         if (FormulaVersionId is not null && string.IsNullOrWhiteSpace(ValorCalculado))
             throw new InvalidOperationException("La fórmula debe calcularse correctamente antes de completar el análisis.");
@@ -223,7 +259,10 @@ public sealed class ResultadoAnalisis : Entidad
         Simbolo = Limpiar(presentacion.Simbolo, 50);
         Observacion = Limpiar(presentacion.Observacion, 1000);
         Metodo = Limpiar(presentacion.Metodo, 250);
-        Referencia = Limpiar(presentacion.Referencia, 500);
+        // Una cadena vacía es una elección explícita: no usar la referencia del catálogo.
+        Referencia = presentacion.Referencia == string.Empty
+            ? string.Empty
+            : Limpiar(presentacion.Referencia, 500);
     }
 
     private PresentacionResultado PresentacionActual() => new(
@@ -313,6 +352,14 @@ public sealed class ResultadoCampo : Entidad
     public ResultadoAnalisis ResultadoAnalisis { get; private set; } = null!;
 
     internal void ActualizarValor(string? valor) => Valor = Limpiar(valor, 4000);
+
+    internal void ActualizarDefinicion(DefinicionCampoResultado definicion)
+    {
+        Etiqueta = Requerido(definicion.Etiqueta, nameof(definicion.Etiqueta), 100);
+        Unidad = Limpiar(definicion.Unidad, 50) ?? string.Empty;
+        Tipo = definicion.Tipo;
+        Orden = definicion.Orden;
+    }
 
     internal bool Coincide(DefinicionCampoResultado definicion) =>
         string.Equals(Clave, definicion.Clave, StringComparison.Ordinal)

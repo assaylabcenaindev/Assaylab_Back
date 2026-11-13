@@ -233,23 +233,7 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         TextoAdicional(columna, "COMENTARIOS", datos.Comentarios);
         columna.Item().Text("Los resultados se refieren únicamente a las muestras analizadas.").Italic().FontSize(7);
         if (!opciones.VistaPrevia)
-        {
-            columna.Item().PaddingTop(3).Row(fila =>
-            {
-                if (opciones.FirmaImagen is { Length: > 0 })
-                    fila.RelativeItem().Height(82).PaddingRight(8).Image(opciones.FirmaImagen).FitArea();
-                if (opciones.SelloImagen is { Length: > 0 })
-                    fila.RelativeItem().Height(82).PaddingHorizontal(8).Image(opciones.SelloImagen).FitArea();
-                if (opciones.QrImagen is { Length: > 0 })
-                    fila.ConstantItem(92).AlignRight().Column(qr =>
-                    {
-                        qr.Item().Width(72).Height(72).Image(opciones.QrImagen).FitArea();
-                        qr.Item().AlignCenter().Text("Verificar informe").FontSize(6);
-                        if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
-                            qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
-                    });
-            });
-        }
+            columna.Item().Element(x => Firmas(x, opciones, incluirQr: true));
 
     }
 
@@ -289,6 +273,27 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 }
             });
             TextoAdicional(columna, "NOTAS", anexo.Notas);
+            if (!opciones.VistaPrevia)
+                columna.Item().PaddingTop(12).Element(x => Firmas(x, opciones, incluirQr: false));
+        });
+    }
+
+    private static void Firmas(IContainer contenedor, OpcionesPdfInformeResultados opciones, bool incluirQr)
+    {
+        contenedor.Row(fila =>
+        {
+            if (opciones.FirmaImagen is { Length: > 0 })
+                fila.RelativeItem().Height(82).PaddingRight(8).Image(opciones.FirmaImagen).FitArea();
+            if (opciones.SelloImagen is { Length: > 0 })
+                fila.RelativeItem().Height(82).PaddingHorizontal(8).Image(opciones.SelloImagen).FitArea();
+            if (incluirQr && opciones.QrImagen is { Length: > 0 })
+                fila.ConstantItem(92).AlignRight().Column(qr =>
+                {
+                    qr.Item().Width(72).Height(72).Image(opciones.QrImagen).FitArea();
+                    qr.Item().AlignCenter().Text("Verificar informe").FontSize(6);
+                    if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
+                        qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
+                });
         });
     }
 

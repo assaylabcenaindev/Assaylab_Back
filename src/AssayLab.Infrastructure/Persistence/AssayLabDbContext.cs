@@ -216,6 +216,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Etiqueta).HasMaxLength(100);
             e.Property(x => x.Unidad).HasMaxLength(50);
             e.Property(x => x.Expresion).HasMaxLength(2000);
+            e.Property(x => x.EsResultado).HasDefaultValue(false);
             e.HasIndex(x => new { x.FormulaVersionId, x.Nombre }).IsUnique();
             e.HasIndex(x => new { x.FormulaVersionId, x.Orden }).IsUnique();
         });
@@ -287,7 +288,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.TiemposAccion).HasMaxLength(500);
             e.HasOne(x => x.Solicitud).WithMany(x => x.Muestras).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<SolicitudAnalisis>(e => { e.ToTable("solicitud_analisis"); e.HasIndex(x => new { x.SolicitudId, x.MuestraId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.Solicitud).WithMany(x => x.AnalisisSolicitados).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict); e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict); });
+        modelBuilder.Entity<SolicitudAnalisis>(e => { e.ToTable("solicitud_analisis"); e.Property(x => x.Seccion).HasMaxLength(120); e.HasIndex(x => new { x.SolicitudId, x.MuestraId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.Solicitud).WithMany(x => x.AnalisisSolicitados).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict); e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict); });
         modelBuilder.Entity<SecuenciaOrden>(e => { e.ToTable("secuencia_orden"); e.HasKey(x => x.Anio); e.Property(x => x.Anio).ValueGeneratedNever(); });
         modelBuilder.Entity<Cotizacion>(e =>
         {
@@ -508,8 +509,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Unidad).HasMaxLength(50);
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
             e.HasIndex(x => new { x.OrdenTrabajoId, x.MuestraId, x.AnalisisId }).IsUnique();
+            e.HasIndex(x => x.AnalistaAsignadoId);
             e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.AnalistaAsignadoId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<AsignacionOrdenTrabajo>(e =>
         {

@@ -1,5 +1,15 @@
 # Registro de cambios de Jira
 
+> **Lectura actual, 2026-11-12:** este archivo conserva el historial de decisiones y escrituras de Jira, incluidas referencias antiguas a Amazon SES. La decisión vigente es Brevo SMTP para envío y Zoho Mail para el buzón corporativo; el dominio confirmado por el usuario es `assaylabcenain.com.ec`. El total original de 50 y la conciliación de 71 son instantáneas históricas, no el conteo actual. Ver [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md).
+
+## Actualización 2026-11-12 — responsables y sprints completos
+
+- Se consultaron las 76 incidencias de GS y se detectaron 16 sin responsable y cuatro sin sprint.
+- Se asignaron 15 subtareas a Cristian Justin Gomezcoello Londoño y GS-72 a Jhoel Suárez, siguiendo el responsable de cada incidencia padre.
+- Se asignaron GS-32 a Sprint 4, GS-47 y GS-74 a Sprint 5, y GS-72 a Sprint 2. Jira rechazó el intento inicial de añadir GS-72 a Sprint 1 porque ese sprint ya estaba terminado; GS-72 se resolvió el 15 de octubre, dentro del periodo del Sprint 2 (12–30 de octubre), por lo que se usó Sprint 2 sin reabrir Sprint 1.
+- Se exportó de nuevo el proyecto y se comprobó: 76 de 76 con exactamente un sprint y responsable; 54 asignadas a Cristian, 22 a Jhoel. Estados: 55 finalizadas, seis en curso y 15 pendientes. No se alteraron resúmenes, tipos, estados, fechas, estimaciones ni tiempos registrados.
+- Se regeneraron el JSON local y el HTML offline del panel. No se hizo commit, push ni despliegue remoto.
+
 **Estado global: APLICADO el 2026-09-29** (sitio `https://udla-team-q2p0la5a.atlassian.net`, tablero 306, cuenta de Cristian Gomezcoello). Resultado verificado por API: 71 incidencias; las 50 originales conservan estimación, fecha de vencimiento, sprint, prioridad y estado; 50 descripciones ampliadas con el bloque "Plan técnico (plan-v1)"; 21 incidencias creadas (GS-51…GS-71); 63 dependencias `Blocks`. Bitácora en §8. Una re-ejecución del sincronizador no crea duplicados (comprobado).
 
 Proyecto: "Gomezcoello-Suarez", clave `GS`, id 10305, tipo equipo (next-gen). Instantánea previa leída por API el 2026-09-29: 50 incidencias, última modificación ajena 2026-07-04 (no había cambios de otras personas que conciliar).

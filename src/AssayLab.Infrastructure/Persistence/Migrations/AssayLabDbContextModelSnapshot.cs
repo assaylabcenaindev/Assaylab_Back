@@ -787,6 +787,12 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("EsResultado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("es_resultado");
+
                     b.Property<string>("Etiqueta")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1802,6 +1808,14 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("analisis_id");
 
+                    b.Property<DateTime?>("AnalistaAsignadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("analista_asignado_en");
+
+                    b.Property<Guid?>("AnalistaAsignadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("analista_asignado_id");
+
                     b.Property<string>("CodigoAnalisis")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1857,6 +1871,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AnalisisId");
+
+                    b.HasIndex("AnalistaAsignadoId");
 
                     b.HasIndex("MuestraId");
 
@@ -2844,6 +2860,15 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MuestraId")
                         .HasColumnType("uuid")
                         .HasColumnName("muestra_id");
+
+                    b.Property<int>("OrdenSeccion")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden_seccion");
+
+                    b.Property<string>("Seccion")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("seccion");
 
                     b.Property<Guid>("SolicitudId")
                         .HasColumnType("uuid")
@@ -3839,6 +3864,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AnalisisId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AssayLab.Infrastructure.Identidad.UsuarioAssayLab", null)
+                        .WithMany()
+                        .HasForeignKey("AnalistaAsignadoId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AssayLab.Domain.Solicitudes.Muestra", null)
                         .WithMany()

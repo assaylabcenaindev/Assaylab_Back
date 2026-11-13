@@ -25,6 +25,82 @@ public static class EndpointsCatalogo
                 .Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, true, x.Analisis.TipoResultado.ToString(), null, x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
         }).RequireAuthorization()
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
+        catalogo.MapGet("/analisis-disponibles", async (DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
+        {
+            var dia = fecha ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            return Results.Ok(await db.Analisis.AsNoTracking()
+                .Where(x => x.Activo
+                    && db.FormulasVersion.Any(f => f.AnalisisId == x.Id && f.Estado == EstadoFormula.Activa))
+                .OrderBy(x => x.Codigo)
+                .Select(x => new AnalisisRespuesta(
+                    x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia,
+                    true, x.TipoResultado.ToString(), null,
+                    x.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia
+                        && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia))
+                        .Select(p => (decimal?)p.Precio).FirstOrDefault()))
+                .ToListAsync(ct));
+        }).RequireAuthorization()
+            .WithSummary("Lista todos los análisis activos que tienen una variante activa, calculada o de captura directa.")
+            .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
+        catalogo.MapGet("/analisis-disponibles/pagina", async (int? pagina, int? tamano, string? buscar, DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
+        {
+            var numeroPagina = pagina ?? 1;
+            var tamanoPagina = tamano ?? 20;
+            if (numeroPagina < 1 || tamanoPagina is < 1 or > 100)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["paginacion"] = ["La página debe ser positiva y el tamaño debe estar entre 1 y 100."]
+                }, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+            var dia = fecha ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var consulta = db.Analisis.AsNoTracking()
+                .Where(x => x.Activo
+                    && db.FormulasVersion.Any(f => f.AnalisisId == x.Id && f.Estado == EstadoFormula.Activa));
+            var termino = buscar?.Trim();
+            if (!string.IsNullOrWhiteSpace(termino))
+            {
+                var patron = $"%{termino}%";
+                consulta = consulta.Where(x => EF.Functions.ILike(x.Codigo, patron)
+                    || EF.Functions.ILike(x.Nombre, patron));
+            }
+
+            var total = await consulta.CountAsync(ct);
+            var paginaBase = await consulta.OrderBy(x => x.Codigo)
+                .Skip((numeroPagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.Codigo,
+                    x.Nombre,
+                    x.Tipo,
+                    x.MetodoNorma,
+                    x.Unidad,
+                    x.Referencia,
+                    x.TipoResultado,
+                })
+                .ToListAsync(ct);
+            var idsPagina = paginaBase.Select(x => x.Id).ToArray();
+            var preciosPagina = await db.PreciosAnalisis.AsNoTracking()
+                .Where(p => idsPagina.Contains(p.AnalisisId)
+                    && p.ListaPrecio.Activa
+                    && p.ListaPrecio.VigenteDesde <= dia
+                    && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia))
+                .OrderByDescending(p => p.ListaPrecio.VigenteDesde)
+                .Select(p => new { p.AnalisisId, p.Precio })
+                .ToListAsync(ct);
+            var preciosPorAnalisis = preciosPagina
+                .GroupBy(x => x.AnalisisId)
+                .ToDictionary(x => x.Key, x => (decimal?)x.First().Precio);
+            var items = paginaBase.Select(x => new AnalisisRespuesta(
+                x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia,
+                true, x.TipoResultado.ToString(), null,
+                preciosPorAnalisis.GetValueOrDefault(x.Id))).ToList();
+            return Results.Ok(new PaginaAnalisisRespuesta(items, numeroPagina, tamanoPagina, total));
+        }).RequireAuthorization()
+            .WithSummary("Busca análisis disponibles y devuelve una página de resultados para la solicitud.")
+            .Produces<PaginaAnalisisRespuesta>(StatusCodes.Status200OK)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);
         administrar.MapGet("/analisis", async (bool? incluirRetirados, AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().Where(x => incluirRetirados == true || x.Activo).OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TipoResultado.ToString(), x.TieneFormula ? null : "valor directo al informe", x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(), x.Activo)).ToListAsync(ct)))
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
@@ -191,6 +267,7 @@ public static class EndpointsCatalogo
     public sealed record CasoResumen(Guid Id, string Codigo, string Nombre);
     public sealed record RecursoCreadoRespuesta(Guid Id);
     public sealed record AnalisisRespuesta(Guid Id, string Codigo, string Nombre, string Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, string TipoResultado, string? Nota, decimal? PrecioVigente = null, bool Activo = true);
+    public sealed record PaginaAnalisisRespuesta(IReadOnlyList<AnalisisRespuesta> Items, int Pagina, int Tamano, int Total);
     public sealed record CrearAnalisisRequest(string Codigo, string Nombre, TipoAnalisis Tipo, string MetodoNorma, string Unidad, string Referencia, bool TieneFormula, TipoOrigenResultado? TipoResultado = null);
     public sealed record AnalisisBasicoRequest(string Codigo, string Descripcion, decimal ValorUnitarioSinIva);
     public sealed record CrearListaRequest(string Nombre, DateOnly VigenteDesde, IReadOnlyList<PrecioRequest> Precios);

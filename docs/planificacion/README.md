@@ -14,6 +14,10 @@ Orden de lectura para un agente que inicia:
 
 Nueva computadora: [PUESTA_EN_MARCHA.md](PUESTA_EN_MARCHA.md).
 
+Control del total del backlog, diferencia con el resumen reciente de Jira y transición de CI/CD, VPS y correo: [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md).
+
+Para presentar el avance con el total de Jira, abre [dashboard_avance_jira.html](dashboard_avance_jira.html). En este equipo carga automáticamente el JSON local actualizado con `scripts/jira-backlog-local.ps1 -Accion Exportar`. La copia HTML descargable funciona sin Internet. Instrucciones, alcance y actualización manual: [ACTUALIZAR_PANEL_JIRA.md](ACTUALIZAR_PANEL_JIRA.md). Los cuatro filtros favoritos de Jira figuran en [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md).
+
 Ejecución diaria y estado por módulos: [`../GUIA_EJECUCION_Y_ESTADO.md`](../GUIA_EJECUCION_Y_ESTADO.md).
 
 Calidad y Scrum: [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md). QA independiente: [QA_AUTOMATIZADA.md](QA_AUTOMATIZADA.md). Rotación y cola: [TURNOS_Y_COLA.md](TURNOS_Y_COLA.md). Evidencia para el Word futuro: [EVIDENCIA_ACADEMICA.md](EVIDENCIA_ACADEMICA.md). Histórico verificable: [HISTORICO_TAREAS_Y_APORTES.md](HISTORICO_TAREAS_Y_APORTES.md). Contribución: `CONTRIBUTING.md` en la raíz. Automatización de Jira: herramientas/sincronizar_jira.py (simulación por defecto, aplicar solo con evidencia y coordinación).

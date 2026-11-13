@@ -6,9 +6,9 @@ $proyecto = Join-Path $repo 'src\AssayLab.Api\AssayLab.Api.csproj'
 Set-Location -LiteralPath $repo
 
 try {
-    $respuesta = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5087/health/ready' -TimeoutSec 3
+    $respuesta = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5587/health/ready' -TimeoutSec 3
     if ($respuesta.StatusCode -eq 200) {
-        Write-Host 'AssayLab ya está conectado a Supabase en http://127.0.0.1:5087' -ForegroundColor Green
+        Write-Host 'AssayLab ya está conectado a Supabase en http://127.0.0.1:5587' -ForegroundColor Green
         return
     }
 }
@@ -21,9 +21,9 @@ Write-Host 'No se solicitarán ni se mostrarán claves.'
 $conexionHeredada = [Environment]::GetEnvironmentVariable('ConnectionStrings__AssayLab', 'Process')
 $env:ConnectionStrings__AssayLab = $null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ASPNETCORE_URLS = 'http://127.0.0.1:5087'
+$env:ASPNETCORE_URLS = 'http://127.0.0.1:5587'
 try {
-    dotnet run --project $proyecto -c Release --no-build
+    dotnet run --project $proyecto -c Release --no-build --no-launch-profile
     if ($LASTEXITCODE -ne 0) { throw 'La API de AssayLab terminó con un error.' }
 }
 finally {

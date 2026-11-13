@@ -6,6 +6,7 @@ using AssayLab.Api.Documentos;
 using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Informes;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Resultados;
@@ -170,6 +171,7 @@ public sealed class ServicioInformesResultados(
             contexto.Orden,
             contexto.Solicitud,
             contexto.Analisis,
+            contexto.Formulas,
             plantilla,
             DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime));
         if (ultima is not null)
@@ -325,6 +327,13 @@ public sealed class ServicioInformesResultados(
             db.ArchivosDocumento.Add(archivo);
             var anterior = informe.Estado;
             informe.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, reloj.GetUtcNow().UtcDateTime);
+            var solicitudProceso = await (from solicitud in db.Solicitudes
+                                          join orden in db.OrdenesTrabajo on solicitud.Id equals orden.SolicitudId
+                                          where orden.Id == informe.OrdenTrabajoId
+                                          select solicitud).SingleAsync(ct);
+            if (solicitudProceso.Estado != EstadoSolicitud.EnInforme)
+                solicitudProceso.EnviarAInforme();
+            solicitudProceso.Finalizar();
             db.RevisionesInforme.Add(new RevisionInforme(
                 informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, emitidoPor, "Emisión final inmutable."));
             var datosCorreo = await ObtenerDatosCorreoAsync(informe.OrdenTrabajoId, ct);
@@ -502,37 +511,74 @@ public sealed class ServicioInformesResultados(
         var solicitud = await db.Solicitudes.AsNoTracking()
             .Include(x => x.Cliente)
             .Include(x => x.Muestras)
+            .Include(x => x.AnalisisSolicitados)
             .SingleAsync(x => x.Id == orden.SolicitudId, ct);
         var ids = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
         var analisis = await db.Analisis.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
-        return new ContextoInforme(orden, solicitud, analisis);
+        var formulaIds = orden.Analisis.Select(x => x.Resultado.FormulaVersionId)
+            .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToArray();
+        var formulas = await db.FormulasVersion.AsNoTracking()
+            .Include(x => x.Variables)
+            .Where(x => formulaIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, ct);
+        return new ContextoInforme(orden, solicitud, analisis, formulas);
     }
 
     private static InformeResultadosDatos CrearDatos(
         OrdenTrabajo orden,
         Solicitud solicitud,
         IReadOnlyDictionary<Guid, Analisis> catalogo,
+        IReadOnlyDictionary<Guid, FormulaVersion> formulas,
         PlantillaDocumento plantilla,
         DateOnly fechaEmision)
     {
         var config = JsonSerializer.Deserialize<ConfiguracionPlantillaInformeResultados>(plantilla.ConfiguracionJson, Json)
             ?? throw new InvalidOperationException("La configuración de la plantilla no es válida.");
-        var principal = solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
+        var muestras = solicitud.Muestras.OrderBy(x => x.CreadoEn).ToArray();
+        var principal = muestras.First();
+        var secciones = solicitud.AnalisisSolicitados.Where(a => a.MuestraId.HasValue)
+            .ToDictionary(a => (a.MuestraId!.Value, a.AnalisisId), a => a);
         var filas = orden.Analisis.OrderBy(x => x.MuestraNombre, StringComparer.Ordinal)
+            .ThenBy(x => secciones.GetValueOrDefault((x.MuestraId, x.AnalisisId))?.Seccion is null ? 0 : 1)
+            .ThenBy(x => secciones.GetValueOrDefault((x.MuestraId, x.AnalisisId))?.OrdenSeccion ?? 0)
             .ThenBy(x => x.CodigoAnalisis, StringComparer.Ordinal)
-            .Select(x =>
+            .SelectMany(x =>
             {
                 catalogo.TryGetValue(x.AnalisisId, out var item);
-                return new InformeResultadoFila(
-                    x.MuestraNombre,
-                    x.DescripcionAnalisis,
-                    x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
-                    Resultado(x.Resultado),
-                    x.Resultado.Metodo ?? x.MetodoNorma ?? string.Empty,
-                    x.Resultado.Referencia ?? item?.Referencia ?? string.Empty,
-                    item?.Tipo == TipoAnalisis.Microbiologico ? "ENSAYOS MICROBIOLÓGICOS" : "ENSAYOS FÍSICO-QUÍMICOS",
-                    x.Resultado.Observacion,
-                    x.Resultado.Origen.ToString());
+                var grupo = secciones.GetValueOrDefault((x.MuestraId, x.AnalisisId))?.Seccion;
+                var metodo = x.Resultado.Metodo ?? x.MetodoNorma ?? string.Empty;
+                var referencia = x.Resultado.Referencia ?? item?.Referencia ?? string.Empty;
+                if (x.Resultado.FormulaVersionId is { } formulaId
+                    && formulas.TryGetValue(formulaId, out var formula)
+                    && formula.EsResultadoDirecto()
+                    && formula.Variables.Count > 1)
+                {
+                    var campos = x.Resultado.Campos.ToDictionary(c => c.Clave, StringComparer.Ordinal);
+                    return formula.Variables.OrderBy(v => v.Orden).Select(variable =>
+                        new InformeResultadoFila(
+                            x.MuestraNombre,
+                            variable.Etiqueta,
+                            variable.Unidad,
+                            Resultado(x.Resultado, campos.GetValueOrDefault(variable.Nombre)?.Valor),
+                            metodo,
+                            referencia,
+                            grupo,
+                            x.Resultado.Observacion,
+                            x.Resultado.Origen.ToString()));
+                }
+                return
+                [
+                    new InformeResultadoFila(
+                        x.MuestraNombre,
+                        x.DescripcionAnalisis,
+                        x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
+                        Resultado(x.Resultado),
+                        metodo,
+                        referencia,
+                        grupo,
+                        x.Resultado.Observacion,
+                        x.Resultado.Origen.ToString()),
+                ];
             })
             .ToArray();
         return new InformeResultadosDatos(
@@ -540,21 +586,30 @@ public sealed class ServicioInformesResultados(
             fechaEmision,
             solicitud.InformeRazonSocial ?? solicitud.Cliente.RazonSocial,
             solicitud.InformeDireccion ?? solicitud.Cliente.Direccion,
-            string.Join("; ", solicitud.Muestras.Select(x => x.Nombre)),
-            principal.Matriz,
+            Unir(muestras.Select(x => x.Matriz ?? x.Nombre)),
+            Unir(muestras.Select(x => x.Descripcion ?? x.Nombre)),
             principal.Lote,
             Fecha(principal.FechaElaboracion),
             Fecha(principal.FechaVencimiento),
-            Fecha(solicitud.FechaRecepcion),
-            null,
-            principal.Cantidad,
-            null,
-            principal.TipoEmpaque,
+            Fecha(principal.FechaRecepcion),
+            principal.CondicionesRecepcion,
+            principal.ContenidoDeclarado ?? principal.Cantidad,
+            principal.ContenidoEncontrado,
+            principal.TipoEnvase ?? principal.TipoEmpaque,
             filas,
             null,
             null,
             config.Responsable,
-            config.CargoResponsable);
+            config.CargoResponsable,
+            FechaHora(principal.FechaHoraToma),
+            principal.LugarToma ?? "No consta",
+            string.Equals(principal.MuestraTomadaPor, "Cliente", StringComparison.OrdinalIgnoreCase) ? "N/A" : null,
+            principal.MuestraTomadaPor,
+            Periodo(principal.PeriodoEnsayoInicio, principal.PeriodoEnsayoFin),
+            principal.TemperaturaRecepcion,
+            Organolepticos(principal),
+            Equivalencias(filas),
+            "Los datos declarados por el cliente se conservan como información de origen y no forman parte de la medición del laboratorio.");
     }
 
     private async Task<DatosCorreoInforme> ObtenerDatosCorreoAsync(Guid ordenId, CancellationToken ct) =>
@@ -643,6 +698,16 @@ public sealed class ServicioInformesResultados(
         var valor = resultado.ValorCalculado;
         var directo = resultado.Campos.OrderBy(x => x.Orden).Select(x => x.Valor).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
         valor ??= directo ?? "No consta";
+        return Resultado(resultado, valor);
+    }
+
+    private static string Resultado(ResultadoAnalisis resultado, string? valor)
+    {
+        valor = string.IsNullOrWhiteSpace(valor) ? "No consta" : valor.Trim();
+        if (resultado.Simbolo?.Contains("{resultado:coma}", StringComparison.Ordinal) == true)
+            return resultado.Simbolo.Replace("{resultado:coma}", valor.Replace('.', ','), StringComparison.Ordinal);
+        if (resultado.Simbolo?.Contains("{resultado}", StringComparison.Ordinal) == true)
+            return resultado.Simbolo.Replace("{resultado}", valor, StringComparison.Ordinal);
         var prefijo = string.IsNullOrWhiteSpace(resultado.Operador) || resultado.Operador == "="
             ? string.Empty
             : $"{resultado.Operador} ";
@@ -685,10 +750,49 @@ public sealed class ServicioInformesResultados(
 
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd-MM-yyyy");
 
+    private static string FechaHora(DateTime? fecha) => fecha?.ToString("dd-MM-yyyy HH:mm") ?? "No consta";
+
+    private static string? Periodo(DateOnly? inicio, DateOnly? fin) => (inicio, fin) switch
+    {
+        ({ } desde, { } hasta) => $"{Fecha(desde)} — {Fecha(hasta)}",
+        ({ } desde, null) => $"Desde {Fecha(desde)}",
+        (null, { } hasta) => $"Hasta {Fecha(hasta)}",
+        _ => null,
+    };
+
+    private static string Unir(IEnumerable<string?> valores) => string.Join("; ", valores
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Select(x => x!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase));
+
+    private static IReadOnlyList<InformeDatoOrganoleptico> Organolepticos(Muestra muestra)
+    {
+        var valores = new (string Etiqueta, string? Valor)[]
+        {
+            ("Color", muestra.Color), ("Olor", muestra.Olor), ("Sabor", muestra.Sabor),
+            ("Textura", muestra.Textura), ("Aspecto", muestra.Aspecto),
+            ("Estado", muestra.EstadoOrganoleptico), ("Apariencia", muestra.Apariencia),
+        };
+        return valores.Where(x => !string.IsNullOrWhiteSpace(x.Valor))
+            .Select(x => new InformeDatoOrganoleptico(x.Etiqueta, x.Valor!.Trim())).ToArray();
+    }
+
+    private static string? Equivalencias(IReadOnlyList<InformeResultadoFila> filas)
+    {
+        var unidades = filas.Select(x => x.Unidad.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var equivalencias = new List<string>();
+        if (unidades.Contains("g/100g")) equivalencias.Add("1 g/100 g = 1 %");
+        if (unidades.Contains("mg/100g") || unidades.Contains("mg/100 g"))
+            equivalencias.Add("1 mg/100 g = 10 mg/kg = 10 ppm");
+        if (unidades.Contains("mg/kg")) equivalencias.Add("1 mg/kg = 1 ppm = 0.1 mg/100 g");
+        return equivalencias.Count == 0 ? null : string.Join(" · ", equivalencias);
+    }
+
     private sealed record ContextoInforme(
         OrdenTrabajo Orden,
         Solicitud Solicitud,
-        IReadOnlyDictionary<Guid, Analisis> Analisis);
+        IReadOnlyDictionary<Guid, Analisis> Analisis,
+        IReadOnlyDictionary<Guid, FormulaVersion> Formulas);
 
     private sealed record DatosCorreoInforme(
         string? Destinatario,

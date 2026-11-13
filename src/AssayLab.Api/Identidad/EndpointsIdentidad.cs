@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using AssayLab.Api.Persistencia;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -50,10 +51,14 @@ public static class EndpointsIdentidad
         auth.MapGet("/me", async (ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>
         {
             var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
-            var usuario = id is null ? null : await usuarios.FindByIdAsync(id);
-            if (usuario is null) return Results.Unauthorized();
-            var roles = await usuarios.GetRolesAsync(usuario);
-            return Results.Ok(new UsuarioRespuesta(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null));
+            if (id is null) return Results.Unauthorized();
+            return await ReintentoPostgreSql.EjecutarAsync<IResult>(async () =>
+            {
+                var usuario = await usuarios.FindByIdAsync(id);
+                if (usuario is null) return Results.Unauthorized();
+                var roles = await usuarios.GetRolesAsync(usuario);
+                return Results.Ok(new UsuarioRespuesta(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null));
+            });
         }).RequireAuthorization().WithName("ObtenerUsuarioActual").Produces<UsuarioRespuesta>().Produces(StatusCodes.Status401Unauthorized);
         auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
         {

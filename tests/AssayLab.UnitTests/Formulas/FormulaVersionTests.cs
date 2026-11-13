@@ -91,6 +91,57 @@ public sealed class FormulaVersionTests
     }
 
     [Fact]
+    public void CrearResultadoDirecto_SoloDefineUnidadYDejaElValorParaLaOrden()
+    {
+        var ahora = DateTime.SpecifyKind(new DateTime(2026, 11, 12, 9, 0, 0), DateTimeKind.Utc);
+
+        var formula = FormulaVersion.CrearResultadoDirecto(
+            Guid.CreateVersion7(), 1, "mg/kg", ahora);
+
+        Assert.Equal(EstadoFormula.Activa, formula.Estado);
+        Assert.Equal("resultado", formula.Expresion);
+        Assert.Equal("mg/kg", formula.UnidadResultado);
+        var campo = Assert.Single(formula.Variables);
+        Assert.Equal("resultado", campo.Nombre);
+        Assert.Equal("Resultado obtenido", campo.Etiqueta);
+        Assert.True(formula.EsResultadoDirecto());
+        Assert.False(formula.EsValorConstante());
+        Assert.Equal(ahora, formula.VigenteDesde);
+    }
+
+    [Fact]
+    public void CrearResultadoDirecto_Cualitativo_AceptaTextoSinConvertirloEnConstante()
+    {
+        var ahora = DateTime.SpecifyKind(new DateTime(2026, 11, 12, 10, 0, 0), DateTimeKind.Utc);
+
+        var formula = FormulaVersion.CrearResultadoDirecto(
+            Guid.CreateVersion7(),
+            1,
+            "Ausencia o presencia /25g",
+            ahora,
+            tipoResultado: TipoVariableFormula.Texto);
+
+        var campo = Assert.Single(formula.Variables);
+        Assert.Equal(TipoVariableFormula.Texto, campo.Tipo);
+        Assert.True(formula.EsResultadoDirecto());
+        Assert.False(formula.EsValorConstante());
+    }
+
+    [Fact]
+    public void ResultadoDirectoMultiple_ConservaTodosLosParametrosDelPerfil()
+    {
+        var formula = new FormulaVersion(
+            Guid.CreateVersion7(), 1, "resultado", "Según parámetro", 2,
+            [
+                new("saturados", "Total Ácidos Grasos Saturados", "g/100 g", TipoVariableFormula.Decimal),
+                new("monoinsaturados", "Total Ácidos Grasos Monoinsaturados", "g/100 g", TipoVariableFormula.Decimal),
+            ]);
+
+        Assert.True(formula.EsResultadoDirecto());
+        Assert.Equal(2, formula.Variables.Count);
+    }
+
+    [Fact]
     public void CrearVersion_ConservaLaVarianteIndicada()
     {
         var varianteId = Guid.CreateVersion7();

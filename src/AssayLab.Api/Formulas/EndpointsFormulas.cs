@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AssayLab.Application.Abstractions.Auditoria;
+using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Formulas;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -45,7 +46,7 @@ public static class EndpointsFormulas
 
         grupo.MapPost("/cargar-formatos-reales", CargarFormatosReales)
             .WithName("CargarFormulasFormatosReales")
-            .WithSummary("Carga de forma idempotente las ocho fórmulas verificadas en los libros del laboratorio.")
+            .WithSummary("Carga de forma idempotente las fórmulas verificadas y los resultados directos identificados en los formatos del laboratorio.")
             .Produces<CargaFormatosRespuesta>()
             .Produces(401).Produces(403).Produces(422);
 
@@ -110,8 +111,12 @@ public static class EndpointsFormulas
         if (!analisis.Activo)
             return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_NO_HABILITADO", "El análisis debe estar activo."));
 
+        if (solicitud.TipoConfiguracion == TipoConfiguracionFormula.ResultadoDirecto)
+            return await CrearResultadoDirecto(solicitud, analisis, db, reloj, ct);
         if (solicitud.TipoConfiguracion == TipoConfiguracionFormula.ValorConstante)
-            return await CrearValorConstante(solicitud, analisis, db, reloj, ct);
+            return Results.UnprocessableEntity(new ErrorFormula(
+                "FORMULA_VALOR_CONSTANTE_DESHABILITADO",
+                "Los valores se registran por cada orden de trabajo. Crea una variante de resultado directo indicando únicamente la unidad."));
         if (solicitud.Variables is null || solicitud.Variables.Count == 0)
             return Invalida("variables", "La fórmula debe declarar al menos un campo para el analista.");
 
@@ -168,7 +173,7 @@ public static class EndpointsFormulas
                 dependencias.Select(x => new DependenciaFormulaEntrada(
                     x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)),
                 calculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)),
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)),
                 solicitud.VarianteId);
             foreach (var caso in casosPrueba)
             {
@@ -207,15 +212,13 @@ public static class EndpointsFormulas
         return Results.Created($"/api/v1/formulas?analisisId={formula.AnalisisId}", Mapear(formula));
     }
 
-    private static async Task<IResult> CrearValorConstante(
+    private static async Task<IResult> CrearResultadoDirecto(
         CrearFormulaRequest solicitud,
         AssayLab.Domain.Catalogo.Analisis analisis,
         AssayLabDbContext db,
         TimeProvider reloj,
         CancellationToken ct)
     {
-        if (solicitud.ValorConstante is null)
-            return Invalida("valorConstante", "El valor constante es obligatorio.");
         if (string.IsNullOrWhiteSpace(solicitud.UnidadResultado))
             return Invalida("unidadResultado", "La unidad de medición es obligatoria.");
 
@@ -230,17 +233,16 @@ public static class EndpointsFormulas
         FormulaVersion formula;
         try
         {
-            formula = FormulaVersion.CrearValorConstante(
+            formula = FormulaVersion.CrearResultadoDirecto(
                 solicitud.AnalisisId,
                 numeroVersion,
-                solicitud.ValorConstante.Value,
                 solicitud.UnidadResultado,
                 reloj.GetUtcNow().UtcDateTime,
                 solicitud.VarianteId);
         }
         catch (ArgumentException ex)
         {
-            return Invalida("valorConstante", ex.Message);
+            return Invalida("resultadoDirecto", ex.Message);
         }
 
         db.FormulasVersion.Add(formula);
@@ -279,22 +281,27 @@ public static class EndpointsFormulas
 
         var versionExistente = await db.FormulasVersion
             .AsNoTracking()
+            .Include(x => x.Variables)
+            .Include(x => x.Constantes)
+            .Include(x => x.Dependencias)
+            .Include(x => x.CalculosDerivados)
             .Where(x => x.AnalisisId == analisisId && x.VarianteId == varianteId)
             .OrderByDescending(x => x.NumeroVersion)
-            .Select(x => new { EsValorConstante = !x.Variables.Any() })
             .FirstOrDefaultAsync(ct);
         if (versionExistente is null)
             return new ErrorFormula(
                 "FORMULA_VARIANTE_INEXISTENTE", "La variante indicada no pertenece al análisis seleccionado.");
 
-        var tipoExistente = versionExistente.EsValorConstante
-            ? TipoConfiguracionFormula.ValorConstante
-            : TipoConfiguracionFormula.Formula;
+        var tipoExistente = versionExistente.EsResultadoDirecto()
+            ? TipoConfiguracionFormula.ResultadoDirecto
+            : versionExistente.EsValorConstante()
+                ? TipoConfiguracionFormula.ValorConstante
+                : TipoConfiguracionFormula.Formula;
         return tipoExistente == tipoSolicitado
             ? null
             : new ErrorFormula(
                 "FORMULA_TIPO_VARIANTE_INMUTABLE",
-                "Una variante conserva su tipo en todo el historial. Crea otra variante para cambiar entre fórmula calculada y valor fijo.");
+                "Una variante conserva su tipo en todo el historial. Crea otra variante para cambiar entre fórmula calculada y resultado directo.");
     }
 
     private static async Task<IResult> Probar(
@@ -348,7 +355,7 @@ public static class EndpointsFormulas
                 constantes.Select(x => new ConstanteFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Valor)),
                 dependencias.Select(x => new DependenciaFormulaEntrada(x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)),
                 calculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)));
             ValidarDefinicion(evaluador, formula.Expresion, NombresEntradaFormula(formula),
                 formula.CalculosDerivados.OrderBy(x => x.Orden)
                     .Select(x => new CalculoDerivadoFormulaRequest(x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
@@ -376,10 +383,13 @@ public static class EndpointsFormulas
         AssayLabDbContext db,
         CancellationToken ct = default)
     {
-        var catalogo = await db.Analisis.OrderBy(x => x.Codigo).ToListAsync(ct);
+        // La lista oficial conserva análisis retirados por trazabilidad. Las fórmulas nuevas
+        // deben vincularse únicamente con el registro vigente que el usuario puede cotizar.
+        var catalogo = await db.Analisis.Where(x => x.Activo).OrderBy(x => x.Codigo).ToListAsync(ct);
         var creadas = new List<string>();
         var omitidas = new List<string>();
         var faltantes = new List<string>();
+        var siguienteVersionPorAnalisis = new Dictionary<Guid, int>();
         var aprobadorId = await db.Users.OrderBy(x => x.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
         var ahora = DateTime.UtcNow;
         foreach (var plantilla in PlantillasReales())
@@ -388,19 +398,42 @@ public static class EndpointsFormulas
                     string.Equals(x.Codigo, c, StringComparison.OrdinalIgnoreCase)))
                 ?? catalogo.FirstOrDefault(x => plantilla.Nombres.Any(n =>
                     x.Nombre.Contains(n, StringComparison.OrdinalIgnoreCase)));
+            if (analisis is null && plantilla.AnalisisNuevo is not null)
+            {
+                var nuevo = plantilla.AnalisisNuevo;
+                analisis = new Analisis(
+                    nuevo.Codigo,
+                    nuevo.Nombre,
+                    nuevo.Tipo,
+                    nuevo.MetodoNorma,
+                    nuevo.Unidad,
+                    nuevo.Referencia,
+                    true,
+                    nuevo.TipoResultado);
+                db.Analisis.Add(analisis);
+                catalogo.Add(analisis);
+            }
             if (analisis is null)
             {
                 faltantes.Add(plantilla.Nombre);
                 continue;
             }
             var versionesExistentes = await db.FormulasVersion
+                .AsSplitQuery()
                 .Include(x => x.Variables)
                 .Include(x => x.Constantes)
+                .Include(x => x.Dependencias)
                 .Include(x => x.CalculosDerivados)
                 .Include(x => x.CasosPrueba)
                 .Where(x => x.AnalisisId == analisis.Id)
                 .OrderByDescending(x => x.NumeroVersion)
                 .ToListAsync(ct);
+            var tipoResultado = plantilla.TipoResultado ?? TipoOrigenResultado.Formula;
+            if (!analisis.TieneFormula || UnidadPendiente(analisis.Unidad)
+                || plantilla.TipoResultado.HasValue && analisis.TipoResultado != tipoResultado)
+                analisis.Actualizar(analisis.Nombre, analisis.Tipo, analisis.MetodoNorma,
+                    UnidadPendiente(analisis.Unidad) ? plantilla.Unidad : analisis.Unidad,
+                    analisis.Referencia, true, tipoResultado);
             var activaActualizada = versionesExistentes.FirstOrDefault(x =>
                 x.Estado == EstadoFormula.Activa && CoincideConPlantilla(x, plantilla));
             if (activaActualizada is not null)
@@ -408,18 +441,54 @@ public static class EndpointsFormulas
                 omitidas.Add($"{analisis.Codigo} — {analisis.Nombre}");
                 continue;
             }
-            if (!analisis.TieneFormula)
-                analisis.Actualizar(analisis.Nombre, analisis.Tipo, analisis.MetodoNorma,
-                    analisis.Unidad, analisis.Referencia, true, AssayLab.Domain.Catalogo.TipoOrigenResultado.Formula);
-
-            var numeroVersion = versionesExistentes.Count == 0 ? 1 : versionesExistentes.Max(x => x.NumeroVersion) + 1;
+            var dependenciasPlantilla = new List<DependenciaFormulaEntrada>();
+            foreach (var dependencia in plantilla.Dependencias ?? [])
+            {
+                var origen = BuscarAnalisis(catalogo, dependencia.Codigos, dependencia.Nombres);
+                if (origen is null)
+                {
+                    faltantes.Add($"{plantilla.Nombre}: falta el análisis dependiente {dependencia.Etiqueta}");
+                    dependenciasPlantilla.Clear();
+                    break;
+                }
+                dependenciasPlantilla.Add(new DependenciaFormulaEntrada(
+                    origen.Id, dependencia.Nombre, dependencia.Etiqueta, dependencia.Unidad));
+            }
+            if (dependenciasPlantilla.Count != (plantilla.Dependencias?.Length ?? 0)) continue;
+            if (!siguienteVersionPorAnalisis.TryGetValue(analisis.Id, out var numeroVersion))
+                numeroVersion = versionesExistentes.Count == 0
+                    ? 1
+                    : versionesExistentes.Max(x => x.NumeroVersion) + 1;
+            siguienteVersionPorAnalisis[analisis.Id] = numeroVersion + 1;
+            var versionAnterior = versionesExistentes.FirstOrDefault(x =>
+                x.Estado == EstadoFormula.Activa
+                && x.Constantes.OrderBy(c => c.Nombre).Select(c => (c.Nombre, c.Valor))
+                    .SequenceEqual(plantilla.Constantes.OrderBy(c => c.Nombre).Select(c => (c.Nombre, c.Valor)))
+                && (x.Variables.Select(v => v.Nombre).Intersect(
+                    plantilla.Variables.Select(v => v.Nombre), StringComparer.Ordinal).Any()
+                    || plantilla.Variables.Length == 0 && x.CasosPrueba.Any(c => c.Nombre == "Caso verificado del formato fuente")));
             var formula = new FormulaVersion(
                 analisis.Id, numeroVersion, plantilla.Expresion, plantilla.Unidad, plantilla.Decimales,
                 plantilla.Variables.Select(x => new VariableFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)),
                 plantilla.Constantes.Select(x => new ConstanteFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Valor)),
-                [],
+                dependenciasPlantilla,
                 plantilla.CalculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)),
+                versionAnterior?.VarianteId);
+            if (plantilla.CalculosDerivados.Length > 0)
+            {
+                var valoresPrueba = plantilla.Valores
+                    .Where(x => decimal.TryParse(x.Value, NumberStyles.Float,
+                        CultureInfo.InvariantCulture, out _))
+                    .ToDictionary(x => x.Key,
+                        x => decimal.Parse(x.Value, NumberStyles.Float, CultureInfo.InvariantCulture),
+                        StringComparer.Ordinal);
+                var obtenido = EvaluadorFormulaVersion.Evaluar(formula, valoresPrueba,
+                    new EvaluadorFormulaDecimal());
+                if (Math.Abs(obtenido - plantilla.Esperado) > plantilla.Tolerancia)
+                    throw new InvalidOperationException(
+                        $"El caso del formato {plantilla.Nombre} esperaba {plantilla.Esperado} y obtuvo {obtenido}.");
+            }
             formula.CasosPrueba.Add(new CasoPruebaFormula(
                 formula.Id, "Caso verificado del formato fuente",
                 JsonSerializer.Serialize(plantilla.Valores, new JsonSerializerOptions()),
@@ -428,6 +497,7 @@ public static class EndpointsFormulas
             {
                 formula.Validar(ahora);
                 formula.Aprobar(aprobadorId.Value, ahora);
+                versionAnterior?.Retirar(ahora);
                 formula.Activar(ahora);
             }
             db.FormulasVersion.Add(formula);
@@ -445,12 +515,25 @@ public static class EndpointsFormulas
             .SequenceEqual(plantilla.Variables.Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)))
         && version.Constantes.OrderBy(x => x.Nombre).Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Valor))
             .SequenceEqual(plantilla.Constantes.OrderBy(x => x.Nombre).Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Valor)))
+        && version.Dependencias.OrderBy(x => x.Orden).Select(x => (x.Nombre, x.Etiqueta, x.Unidad))
+            .SequenceEqual((plantilla.Dependencias ?? []).Select(x => (x.Nombre, x.Etiqueta, x.Unidad)))
         && version.CalculosDerivados.OrderBy(x => x.Orden)
-            .Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Expresion))
-            .SequenceEqual(plantilla.CalculosDerivados.Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
+            .Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado))
+            .SequenceEqual(plantilla.CalculosDerivados.Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)));
 
-    private static IReadOnlyList<PlantillaReal> PlantillasReales() =>
-    [
+    private static Analisis? BuscarAnalisis(IReadOnlyList<Analisis> catalogo, string[] codigos, string[] nombres) =>
+        catalogo.FirstOrDefault(x => codigos.Any(c => string.Equals(x.Codigo, c, StringComparison.OrdinalIgnoreCase)))
+        ?? catalogo.FirstOrDefault(x => nombres.Any(n => x.Nombre.Contains(n, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool UnidadPendiente(string unidad) =>
+        string.IsNullOrWhiteSpace(unidad)
+        || unidad.Equals("Según método", StringComparison.OrdinalIgnoreCase)
+        || unidad.Equals("Por definir", StringComparison.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<PlantillaReal> PlantillasReales()
+    {
+        var plantillas = new List<PlantillaReal>
+        {
         new("Humedad", ["Hum"], ["Humedad"],
             "humedadPromedio", "%", 2,
             [T("numeroCaja1","N.º de caja — réplica 1","texto"),T("numeroCaja2","N.º de caja — réplica 2","texto"),V("pesoCaja1","Peso de caja — réplica 1","g"),V("pesoCaja2","Peso de caja — réplica 2","g"),V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("pesoCajaResiduo1","Peso de caja + residuo — réplica 1","g"),V("pesoCajaResiduo2","Peso de caja + residuo — réplica 2","g")], [],
@@ -465,40 +548,180 @@ public static class EndpointsFormulas
             "proteinaPromedio", "%", 2,
             [V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("volAcido1","Volumen H2SO4 — réplica 1","mL"),V("volAcido2","Volumen H2SO4 — réplica 2","mL"),V("normalidadAcido1","Normalidad H2SO4 — réplica 1","N"),V("normalidadAcido2","Normalidad H2SO4 — réplica 2","N"),V("volBaseInicial1","Volumen inicial NaOH — réplica 1","mL"),V("volBaseInicial2","Volumen inicial NaOH — réplica 2","mL"),V("volBaseFinal1","Volumen final NaOH — réplica 1","mL"),V("volBaseFinal2","Volumen final NaOH — réplica 2","mL"),V("normalidadBase1","Normalidad NaOH — réplica 1","N"),V("normalidadBase2","Normalidad NaOH — réplica 2","N"),V("volAcidoBlanco","Volumen H2SO4 — blanco","mL"),V("normalidadAcidoBlanco","Normalidad H2SO4 — blanco","N"),V("volBaseInicialBlanco","Volumen inicial NaOH — blanco","mL"),V("volBaseFinalBlanco","Volumen final NaOH — blanco","mL"),V("normalidadBaseBlanco","Normalidad NaOH — blanco","N")],
             [C("factorProteina","Factor de proteína","",6.25m)],
-            [Z("meqAcido1","V × N H2SO4 — réplica 1","meq","volAcido1 * normalidadAcido1"),Z("meqAcido2","V × N H2SO4 — réplica 2","meq","volAcido2 * normalidadAcido2"),Z("volBaseConsumido1","Volumen consumido NaOH — réplica 1","mL","volBaseFinal1 - volBaseInicial1"),Z("volBaseConsumido2","Volumen consumido NaOH — réplica 2","mL","volBaseFinal2 - volBaseInicial2"),Z("meqBase1","V × N NaOH — réplica 1","meq","volBaseConsumido1 * normalidadBase1"),Z("meqBase2","V × N NaOH — réplica 2","meq","volBaseConsumido2 * normalidadBase2"),Z("diferenciaMeq1","Meq ácido − Meq base — réplica 1","meq","meqAcido1 - meqBase1"),Z("diferenciaMeq2","Meq ácido − Meq base — réplica 2","meq","meqAcido2 - meqBase2"),Z("meqAcidoBlanco","V × N H2SO4 — blanco","meq","volAcidoBlanco * normalidadAcidoBlanco"),Z("volBaseConsumidoBlanco","Volumen consumido NaOH — blanco","mL","volBaseFinalBlanco - volBaseInicialBlanco"),Z("meqBaseBlanco","V × N NaOH — blanco","meq","volBaseConsumidoBlanco * normalidadBaseBlanco"),Z("meqBlanco","Meq blanco","meq","meqAcidoBlanco - meqBaseBlanco"),Z("meqNeto1","Meq neto — réplica 1","meq","diferenciaMeq1 - meqBlanco"),Z("meqNeto2","Meq neto — réplica 2","meq","diferenciaMeq2 - meqBlanco"),Z("nitrogeno1","% N — réplica 1","%","1.4 * meqNeto1 / pesoMuestra1"),Z("nitrogeno2","% N — réplica 2","%","1.4 * meqNeto2 / pesoMuestra2"),Z("proteina1","% Proteína — réplica 1","%","nitrogeno1 * factorProteina"),Z("proteina2","% Proteína — réplica 2","%","nitrogeno2 * factorProteina"),Z("proteinaPromedio","Promedio de proteína","%","(proteina1 + proteina2) / 2")],
-            D(("pesoMuestra1","2.7598"),("pesoMuestra2","2.7598"),("volAcido1","50"),("volAcido2","50"),("normalidadAcido1","0.102111"),("normalidadAcido2","0.102111"),("volBaseInicial1","0"),("volBaseInicial2","0"),("volBaseFinal1","51.3"),("volBaseFinal2","51.3"),("normalidadBase1","0.098811"),("normalidadBase2","0.098811"),("volAcidoBlanco","25"),("normalidadAcidoBlanco","0.102111"),("volBaseInicialBlanco","0"),("volBaseFinalBlanco","25.7"),("normalidadBaseBlanco","0.098811")),.07m,.01m),
+            [Z("meqAcido1","V × N H2SO4 — réplica 1","meq","volAcido1 * normalidadAcido1"),Z("meqAcido2","V × N H2SO4 — réplica 2","meq","volAcido2 * normalidadAcido2"),Z("volBaseConsumido1","Volumen consumido NaOH — réplica 1","mL","volBaseFinal1 - volBaseInicial1"),Z("volBaseConsumido2","Volumen consumido NaOH — réplica 2","mL","volBaseFinal2 - volBaseInicial2"),Z("meqBase1","V × N NaOH — réplica 1","meq","volBaseConsumido1 * normalidadBase1"),Z("meqBase2","V × N NaOH — réplica 2","meq","volBaseConsumido2 * normalidadBase2"),Z("diferenciaMeq1","Meq ácido − Meq base — réplica 1","meq","meqAcido1 - meqBase1"),Z("diferenciaMeq2","Meq ácido − Meq base — réplica 2","meq","meqAcido2 - meqBase2"),Z("meqAcidoBlanco","V × N H2SO4 — blanco","meq","volAcidoBlanco * normalidadAcidoBlanco"),Z("volBaseConsumidoBlanco","Volumen consumido NaOH — blanco","mL","volBaseFinalBlanco - volBaseInicialBlanco"),Z("meqBaseBlanco","V × N NaOH — blanco","meq","volBaseConsumidoBlanco * normalidadBaseBlanco"),Z("meqBlanco","Meq blanco (G65)","meq","meqAcidoBlanco - meqBaseBlanco",true),Z("meqNeto1","Meq neto — réplica 1","meq","diferenciaMeq1 - meqBlanco"),Z("meqNeto2","Meq neto — réplica 2","meq","diferenciaMeq2 - meqBlanco"),Z("nitrogeno1","% N — réplica 1","%","1.4 * meqNeto1 / pesoMuestra1"),Z("nitrogeno2","% N — réplica 2","%","1.4 * meqNeto2 / pesoMuestra2"),Z("nitrogenoPromedio","% N promedio (D70)","%","(nitrogeno1 + nitrogeno2) / 2",true),Z("proteina1","% Proteína — réplica 1","%","nitrogeno1 * factorProteina"),Z("proteina2","% Proteína — réplica 2","%","nitrogeno2 * factorProteina"),Z("proteinaPromedio","% Proteína final (D72)","%","(proteina1 + proteina2) / 2",true)],
+            D(("pesoMuestra1","1.2765"),("pesoMuestra2","1.2765"),("volAcido1","50"),("volAcido2","50"),("normalidadAcido1","0.10508"),("normalidadAcido2","0.10508"),("volBaseInicial1","0"),("volBaseInicial2","0"),("volBaseFinal1","52.1"),("volBaseFinal2","52.1"),("normalidadBase1","0.098811"),("normalidadBase2","0.098811"),("volAcidoBlanco","25"),("normalidadAcidoBlanco","0.10508"),("volBaseInicialBlanco","0"),("volBaseFinalBlanco","26.5"),("normalidadBaseBlanco","0.098811")),.67m,.01m),
         new("Grasa total", ["Gra","Grasa Tot"], ["Grasa Total"],
             "grasaPromedio", "%", 2,
-            [V("pesoMuestraSeca1","Peso muestra seca — réplica 1","g"),V("pesoMuestraSeca2","Peso muestra seca — réplica 2","g"),V("pesoBalon1","Peso de balón — réplica 1","g"),V("pesoBalon2","Peso de balón — réplica 2","g"),V("pesoBalonResiduo1","Peso balón + residuo — réplica 1","g"),V("pesoBalonResiduo2","Peso balón + residuo — réplica 2","g"),V("humedad","Humedad de la muestra","%")], [],
-            [Z("pesoResiduo1","Peso del residuo — réplica 1","g","pesoBalonResiduo1 - pesoBalon1"),Z("pesoResiduo2","Peso del residuo — réplica 2","g","pesoBalonResiduo2 - pesoBalon2"),Z("correccion1","Corrección por humedad — réplica 1","g","pesoMuestraSeca1 * humedad / (100 - humedad)"),Z("correccion2","Corrección por humedad — réplica 2","g","pesoMuestraSeca2 * humedad / (100 - humedad)"),Z("pesoMuestraDirecta1","Peso de muestra directa — réplica 1","g","pesoMuestraSeca1 + correccion1"),Z("pesoMuestraDirecta2","Peso de muestra directa — réplica 2","g","pesoMuestraSeca2 + correccion2"),Z("grasa1","% Grasa — réplica 1","%","pesoResiduo1 / pesoMuestraDirecta1 * 100"),Z("grasa2","% Grasa — réplica 2","%","pesoResiduo2 / pesoMuestraDirecta2 * 100"),Z("grasaPromedio","Promedio de grasa","%","(grasa1 + grasa2) / 2")],
-            D(("pesoMuestraSeca1","5"),("pesoMuestraSeca2","5"),("pesoBalon1","10"),("pesoBalon2","10"),("pesoBalonResiduo1","11"),("pesoBalonResiduo2","11"),("humedad","20")),16m,.01m),
+            [V("pesoMuestraSeca1","Peso de muestra seca — réplica 1","g"),V("pesoMuestraSeca2","Peso de muestra seca — réplica 2","g"),V("pesoBalon1","Peso del balón — réplica 1","g"),V("pesoBalon2","Peso del balón — réplica 2","g"),V("pesoBalonResiduo1","Peso del balón + residuo — réplica 1","g"),V("pesoBalonResiduo2","Peso del balón + residuo — réplica 2","g")], [],
+            [Z("pesoResiduo1","Peso del residuo — réplica 1","g","pesoBalonResiduo1 - pesoBalon1"),Z("pesoResiduo2","Peso del residuo — réplica 2","g","pesoBalonResiduo2 - pesoBalon2"),Z("correccion1","x — réplica 1","g","pesoMuestraSeca1 * humedad / (100 - humedad)"),Z("correccion2","x — réplica 2","g","pesoMuestraSeca2 * humedad / (100 - humedad)"),Z("pesoMuestraDirecta1","Peso de muestra directa — réplica 1","g","pesoMuestraSeca1 + correccion1"),Z("pesoMuestraDirecta2","Peso de muestra directa — réplica 2","g","pesoMuestraSeca2 + correccion2"),Z("grasa1","% Grasa — réplica 1","%","pesoResiduo1 / pesoMuestraDirecta1 * 100",true),Z("grasa2","% Grasa — réplica 2","%","pesoResiduo2 / pesoMuestraDirecta2 * 100",true),Z("grasaPromedio","Promedio de grasa","%","(grasa1 + grasa2) / 2",true)],
+            D(("pesoMuestraSeca1","5"),("pesoMuestraSeca2","5"),("pesoBalon1","10"),("pesoBalon2","10"),("pesoBalonResiduo1","11"),("pesoBalonResiduo2","11"),("humedad","20")),16m,.01m,
+            Dependencias: [B("humedad","% Humedad","%",["HUMEDAD","Hum"],["Humedad"])]),
         new("Fibra cruda", ["FibC","FiC"], ["Fibra Cruda"],
             "fibra", "%", 2,
-            [V("pesoMuestraSeca","Peso de muestra seca y desengrasada","g"),V("pesoPapelCeniza","Peso del papel o residuo de cenizas","g"),V("pesoPapelResiduo","Peso del papel + residuo o residuo de fibra","g"),V("humedad","Humedad de la muestra","%"),V("grasa","Grasa de la muestra","%")], [],
-            [Z("pesoResiduo","Peso del residuo","g","pesoPapelResiduo - pesoPapelCeniza"),Z("humedadGrasa","% Humedad + % Grasa","%","humedad + grasa"),Z("materiaSeca","100 − (% Humedad + % Grasa)","%","100 - humedadGrasa"),Z("correccion","Corrección por humedad y grasa","g","pesoMuestraSeca * humedadGrasa / materiaSeca"),Z("pesoMuestraDirecta","Peso de muestra directa","g","pesoMuestraSeca + correccion"),Z("fibra","% Fibra","%","pesoResiduo / pesoMuestraDirecta * 100")],
-            D(("pesoMuestraSeca","5"),("pesoPapelCeniza","10"),("pesoPapelResiduo","11"),("humedad","20"),("grasa","10")),14m,.1m),
+            [V("pesoMuestraSeca","Peso de muestra seca y desengrasada","g"),V("pesoPapelCeniza","Peso del papel o peso del residuo de cenizas","g"),V("pesoPapelResiduo","Peso del papel+residuo o peso del residuo de fibra","g")], [],
+            [Z("pesoResiduo","Peso del residuo","g","pesoPapelResiduo - pesoPapelCeniza"),Z("humedadGrasa","% Humedad + % Grasa","%","humedad + grasa1"),Z("materiaSeca","100 − (% Humedad + % Grasa)","%","100 - humedadGrasa"),Z("x","x","g","pesoMuestraSeca * humedadGrasa / materiaSeca"),Z("pesoMuestraDirecta","Peso de muestra directa","g","pesoMuestraSeca + x"),Z("fibra","% Fibra","%","pesoResiduo / pesoMuestraDirecta * 100",true)],
+            D(("pesoMuestraSeca","1.509"),("pesoPapelCeniza","1.2958"),("pesoPapelResiduo","1.2958"),("humedad","1.874337793363"),("grasa1","0.103471700042")),0m,.01m,
+            Dependencias: [B("humedad","% Humedad","%",["HUMEDAD","Hum"],["Humedad"]), B("grasa1","% Grasa — réplica 1","%",["GRASA-TOTAL","Gra"],["Grasa Total"])]),
         new("Carbohidratos totales", ["CarTot","CaNoFi"], ["Carbohidratos Totales","Carbohidratos No Fibrosos"],
             "carbohidratos", "%", 2,
-            [V("humedad","Humedad","%"),V("cenizas","Cenizas","%"),V("proteina","Proteína","%"),V("grasa","Grasa total","%"),V("fibra","Fibra cruda","%")], [],
-            [Z("totalComponentes","Total de componentes medidos","%","humedad + cenizas + proteina + grasa + fibra"),Z("carbohidratos","% Carbohidratos totales","%","100 - totalComponentes")],
-            D(("humedad","10"),("cenizas","5"),("proteina","20"),("grasa","10"),("fibra","5")),50m,.01m),
+            [], [],
+            [Z("totalComponentes","Total de componentes medidos","%","humedad + cenizas + proteina + grasa + fibra"),Z("carbohidratos","% Carbohidratos totales","%","100 - totalComponentes",true)],
+            D(("humedad","1.874337793363"),("cenizas","1.078395094360"),("proteina","0.667909126518"),("grasa","0.103471700042"),("fibra","0")),96.28m,.01m,
+            Dependencias: [B("humedad","% Humedad","%",["HUMEDAD","Hum"],["Humedad"]),B("cenizas","% Cenizas","%",["PorCeni","CEN"],["Cenizas"]),B("proteina","% Proteína","%",["PROTEINA","Prot"],["Proteína","Proteina"]),B("grasa","% Grasa","%",["GRASA-TOTAL","Gra"],["Grasa Total"]),B("fibra","% Fibra","%",["FiC","FibC"],["Fibra Cruda"])]),
         new("Energía", ["ENER","Energia"], ["Energia Total","Energía Total"],
-            "energiaTotal", "cal/100 g", 2,
-            [V("carbohidratos","Carbohidratos totales","%"),V("proteina","Proteína","%"),V("grasa","Grasa total","%")], [],
-            [Z("energiaCarbohidratos","Energía de carbohidratos","cal/100 g","carbohidratos * 4"),Z("energiaProteina","Energía de proteína","cal/100 g","proteina * 4"),Z("energiaGrasa","Energía de grasa","cal/100 g","grasa * 9"),Z("energiaTotal","Energía total","cal/100 g","energiaCarbohidratos + energiaProteina + energiaGrasa")],
-            D(("carbohidratos","10"),("proteina","5"),("grasa","2")),78m,.01m),
+            "energiaPorGramo", "cal/g", 2,
+            [], [],
+            [Z("energiaCarbohidratos","Energía de carbohidratos","cal/100 g","carbohidratos * 4"),Z("energiaProteina","Energía de proteína","cal/100 g","proteina * 4"),Z("energiaGrasa","Energía de grasa","cal/100 g","grasa * 9"),Z("energiaTotal","Energía total (D139)","cal/100 g","energiaCarbohidratos + energiaProteina + energiaGrasa",true),Z("energiaPorGramo","Energía final (D140)","cal/g","energiaTotal / 100",true)],
+            D(("carbohidratos","96.275886285717"),("proteina","0.667909126518"),("grasa","0.103471700042")),3.89m,.01m,
+            Dependencias: [B("carbohidratos","% Carbohidratos totales","%",["CaNoFi","CarTot"],["Carbohidratos No Fibrosos","Carbohidratos Totales"]),B("proteina","% Proteína","%",["PROTEINA","Prot"],["Proteína","Proteina"]),B("grasa","% Grasa","%",["GRASA-TOTAL","Gra"],["Grasa Total"])]),
         new("Sodio desde cloruro de sodio", ["ClSo-Vol","ClSo-So(Vol)"], ["Cloruro de Sodio/Sodio por Volumetria"],
             "sodioMg", "mg Na/100 g", 2,
             [V("cloruroSodio","Cantidad de cloruro de sodio en 100 g de muestra","g NaCl/100 g")],
             [C("pesoAtomicoNa","Peso atómico del sodio","g/mol",22.99m),C("pesoAtomicoCl","Peso atómico del cloro","g/mol",35.453m),C("pesoMolecularNaCl","Peso molecular del cloruro de sodio","g/mol",58.443m)],
             [Z("sodioGramos","Cantidad de sodio en la muestra","g Na/100 g","pesoAtomicoNa * cloruroSodio / pesoMolecularNaCl"),Z("sodioMg","Cantidad de sodio en la muestra","mg Na/100 g","sodioGramos * 1000")],
             D(("cloruroSodio","1.14")),448.5m,1m),
-    ];
+        new("Extracto seco", ["Extsele"], ["Extracto Seco"],
+            "extractoSeco", "%", 2,
+            [V("humedad","Humedad","%")], [],
+            [Z("extractoSeco","Extracto seco","%","100 - humedad")],
+            D(("humedad","12.5")),87.5m,.01m),
+        new("Grasa en extracto seco", ["Porcentaje Gr ExSEc"], ["Grasa en Extracto Seco"],
+            "grasaExtractoSeco", "%", 2,
+            [V("grasaTotal","Grasa total","%"),V("extractoSeco","Extracto seco","%")], [],
+            [Z("grasaExtractoSeco","Grasa en extracto seco","%","grasaTotal / extractoSeco * 100")],
+            D(("grasaTotal","20"),("extractoSeco","80")),25m,.01m),
+        new("Sólidos totales", ["SoTot"], ["Solidos Totales","Sólidos Totales"],
+            "solidosTotales", "%", 2,
+            [V("humedad","Humedad","%")], [],
+            [Z("solidosTotales","Sólidos totales","%","100 - humedad")],
+            D(("humedad","8.5")),91.5m,.01m),
+        Directa("Azúcares totales", ["AZUCARES-TOTALES","AzT"], ["Azucares Totales","Azúcares Totales"], "g/100 g", 2),
+        Directa("Colesterol cuantitativo", ["CoCuant Instr"], ["Colesterol Cuantitativo"], "mg/100 g", 2),
+        Directa("Ácidos grasos saturados", ["AGBib"], ["Acidos Grasos Saturados","Ácidos Grasos Saturados"], "g/100 g", 2),
+        Directa("Arsénico cuantitativo", ["ArCuant"], ["Arsenico Cuantitativo","Arsénico Cuantitativo"], "mg/kg", 3),
+        Directa("Plomo cuantitativo", ["PlCuan"], ["Plomo (Cuantitativo)"], "mg/kg", 3),
+        Directa("Cadmio cuantitativo", ["CadCuan"], ["Cadmio Cuantitativo"], "mg/kg", 3),
+        Directa("Porcentaje de acidez", ["Poraci"], ["Porcentaje de Acidez"], "%", 2),
+        Directa("Azúcares reductores", ["AzReduc"], ["Azucares Reductores","Azúcares Reductores"], "%", 2),
+        Directa("Sacarosa", ["PSC"], ["Porcentaje de Sacarosa"], "%", 2),
+        Directa("Gluten húmedo", ["Gluhum"], ["Gluten Humedo","Gluten Húmedo"], "%", 2),
+        Directa("Densidad", ["Den"], ["Densidad"], "g/mL", 3),
+        Directa("Recuento de mohos", ["RM"], ["Recuento de Mohos"], "UFC/g", 0),
+        Directa("Recuento de mohos y levaduras", ["RML"], ["Recuento de Mohos y Levaduras"], "UFC/g", 0),
+        Directa("Recuento total de aerobios mesófilos", ["RTA"], ["Recuento Total de Aerobios Mesofilos"], "UFC/g", 0),
+        Directa("Recuento de enterobacterias", ["Renterob"], ["Recuento de Enterobacterias"], "UFC/g", 0),
+        Directa("Recuento de Escherichia coli", ["Ec Rec"], ["Recuento Escherichia Coli"], "UFC/g", 0),
+        Directa("Ocratoxina", ["Ocratox"], ["Ocratoxinas","Ocratoxina"], "µg/kg", 2),
+        Directa("Sodio cuantitativo — mg/100 g", ["SODIO","SoCuant"], ["SODIO-","Sodio Cuantitativo"], "mg/100 g", 2),
+        Directa("Sodio cuantitativo — mg/kg", ["SODIO","SoCuant"], ["SODIO-","Sodio Cuantitativo"], "mg/kg", 2),
+        Directa("Acidez como ácido láctico", ["Poraci"], ["Porcentaje de Acidez"], "g/100 g", 2,
+            etiqueta: "% Acidez como ácido láctico"),
+        Directa("Acidez como ácido sulfúrico", ["Poraci"], ["Porcentaje de Acidez"], "g/100 g", 2,
+            etiqueta: "% Acidez como ácido sulfúrico"),
+        Directa("Pérdida por secado a 103 °C", ["PePerdida"], ["Perdida de masa por secado"], "g/100 g", 2,
+            etiqueta: "% Humedad o pérdida por secado 103 °C"),
+        Directa("Recuento de mohos — upm/g", ["RM"], ["Recuento de Mohos"], "upm/g", 0),
+        Directa("Recuento de mohos y levaduras — upml/g", ["RML"], ["Recuento de Mohos y Levaduras"], "upml/g", 0),
+        Directa("Ocratoxina — ppb", ["Ocratox"], ["Ocratoxinas","Ocratoxina"], "ppb", 2),
+        Directa("Detección de Salmonella spp.", ["DetSalmo","SALM"], ["Deteccion de Salmonella spp"],
+            "Ausencia o presencia /25g", 0, TipoVariableFormula.Texto, "Resultado cualitativo",
+            tipoResultado: TipoOrigenResultado.PresenciaAusencia),
+        Directa("Detección de Escherichia coli", ["DetEC","DECol"], ["Deteccion de Escherichia Coli"],
+            "Ausencia o presencia /25g", 0, TipoVariableFormula.Texto, "Resultado cualitativo",
+            tipoResultado: TipoOrigenResultado.PresenciaAusencia),
+        Directa("Detección de Staphylococcus aureus", ["DetSA"], ["Deteccion de Staphylococcus aureus"],
+            "Ausencia o presencia /25g", 0, TipoVariableFormula.Texto, "Resultado cualitativo",
+            new AnalisisNuevo(
+                "DetSA",
+                "Detección de Staphylococcus aureus",
+                TipoAnalisis.Microbiologico,
+                "USP 2022",
+                "Ausencia o presencia /25g",
+                "INF RES 4722-00-FQ1M1",
+                TipoOrigenResultado.PresenciaAusencia),
+            tipoResultado: TipoOrigenResultado.PresenciaAusencia),
+        DirectaMultiple("Perfil lipídico", ["PL"], ["Perfil Lipidico"],
+        [
+            V("acidosGrasosSaturados", "Total Ácidos Grasos Saturados", "g/100 g"),
+            V("acidosGrasosMonoinsaturados", "Total Ácidos Grasos Monoinsaturados", "g/100 g"),
+            V("acidosGrasosPoliinsaturados", "Total Ácidos Grasos Poliinsaturados", "g/100 g"),
+            V("acidosGrasosTrans", "Total Ácidos Grasos TRANS", "g/100 g"),
+        ]),
+        };
+
+        var proteina625 = plantillas.Single(x => x.Nombre == "Proteína");
+        plantillas.Insert(plantillas.IndexOf(proteina625) + 1, proteina625 with
+        {
+            Nombre = "Proteína — factor 6,38",
+            Constantes = [C("factorProteina", "Factor de proteína", "", 6.38m)],
+            Esperado = .68m,
+        });
+        return plantillas;
+    }
+
+    private static PlantillaReal Directa(
+        string nombre,
+        string[] codigos,
+        string[] nombres,
+        string unidad,
+        int decimales,
+        TipoVariableFormula tipo = TipoVariableFormula.Decimal,
+        string etiqueta = "Resultado informado por el método",
+        AnalisisNuevo? analisisNuevo = null,
+        TipoOrigenResultado? tipoResultado = null)
+    {
+        const decimal valorPrueba = 12m;
+        var textoPrueba = tipo == TipoVariableFormula.Texto
+            ? "Ausencia"
+            : valorPrueba.ToString(CultureInfo.InvariantCulture);
+        return new PlantillaReal(
+            nombre,
+            codigos,
+            nombres,
+            "resultado",
+            unidad,
+            decimales,
+            [new CampoPlantilla("resultado", etiqueta, unidad, tipo)],
+            [],
+            [],
+            D(("resultado", textoPrueba)),
+            valorPrueba,
+            0m,
+            analisisNuevo,
+            tipoResultado);
+    }
+
+    private static PlantillaReal DirectaMultiple(
+        string nombre,
+        string[] codigos,
+        string[] nombres,
+        CampoPlantilla[] campos)
+    {
+        var valores = campos.ToDictionary(
+            x => x.Nombre,
+            _ => "12",
+            StringComparer.Ordinal);
+        return new PlantillaReal(
+            nombre,
+            codigos,
+            nombres,
+            "resultado",
+            "Según parámetro",
+            2,
+            campos,
+            [],
+            [],
+            valores,
+            0m,
+            0m);
+    }
 
     private static CampoPlantilla V(string nombre, string etiqueta, string unidad) => new(nombre, etiqueta, unidad, TipoVariableFormula.Decimal);
     private static CampoPlantilla T(string nombre, string etiqueta, string unidad) => new(nombre, etiqueta, unidad, TipoVariableFormula.Texto);
     private static ConstantePlantilla C(string nombre, string etiqueta, string unidad, decimal valor) => new(nombre, etiqueta, unidad, valor);
-    private static CalculoPlantilla Z(string nombre, string etiqueta, string unidad, string expresion) => new(nombre, etiqueta, unidad, expresion);
+    private static CalculoPlantilla Z(string nombre, string etiqueta, string unidad, string expresion, bool esResultado = false) => new(nombre, etiqueta, unidad, expresion, esResultado);
+    private static DependenciaPlantilla B(string nombre, string etiqueta, string unidad, string[] codigos, string[] nombres) =>
+        new(nombre, etiqueta, unidad, codigos, nombres);
     private static Dictionary<string, string> D(params (string Nombre, string Valor)[] valores) =>
         valores.ToDictionary(x => x.Nombre, x => x.Valor, StringComparer.Ordinal);
 
@@ -643,7 +866,11 @@ public static class EndpointsFormulas
         formula.UnidadResultado, formula.EscalaResultado, formula.Estado,
         formula.Estado == EstadoFormula.Activa, formula.VigenteDesde, formula.VigenteHasta,
         formula.ValidadaEn, formula.AprobadaEn, formula.AprobadaPorId,
-        formula.EsValorConstante() ? TipoConfiguracionFormula.ValorConstante : TipoConfiguracionFormula.Formula,
+        formula.EsResultadoDirecto()
+            ? TipoConfiguracionFormula.ResultadoDirecto
+            : formula.EsValorConstante()
+                ? TipoConfiguracionFormula.ValorConstante
+                : TipoConfiguracionFormula.Formula,
         formula.EsValorConstante() ? formula.Expresion : null,
         formula.Variables.OrderBy(x => x.Orden)
             .Select(x => new VariableFormulaRespuesta(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)).ToArray(),
@@ -652,7 +879,7 @@ public static class EndpointsFormulas
         formula.Dependencias.OrderBy(x => x.Orden)
             .Select(x => new DependenciaFormulaRespuesta(x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)).ToArray(),
         formula.CalculosDerivados.OrderBy(x => x.Orden)
-            .Select(x => new CalculoDerivadoFormulaRespuesta(x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)).ToArray(),
+            .Select(x => new CalculoDerivadoFormulaRespuesta(x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)).ToArray(),
         formula.CasosPrueba.OrderBy(x => x.Nombre)
             .Select(x => new CasoPruebaFormulaDefinicionRespuesta(
                 x.Id, x.Nombre, JsonSerializer.Deserialize<Dictionary<string, string>>(x.ValoresJson)
@@ -684,17 +911,8 @@ public static class EndpointsFormulas
     private static decimal EvaluarFormula(
         EvaluadorFormulaDecimal evaluador,
         FormulaVersion formula,
-        Dictionary<string, decimal> valores)
-    {
-        var permitidos = NombresEntradaFormula(formula).ToList();
-        foreach (var calculo in formula.CalculosDerivados.OrderBy(x => x.Orden))
-        {
-            var valor = evaluador.Evaluar(calculo.Expresion, valores, 12, permitidos);
-            valores[calculo.Nombre] = valor;
-            permitidos.Add(calculo.Nombre);
-        }
-        return evaluador.Evaluar(formula.Expresion, valores, formula.EscalaResultado, permitidos);
-    }
+        Dictionary<string, decimal> valores) =>
+        EvaluadorFormulaVersion.Evaluar(formula, valores, evaluador);
 
     private static Dictionary<string, decimal> ParsearValoresPrueba(
         IReadOnlyDictionary<string, string> textos,
@@ -782,7 +1000,7 @@ public static class EndpointsFormulas
     public sealed record VariableFormulaRequest(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRequest(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRequest(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
-    public sealed record CalculoDerivadoFormulaRequest(string Nombre, string Etiqueta, string Unidad, string Expresion);
+    public sealed record CalculoDerivadoFormulaRequest(string Nombre, string Etiqueta, string Unidad, string Expresion, bool EsResultado = false);
     public sealed record CasoPruebaFormulaRequest(
         string Nombre,
         IReadOnlyDictionary<string, string> Valores,
@@ -794,11 +1012,23 @@ public static class EndpointsFormulas
     public sealed record CargaFormatosRespuesta(IReadOnlyList<string> Creadas, IReadOnlyList<string> Omitidas, IReadOnlyList<string> Faltantes);
     private sealed record CampoPlantilla(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     private sealed record ConstantePlantilla(string Nombre, string Etiqueta, string Unidad, decimal Valor);
-    private sealed record CalculoPlantilla(string Nombre, string Etiqueta, string Unidad, string Expresion);
+    private sealed record CalculoPlantilla(string Nombre, string Etiqueta, string Unidad, string Expresion, bool EsResultado = false);
+    private sealed record DependenciaPlantilla(string Nombre, string Etiqueta, string Unidad, string[] Codigos, string[] Nombres);
+    private sealed record AnalisisNuevo(
+        string Codigo,
+        string Nombre,
+        TipoAnalisis Tipo,
+        string MetodoNorma,
+        string Unidad,
+        string Referencia,
+        TipoOrigenResultado TipoResultado);
     private sealed record PlantillaReal(string Nombre, string[] Codigos, string[] Nombres, string Expresion,
         string Unidad, int Decimales, CampoPlantilla[] Variables, ConstantePlantilla[] Constantes,
         CalculoPlantilla[] CalculosDerivados,
-        Dictionary<string, string> Valores, decimal Esperado, decimal Tolerancia);
+        Dictionary<string, string> Valores, decimal Esperado, decimal Tolerancia,
+        AnalisisNuevo? AnalisisNuevo = null,
+        TipoOrigenResultado? TipoResultado = null,
+        DependenciaPlantilla[]? Dependencias = null);
     public sealed record FormulaRespuesta(
         Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string Expresion, string UnidadResultado,
         int EscalaResultado, EstadoFormula Estado, bool Activa, DateTime? VigenteDesde,
@@ -812,7 +1042,7 @@ public static class EndpointsFormulas
     public sealed record VariableFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRespuesta(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
-    public sealed record CalculoDerivadoFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, string Expresion);
+    public sealed record CalculoDerivadoFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, string Expresion, bool EsResultado);
     public sealed record CasoPruebaFormulaDefinicionRespuesta(
         Guid Id, string Nombre, IReadOnlyDictionary<string, string> Valores, string ResultadoEsperado, string Tolerancia);
     public sealed record PruebaFormulaRespuesta(Guid FormulaVersionId, string Resultado, string Unidad, int Escala);

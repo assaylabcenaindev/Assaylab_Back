@@ -1,12 +1,15 @@
+using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Formulas;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Resultados;
+using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace AssayLab.Api.OrdenesTrabajo;
 
@@ -43,6 +46,12 @@ public static class EndpointsOrdenesTrabajo
             .Produces(404)
             .Produces(409);
 
+        grupo.MapPost("/{id:guid}/dejar", Dejar)
+            .RequireAuthorization("OT_TOMAR")
+            .WithName("DejarOrdenTrabajo")
+            .WithSummary("Retira la orden de la bandeja personal solo si el analista no conserva análisis asignados.")
+            .Produces(204).Produces(401).Produces(403).Produces(404).ProducesProblem(409);
+
         app.MapPost("/api/v1/ot/{id:guid}/enviar-a-informe", EnviarAInforme)
             .RequireAuthorization(Permisos.OtCerrar)
             .WithTags("Órdenes de trabajo")
@@ -71,6 +80,22 @@ public static class EndpointsOrdenesTrabajo
             .Produces<OrdenTrabajoRespuesta>()
             .ProducesValidationProblem(422)
             .Produces(401).Produces(403).Produces(404).ProducesProblem(409);
+
+        app.MapPost("/api/v1/ot/{id:guid}/analisis/{otAnalisisId:guid}/tomar", TomarAnalisis)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Órdenes de trabajo")
+            .WithName("TomarAnalisisOrdenTrabajo")
+            .WithSummary("Reserva exclusivamente un análisis para el analista actual.")
+            .Produces<OrdenTrabajoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409).ProducesProblem(412);
+
+        app.MapPost("/api/v1/ot/{id:guid}/analisis/{otAnalisisId:guid}/liberar", LiberarAnalisis)
+            .RequireAuthorization(Permisos.ResultadoRegistrar)
+            .WithTags("Órdenes de trabajo")
+            .WithName("LiberarAnalisisOrdenTrabajo")
+            .WithSummary("Libera un análisis en curso para que pueda tomarlo otro analista.")
+            .Produces<OrdenTrabajoRespuesta>()
+            .Produces(401).Produces(403).Produces(404).ProducesProblem(409).ProducesProblem(412);
         return app;
     }
 
@@ -116,8 +141,8 @@ public static class EndpointsOrdenesTrabajo
         if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
         var orden = await db.OrdenesTrabajo.Include(x => x.Asignaciones).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (orden is null) return Results.NotFound();
-        if (orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme)
-            return Results.Conflict(new { title = "La orden ya fue enviada a informe y no se puede tomar." });
+        if (orden.Estado is EstadoOrdenTrabajo.Completada or EstadoOrdenTrabajo.EnviadaAInforme)
+            return Results.Conflict(new { title = "La orden ya fue completada y no se puede tomar." });
 
         var existente = orden.Asignaciones.SingleOrDefault(x => x.UsuarioId == usuarioId);
         if (existente is not null)
@@ -147,6 +172,58 @@ public static class EndpointsOrdenesTrabajo
         return Results.Created($"/api/v1/ot/{id}", await MapearAsignacionAsync(asignacion, db, ct));
     }
 
+    private static async Task<IResult> Dejar(
+        Guid id,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        try
+        {
+            await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var orden = await db.OrdenesTrabajo
+                .Include(x => x.Asignaciones)
+                .Include(x => x.Analisis)
+                .SingleOrDefaultAsync(x => x.Id == id, ct);
+            if (orden is null) return Results.NotFound();
+            var asignacion = orden.DejarAnalista(usuarioId);
+            if (asignacion is null) return Results.NoContent();
+
+            db.AsignacionesOrdenTrabajo.Remove(asignacion);
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "OrdenTrabajo", id.ToString(), "ORDEN_TRABAJO_DEJADA", "OK",
+                AntesJson: JsonSerializer.Serialize(new { usuarioId, asignacionId = asignacion.Id })));
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: ex.Message,
+                extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_ASIGNADOS" });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ConflictoSalidaConcurrente();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException postgres
+            && postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            return ConflictoSalidaConcurrente();
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            return ConflictoSalidaConcurrente();
+        }
+    }
+
+    private static IResult ConflictoSalidaConcurrente() => Results.Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "La asignación cambió mientras intentabas dejar la orden. Actualiza la orden y vuelve a intentarlo.",
+        extensions: new Dictionary<string, object?> { ["codigo"] = "ASIGNACION_CAMBIO" });
+
     private static async Task<IResult> Obtener(Guid id, AssayLabDbContext db, CancellationToken ct)
     {
         var orden = await db.OrdenesTrabajo.AsNoTracking()
@@ -163,6 +240,7 @@ public static class EndpointsOrdenesTrabajo
         SeleccionarVarianteRequest? solicitud,
         ClaimsPrincipal principal,
         AssayLabDbContext db,
+        IAuditoria auditoria,
         CancellationToken ct)
     {
         if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
@@ -180,9 +258,13 @@ public static class EndpointsOrdenesTrabajo
         if (!orden.Asignaciones.Any(x => x.UsuarioId == usuarioId)) return Results.Forbid();
         var detalle = orden.Analisis.SingleOrDefault(x => x.Id == otAnalisisId);
         if (detalle is null) return Results.NotFound();
-        if (detalle.Estado != EstadoOrdenTrabajoAnalisis.Pendiente
-            || detalle.Resultado.Estado != EstadoResultadoAnalisis.Pendiente)
-            return Results.Conflict(new { title = "La variante solo puede elegirse antes de iniciar el análisis." });
+        if (detalle.AnalistaAsignadoId != usuarioId)
+            return ConflictoAsignacion(detalle.AnalistaAsignadoId is null
+                ? "Toma este análisis antes de seleccionar su variante."
+                : "Otro analista está trabajando en este análisis.");
+        if (detalle.Estado == EstadoOrdenTrabajoAnalisis.Completado
+            || detalle.Resultado.Estado == EstadoResultadoAnalisis.Completado)
+            return Results.Conflict(new { title = "La variante solo puede elegirse antes de completar el análisis." });
 
         var formula = await db.FormulasVersion.AsNoTracking()
             .Include(x => x.Variables)
@@ -198,6 +280,7 @@ public static class EndpointsOrdenesTrabajo
 
         try
         {
+            var versionAnterior = detalle.Resultado.FormulaVersionId;
             if (formula.EsValorConstante())
             {
                 detalle.Resultado.ConfigurarValorConstante(
@@ -205,10 +288,7 @@ public static class EndpointsOrdenesTrabajo
             }
             else
             {
-                detalle.Resultado.ConfigurarFormula(
-                    formula.Id,
-                    formula.UnidadResultado,
-                    formula.Variables.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
+                var definiciones = formula.Variables.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
                         x.Nombre,
                         x.Etiqueta,
                         x.Unidad,
@@ -218,14 +298,141 @@ public static class EndpointsOrdenesTrabajo
                             TipoVariableFormula.Entero => TipoCampoResultado.Entero,
                             _ => TipoCampoResultado.Texto,
                         },
-                        x.Orden)));
+                        x.Orden))
+                    .Concat(formula.Dependencias.OrderBy(x => x.Orden).Select(x => new DefinicionCampoResultado(
+                        x.Nombre, $"Dependencia: {x.Etiqueta}", x.Unidad, TipoCampoResultado.Decimal,
+                        formula.Variables.Count + x.Orden))).ToArray();
+                if (versionAnterior is Guid anterior && anterior != formula.Id)
+                    detalle.Resultado.ActualizarFormulaPendiente(
+                        formula.Id, formula.UnidadResultado, definiciones);
+                else
+                    detalle.Resultado.ConfigurarFormula(
+                        formula.Id, formula.UnidadResultado, definiciones);
             }
+            if (versionAnterior != formula.Id)
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "OrdenTrabajoAnalisis", detalle.Id.ToString(), "FORMULA_OT_SELECCIONADA", "OK",
+                    AntesJson: JsonSerializer.Serialize(new { formulaVersionId = versionAnterior }),
+                    DespuesJson: JsonSerializer.Serialize(new { formulaVersionId = formula.Id, usuarioId })));
             await db.SaveChangesAsync(ct);
             return Results.Ok(await MapearDetalleAsync(orden, db, ct));
         }
         catch (InvalidOperationException ex)
         {
             return Results.Conflict(new { title = ex.Message });
+        }
+    }
+
+    private static async Task<IResult> TomarAnalisis(
+        Guid id,
+        Guid otAnalisisId,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        TimeProvider reloj,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var orden = await CargarOrdenEditableAsync(id, db, ct);
+        if (orden is null) return Results.NotFound();
+        if (!orden.Asignaciones.Any(x => x.UsuarioId == usuarioId))
+            return ConflictoAsignacion("Primero toma la orden de trabajo para incorporarla a tu bandeja.");
+        if (orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme)
+            return ConflictoAsignacion("La orden ya fue enviada a informe.");
+        var detalle = orden.Analisis.SingleOrDefault(x => x.Id == otAnalisisId);
+        if (detalle is null) return Results.NotFound();
+
+        try
+        {
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            var cambio = detalle.Tomar(usuarioId, ahora);
+            if (cambio)
+            {
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "OrdenTrabajoAnalisis",
+                    detalle.Id.ToString(),
+                    "ANALISIS_OT_TOMADO",
+                    "OK",
+                    DespuesJson: JsonSerializer.Serialize(new { ordenTrabajoId = orden.Id, usuarioId, tomadoEn = ahora })));
+                await db.SaveChangesAsync(ct);
+            }
+            await transaccion.CommitAsync(ct);
+            return Results.Ok(await MapearDetalleAsync(orden, db, ct));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ConflictoAsignacion(ex.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaccion.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var actual = await CargarOrdenEditableAsync(id, db, ct);
+            if (actual is null) return Results.NotFound();
+            var detalleActual = actual.Analisis.SingleOrDefault(x => x.Id == otAnalisisId);
+            if (detalleActual is null) return Results.NotFound();
+            if (detalleActual.AnalistaAsignadoId == usuarioId)
+                return Results.Ok(await MapearDetalleAsync(actual, db, ct));
+            return Results.Problem(
+                statusCode: StatusCodes.Status412PreconditionFailed,
+                title: "Otro analista tomó este análisis antes que tú.",
+                extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_OCUPADO" });
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException postgres
+            && postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status412PreconditionFailed,
+                title: "La asignación cambió mientras tomabas el análisis. Actualiza la orden antes de continuar.",
+                extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_ASIGNACION_CAMBIO" });
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status412PreconditionFailed,
+                title: "La asignación cambió mientras tomabas el análisis. Actualiza la orden antes de continuar.",
+                extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_ASIGNACION_CAMBIO" });
+        }
+    }
+
+    private static async Task<IResult> LiberarAnalisis(
+        Guid id,
+        Guid otAnalisisId,
+        ClaimsPrincipal principal,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var orden = await CargarOrdenEditableAsync(id, db, ct);
+        if (orden is null) return Results.NotFound();
+        var detalle = orden.Analisis.SingleOrDefault(x => x.Id == otAnalisisId);
+        if (detalle is null) return Results.NotFound();
+
+        try
+        {
+            var cambio = detalle.Liberar(usuarioId);
+            if (cambio)
+            {
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "OrdenTrabajoAnalisis",
+                    detalle.Id.ToString(),
+                    "ANALISIS_OT_LIBERADO",
+                    "OK",
+                    AntesJson: JsonSerializer.Serialize(new { ordenTrabajoId = orden.Id, usuarioId })));
+                await db.SaveChangesAsync(ct);
+            }
+            return Results.Ok(await MapearDetalleAsync(orden, db, ct));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ConflictoAsignacion(ex.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status412PreconditionFailed,
+                title: "La asignación del análisis cambió. Actualiza la orden antes de continuar.",
+                extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_ASIGNACION_CAMBIO" });
         }
     }
 
@@ -251,6 +458,8 @@ public static class EndpointsOrdenesTrabajo
         {
             var ahora = reloj.GetUtcNow().UtcDateTime;
             orden.EnviarAInforme(usuarioId, ahora);
+            var solicitud = await db.Solicitudes.SingleAsync(x => x.Id == orden.SolicitudId, ct);
+            solicitud.EnviarAInforme();
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "OrdenTrabajo",
                 orden.Id.ToString(),
@@ -291,7 +500,11 @@ public static class EndpointsOrdenesTrabajo
         AssayLabDbContext db,
         CancellationToken ct)
     {
-        var nombres = await ObtenerNombresAnalistasAsync(orden.Asignaciones.Select(x => x.UsuarioId), db, ct);
+        var usuariosAnalistas = orden.Asignaciones.Select(x => x.UsuarioId)
+            .Concat(orden.Analisis.Where(x => x.AnalistaAsignadoId is not null).Select(x => x.AnalistaAsignadoId!.Value))
+            .Distinct().ToArray();
+        var nombres = await ObtenerNombresAnalistasAsync(usuariosAnalistas, db, ct);
+        var roles = await ObtenerRolesAnalistasAsync(usuariosAnalistas, db, ct);
         var tiposCaptura = await db.Analisis.AsNoTracking()
             .Where(x => orden.Analisis.Select(a => a.AnalisisId).Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.TieneFormula, ct);
@@ -300,6 +513,9 @@ public static class EndpointsOrdenesTrabajo
             .Select(x => x.Resultado.FormulaVersionId!.Value)
             .ToArray();
         var idsAnalisis = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
+        var secciones = await db.SolicitudesAnalisis.AsNoTracking()
+            .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null)
+            .ToDictionaryAsync(x => new { x.MuestraId, x.AnalisisId }, x => x.Seccion, ct);
         var formulasDisponibles = await db.FormulasVersion.AsNoTracking()
             .Include(x => x.Variables)
             .Include(x => x.Constantes)
@@ -309,9 +525,9 @@ public static class EndpointsOrdenesTrabajo
             .Where(x => idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
             .OrderBy(x => x.NumeroVersion)
             .ToListAsync(ct);
-        var versionesFormula = formulasDisponibles
+        var versionesFormula = await db.FormulasVersion.AsNoTracking()
             .Where(x => formulasCongeladas.Contains(x.Id))
-            .ToDictionary(x => x.Id, x => x.NumeroVersion);
+            .ToDictionaryAsync(x => x.Id, x => x.NumeroVersion, ct);
         var variantesPorAnalisis = formulasDisponibles
             .GroupBy(x => x.AnalisisId)
             .ToDictionary(
@@ -320,10 +536,14 @@ public static class EndpointsOrdenesTrabajo
                     new VarianteFormulaRespuesta(
                         formula.Id,
                         formula.NumeroVersion,
-                        formula.EsValorConstante() ? "valorConstante" : "formula",
-                        formula.EsValorConstante()
-                            ? $"Valor fijo: {formula.Expresion} {formula.UnidadResultado}".Trim()
-                            : $"Fórmula V{formula.NumeroVersion}",
+                        formula.EsResultadoDirecto()
+                            ? "resultadoDirecto"
+                            : formula.EsValorConstante() ? "valorConstante" : "formula",
+                        formula.EsResultadoDirecto()
+                            ? $"Resultado directo · {formula.UnidadResultado}"
+                            : formula.EsValorConstante()
+                                ? $"Constante histórica: {formula.Expresion} {formula.UnidadResultado}".Trim()
+                                : $"Fórmula V{formula.NumeroVersion}",
                         formula.UnidadResultado)).ToArray());
         return new OrdenTrabajoRespuesta(
             orden.Id,
@@ -338,7 +558,7 @@ public static class EndpointsOrdenesTrabajo
             orden.EnviadaAInformeEn,
             CalcularAvance(orden),
             orden.Asignaciones.OrderBy(x => x.CreadoEn)
-                .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn))
+                .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn, roles.GetValueOrDefault(x.UsuarioId)))
                 .ToArray(),
             orden.Analisis.OrderBy(x => x.MuestraNombre).ThenBy(x => x.CodigoAnalisis)
                 .Select(x =>
@@ -358,7 +578,12 @@ public static class EndpointsOrdenesTrabajo
                         variantesPorAnalisis.GetValueOrDefault(x.AnalisisId, []),
                         valor,
                         x.Resultado.UnidadResultado ?? x.Unidad,
-                        x.Resultado.EditadoEn);
+                        x.Resultado.EditadoEn,
+                        secciones.GetValueOrDefault(new { MuestraId = (Guid?)x.MuestraId, x.AnalisisId }),
+                        x.AnalistaAsignadoId,
+                        x.AnalistaAsignadoId is Guid analistaId ? nombres.GetValueOrDefault(analistaId, "Analista") : null,
+                        x.AnalistaAsignadoEn,
+                        x.AnalistaAsignadoId is Guid rolUsuarioId ? roles.GetValueOrDefault(rolUsuarioId) : null);
                 })
                 .ToArray());
     }
@@ -371,8 +596,9 @@ public static class EndpointsOrdenesTrabajo
         AssayLabDbContext db,
         CancellationToken ct)
     {
-        var nombres = await ObtenerNombresAnalistasAsync(
-            ordenes.SelectMany(x => x.Asignaciones).Select(x => x.UsuarioId), db, ct);
+        var usuariosAnalistas = ordenes.SelectMany(x => x.Asignaciones).Select(x => x.UsuarioId).Distinct().ToArray();
+        var nombres = await ObtenerNombresAnalistasAsync(usuariosAnalistas, db, ct);
+        var roles = await ObtenerRolesAnalistasAsync(usuariosAnalistas, db, ct);
         return ordenes.Select(orden => new OrdenTrabajoBandejaRespuesta(
             orden.Id,
             orden.NumeroOrden,
@@ -384,7 +610,7 @@ public static class EndpointsOrdenesTrabajo
             orden.Analisis.Count(x => x.Estado == EstadoOrdenTrabajoAnalisis.Completado),
             orden.Analisis.Select(x => x.MuestraNombre).Distinct().Order().ToArray(),
             orden.Asignaciones.OrderBy(x => x.CreadoEn)
-                .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn))
+                .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn, roles.GetValueOrDefault(x.UsuarioId)))
                 .ToArray())).ToArray();
     }
 
@@ -397,6 +623,28 @@ public static class EndpointsOrdenesTrabajo
         return unicos.Length == 0
             ? []
             : await db.Users.AsNoTracking().Where(x => unicos.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Nombre, ct);
+    }
+
+    private static async Task<Dictionary<Guid, string>> ObtenerRolesAnalistasAsync(
+        IEnumerable<Guid> ids,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        var unicos = ids.Distinct().ToArray();
+        if (unicos.Length == 0) return [];
+
+        var asignaciones = await (
+            from usuarioRol in db.UserRoles.AsNoTracking()
+            join rol in db.Roles.AsNoTracking() on usuarioRol.RoleId equals rol.Id
+            where unicos.Contains(usuarioRol.UserId)
+            select new { usuarioRol.UserId, rol.Name }).ToListAsync(ct);
+
+        return asignaciones.GroupBy(x => x.UserId).ToDictionary(
+            grupo => grupo.Key,
+            grupo => string.Join(", ", grupo.Where(x => x.Name is not null)
+                .Select(x => Permisos.InformacionRoles.TryGetValue(x.Name!, out var informacion)
+                    ? informacion.Nombre : x.Name!)
+                .Distinct().OrderBy(x => x)));
     }
 
     private static int CalcularAvance(OrdenTrabajo orden)
@@ -416,6 +664,17 @@ public static class EndpointsOrdenesTrabajo
         return new AsignacionOrdenTrabajoRespuesta(asignacion.Id, asignacion.OrdenTrabajoId, asignacion.UsuarioId, nombre, asignacion.CreadoEn);
     }
 
+    private static Task<OrdenTrabajo?> CargarOrdenEditableAsync(Guid id, AssayLabDbContext db, CancellationToken ct) =>
+        db.OrdenesTrabajo
+            .Include(x => x.Analisis).ThenInclude(x => x.Resultado).ThenInclude(x => x.Campos)
+            .Include(x => x.Asignaciones)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    private static IResult ConflictoAsignacion(string mensaje) => Results.Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: mensaje,
+        extensions: new Dictionary<string, object?> { ["codigo"] = "ANALISIS_NO_DISPONIBLE" });
+
     private static bool ObtenerUsuarioId(ClaimsPrincipal principal, out Guid usuarioId) => Guid.TryParse(
         principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out usuarioId);
 
@@ -431,14 +690,16 @@ public static class EndpointsOrdenesTrabajo
         string DescripcionAnalisis, string? MetodoNorma, string? Unidad, string Estado,
         string TipoCaptura, Guid? FormulaVersionId, int? FormulaVersion,
         IReadOnlyList<VarianteFormulaRespuesta> VariantesFormula, string? ValorResultado,
-        string? UnidadResultado, DateTime? ResultadoRegistradoEn);
+        string? UnidadResultado, DateTime? ResultadoRegistradoEn, string? Seccion = null,
+        Guid? AnalistaAsignadoId = null, string? AnalistaAsignadoNombre = null,
+        DateTime? AnalistaAsignadoEn = null, string? AnalistaAsignadoRol = null);
 
     public sealed record VarianteFormulaRespuesta(
         Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado);
 
     public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId);
 
-    public sealed record AnalistaAsignadoRespuesta(Guid UsuarioId, string Nombre, DateTime TomadaEn);
+    public sealed record AnalistaAsignadoRespuesta(Guid UsuarioId, string Nombre, DateTime TomadaEn, string? Rol = null);
 
     public sealed record OrdenTrabajoBandejaRespuesta(
         Guid Id, string NumeroOrden, string Estado, string Prioridad, DateTime CreadaEn,

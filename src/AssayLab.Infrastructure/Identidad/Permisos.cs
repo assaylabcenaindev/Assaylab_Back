@@ -11,6 +11,7 @@ public static class Permisos
     public const string SolicitudRegistrar = "SOLICITUD_REGISTRAR";
     public const string SolicitudEditar = "SOLICITUD_EDITAR";
     public const string SolicitudConsultar = "SOLICITUD_CONSULTAR";
+    public const string MuestraTrazabilidadEditar = "MUESTRA_TRAZABILIDAD_EDITAR";
     public const string CotizacionEmitir = "COTIZACION_EMITIR";
     public const string CotizacionReenviar = "COTIZACION_REENVIAR";
     public const string ProcesosConsultar = "PROCESOS_CONSULTAR";
@@ -30,7 +31,7 @@ public static class Permisos
     public static readonly string[] Todos =
     [
         GestionarUsuarios, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
-        PlantillasGestionar, DocumentosReferenciaGestionar, SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar,
+        PlantillasGestionar, DocumentosReferenciaGestionar, SolicitudRegistrar, SolicitudEditar, MuestraTrazabilidadEditar, CotizacionEmitir, CorreosReintentar,
         CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, "OT_TOMAR",
         ResultadoRegistrar, ResultadoCorregir, OtCerrar, InformeRevisar,
         InformeAutorizar, InformeFirmar, VistaPreviaEnviar, ConsultarAuditoria,
@@ -41,8 +42,8 @@ public static class Permisos
     {
         ["ADMIN"] = Todos.Except([InformeAutorizar, InformeFirmar], StringComparer.Ordinal).ToArray(),
         ["DIRECCION_TECNICA"] = Todos,
-        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, CotizacionEmitir, CorreosReintentar, CotizacionReenviar, ProcesosConsultar, PagoRegistrar, VistaPreviaEnviar, "NOTIFICACIONES_VER"],
-        ["ANALISTA"] = [OtBandeja, "OT_TOMAR", ResultadoRegistrar, ResultadoCorregir, OtCerrar, "NOTIFICACIONES_VER"],
+        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, MuestraTrazabilidadEditar, CotizacionEmitir, CorreosReintentar, CotizacionReenviar, ProcesosConsultar, PagoRegistrar, VistaPreviaEnviar, "NOTIFICACIONES_VER"],
+        ["ANALISTA"] = [MuestraTrazabilidadEditar, OtBandeja, "OT_TOMAR", ResultadoRegistrar, OtCerrar, "NOTIFICACIONES_VER"],
         ["AUDITOR"] = [ConsultarAuditoria, ProcesosConsultar],
         ["CLIENTE"] = [PortalPropio],
     };
@@ -63,13 +64,13 @@ public static class Permisos
             ["SECRETARIA"] = new(
                 "Secretaría",
                 "Opera el flujo comercial y de atención al cliente sin intervenir en resultados técnicos.",
-                ["Crear y corregir solicitudes", "Preparar, emitir y reenviar cotizaciones", "Registrar pagos y consultar procesos", "Enviar vistas previas autorizadas para revisión"],
+                ["Crear y corregir solicitudes", "Registrar la recepción física y trazabilidad de las muestras", "Preparar, emitir y reenviar cotizaciones", "Registrar pagos y consultar procesos", "Enviar vistas previas autorizadas para revisión"],
                 ["No administra usuarios, catálogo, precios ni fórmulas", "No registra resultados ni firma, sella o autoriza informes", "No consulta la auditoría general"]),
             ["ANALISTA"] = new(
                 "Analista",
                 "Ejecuta el trabajo de laboratorio asignado y registra resultados con trazabilidad.",
-                ["Consultar y tomar órdenes de trabajo", "Registrar y corregir resultados con motivo", "Completar análisis y cerrar técnicamente la orden", "Ver notificaciones relacionadas con sus órdenes"],
-                ["No ve precios ni administra cotizaciones", "No administra usuarios o fórmulas", "No firma, sella, autoriza informes ni consulta auditoría general"]),
+                ["Consultar y tomar órdenes de trabajo", "Completar la trazabilidad técnica de las muestras", "Registrar resultados y consultar los análisis completados", "Corregir con motivo los resultados que completó personalmente", "Completar análisis y cerrar técnicamente la orden", "Ver notificaciones relacionadas con sus órdenes"],
+                ["No corrige los resultados completados por otros analistas; esa acción corresponde a Administración o Dirección Técnica", "No ve precios ni administra cotizaciones", "No administra usuarios o fórmulas", "No firma, sella, autoriza informes ni consulta auditoría general"]),
             ["AUDITOR"] = new(
                 "Auditor",
                 "Perfil independiente de solo lectura para supervisar procesos y trazabilidad.",

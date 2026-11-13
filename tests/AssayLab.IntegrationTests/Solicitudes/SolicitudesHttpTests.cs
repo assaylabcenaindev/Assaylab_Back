@@ -48,6 +48,35 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
     }
 
     [Fact]
+    public async Task Solicitud_BorradorSeListaSeparadoYAdmiteEliminacionConVersion()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "solicitud-eliminar", "SECRETARIA");
+        await AutenticarAsync(cliente, usuario.Email!);
+        var identificacion = $"09{Random.Shared.Next(10000000, 99999999)}";
+        var crear = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new { identificacion, razonSocial = "Borrador eliminable" },
+            muestras = Array.Empty<object>(),
+            analisisIds = Array.Empty<Guid>(),
+        });
+        var creada = (await crear.Content.ReadFromJsonAsync<JsonSolicitudCompleta>())!;
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+
+        var borradores = await cliente.GetFromJsonAsync<PaginaSolicitudes>($"/api/v1/solicitudes?pagina=1&tamano=20&filtro={identificacion}&grupoEstado=borradores");
+        var seguimiento = await cliente.GetFromJsonAsync<PaginaSolicitudes>($"/api/v1/solicitudes?pagina=1&tamano=20&filtro={identificacion}&grupoEstado=seguimiento");
+        Assert.Single(borradores!.Items);
+        Assert.Empty(seguimiento!.Items);
+
+        var eliminar = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/solicitudes/{creada.Id}");
+        eliminar.Headers.TryAddWithoutValidation("If-Match", $"\"{creada.Version}\"");
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.SendAsync(eliminar)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/api/v1/solicitudes/{creada.Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Solicitudes_ExigenPermisoExplicito()
     {
         await PrepararBaseAsync();
@@ -294,6 +323,54 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
         var secuencias = creadas.Select(x => int.Parse(x!.NumeroOrden.Split('-')[1])).Order().ToArray();
         Assert.Equal(50, secuencias.Distinct().Count());
         Assert.Equal(Enumerable.Range(secuencias[0], 50), secuencias);
+    }
+
+    [Fact]
+    public async Task Solicitud_PersisteYDevuelveAnalisisSeparadosPorMuestra()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var cliente = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "solicitud-por-muestra", "SECRETARIA");
+        await AutenticarAsync(cliente, usuario.Email!);
+        Guid casoEstudioId;
+        Guid humedad;
+        Guid grasa;
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var relaciones = await db.CasoEstudioAnalisis.AsNoTracking()
+                .Where(x => x.Analisis.Activo
+                    && db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId && f.Estado == EstadoFormula.Activa))
+                .ToListAsync();
+            var grupo = relaciones.GroupBy(x => x.CasoEstudioId).First(x => x.Select(y => y.AnalisisId).Distinct().Count() >= 2);
+            casoEstudioId = grupo.Key;
+            (humedad, grasa) = (grupo.ElementAt(0).AnalisisId, grupo.ElementAt(1).AnalisisId);
+        }
+
+        var respuesta = await cliente.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new { identificacion = $"09{Random.Shared.Next(10000000, 99999999)}", razonSocial = "Cliente por muestra" },
+            casoEstudioId,
+            muestras = new object[]
+            {
+                new { nombre = "Panela", analisisIds = new[] { humedad, grasa } },
+                new { nombre = "Agua", analisisIds = new[] { humedad } },
+            },
+            analisisIds = new[] { humedad, grasa },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var creada = JsonNode.Parse(await respuesta.Content.ReadAsStringAsync())!;
+        Assert.Equal(2, creada["muestras"]![0]!["analisisIds"]!.AsArray().Count);
+        Assert.Single(creada["muestras"]![1]!["analisisIds"]!.AsArray());
+        using var verificacion = fabrica.Services.CreateScope();
+        var dbVerificacion = verificacion.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+        var solicitudId = Guid.Parse(creada["id"]!.GetValue<string>());
+        var asignaciones = await dbVerificacion.SolicitudesAnalisis.AsNoTracking()
+            .Where(x => x.SolicitudId == solicitudId).ToListAsync();
+        Assert.Equal(3, asignaciones.Count);
+        Assert.All(asignaciones, x => Assert.NotNull(x.MuestraId));
     }
 
     private async Task PrepararBaseAsync() { await using var db = fixture.CrearContexto(); await db.Database.MigrateAsync(); }

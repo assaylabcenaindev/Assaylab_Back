@@ -80,6 +80,7 @@ public static class EndpointsCotizaciones
     {
         var solicitud = await db.Solicitudes
             .Include(x => x.Cliente)
+            .Include(x => x.Muestras)
             .Include(x => x.AnalisisSolicitados)
             .FirstOrDefaultAsync(x => x.Id == id, ct);
         if (solicitud is null) return Results.NotFound();
@@ -92,7 +93,15 @@ public static class EndpointsCotizaciones
         if (ids.Length == 0)
             return Results.UnprocessableEntity(new { title = "La solicitud no contiene análisis para cotizar." });
 
-        var lineas = await CrearLineasConPrecioVigente(ids.Select(x => new LineaRequest(x, 1m)).ToArray(), [], db, ct);
+        var lineasSolicitadas = ids.Select(analisisId =>
+        {
+            var relaciones = solicitud.AnalisisSolicitados.Where(x => x.AnalisisId == analisisId).ToArray();
+            var cantidad = relaciones.Any(x => x.MuestraId is null)
+                ? solicitud.Muestras.Count
+                : relaciones.Where(x => x.MuestraId.HasValue).Select(x => x.MuestraId).Distinct().Count();
+            return new LineaRequest(analisisId, Math.Max(1, cantidad));
+        }).ToArray();
+        var lineas = await CrearLineasConPrecioVigente(lineasSolicitadas, [], db, ct);
         if (lineas.Error is not null) return lineas.Error;
 
         request ??= new CrearCotizacionRequest();

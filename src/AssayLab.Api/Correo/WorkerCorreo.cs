@@ -1,3 +1,5 @@
+using AssayLab.Api.Persistencia;
+
 namespace AssayLab.Api.Correo;
 
 public sealed class WorkerCorreo(
@@ -13,8 +15,11 @@ public sealed class WorkerCorreo(
         {
             try
             {
-                using var alcance = alcances.CreateScope();
-                await alcance.ServiceProvider.GetRequiredService<ProcesadorCorreo>().ProcesarLoteAsync(stoppingToken);
+                await ReintentoPostgreSql.EjecutarAsync(async () =>
+                {
+                    using var alcance = alcances.CreateScope();
+                    await alcance.ServiceProvider.GetRequiredService<ProcesadorCorreo>().ProcesarLoteAsync(stoppingToken);
+                });
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

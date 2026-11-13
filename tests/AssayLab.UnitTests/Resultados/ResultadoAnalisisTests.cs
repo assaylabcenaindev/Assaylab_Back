@@ -7,6 +7,33 @@ namespace AssayLab.UnitTests.Resultados;
 public sealed class ResultadoAnalisisTests
 {
     [Fact]
+    public void ActualizarFormulaPendiente_ConservaCamposComunesYProtegeMedicionesDescartadas()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var anterior = Guid.NewGuid();
+        var actual = Guid.NewGuid();
+        resultado.ConfigurarFormula(anterior, "%", [
+            new("peso", "Peso", "g", TipoCampoResultado.Decimal, 0),
+            new("grasa", "Grasa manual", "%", TipoCampoResultado.Decimal, 1),
+        ]);
+        resultado.Guardar(new Dictionary<string, string?> { ["peso"] = "1.5090" }, null,
+            Guid.NewGuid(), DateTime.UtcNow);
+
+        resultado.ActualizarFormulaPendiente(actual, "%", [
+            new("peso", "Peso de muestra", "g", TipoCampoResultado.Decimal, 0),
+            new("humedad", "Dependencia: Humedad", "%", TipoCampoResultado.Decimal, 1),
+        ]);
+
+        Assert.Equal(actual, resultado.FormulaVersionId);
+        Assert.Equal(["peso", "humedad"], resultado.Campos.OrderBy(x => x.Orden).Select(x => x.Clave));
+        Assert.Equal("Peso de muestra", Assert.Single(resultado.Campos, x => x.Clave == "peso").Etiqueta);
+        Assert.Equal("1.5090", Assert.Single(resultado.Campos, x => x.Clave == "peso").Valor);
+        Assert.Throws<InvalidOperationException>(() => resultado.ActualizarFormulaPendiente(anterior, "%", [
+            new("grasa", "Grasa", "%", TipoCampoResultado.Decimal, 0),
+        ]));
+    }
+
+    [Fact]
     public void GuardarFormula_CongelaDefinicionYConservaDecimalesComoTexto()
     {
         var formulaId = Guid.NewGuid();
@@ -49,6 +76,46 @@ public sealed class ResultadoAnalisisTests
     }
 
     [Fact]
+    public void CompletarFibraCero_ConservaDependenciaPendienteSinInventarValor()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var usuarioId = Guid.NewGuid();
+        resultado.ConfigurarFormula(Guid.NewGuid(), "%", [
+            new("pesoMuestraSeca", "Peso de muestra seca", "g", TipoCampoResultado.Decimal, 0),
+            new("pesoPapelResiduo", "Papel con residuo", "g", TipoCampoResultado.Decimal, 1),
+            new("pesoPapelCeniza", "Papel con ceniza", "g", TipoCampoResultado.Decimal, 2),
+            new("grasa1", "Grasa replica 1", "%", TipoCampoResultado.Decimal, 3),
+        ]);
+        resultado.Guardar(new Dictionary<string, string?>
+        {
+            ["pesoMuestraSeca"] = "1.5090",
+            ["pesoPapelResiduo"] = "1.2958",
+            ["pesoPapelCeniza"] = "1.2958",
+        }, "0.00", usuarioId, DateTime.UtcNow);
+
+        Assert.Throws<InvalidOperationException>(() => resultado.Completar(usuarioId, DateTime.UtcNow));
+        resultado.Completar(usuarioId, DateTime.UtcNow, new HashSet<string>(["grasa1"]));
+
+        Assert.Equal(EstadoResultadoAnalisis.Completado, resultado.Estado);
+        Assert.Null(Assert.Single(resultado.Campos, x => x.Clave == "grasa1").Valor);
+    }
+
+    [Fact]
+    public void CompletarFormula_NoPermiteOmitirDependenciaConResultadoNoNulo()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        var usuarioId = Guid.NewGuid();
+        resultado.ConfigurarFormula(Guid.NewGuid(), "%", [
+            new("peso", "Peso", "g", TipoCampoResultado.Decimal, 0),
+            new("grasa1", "Grasa replica 1", "%", TipoCampoResultado.Decimal, 1),
+        ]);
+        resultado.Guardar(new Dictionary<string, string?> { ["peso"] = "1.5" }, "2.00", usuarioId, DateTime.UtcNow);
+
+        Assert.Throws<InvalidOperationException>(() => resultado.Completar(
+            usuarioId, DateTime.UtcNow, new HashSet<string>(["grasa1"])));
+    }
+
+    [Fact]
     public void CompletarValorConstante_NoExigeCamposDelAnalista()
     {
         var resultado = new ResultadoAnalisis(Guid.NewGuid());
@@ -62,6 +129,40 @@ public sealed class ResultadoAnalisisTests
         Assert.Equal(formulaId, resultado.FormulaVersionId);
         Assert.Equal("12.50", resultado.ValorCalculado);
         Assert.Empty(resultado.Campos);
+    }
+
+    [Fact]
+    public void ResultadoDirecto_MismaVarianteConservaValoresIndependientesPorOrden()
+    {
+        var formulaId = Guid.NewGuid();
+        var usuarioId = Guid.NewGuid();
+        var definicion = new[]
+        {
+            new DefinicionCampoResultado(
+                "resultado", "Resultado obtenido", "mg/kg", TipoCampoResultado.Decimal, 0),
+        };
+        var primeraOrden = new ResultadoAnalisis(Guid.NewGuid());
+        var segundaOrden = new ResultadoAnalisis(Guid.NewGuid());
+
+        primeraOrden.ConfigurarFormula(formulaId, "mg/kg", definicion);
+        primeraOrden.Guardar(
+            new Dictionary<string, string?> { ["resultado"] = "10" },
+            "10",
+            usuarioId,
+            DateTime.UtcNow);
+        segundaOrden.ConfigurarFormula(formulaId, "mg/kg", definicion);
+        segundaOrden.Guardar(
+            new Dictionary<string, string?> { ["resultado"] = "11" },
+            "11",
+            usuarioId,
+            DateTime.UtcNow);
+
+        Assert.Equal(formulaId, primeraOrden.FormulaVersionId);
+        Assert.Equal(formulaId, segundaOrden.FormulaVersionId);
+        Assert.Equal("10", primeraOrden.ValorCalculado);
+        Assert.Equal("11", segundaOrden.ValorCalculado);
+        Assert.Equal("10", Assert.Single(primeraOrden.Campos).Valor);
+        Assert.Equal("11", Assert.Single(segundaOrden.Campos).Valor);
     }
 
     [Fact]
@@ -167,5 +268,20 @@ public sealed class ResultadoAnalisisTests
                 null,
                 null,
                 null)));
+    }
+
+    [Fact]
+    public void Guardar_DistingueReferenciaVaciaDeReferenciaNoDefinida()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        resultado.ConfigurarDirecto("g/100 g");
+        resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "1.87" },
+            null,
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            new PresentacionResultado(TipoOrigenResultado.Manual, null, null, null, null, null, string.Empty));
+
+        Assert.Equal(string.Empty, resultado.Referencia);
     }
 }

@@ -89,8 +89,22 @@ public sealed class OrdenTrabajo : Entidad
     {
         if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
         if (Asignaciones.Any(x => x.UsuarioId == usuarioId)) return false;
+        if (Estado is EstadoOrdenTrabajo.Completada or EstadoOrdenTrabajo.EnviadaAInforme)
+            throw new InvalidOperationException("La orden ya no admite nuevos analistas.");
         Asignaciones.Add(new AsignacionOrdenTrabajo(Id, usuarioId));
         return true;
+    }
+
+    public AsignacionOrdenTrabajo? DejarAnalista(Guid usuarioId)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        var asignacion = Asignaciones.SingleOrDefault(x => x.UsuarioId == usuarioId);
+        if (asignacion is null) return null;
+        var reservados = Analisis.Count(x => x.AnalistaAsignadoId == usuarioId);
+        if (reservados > 0)
+            throw new InvalidOperationException($"Tienes {reservados} análisis asignado(s) en esta orden. Libera primero cada análisis; los completados no se pueden liberar.");
+        Asignaciones.Remove(asignacion);
+        return asignacion;
     }
 
     public void IniciarAnalisis(Guid ordenTrabajoAnalisisId)
@@ -187,8 +201,37 @@ public sealed class OrdenTrabajoAnalisis : Entidad
     public string? MetodoNorma { get; private set; }
     public string? Unidad { get; private set; }
     public EstadoOrdenTrabajoAnalisis Estado { get; private set; }
+    public Guid? AnalistaAsignadoId { get; private set; }
+    public DateTime? AnalistaAsignadoEn { get; private set; }
     public OrdenTrabajo OrdenTrabajo { get; private set; } = null!;
     public ResultadoAnalisis Resultado { get; private set; } = null!;
+
+    public bool Tomar(Guid usuarioId, DateTime ahoraUtc)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+        if (Estado == EstadoOrdenTrabajoAnalisis.Completado)
+            throw new InvalidOperationException("El análisis ya está completado y no se puede tomar.");
+        if (AnalistaAsignadoId == usuarioId) return false;
+        if (AnalistaAsignadoId is not null)
+            throw new InvalidOperationException("Otro analista ya está trabajando en este análisis.");
+        AnalistaAsignadoId = usuarioId;
+        AnalistaAsignadoEn = ahoraUtc;
+        return true;
+    }
+
+    public bool Liberar(Guid usuarioId)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        if (Estado == EstadoOrdenTrabajoAnalisis.Completado)
+            throw new InvalidOperationException("Un análisis completado conserva al analista responsable y no se puede liberar.");
+        if (AnalistaAsignadoId is null) return false;
+        if (AnalistaAsignadoId != usuarioId)
+            throw new InvalidOperationException("Solo el analista que tomó el análisis puede liberarlo.");
+        AnalistaAsignadoId = null;
+        AnalistaAsignadoEn = null;
+        return true;
+    }
 
     internal void Iniciar()
     {

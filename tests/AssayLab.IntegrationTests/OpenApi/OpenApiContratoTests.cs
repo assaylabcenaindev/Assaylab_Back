@@ -198,6 +198,7 @@ public sealed class OpenApiContratoTests
             .GetProperty("TipoConfiguracionFormula").GetProperty("enum")
             .EnumerateArray().Select(x => x.GetString()).ToArray();
         Assert.Contains("formula", tipos);
+        Assert.Contains("resultadoDirecto", tipos);
         Assert.Contains("valorConstante", tipos);
         var formulaRespuesta = documento.RootElement.GetProperty("components").GetProperty("schemas")
             .GetProperty("FormulaRespuesta");
@@ -239,6 +240,17 @@ public sealed class OpenApiContratoTests
         var cerrar = rutas.GetProperty("/api/v1/ot/{id}/enviar-a-informe").GetProperty("post");
         foreach (var estado in new[] { "200", "401", "403", "404", "409", "412" })
             Assert.True(cerrar.GetProperty("responses").TryGetProperty(estado, out _));
+
+        foreach (var ruta in new[]
+        {
+            "/api/v1/ot/{id}/analisis/{otAnalisisId}/tomar",
+            "/api/v1/ot/{id}/analisis/{otAnalisisId}/liberar",
+        })
+        {
+            var asignacion = rutas.GetProperty(ruta).GetProperty("post");
+            foreach (var estado in new[] { "200", "401", "403", "404", "409", "412" })
+                Assert.True(asignacion.GetProperty("responses").TryGetProperty(estado, out _));
+        }
     }
 
     [Fact]

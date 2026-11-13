@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-z0-9]{20}$')][string]$SupabaseProjectRef,
-    [string]$SupabasePoolerHost = 'aws-0-us-east-1.pooler.supabase.com'
+    [string]$SupabasePoolerHost = 'aws-0-us-east-1.pooler.supabase.com',
+    [switch]$SoloFinalizar
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,6 +26,14 @@ function New-ConnectionBuilder([string]$user, [string]$password) {
     return $builder
 }
 
+function Get-AppConnection {
+    $lineas = dotnet user-secrets list --project src/AssayLab.Api/AssayLab.Api.csproj 2>$null
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron leer los User Secrets del proyecto AssayLab.Api.' }
+    $linea = $lineas | Where-Object { $_ -match '^ConnectionStrings:AssayLab\s*=' } | Select-Object -First 1
+    if (-not $linea) { throw 'Falta ConnectionStrings:AssayLab en User Secrets de AssayLab.Api.' }
+    return ($linea -split '\s=\s', 2)[1]
+}
+
 $adminPassword = $null
 $migratorPassword = $null
 try {
@@ -41,6 +50,17 @@ try {
         Write-Warning 'Supabase rechazó la clave. Usa la contraseña PostgreSQL del proyecto, no la contraseña del usuario de la aplicación.'
     }
     if ($null -eq $adminConnection) { throw 'Supabase rechazó la clave en los tres intentos.' }
+
+    if ($SoloFinalizar) {
+        $env:ConnectionStrings__AssayLab = $adminConnection.ConnectionString
+        dotnet run --project src/AssayLab.DatabaseMigrator -- permisos-finalizar
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudieron actualizar los permisos finales.' }
+        $env:ConnectionStrings__AssayLab = Get-AppConnection
+        dotnet run --project src/AssayLab.DatabaseMigrator -- roles-sin-migrar
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudieron sincronizar los roles de identidad.' }
+        Write-Host 'Permisos y roles de Supabase finalizados. La migración no se repitió.' -ForegroundColor Green
+        return
+    }
 
     $migratorConnection = $null
     $migratorOwnershipConnection = $null
@@ -65,7 +85,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo normalizar la propiedad de objetos del migrador.' }
 
     $env:ConnectionStrings__AssayLab = $migratorConnection.ConnectionString
-    dotnet run --project src/AssayLab.DatabaseMigrator
+    dotnet run --project src/AssayLab.DatabaseMigrator -- migraciones-sin-roles
     if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aplicar las migraciones.' }
 
     $env:ConnectionStrings__AssayLab = $migratorOwnershipConnection.ConnectionString
@@ -75,6 +95,9 @@ try {
     $env:ConnectionStrings__AssayLab = $adminConnection.ConnectionString
     dotnet run --project src/AssayLab.DatabaseMigrator -- permisos-finalizar
     if ($LASTEXITCODE -ne 0) { throw 'No se pudieron actualizar los permisos finales.' }
+    $env:ConnectionStrings__AssayLab = Get-AppConnection
+    dotnet run --project src/AssayLab.DatabaseMigrator -- roles-sin-migrar
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron sincronizar los roles de identidad.' }
     Write-Host 'Migraciones de Supabase aplicadas correctamente. Ninguna clave fue almacenada ni mostrada.' -ForegroundColor Green
 }
 finally {

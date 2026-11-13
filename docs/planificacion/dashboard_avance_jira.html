@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AssayLab · Estado completo del proyecto</title>
+  <style>
+    :root { color-scheme:light; --green:#44ad33; --deep:#173821; --ink:#21332a; --muted:#617268; --line:#d5e5d3; --pale:#f1f8ef; --gold:#b67b13; --red:#b53d36; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#f7faf6; font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+    button,input,select { font:inherit; }
+    button,.button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:39px; border:1px solid #aed5a8; border-radius:9px; background:#fff; color:#1e6828; padding:7px 13px; font-weight:700; text-decoration:none; cursor:pointer; }
+    button:hover,.button:hover { background:#eaf7e6; } button:disabled { opacity:.45; cursor:default; }
+    a { color:#1c742b; }
+    .primary { color:white; background:var(--green); border-color:var(--green); } .primary:hover { background:#328b27; }
+    .shell { width:min(1420px,calc(100% - 40px)); margin:0 auto; }
+    .topbar { background:#fff; border-bottom:1px solid var(--line); }
+    .topbar .shell { min-height:68px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
+    .brand { font-size:1.25rem; font-weight:850; letter-spacing:-.035em; } .brand b { color:var(--green); }
+    .badge { border:1px solid var(--line); border-radius:999px; background:var(--pale); padding:6px 12px; color:#386243; font-size:.8rem; font-weight:750; }
+    main { padding:28px 0 60px; }
+    .hero { display:grid; grid-template-columns:1fr auto; gap:24px; align-items:end; margin-bottom:20px; }
+    .eyebrow { color:#2a8b30; text-transform:uppercase; letter-spacing:.13em; font-size:.76rem; font-weight:850; margin:0 0 8px; }
+    h1 { font-size:clamp(2rem,4vw,3.25rem); letter-spacing:-.045em; line-height:1.1; margin:0 0 7px; color:var(--deep); }
+    h2 { font-size:1.2rem; margin:0 0 12px; color:var(--deep); }
+    h3 { font-size:1rem; margin:0 0 9px; }
+    p { margin:0 0 10px; } .muted { color:var(--muted); } .small { font-size:.84rem; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:17px; padding:21px; box-shadow:0 8px 25px #183c1710; margin-bottom:16px; }
+    .why { border-left:5px solid var(--green); }
+    .why details { margin-top:6px; } summary { cursor:pointer; color:#1d6c28; font-weight:800; }
+    .meta-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0 0; }
+    .meta { background:var(--pale); border:1px solid var(--line); border-radius:11px; padding:11px 14px; }
+    .meta span { display:block; font-size:.76rem; color:var(--muted); font-weight:700; }
+    .meta strong { display:block; overflow-wrap:anywhere; font-size:.94rem; }
+    .import-row { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; }
+    input[type=file] { max-width:100%; background:var(--pale); border:1px solid #b6d4b3; border-radius:9px; padding:8px; }
+    .notice { color:#844b09; background:#fff8e9; border:1px solid #f0d9a7; border-radius:10px; padding:10px 13px; margin:10px 0 0; }
+    .error { color:#9b2521; background:#fff3f3; border:1px solid #ebc2be; border-radius:10px; padding:12px 14px; margin-bottom:15px; }
+    .metrics { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:16px; }
+    .metric { background:#fff; border:1px solid var(--line); border-radius:14px; padding:15px; }
+    .metric span { display:block; color:var(--muted); font-size:.78rem; font-weight:750; }
+    .metric strong { display:block; font-size:1.9rem; letter-spacing:-.05em; line-height:1.25; color:var(--deep); }
+    .metric.done strong { color:#26812f; } .metric.doing strong { color:var(--gold); } .metric.todo strong { color:var(--red); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .progress-track { height:13px; background:#e5eee3; overflow:hidden; border-radius:999px; display:flex; margin:11px 0; }
+    .progress-track span { height:100%; display:block; } .progress-track .done { background:var(--green); } .progress-track .doing { background:#dbad43; }
+    .legend { display:flex; flex-wrap:wrap; gap:15px; font-size:.84rem; }
+    .legend b { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; background:var(--green); }
+    .legend .work b { background:#dbad43; } .legend .wait b { background:#d9e3d6; }
+    .list { margin:0; padding:0; list-style:none; }
+    .list li { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #edf1eb; }
+    .list li:last-child { border-bottom:0; } .list em { font-style:normal; color:var(--muted); text-align:right; }
+    .gantt-explain { margin-bottom:14px; }
+    .gantt-scroll { overflow:auto; }
+    .gantt { min-width:830px; }
+    .gantt-head,.gantt-row { display:grid; grid-template-columns:175px 1fr; gap:12px; align-items:center; min-height:51px; border-bottom:1px solid #e5ece3; }
+    .gantt-head { min-height:33px; font-size:.77rem; color:var(--muted); font-weight:800; }
+    .gantt-label strong { display:block; } .gantt-label small { color:var(--muted); }
+    .gantt-track { position:relative; height:35px; background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#ecf2ea calc(25% - 1px),#ecf2ea 25%); border-radius:7px; }
+    .gantt-months { display:flex; justify-content:space-between; padding-right:3px; }
+    .gantt-bar { position:absolute; top:5px; height:25px; border-radius:7px; background:#bfe7b8; min-width:3px; overflow:hidden; }
+    .gantt-bar span { display:block; height:100%; background:var(--green); }
+    .gantt-bar.academic { background:#e7e1cd; } .gantt-bar.academic span { background:#b9ad79; }
+    .gantt-today { position:absolute; top:0; bottom:0; width:2px; background:#de6e4d; z-index:1; }
+    .gantt-footer { margin-top:10px; }
+    .gantt-issues { max-height:510px; overflow:auto; margin-top:10px; border:1px solid var(--line); border-radius:9px; padding:0 11px; }
+    .gantt-issues .gantt { min-width:830px; }
+    .gantt-issues .gantt-row { min-height:42px; }
+    .gantt-issues .gantt-track { height:28px; }
+    .gantt-issues .gantt-bar { height:17px; }
+    .gantt-bar.issue-done { background:var(--green); }
+    .gantt-bar.issue-doing { background:#dbaa39; }
+    .gantt-bar.issue-todo { background:#aabdaa; }
+    .filters { display:grid; grid-template-columns:repeat(4,minmax(150px,1fr)); gap:11px; margin:15px 0; }
+    label { display:grid; gap:4px; font-size:.79rem; font-weight:800; color:#385443; }
+    label input,label select { width:100%; min-height:39px; border:1px solid #bdd7b9; border-radius:8px; padding:7px 10px; background:#fff; color:var(--ink); }
+    .filter-foot { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:10px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; }
+    table { border-collapse:collapse; width:100%; min-width:1110px; }
+    th,td { padding:9px 10px; text-align:left; border-bottom:1px solid #e8eee6; vertical-align:top; }
+    th { background:var(--pale); color:#46664e; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
+    td { font-size:.81rem; } td:first-child { white-space:nowrap; font-weight:800; }
+    tbody tr:hover { background:#f6fbf4; } tbody tr { cursor:pointer; }
+    .chip { display:inline-block; border-radius:999px; background:#e7f5e3; padding:2px 7px; font-size:.74rem; font-weight:750; color:#2d7134; white-space:nowrap; }
+    .chip.doing { background:#fff1ce; color:#88600e; } .chip.todo { background:#f9e6e5; color:#9f3934; }
+    .pages { display:flex; justify-content:flex-end; align-items:center; gap:9px; margin-top:12px; font-size:.83rem; }
+    dialog { width:min(760px,calc(100% - 28px)); max-height:88vh; border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:0 25px 80px #0005; color:var(--ink); }
+    dialog::backdrop { background:#102818aa; }
+    .dialog-head { display:flex; justify-content:space-between; gap:16px; align-items:start; }
+    .detail-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:15px 0; }
+    .detail-grid div { border:1px solid var(--line); background:var(--pale); padding:9px 11px; border-radius:9px; }
+    .detail-grid span { display:block; color:var(--muted); font-size:.75rem; font-weight:700; } .detail-grid strong { overflow-wrap:anywhere; }
+    .description { white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; border:1px solid var(--line); padding:12px; border-radius:9px; }
+    .footnote { color:var(--muted); font-size:.81rem; margin:12px 0 0; }
+    [hidden] { display:none!important; }
+    @media(max-width:1000px) { .metrics { grid-template-columns:repeat(3,1fr); } .filters { grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:700px) { .shell { width:min(100% - 22px,1420px); } .hero { grid-template-columns:1fr; } .actions { justify-content:flex-start; } .meta-grid,.grid,.detail-grid { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,1fr); } .filters { grid-template-columns:1fr; } .panel { padding:16px; } }
+    @media print { body { background:#fff; } .topbar,.actions,.import-row,.filters,.filter-foot button,.pages,dialog { display:none!important; } .shell { width:100%; } .panel,.metric { box-shadow:none; break-inside:avoid; } main { padding:0; } }
+  </style>
+</head>
+<body>
+  <div class="topbar"><div class="shell"><div class="brand"><b>AssayLab</b> / control del proyecto</div><span class="badge">Copia local de Jira · proyecto GS</span></div></div>
+  <main class="shell">
+    <section class="hero"><div><p class="eyebrow">Seguimiento completo</p><h1>Estado real del proyecto</h1><p class="muted">Incidencias, responsables, fechas, sprints y trazabilidad de Jira en una sola vista.</p></div><div class="actions"><a id="offline-link" class="button primary" href="dashboard_avance_jira_offline.html" download>Descargar panel sin Internet</a><button id="download-csv" type="button">Descargar CSV filtrado</button><button id="print" type="button">Imprimir / PDF</button></div></section>
+    <section class="panel why"><h2>Por qué existe este panel</h2><p>El resumen predeterminado de Jira presenta actividad reciente y sus vistas de sprint aplican filtros distintos. Por eso no sirve como inventario acumulado de todo AssayLab. Este panel consulta <strong>todas las incidencias de GS, sin filtro de sprint, estado ni fecha</strong>, calcula el total y conserva la información necesaria para explicar el avance en una presentación. Los filtros guardados de Jira siguen disponibles; esta vista facilita revisarlos juntos y abrir una copia sin conexión.</p><details><summary>Qué representa el porcentaje y qué no</summary><p class="small muted">Finalizadas ÷ total de incidencias únicas, incluidas épicas, historias, tareas y subtareas. Es un conteo de incidencias, no de horas, esfuerzo ponderado, pruebas aprobadas ni aceptación del laboratorio. Las fechas del cronograma se identifican como Jira o plan académico según su origen.</p></details></section>
+    <section class="panel"><div class="import-row"><div><h2>Origen y última actualización</h2><p class="small muted">Los datos se exportan desde la API de Jira al actualizar este panel. La copia descargada incluye los datos y funciona sin Internet; no se sincroniza sola.</p></div><label>Importar otra exportación completa<input id="file" type="file" accept=".json,.csv,application/json,text/csv"></label></div><div class="meta-grid"><div class="meta"><span>Consulta a Jira</span><strong id="exported-at">Sin datos</strong></div><div class="meta"><span>Última modificación de una incidencia</span><strong id="jira-updated">Sin datos</strong></div><div class="meta"><span>Origen y alcance</span><strong id="source">Esperando exportación completa de GS</strong></div></div><p id="limited" class="notice" hidden></p></section>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div id="content" hidden>
+      <section class="metrics" aria-label="Resumen de avance"><div class="metric"><span>Incidencias</span><strong id="total">0</strong></div><div class="metric done"><span>Finalizadas</span><strong id="done">0</strong></div><div class="metric doing"><span>En curso</span><strong id="doing">0</strong></div><div class="metric todo"><span>Pendientes</span><strong id="todo">0</strong></div><div class="metric"><span>Avance por incidencias</span><strong id="percent">0 %</strong></div><div class="metric"><span>Sin clasificar</span><strong id="unknown">0</strong></div></section>
+      <div class="grid"><section class="panel"><h2>Distribución del trabajo</h2><div class="progress-track"><span id="bar-done" class="done"></span><span id="bar-doing" class="doing"></span></div><div class="legend"><span><b></b> Finalizadas</span><span class="work"><b></b> En curso</span><span class="wait"><b></b> Pendientes</span></div><p class="footnote">El avance se calcula sobre el inventario completo, sin inflarlo con tareas iniciadas.</p></section><section class="panel"><h2>Por tipo de actividad</h2><ul id="types" class="list"></ul></section></div>
+      <div class="grid"><section class="panel"><h2>Estado por sprint</h2><ul id="sprints" class="list"></ul></section><section class="panel"><h2>Responsabilidad</h2><ul id="assignees" class="list"></ul><p class="footnote">Muestra los responsables registrados en Jira. «Sin asignar» indica ausencia de responsable, no ausencia de trabajo.</p></section></div>
+      <div class="grid"><section class="panel"><h2>Vencimientos abiertos</h2><ul id="deadlines" class="list"></ul><p class="footnote">Se cuentan solo incidencias no finalizadas. Los plazos proceden del campo Vencimiento de Jira; «sin fecha» no significa que no exista trabajo.</p></section><section class="panel"><h2>Últimas modificaciones</h2><ul id="recent" class="list"></ul><p class="footnote">Ordenadas por la fecha de actualización de cada incidencia, no por la fecha de descarga del panel.</p></section></div>
+      <section class="panel"><h2>Cronograma tipo Gantt</h2><p class="gantt-explain muted small">Barras por sprint y avance calculado con sus incidencias. Se usan fechas de Jira cuando están disponibles. Si Jira no las entrega, se muestra el plan académico de sprints como referencia explícita; no se inventan fechas por incidencia.</p><div class="gantt-scroll"><div id="gantt" class="gantt"></div></div><p id="gantt-source" class="footnote"></p><h3 style="margin-top:22px">Actividades con fechas en Jira</h3><p class="small muted">Este segundo cronograma responde a los filtros del inventario de abajo. Selecciona una fila en la tabla para consultar sus fechas exactas.</p><div class="gantt-issues"><div id="issue-gantt" class="gantt"></div></div><p id="issue-gantt-note" class="footnote"></p></section>
+      <section class="panel"><h2>Inventario consultable</h2><p class="muted small">Selecciona una fila para ver descripción, informador, responsable, fechas, prioridad, resolución y vínculos. Los filtros se combinan y el CSV descargado respeta los filtros actuales.</p><div class="filters"><label>Buscar en clave, título, descripción o personas<input id="search" type="search" placeholder="Ej. GS-50, cotización, Justin"></label><label>Estado<select id="status-filter"><option value="">Todos</option><option>Finalizadas</option><option>En curso</option><option>Pendientes</option><option>Sin clasificar</option></select></label><label>Sprint<select id="sprint-filter"><option value="">Todos</option></select></label><label>Tipo<select id="type-filter"><option value="">Todos</option></select></label><label>Prioridad<select id="priority-filter"><option value="">Todas</option></select></label><label>Responsable<select id="assignee-filter"><option value="">Todos</option></select></label><label>Informador<select id="reporter-filter"><option value="">Todos</option></select></label><label>Creada desde<input id="created-from" type="date"></label><label>Creada hasta<input id="created-to" type="date"></label><label>Modificada desde<input id="updated-from" type="date"></label><label>Modificada hasta<input id="updated-to" type="date"></label></div><div class="filter-foot"><strong id="match-count">0 actividades</strong><button id="clear-filters" type="button">Limpiar filtros</button></div><div class="table-wrap"><table><thead><tr><th>Clave</th><th>Actividad</th><th>Tipo</th><th>Estado</th><th>Sprint</th><th>Responsable</th><th>Informador</th><th>Creada</th><th>Modificada</th><th>Prioridad</th></tr></thead><tbody id="issues"></tbody></table></div><div class="pages"><span id="pagination"></span><button id="previous" type="button">Anterior</button><button id="next" type="button">Siguiente</button></div></section>
+      <p class="footnote">Fuente: exportación completa de Jira GS. Los nombres y descripciones pueden ser datos internos; comparte la copia offline solo con personas autorizadas. Al abrirla sin conexión, los enlaces externos de cada incidencia requieren Internet.</p>
+    </div>
+  </main>
+  <dialog id="issue-dialog"><div class="dialog-head"><div><p class="eyebrow">Detalle de Jira</p><h2 id="detail-title"></h2></div><button id="close-dialog" type="button" aria-label="Cerrar detalle">Cerrar</button></div><div id="detail-grid" class="detail-grid"></div><h3>Descripción</h3><div id="detail-description" class="description"></div><p class="footnote"><a id="jira-link" target="_blank" rel="noopener noreferrer">Abrir incidencia en Jira ↗</a> · requiere Internet</p></dialog>
+  <script src="dashboard_avance_jira.js"></script>
+</body>
+</html>

@@ -9,6 +9,8 @@ on:
         default: regresion
   push:
     branches: [developer]
+  pull_request:
+    branches: [developer]
 
 permissions:
   contents: read
@@ -45,6 +47,23 @@ jobs:
 
       - name: Ejecutar pruebas unitarias e integración
         run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFilePrefix=pruebas" --results-directory TestResults
+
+      - name: Empaquetar API para el futuro despliegue
+        if: success()
+        run: |
+          dotnet publish src/AssayLab.Api/AssayLab.Api.csproj -c Release --no-restore -o PublicacionApi
+          find PublicacionApi -type f -print0 | sort -z | xargs -0 sha256sum > PublicacionApi.sha256
+
+      - name: Conservar paquete verificable de la API
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-${{ github.sha }}
+          path: |
+            PublicacionApi/
+            PublicacionApi.sha256
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Emitir dictamen del agente QA
         if: always()

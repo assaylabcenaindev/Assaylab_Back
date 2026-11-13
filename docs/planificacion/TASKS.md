@@ -2,6 +2,8 @@
 
 > **Definiciones, no tablero vivo.** Línea base del 2026-09-29 ampliada el 2026-09-30 a 48 tareas y 73 incidencias. T-001a integrada con QA independiente; T-005/T-006 iniciadas. Consultar Jira y RESERVAS.json remoto para estado operativo. Criterios vigentes de acceso: enlace de activación (D-17) y Angular 20 (D-30). No contraseñas temporales por correo ni tokens en logs, aunque aparezcan en descripciones históricas posteriores.
 
+> **Ampliación propuesta el 2026-11-12:** T-057…T-060 y dos historias nuevas se definen en [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md). No tienen aún clave Jira, sprint, estimación ni estado remoto; el token expuesto no se utilizó. Las tareas de VPS y correo ya existentes siguen siendo T-055c y T-056, sin duplicar su cierre.
+
 - Hitos = releases de S03 (R1…R5) sobre los sprints de Jira. Fechas y estimaciones de Jira **no se modifican** (D-18).
 - `T-xxx` = identificador del plan. "Jira" = clave de la incidencia; GS-51…GS-71 fueron creadas por esta planificación sin estimación (ver `REGISTRO_CAMBIOS_JIRA.md`). Cada incidencia lleva la etiqueta `plan-T-xxx`.
 - Clasificación del trabajo existente (S01 §9): ver §1.
@@ -469,14 +471,14 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
 - **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (`BE@be66cdd` + `FE@ebe88a5`; T-025 completó PR-POR-04) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
-- **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
+- **Resultado:** al enviar la primera solicitud a revisión para un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y solicitud. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. El portal presenta la solicitud completa y permite aprobar para cotizar, solicitar corrección con comentario obligatorio o rechazar/dar de baja. Las cotizaciones posteriores se incorporan al mismo proceso y conservan las decisiones de aprobación / rechazo definitivo / recotización.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).
 - **Repos:** BE `Modules/Portal`; FE `modules/portal` (rutas separadas del panel interno, layout propio).
 - **Dependencias:** T-013, T-022, T-023, T-028.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisan `SEGURIDAD_DATOS` (aislamiento entre clientes) y `QA`.
-- **Pasos:** contrato → creación de cuenta dentro de la transacción de emisión (idempotente por correo) → correos → endpoints filtrados por cliente → UI → pruebas de aislamiento.
-- **Contratos:** `GET /api/v1/portal/procesos`, `GET /api/v1/portal/procesos/{numeroOrden}`, `GET /api/v1/portal/cotizaciones/{id}/documento`, `POST /api/v1/portal/cotizaciones/{id}/respuesta` `{decision: APROBAR|RECHAZAR|RECOTIZAR, comentario}`.
+- **Pasos:** contrato → creación o reutilización de cuenta al enviar la solicitud a revisión (idempotente por correo) → correo de activación/revisión → endpoints filtrados por cliente → decisión sobre la solicitud → cotización y decisiones comerciales → pruebas de aislamiento.
+- **Contratos:** `POST /api/v1/solicitudes/{id}/enviar-revision`; `GET /api/v1/portal/procesos`; `GET /api/v1/portal/procesos/{numeroOrden}`; `POST /api/v1/portal/solicitudes/{id}/respuesta` `{decision: APROBAR|CORREGIR|RECHAZAR, comentario}`; `GET /api/v1/portal/cotizaciones/{id}/documento`; `POST /api/v1/portal/cotizaciones/{id}/respuesta` `{decision: APROBAR|RECHAZAR|RECOTIZAR, comentario}`.
 - **Casos:** el correo ya pertenece a un usuario interno → error explícito y notificación; respuesta sobre versión reemplazada → 409; recotizar sin comentario → 422.
 - **Criterios de aceptación:** PR-POR-01…05 aprobadas; enlace con vencimiento, consumo único y almacenamiento del token solo mediante hash; enlace/token nunca aparece en logs ni auditoría; activación usada o expirada se rechaza de forma genérica.
 - **Pruebas:** I, A, UF, E.

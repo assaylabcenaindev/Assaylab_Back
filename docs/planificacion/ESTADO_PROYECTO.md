@@ -1,5 +1,93 @@
 # Estado del proyecto
 
+## Cierre de Fibra con residuo nulo — 2026-11-13
+
+Cuando las pesadas de papel con residuo y papel con ceniza son idénticas, el numerador de Fibra Cruda es cero. La API permite completar ese resultado calculado como **0,00 %**, aun cuando la Humedad o la Grasa de la misma muestra sigan pendientes. Solo se omiten esas dependencias en este caso comprobado: se conservan sin valor y no se inventa una medición. Para cualquier resultado distinto de cero continúan siendo obligatorias. La interfaz explica que las otras pruebas siguen pendientes y evita avisos duplicados ante un conflicto.
+
+Verificación local: 94/94 pruebas unitarias .NET, formato .NET, compilación Release de la solución, compilación Angular, control de seguridad frontend y respuesta HTTP 200 de la API y el frontend. La aceptación visual corresponde al usuario; no se automatizó el navegador. Publicación en `developer` y CI en curso. No existe todavía un destino remoto de staging o producción autorizado: `PENDIENTE_DESPLIEGUE`.
+
+## Desglose y cálculo de fórmulas derivadas — ajuste local del 2026-11-12
+
+El formulario de resultados ahora expone, en orden, cada cálculo intermedio de la versión de fórmula seleccionada, su valor cuando ya se calculó y la expresión final. Para Carbohidratos No Fibrosos se muestra primero la suma de humedad, cenizas, proteína, grasa y fibra, luego `100 - totalComponentes`, y finalmente la referencia al resultado de carbohidratos. Los nombres técnicos se presentan con las etiquetas que definió el laboratorio.
+
+La captura y la previsualización de correcciones evalúan los cálculos intermedios antes de la expresión final, con la misma lógica de la simulación de fórmulas. La consulta de la versión activa carga también sus cálculos derivados. Con las mediciones de ejemplo 1,87; 1,08; 0,67; 0,10 y 0,00, el resultado calculado es **96,28 %**. Los errores de validación de la API se muestran con su mensaje concreto en lugar del texto genérico.
+
+Verificación local: 89 pruebas unitarias .NET aprobadas, API y Angular compiladas sin errores. La revisión visual de la interfaz queda a cargo del usuario según la política del proyecto. No se realizó commit, push ni despliegue remoto.
+
+## Corrección guiada y entrada decimal — ajuste local del 2026-11-12
+
+La corrección de un resultado completado sigue las mismas etapas visibles del registro inicial: editar mediciones, **Calcular resultado** o **Preparar resultado**, revisar el texto y los datos que saldrán en el informe, indicar el motivo, abrir el resumen final y confirmar. La nueva previsualización de la API calcula sin guardar; únicamente la confirmación registra la corrección con historial y auditoría. El resumen muestra mediciones, resultado anterior y nuevo, unidad, método, referencia, observación y motivo. Se conservan las reglas de autor o rol superior y el bloqueo después de enviar la orden al informe.
+
+Los campos numéricos decimales de fórmulas, pruebas, catálogo y cotización aceptan coma o punto; la interfaz normaliza la entrada antes de validarla y enviarla. Las mediciones de resultados y las simulaciones de fórmulas continúan como texto para conservar la precisión y la notación, y la API interpreta ambos separadores al calcular. Los campos narrativos del informe conservan la coma que el usuario escriba para su presentación.
+
+Validación local: compilación Release de la API y Angular sin errores; 88/88 pruebas unitarias .NET y 193/193 pruebas frontend. La API y el frontend responden HTTP 200 en `127.0.0.1:5587/health/ready`, `127.0.0.1:460/health/ready` y la raíz del frontend. No se realizó commit, push ni despliegue remoto.
+
+## Corrección de resultados por su autor — ajuste local del 2026-11-12
+
+Un análisis completado sigue visible para los analistas con acceso a la orden. El analista que lo completó puede corregir sus propios valores y datos de presentación mientras la orden no se haya enviado al informe; ADMIN y DIRECCION_TECNICA pueden corregir cualquier resultado completado. Los otros analistas solo lo consultan. La API comprueba el responsable original del análisis o el permiso superior vigente en cada corrección, con independencia de los controles de la pantalla. Toda corrección requiere motivo, versión actual del resultado y conserva el antes/después, el autor y la fecha en el historial y la auditoría. Después del envío al informe, se bloquean las correcciones.
+
+La orden ofrece **Ver o corregir resultado** solo cuando el usuario puede corregirlo; en los demás casos ofrece **Ver resultado completo**. La vista del resultado muestra el botón de corrección únicamente a quienes tienen ese derecho. El formulario de la API informa `correccionPermitida` según el usuario que consulta, además del estado de la orden.
+
+Validación local: compilación Release de la API y del proyecto de integración sin advertencias, 88/88 pruebas unitarias .NET y 192/192 pruebas frontend aprobadas; Angular compiló correctamente. La prueba HTTP de autor, analista ajeno, Dirección Técnica, historial y auditoría quedó preparada y compilada, pero no se ejecutó porque su fixture depende de Docker/Testcontainers y este entorno usa Supabase localmente. API y frontend respondieron HTTP 200 en `127.0.0.1:5587/health/ready`, `127.0.0.1:460/health/ready` y la raíz del frontend. No se hizo commit, push ni despliegue remoto. La copia generada de documentación del frontend se actualizará después de publicar el cambio autoritativo del backend, según el procedimiento de sincronización del proyecto.
+
+## Salida de una orden tomada por un analista — ajuste local del 2026-11-12
+
+Un analista que tomó una orden puede elegir **Dejar orden de trabajo** desde su detalle. La acción exige confirmación y retira únicamente su propia asignación; la orden y las asignaciones de los demás analistas permanecen. Si todavía conserva algún análisis, la interfaz identifica cuáles debe liberar y la API rechaza la salida con conflicto. Cada análisis pendiente debe liberarse primero mediante **Dejar de tomar**; los análisis completados conservan permanentemente su responsable y no admiten liberación ni salida de la orden por esa vía. La API comprueba la regla dentro de una transacción serializable para cubrir cambios simultáneos y registra `ORDEN_TRABAJO_DEJADA` en la auditoría de negocio, además de la eliminación auditada de la asignación.
+
+Validación local: solución .NET compilada sin errores ni advertencias, 88 pruebas unitarias backend, 9 pruebas de contrato OpenAPI, compilación Angular y 189 pruebas frontend aprobadas. La prueba HTTP de salida, bloqueo y evento de auditoría está preparada, pero su ejecución requiere el fixture PostgreSQL de Testcontainers; no se inició Docker. La API se reinició con la compilación Release nueva y `/health/ready` respondió HTTP 200 tanto en `127.0.0.1:5587` como a través del frontend en `127.0.0.1:460`; la raíz del frontend también respondió HTTP 200. No se hizo commit, push ni despliegue remoto.
+
+## Resultados de análisis — ajuste local del 2026-11-12
+
+Al confirmar un análisis, la interfaz vuelve a la misma orden de trabajo y abre su detalle para continuar con los demás análisis. Si era el último análisis, muestra la orden en «Finalizadas» sin pedir tomarla otra vez. Un resultado completado se consulta en modo lectura con resultado, unidad, método, referencia, observación y responsable. En este ajuste inicial solo ADMIN y DIRECCION_TECNICA podían iniciar una corrección antes del envío de la orden a informe; la sección «Corrección de resultados por su autor» documenta la ampliación posterior al analista que lo completó. Cada corrección exige un motivo y conserva los valores y la presentación anterior y nueva en su historial; la auditoría registra la operación. La API comprueba el permiso vigente, además de la restricción de la interfaz.
+
+Validación local: frontend compilado y 187 pruebas aprobadas; backend compilado en Debug y Release, 85 pruebas unitarias y 10 pruebas de la matriz de permisos aprobadas. Las pruebas HTTP integradas con PostgreSQL quedaron sin ejecutar porque su fixture depende de Docker, que no está disponible en esta máquina. La API y el frontend responden HTTP 200 en `127.0.0.1:5587/health/ready` y `127.0.0.1:460/health/ready`; el script de inicio de la API usa ahora el puerto 5587 que configura el proxy del frontend. No se realizó commit, push ni despliegue remoto.
+
+## Jira y panel local — asignaciones verificadas el 2026-11-12
+
+Las 76 incidencias GS ya tienen un responsable (54 Cristian Justin Gomezcoello Londoño; 22 Jhoel Suárez) y exactamente uno de los cinco sprints (22/15/10/9/20). El panel local y su copia HTML offline fueron regenerados desde Jira. El estado permanece en 55 finalizadas, seis en curso y 15 pendientes. Ver [REGISTRO_CAMBIOS_JIRA.md](REGISTRO_CAMBIOS_JIRA.md) para las cuatro asignaciones de sprint y el motivo de GS-72 en Sprint 2. No se hizo commit, push ni despliegue remoto.
+
+## Control de Jira, infraestructura y CI — preparación local del 2026-11-12
+
+El número 27 del resumen capturado en Jira no representa el backlog histórico: el propio resumen limita los elementos finalizados a las últimas dos semanas. La línea base académica fue de 50 incidencias y la conciliación posterior verificó 71. Una consulta paginada de todo el proyecto GS el 2026-11-12 confirmó **76 incidencias: 55 Finalizada, 6 En curso y 15 Tareas por hacer (72,4 % finalizadas)**. Se preparó [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md) con JQL, panel local y nuevas historias/tareas de CI/CD. Se guardaron cuatro filtros favoritos en Jira para todo el proyecto y sus tres categorías de estado; no se modificaron incidencias, sprints ni estimaciones. El dominio confirmado por el usuario es `assaylabcenain.com.ec`, ya comprado; siguen pendientes el buzón Zoho, acceso DNS y VPS contratada por el laboratorio. Supabase continúa únicamente como PostgreSQL temporal y Brevo como SMTP actual. Los workflows locales ahora contemplan validación de cambios dirigidos a `developer` y empaquetado por SHA; todavía no se han ejecutado en GitHub Actions. No se hizo commit, push o despliegue.
+
+Se amplió [dashboard_avance_jira.html](dashboard_avance_jira.html) para cargar un JSON completo con metadatos de 76 incidencias, filtros combinados, detalle y dos Gantt. Jira devolvió fechas de los cinco sprints y fechas de inicio/vencimiento para 50 incidencias. El panel informa cuándo se consultó Jira y cuál fue la última modificación; genera una copia HTML autónoma para usar sin Internet. Los datos personales quedan en archivos locales excluidos de Git. [ACTUALIZAR_PANEL_JIRA.md](ACTUALIZAR_PANEL_JIRA.md) documenta la descarga y la actualización posterior a cambios manuales de estado. Se validó la instantánea 76/55/6/15 por código, sin estados desconocidos. La línea base histórica de 50 y la conciliación de 71 se conservan en la documentación, separadas del estado vigente.
+
+## Confirmaciones integradas en la interfaz — trabajo local del 2026-11-12
+
+Todas las confirmaciones de la aplicación se presentan ahora dentro de la interfaz de AssayLab; se retiraron las llamadas nativas del navegador que mostraban encabezados como `127.0.0.1:460 says`. Un servicio global encola las decisiones para evitar que dos acciones simultáneas se sobrescriban y el diálogo común admite título, explicación, detalle, texto específico de cada botón y tratamiento visual de acciones peligrosas.
+
+Se reemplazaron 13 confirmaciones en los flujos de solicitudes, revisión del cliente, cotizaciones, publicación y aprobación de fórmulas, y reconstrucción de informes históricos. Los borrados de borradores mantienen dos pasos de confirmación dentro de AssayLab. El diálogo se puede cancelar con el botón, al pulsar fuera o con `Escape`, incluye semántica accesible y respeta la preferencia de movimiento reducido.
+
+Validación local: búsqueda estática con cero usos de `alert`, `confirm` o `prompt` en `src`, compilación Angular correcta y 183/183 pruebas frontend aprobadas. No se utilizó Playwright ni se realizó commit, push o despliegue remoto.
+
+## Responsable visible de cada análisis — trabajo local del 2026-11-12
+
+Las respuestas de detalle y bandeja de órdenes incluyen el rol de cada persona asignada; el detalle incluye también el rol de quien reservó cada análisis. Los datos provienen de los roles vigentes de Identity y se consultan junto con los nombres sin modificar la exclusividad de la reserva. Validación local: compilación de API sin advertencias, contrato OpenAPI actualizado y prueba de contrato correcta; API y frontend respondieron HTTP 200 en `127.0.0.1:5587/health/ready` y `127.0.0.1:460/ordenes-analista`. No se realizó commit, push o despliegue remoto.
+
+## Generación y revisión de la solicitud por el cliente — trabajo local del 2026-11-12
+
+El sexto paso de **Solicitud** registra únicamente la forma prevista de entrega, con **Digital** como valor inicial. Los responsables y fechas de envío/recepción dejaron de solicitarse durante la creación porque corresponden a la entrega efectiva del informe final. La acción **Generar solicitud de análisis** guarda los seis pasos, valida los obligatorios y envía la revisión al cliente en una sola operación visible; cuando se atiende una corrección, la misma acción actualiza y reenvía la nueva revisión.
+
+El servicio existente de revisión reutiliza la cuenta CLIENTE vinculada al correo o la crea automáticamente cuando aún no existe, genera un enlace personal para definir la contraseña y encola el correo de revisión con la guía de uso. El portal presenta ahora una vista completa de los datos de facturación, datos del informe, forma prevista de entrega, muestras y análisis antes de permitir **aprobar para cotizar**, **solicitar corrección** con observación obligatoria o **rechazar/dar de baja**. La aprobación conserva el flujo ya implementado hacia cotización; el pago confirmado crea la orden de trabajo y el proceso continúa hasta el informe final.
+
+Validación local: solución .NET compilada sin advertencias ni errores, 83/83 pruebas unitarias backend, build Angular y 172/172 pruebas frontend aprobadas. Las integraciones `PortalHttpTests` no se ejecutaron porque su fixture histórico depende de Docker/Testcontainers y Docker está apagado; no se levantó Docker porque la operación local vigente usa Supabase. Windows reserva actualmente el rango `5041–5140`, por lo que la API local quedó en `127.0.0.1:5587` y el proxy de la SPA en `127.0.0.1:460` fue alineado a ese puerto; ambos readiness respondieron HTTP 200. No se utilizó Playwright ni se realizó commit, push o despliegue remoto.
+
+## Conteo de fórmulas configuradas — trabajo local del 2026-11-12
+
+La pestaña **Editar fórmulas** muestra ahora el total de análisis con fórmula, el total de variantes disponibles y su comparación con todos los análisis activos del catálogo. La lista continúa limitada a 20 tarjetas, pero informa cuántas se muestran y cuántas coinciden con la búsqueda; al filtrar conserva visible el total general. Validación local: build Angular aprobado y 18/18 pruebas enfocadas del módulo de fórmulas correctas. Sin commit, push ni despliegue remoto.
+
+## Catálogo paginado en la solicitud — trabajo local del 2026-11-12
+
+El paso 5 de **Solicitud de análisis** presenta una única **Lista de análisis**; ya no divide visualmente el catálogo entre fisicoquímicos y microbiológicos. La API filtra únicamente análisis activos con una variante activa, permite buscar por código o nombre y devuelve páginas de 20 registros. La interfaz muestra el rango visible, total y navegación anterior/siguiente, conservando las selecciones de cada muestra y sección al buscar o cambiar de página.
+
+Validación local: backend y frontend compilaron sin errores, 24 pruebas frontend enfocadas en la solicitud y el cliente HTTP aprobaron, el contrato OpenAPI versionado coincide con la API y `/health/ready` respondió `Healthy`. El frontend continúa disponible en `127.0.0.1:460`; no se realizó commit, push ni despliegue remoto.
+
+## Secciones opcionales por muestra en la solicitud — trabajo local del 2026-11-12
+
+El antiguo selector obligatorio de «Caso de estudio» confundía el catálogo interno `ALIMENTOS` con los encabezados de los informes. El paso 5 permite ahora crear secciones con nombre libre por muestra y asignarles análisis activos con una variante publicada; los análisis sin encabezado permanecen en «Sin sección». Cada análisis se asigna una sola vez a la muestra. La solicitud conserva el nombre y el orden de sus secciones y la orden de trabajo las presenta agrupadas, mientras el PDF utiliza los encabezados elegidos sin inventarlos a partir del tipo fisicoquímico o microbiológico.
+
+La migración `20261112063014_SeccionesAnalisisPorMuestra` añade `seccion` y `orden_seccion` a `solicitud_analisis`, conservando nulos para el historial anterior. El historial EF confirma `Migracion aplicada.`, la API respondió HTTP 200 en `/health/ready` y los roles de Identity se sincronizaron con la conexión de aplicación. El asistente original se interrumpió después de aplicar el esquema porque intentó sincronizar roles con la conexión del migrador; se corrigió para ejecutar primero `permisos-finalizar` y después `roles-sin-migrar`. La finalización administrativa se ejecutó mediante `-SoloFinalizar`, con la clave introducida de forma oculta, y la comprobación posterior confirmó nuevamente la migración y los roles. El código local compiló en backend y frontend, con 83 pruebas unitarias backend y 168 pruebas frontend aprobadas. No hay commit, push ni despliegue remoto por la instrucción vigente del usuario.
+
 > **Estado verificado el 2026-11-06.** Las secciones históricas de abajo conservan sus fechas y evidencias originales. La situación operativa actual se registra primero para evitar confundir software implementado con datos ya procesados. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## Gobierno e infraestructura vigentes — 2026-11-06
@@ -18,13 +106,21 @@ Validación aprobada: backend Release sin advertencias, 74 pruebas unitarias y 9
 
 ## Variantes de cálculo por análisis — trabajo local del 2026-11-09
 
-El módulo de fórmulas admite dos configuraciones por análisis: fórmula calculada con el asistente existente y valor fijo con valor/unidad, sin simulación. Un análisis puede conservar varias variantes activas. Solicitudes solo ofrece análisis que poseen al menos una configuración activa; en la orden de trabajo una variante única se resuelve automáticamente y varias variantes obligan a seleccionar una antes de capturar el resultado. El valor constante se completa sin campos de medición y conserva la versión elegida en el resultado histórico.
+El módulo de fórmulas admite dos configuraciones nuevas por análisis: **fórmula calculada**, mediante el asistente de campos, cálculo y simulación, y **resultado directo**, que al configurarse solicita únicamente la unidad de medición. Un análisis puede conservar varias variantes activas. Solicitudes ofrece el análisis una sola vez cuando posee al menos una configuración activa; la variante no se elige en la solicitud. En la orden de trabajo una variante única se resuelve automáticamente y varias variantes obligan al analista asignado a seleccionar una antes de capturar el resultado.
+
+Para una variante de resultado directo, el valor nunca queda fijado en la configuración: cada orden y muestra conserva el valor introducido por el analista, la unidad, el usuario, la fecha y el `formula_version_id` aplicado. Por ejemplo, dos órdenes pueden registrar `10` y `11` con la misma variante sin sobrescribirse. Las correcciones posteriores conservan instantáneas anterior/posterior y motivo. Las antiguas versiones de valor constante permanecen reconocibles únicamente por compatibilidad histórica; la API rechaza crear otras nuevas y dirige al flujo de resultado directo.
 
 La migración `20261109233000_VariantesFormulaPorAnalisis` reemplaza la restricción de una sola fórmula activa por análisis y quedó aplicada en Supabase mediante el migrador seguro, sin mostrar ni conservar credenciales. El cambio local fue validado con build backend sin advertencias, 73 pruebas unitarias, 9 controles OpenAPI, build Angular, 155 pruebas frontend y readiness saludable. Por instrucción del usuario este bloque permanece sin commit, push ni despliegue hasta agrupar los siguientes cambios.
 
 La revisión visual posterior separa variante e historial mediante `variante_id`: **Ver y editar** obliga a elegir la variante cuando existe más de una y el editor muestra únicamente sus versiones. Una nueva versión reemplaza solo la versión activa de su misma variante; las demás continúan disponibles. El selector de tipo recibió fondo claro, texto oscuro y contraste reforzado. La migración `AgruparHistorialPorVarianteFormula` quedó aplicada en Supabase, conserva las versiones históricas previas y agrupa la cadena original sin reescribir resultados ya registrados. Validación local: backend sin advertencias, 74 pruebas unitarias, 9 controles OpenAPI y 156 pruebas frontend.
 
-La corrección posterior detectó un registro legado que compartía `variante_id` entre una fórmula calculada y un valor fijo. La migración `20261110030307_SepararHistorialesVariantesFormula` quedó aplicada en Supabase y separó cada tipo bajo su propia identidad; la comprobación posterior confirmó cero grupos mezclados. La API ahora rechaza crear una versión de tipo distinto dentro de una variante existente con `FORMULA_TIPO_VARIANTE_INMUTABLE`: para cambiar entre fórmula calculada y valor fijo se debe crear otra variante. El cierre local aprobó build backend sin advertencias, 74 pruebas unitarias, 9 controles OpenAPI y 151 pruebas frontend.
+La corrección posterior detectó un registro legado que compartía `variante_id` entre una fórmula calculada y un valor fijo. La migración `20261110030307_SepararHistorialesVariantesFormula` quedó aplicada en Supabase y separó cada tipo bajo su propia identidad; la comprobación posterior confirmó cero grupos mezclados. La API rechaza crear una versión de tipo distinto dentro de una variante existente con `FORMULA_TIPO_VARIANTE_INMUTABLE`: para cambiar entre fórmula calculada y resultado directo se debe crear otra variante. El modelo histórico todavía interpreta las constantes antiguas sin reescribir resultados emitidos.
+
+## Cobertura de los diez informes de referencia — trabajo local del 2026-11-12
+
+La carga idempotente de formatos reales reúne **41 configuraciones activas**: fórmulas calculadas, variantes por factor o unidad y capturas directas. Incluye proteína con factores 6,25 y 6,38; sodio en mg/100 g y mg/kg; acidez láctica y sulfúrica; pérdida por secado; unidades históricas de mohos/levaduras; ocratoxina en ppb; detecciones cualitativas de *Staphylococcus aureus*, *Salmonella spp.* y *Escherichia coli*; y el perfil lipídico con cuatro resultados independientes. Cada variante conserva su propio `variante_id` e historial.
+
+Los resultados cualitativos se capturan como texto en la orden de trabajo y los numéricos continúan validados como decimales. El perfil lipídico se cotiza como un solo análisis, pero en la orden solicita saturados, monoinsaturados, poliinsaturados y TRANS, y el informe final genera una fila por parámetro. La detección de *Staphylococcus aureus* no estaba en la lista Excel recibida: se incorpora desde `INF RES 4722-00-FQ1M1` con método USP 2022 y queda pendiente únicamente de precio comercial; no se inventó un valor para cotización.
 
 ## Plantillas institucionales fijas — trabajo local del 2026-11-09
 
@@ -157,7 +253,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
 | T-033 | GS-64 (sub. de GS-27) | COMPLETADA_TECNICAMENTE | `BE@bdc0602 + FE@6dc642d`; motor versionado, edición como nueva versión, prueba, activación y aceptación institucional de fórmulas confirmadas. |
 | T-032 | GS-26, GS-27 | COMPLETADA_TECNICAMENTE | `BE@fb29e6a + FE@88cae30`; 57/77/114 pruebas, CI, PostgreSQL desde cero y Playwright aprobados. |
-| T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | `BE@9095a46 + FE@5206d7c`; 57/77/115 pruebas, CI, PostgreSQL desde cero y Playwright con dos analistas hasta 100 %. |
+| T-034 | GS-28, GS-29 | COMPLETADA_TECNICAMENTE | Flujo colaborativo por orden con reserva exclusiva por análisis, liberación voluntaria, identificación del analista activo, control concurrente PostgreSQL y actualización periódica de la bandeja. La ampliación local 2026-11-12 quedó cubierta por 84 unitarias BE, 176 FE y contrato OpenAPI; sin commit ni despliegue por instrucción del usuario. |
 | T-040 | GS-30, GS-31 | COMPLETADA_TECNICAMENTE | `BE@800a152 + FE@c6432d8`; 59/77/119 pruebas, CI y recorrido visual aprobados. |
 | T-041 | GS-33, GS-34 | COMPLETADA_TECNICAMENTE / PENDIENTE_DESPLIEGUE | Consulta, filtros, detalle, CSV y guía de roles en `BE@bb84b28 + FE@067615c`; CI BE/FE aprobado, migración Supabase aplicada y entorno local saludable. |
 | T-042 | GS-35, GS-36 | COMPLETADA_TECNICAMENTE | Snapshot versionado, vista previa sin membrete, envío con adjunto, corrección e historial implementados; migración Supabase y recorrido integrado confirmados. |
@@ -186,6 +282,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | R5 | — | — | — | — | — |
 
 ## 5. Sincronización de documentación
+
+La corrección local de fórmulas contrastada con los formatos Excel (Fibra con tres pesadas, dependencias entre análisis y resultados intermedios de Proteína y Energía) se documenta en [TRAZABILIDAD_FORMULAS_EXCEL](../operaciones/TRAZABILIDAD_FORMULAS_EXCEL.md). Sus cambios aún están en el árbol de trabajo; la migración `MarcarResultadosIntermediosFormula` requiere comprobación en la base actual antes de considerar la entrega operativa. Por instrucción del usuario, estos cambios permanecen sin commit, push ni despliegue.
 
 | Destino | Commit de origen | Estado |
 |---|---|---|

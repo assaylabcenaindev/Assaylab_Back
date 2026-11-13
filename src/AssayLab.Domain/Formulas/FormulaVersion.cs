@@ -22,13 +22,16 @@ public enum TipoVariableFormula
 public enum TipoConfiguracionFormula
 {
     Formula,
+    ResultadoDirecto,
+    // Se conserva únicamente para interpretar versiones históricas creadas antes
+    // de que el laboratorio aclarara que el valor se captura por cada orden.
     ValorConstante,
 }
 
 public sealed record VariableFormulaEntrada(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
 public sealed record ConstanteFormulaEntrada(string Nombre, string Etiqueta, string Unidad, decimal Valor);
 public sealed record DependenciaFormulaEntrada(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
-public sealed record CalculoDerivadoFormulaEntrada(string Nombre, string Etiqueta, string Unidad, string Expresion);
+public sealed record CalculoDerivadoFormulaEntrada(string Nombre, string Etiqueta, string Unidad, string Expresion, bool EsResultado = false);
 
 [Auditable]
 public sealed class FormulaVersion : Entidad
@@ -38,6 +41,35 @@ public sealed class FormulaVersion : Entidad
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     private FormulaVersion() { }
+
+    public static FormulaVersion CrearResultadoDirecto(
+        Guid analisisId,
+        int numeroVersion,
+        string unidadResultado,
+        DateTime ahoraUtc,
+        Guid? varianteId = null,
+        TipoVariableFormula tipoResultado = TipoVariableFormula.Decimal)
+    {
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
+
+        var formula = new FormulaVersion(
+            analisisId,
+            numeroVersion,
+            "resultado",
+            unidadResultado,
+            12,
+            [new VariableFormulaEntrada(
+                "resultado",
+                "Resultado obtenido",
+                unidadResultado,
+                tipoResultado)],
+            varianteId: varianteId)
+        {
+            Estado = EstadoFormula.Activa,
+            VigenteDesde = ahoraUtc,
+        };
+        return formula;
+    }
 
     public static FormulaVersion CrearValorConstante(
         Guid analisisId,
@@ -92,8 +124,8 @@ public sealed class FormulaVersion : Entidad
 
         ArgumentNullException.ThrowIfNull(variables);
         var definiciones = variables.ToArray();
-        if (definiciones.Length is < 1 or > 32)
-            throw new ArgumentException("La fórmula debe declarar entre 1 y 32 variables.", nameof(variables));
+        if (definiciones.Length > 32)
+            throw new ArgumentException("La fórmula admite hasta 32 variables.", nameof(variables));
         if (definiciones.Select(x => x.Nombre.Trim()).Distinct(StringComparer.Ordinal).Count() != definiciones.Length)
             throw new ArgumentException("Los nombres de variable no se pueden repetir.", nameof(variables));
 
@@ -117,6 +149,8 @@ public sealed class FormulaVersion : Entidad
         }
 
         var dependenciasDefinidas = dependencias?.ToArray() ?? [];
+        if (definiciones.Length == 0 && dependenciasDefinidas.Length == 0)
+            throw new ArgumentException("La fórmula debe declarar al menos una variable o dependencia.", nameof(variables));
         if (dependenciasDefinidas.Length > 32)
             throw new ArgumentException("La fórmula admite hasta 32 dependencias.", nameof(dependencias));
         if (dependenciasDefinidas.Any(x => x.AnalisisId == Guid.Empty || x.AnalisisId == analisisId))
@@ -139,7 +173,7 @@ public sealed class FormulaVersion : Entidad
             var calculo = calculosDefinidos[indice];
             ValidarNombre(calculo.Nombre, nameof(calculosDerivados));
             CalculosDerivados.Add(new FormulaCalculoDerivado(
-                Id, calculo.Nombre, calculo.Etiqueta, calculo.Unidad, calculo.Expresion, indice));
+                Id, calculo.Nombre, calculo.Etiqueta, calculo.Unidad, calculo.Expresion, indice, calculo.EsResultado));
         }
 
         var nombres = Variables.Select(x => x.Nombre)
@@ -180,6 +214,13 @@ public sealed class FormulaVersion : Entidad
             System.Globalization.NumberStyles.Number,
             System.Globalization.CultureInfo.InvariantCulture,
             out _);
+
+    public bool EsResultadoDirecto() =>
+        string.Equals(Expresion, "resultado", StringComparison.Ordinal)
+        && Variables.Count >= 1
+        && Constantes.Count == 0
+        && Dependencias.Count == 0
+        && CalculosDerivados.Count == 0;
 
     public void Validar(DateTime ahoraUtc)
     {
@@ -249,7 +290,8 @@ public sealed class FormulaCalculoDerivado : Entidad
         string etiqueta,
         string unidad,
         string expresion,
-        int orden)
+        int orden,
+        bool esResultado = false)
     {
         FormulaVersionId = formulaVersionId;
         Nombre = Requerido(nombre, nameof(nombre), 50);
@@ -257,6 +299,7 @@ public sealed class FormulaCalculoDerivado : Entidad
         Unidad = Limpiar(unidad, 50) ?? string.Empty;
         Expresion = Requerido(expresion, nameof(expresion), 2000);
         Orden = orden;
+        EsResultado = esResultado;
     }
 
     public Guid FormulaVersionId { get; private set; }
@@ -265,6 +308,7 @@ public sealed class FormulaCalculoDerivado : Entidad
     public string Unidad { get; private set; } = null!;
     public string Expresion { get; private set; } = null!;
     public int Orden { get; private set; }
+    public bool EsResultado { get; private set; }
     public FormulaVersion FormulaVersion { get; private set; } = null!;
 
     private static string Requerido(string? valor, string nombre, int maximo) =>

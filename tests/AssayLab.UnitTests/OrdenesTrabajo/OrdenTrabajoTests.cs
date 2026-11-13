@@ -69,6 +69,90 @@ public sealed class OrdenTrabajoTests
     }
 
     [Fact]
+    public void DejarAnalista_RetiraSoloSuAsignacionSinAfectarAOtros()
+    {
+        var orden = CrearOrden();
+        var primero = Guid.NewGuid();
+        var segundo = Guid.NewGuid();
+        orden.AsignarAnalista(primero);
+        orden.AsignarAnalista(segundo);
+
+        Assert.NotNull(orden.DejarAnalista(primero));
+        Assert.Single(orden.Asignaciones);
+        Assert.Equal(segundo, orden.Asignaciones.Single().UsuarioId);
+        Assert.Null(orden.DejarAnalista(primero));
+    }
+
+    [Fact]
+    public void DejarAnalista_ExigeLiberarPrimeroTodosSusAnalisis()
+    {
+        var orden = CrearOrden();
+        var analista = Guid.NewGuid();
+        orden.AsignarAnalista(analista);
+        var analisis = Assert.Single(orden.Analisis);
+        analisis.Tomar(analista, DateTime.UtcNow);
+
+        var error = Assert.Throws<InvalidOperationException>(() => orden.DejarAnalista(analista));
+        Assert.Contains("Libera primero", error.Message, StringComparison.Ordinal);
+        Assert.Single(orden.Asignaciones);
+
+        analisis.Liberar(analista);
+        Assert.NotNull(orden.DejarAnalista(analista));
+        Assert.Empty(orden.Asignaciones);
+    }
+
+    [Fact]
+    public void DejarAnalista_NoBorraResponsabilidadDeUnAnalisisCompletado()
+    {
+        var orden = CrearOrden();
+        var analista = Guid.NewGuid();
+        var analisis = Assert.Single(orden.Analisis);
+        orden.AsignarAnalista(analista);
+        analisis.Tomar(analista, DateTime.UtcNow);
+        analisis.Resultado.ConfigurarDirecto("%");
+        analisis.Resultado.Guardar(
+            new Dictionary<string, string?> { ["valor"] = "1.87" }, null, analista, DateTime.UtcNow);
+        orden.IniciarAnalisis(analisis.Id);
+        analisis.Resultado.Completar(analista, DateTime.UtcNow);
+        orden.CompletarAnalisis(analisis.Id);
+
+        Assert.Throws<InvalidOperationException>(() => orden.DejarAnalista(analista));
+        Assert.Throws<InvalidOperationException>(() => analisis.Liberar(analista));
+        Assert.Single(orden.Asignaciones);
+    }
+
+    private static OrdenTrabajo CrearOrden() => new(
+        Guid.NewGuid(), Guid.NewGuid(), "2026-00010",
+        [new AnalisisOrdenTrabajoEntrada(
+            Guid.NewGuid(), "Muestra", Guid.NewGuid(), "ANA", "Análisis", null, null)]);
+
+    [Fact]
+    public void TomarAnalisis_EsExclusivoYSePuedeLiberarAntesDeCompletar()
+    {
+        var orden = new OrdenTrabajo(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "2026-00004",
+            [new AnalisisOrdenTrabajoEntrada(
+                Guid.NewGuid(), "Muestra", Guid.NewGuid(), "ANA", "Análisis", null, null)]);
+        var detalle = Assert.Single(orden.Analisis);
+        var analistaUno = Guid.NewGuid();
+        var analistaDos = Guid.NewGuid();
+        var ahora = DateTime.UtcNow;
+
+        Assert.True(detalle.Tomar(analistaUno, ahora));
+        Assert.False(detalle.Tomar(analistaUno, ahora));
+        Assert.Equal(analistaUno, detalle.AnalistaAsignadoId);
+        Assert.Equal(ahora, detalle.AnalistaAsignadoEn);
+        Assert.Throws<InvalidOperationException>(() => detalle.Tomar(analistaDos, ahora));
+
+        Assert.True(detalle.Liberar(analistaUno));
+        Assert.Null(detalle.AnalistaAsignadoId);
+        Assert.Null(detalle.AnalistaAsignadoEn);
+        Assert.True(detalle.Tomar(analistaDos, ahora));
+    }
+
+    [Fact]
     public void EnviarAInforme_BloqueaPendientesYEsIdempotenteAlCompletar()
     {
         var orden = new OrdenTrabajo(

@@ -109,6 +109,20 @@ if (args.FirstOrDefault() == "permisos-finalizar")
     return;
 }
 
+if (args.FirstOrDefault() == "roles-sin-migrar")
+{
+    var serviciosRoles = new ServiceCollection();
+    serviciosRoles.AddSingleton<IConfiguration>(configuracion);
+    serviciosRoles.AddLogging();
+    serviciosRoles.AgregarPersistencia();
+    serviciosRoles.AgregarIdentidad();
+    serviciosRoles.AgregarProteccionDatos(configuracion);
+    await using var proveedorRoles = serviciosRoles.BuildServiceProvider(validateScopes: true);
+    await SemillaIdentidad.AplicarRolesAsync(proveedorRoles);
+    Console.WriteLine("Roles de identidad sincronizados sin ejecutar migraciones.");
+    return;
+}
+
 var servicios = new ServiceCollection();
 servicios.AddSingleton<IConfiguration>(configuracion);
 servicios.AddLogging();
@@ -123,5 +137,12 @@ await using (var alcance = proveedor.CreateAsyncScope())
     await NormalizadorHistorialMigraciones.MigrarAsync(db);
 }
 
-await SemillaIdentidad.AplicarRolesAsync(proveedor);
-Console.WriteLine("Migraciones y roles aplicados correctamente.");
+if (args.FirstOrDefault() != "migraciones-sin-roles")
+{
+    await SemillaIdentidad.AplicarRolesAsync(proveedor);
+    Console.WriteLine("Migraciones y roles aplicados correctamente.");
+}
+else
+{
+    Console.WriteLine("Migraciones aplicadas. Sincronice los roles tras finalizar los permisos.");
+}

@@ -171,11 +171,13 @@ public static class EndpointsPortal
         var revisionesSolicitud = solicitud.RevisionesCliente.OrderBy(x => x.NumeroRevision).ToArray();
         var revisionActual = revisionesSolicitud.LastOrDefault();
         var analisisIds = solicitud.AnalisisSolicitados.Select(x => x.AnalisisId).ToArray();
-        var analisisSolicitud = await db.Analisis.AsNoTracking()
+        var analisisCatalogo = await db.Analisis.AsNoTracking()
             .Where(x => analisisIds.Contains(x.Id))
             .OrderBy(x => x.Codigo)
-            .Select(x => new PortalAnalisisSolicitud(x.Codigo, x.Nombre))
+            .Select(x => new { x.Id, x.Codigo, x.Nombre })
             .ToArrayAsync(ct);
+        var analisisSolicitud = analisisCatalogo
+            .Select(x => new PortalAnalisisSolicitud(x.Codigo, x.Nombre)).ToArray();
         var solicitudDetalle = new PortalSolicitudDetalle(
             solicitud.Id,
             solicitud.Estado.ToString(),
@@ -185,8 +187,40 @@ public static class EndpointsPortal
             revisionActual?.EnviadaEn,
             revisionActual?.RespondidaEn,
             revisionActual?.Estado == EstadoRevisionSolicitudCliente.Pendiente,
+            solicitud.NumeroOfertaServicios,
+            solicitud.FormaEntregaInforme?.ToString(),
+            new PortalContactoSolicitud(
+                solicitud.FacturacionRazonSocial,
+                solicitud.FacturacionIdentificacion,
+                solicitud.FacturacionEmail,
+                solicitud.FacturacionTelefono ?? solicitud.FacturacionCelular,
+                solicitud.FacturacionDireccion),
+            new PortalContactoSolicitud(
+                solicitud.InformeRazonSocial,
+                solicitud.InformeIdentificacion,
+                solicitud.InformeEmail,
+                solicitud.InformeTelefono,
+                solicitud.InformeDireccion,
+                solicitud.InformeDestinatario),
             solicitud.Muestras.OrderBy(x => x.CreadoEn)
-                .Select(x => new PortalMuestraSolicitud(x.Nombre, x.Matriz, x.Cantidad, x.Observaciones)).ToArray(),
+                .Select(muestra => new PortalMuestraSolicitud(
+                    muestra.Nombre,
+                    muestra.Matriz,
+                    muestra.Cantidad,
+                    muestra.Observaciones,
+                    muestra.Marca,
+                    muestra.Lote,
+                    muestra.Conservacion?.ToString(),
+                    muestra.Descripcion,
+                    muestra.TipoEnvase,
+                    muestra.ContenidoDeclarado,
+                    muestra.MuestraTomadaPor,
+                    analisisCatalogo
+                        .Where(analisis => solicitud.AnalisisSolicitados.Any(relacion =>
+                            relacion.AnalisisId == analisis.Id
+                            && (relacion.MuestraId == null || relacion.MuestraId == muestra.Id)))
+                        .Select(analisis => new PortalAnalisisSolicitud(analisis.Codigo, analisis.Nombre))
+                        .ToArray())).ToArray(),
             analisisSolicitud);
         var hitos = new List<PortalHito>
         {
@@ -558,8 +592,35 @@ public sealed record ResponderSolicitudRequest(string Decision, string? Comentar
 public sealed record PortalProcesoResumen(string NumeroOrden, string Estado, DateTime CreadoEn, DateTime ActualizadoEn, PortalCotizacionResumen? CotizacionVigente);
 public sealed record PortalCotizacionResumen(Guid Id, int NumeroVersion, string Estado, decimal Total, DateTime? EmitidaEn, string? Decision, DateTime? RespondidaEn);
 public sealed record PortalProcesoDetalle(string NumeroOrden, string Estado, string? TipoServicio, DateTime CreadoEn, DateTime ActualizadoEn, PortalSolicitudDetalle Solicitud, IReadOnlyList<PortalCotizacionDetalle> Cotizaciones, IReadOnlyList<PortalHito> LineaTiempo);
-public sealed record PortalSolicitudDetalle(Guid Id, string Estado, int NumeroRevision, string? EstadoRevision, string? Comentario, DateTime? EnviadaEn, DateTime? RespondidaEn, bool PuedeResponder, IReadOnlyList<PortalMuestraSolicitud> Muestras, IReadOnlyList<PortalAnalisisSolicitud> Analisis);
-public sealed record PortalMuestraSolicitud(string Nombre, string? Matriz, string? Cantidad, string? Observaciones);
+public sealed record PortalSolicitudDetalle(
+    Guid Id,
+    string Estado,
+    int NumeroRevision,
+    string? EstadoRevision,
+    string? Comentario,
+    DateTime? EnviadaEn,
+    DateTime? RespondidaEn,
+    bool PuedeResponder,
+    string? NumeroOfertaServicios,
+    string? FormaEntrega,
+    PortalContactoSolicitud Facturacion,
+    PortalContactoSolicitud DatosInforme,
+    IReadOnlyList<PortalMuestraSolicitud> Muestras,
+    IReadOnlyList<PortalAnalisisSolicitud> Analisis);
+public sealed record PortalContactoSolicitud(string? RazonSocial, string? Identificacion, string? Email, string? Telefono, string? Direccion, string? Destinatario = null);
+public sealed record PortalMuestraSolicitud(
+    string Nombre,
+    string? Matriz,
+    string? Cantidad,
+    string? Observaciones,
+    string? Marca,
+    string? Lote,
+    string? Conservacion,
+    string? Descripcion,
+    string? TipoEnvase,
+    string? ContenidoDeclarado,
+    string? MuestraTomadaPor,
+    IReadOnlyList<PortalAnalisisSolicitud> Analisis);
 public sealed record PortalAnalisisSolicitud(string Codigo, string Nombre);
 public sealed record PortalHito(DateTime Fecha, string Titulo, string? Descripcion);
 public sealed record PortalLineaCotizacion(string Codigo, string Descripcion, string? MetodoNorma, string? Unidad, decimal Cantidad, decimal PrecioUnitario, decimal Subtotal);
