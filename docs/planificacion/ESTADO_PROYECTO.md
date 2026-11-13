@@ -6,6 +6,10 @@ Cuando las pesadas de papel con residuo y papel con ceniza son idénticas, el nu
 
 Verificación local: 94/94 pruebas unitarias .NET, formato .NET, compilación Release de la solución, compilación Angular, control de seguridad frontend y respuesta HTTP 200 de la API y el frontend. La aceptación visual corresponde al usuario; no se automatizó el navegador. Publicación en `developer` y CI en curso. No existe todavía un destino remoto de staging o producción autorizado: `PENDIENTE_DESPLIEGUE`.
 
+## Reserva visible de análisis — trabajo local del 2026-11-12
+
+Al tomar un análisis, la bandeja abre inmediatamente el registro de resultados si la variante ya está definida. Cuando existen varias variantes sin elegir, conserva la reserva y exige seleccionar una antes de abrir el formulario. El resumen de la orden identifica al responsable por nombre y rol para todos los usuarios con acceso; la reserva propia muestra ambos datos y el botón de registrar resultado ocupa todo el ancho de las acciones. La revisión visual corresponde al usuario.
+
 ## Desglose y cálculo de fórmulas derivadas — ajuste local del 2026-11-12
 
 El formulario de resultados ahora expone, en orden, cada cálculo intermedio de la versión de fórmula seleccionada, su valor cuando ya se calculó y la expresión final. Para Carbohidratos No Fibrosos se muestra primero la suma de humedad, cenizas, proteína, grasa y fibra, luego `100 - totalComponentes`, y finalmente la referencia al resultado de carbohidratos. Los nombres técnicos se presentan con las etiquetas que definió el laboratorio.
