@@ -587,7 +587,9 @@ public static partial class EndpointsResultados
                     x.Nombre, x.Etiqueta, x.Unidad, x.Valor.ToString(CultureInfo.InvariantCulture))).ToArray(),
                 formula.Dependencias.OrderBy(x => x.Orden).Select(x => new DependenciaFormulaFormularioRespuesta(
                     x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad,
-                    existentes.GetValueOrDefault(x.Nombre)?.Valor)).ToArray(),
+                    contexto.Orden.Analisis.FirstOrDefault(a => a.MuestraId == contexto.AnalisisOt.MuestraId
+                        && a.AnalisisId == x.AnalisisId && a.Resultado.Estado == EstadoResultadoAnalisis.Completado)
+                        ?.Resultado.ValorCalculado)).ToArray(),
                 formula.CalculosDerivados.OrderBy(x => x.Orden).Select(x => new CalculoDerivadoFormularioRespuesta(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado,
                     pasosGuardados.TryGetValue(x.Nombre, out var valorPaso)

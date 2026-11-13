@@ -7,6 +7,20 @@ namespace AssayLab.UnitTests.Resultados;
 public sealed class ResultadoAnalisisTests
 {
     [Fact]
+    public void ReiniciarBorrador_ExigeConsentimientoYNoPermiteCambiarUnCalculoGuardado()
+    {
+        var resultado = new ResultadoAnalisis(Guid.NewGuid());
+        resultado.ConfigurarFormula(Guid.NewGuid(), "%", [new("anterior", "Anterior", "g", TipoCampoResultado.Decimal, 0)]);
+        resultado.Guardar(new Dictionary<string, string?> { ["anterior"] = "10" }, null, Guid.NewGuid(), DateTime.UtcNow);
+        var nuevos = new[] { new DefinicionCampoResultado("replica1", "Peso — réplica 1", "g", TipoCampoResultado.Decimal, 0) };
+        Assert.Throws<InvalidOperationException>(() => resultado.ActualizarFormulaPendiente(Guid.NewGuid(), "%", nuevos));
+        resultado.ActualizarFormulaPendiente(Guid.NewGuid(), "%", nuevos, true);
+        Assert.Null(Assert.Single(resultado.Campos).Valor);
+        resultado.Guardar(new Dictionary<string, string?> { ["replica1"] = "1" }, "1", Guid.NewGuid(), DateTime.UtcNow);
+        Assert.Throws<InvalidOperationException>(() => resultado.ActualizarFormulaPendiente(Guid.NewGuid(), "%", nuevos, true));
+    }
+
+    [Fact]
     public void ActualizarFormulaPendiente_ConservaCamposComunesYProtegeMedicionesDescartadas()
     {
         var resultado = new ResultadoAnalisis(Guid.NewGuid());

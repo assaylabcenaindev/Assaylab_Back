@@ -11245,6 +11245,10 @@
           "formulaVersionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "reiniciarMediciones": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

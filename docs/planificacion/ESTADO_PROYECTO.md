@@ -1,5 +1,11 @@
 # Estado del proyecto
 
+## Réplicas y blanco del formato 4474 — 2026-11-13
+
+La carga de formatos prioriza los códigos exactos del catálogo (incluidos HUMEDAD, PROTEINA, GRASA-TOTAL y ENERGIA). Proteína incorpora 19 entradas: dos réplicas de siete campos y cinco entradas del blanco; calcula G65 y D70 y usa D72 como resultado final. Se mantienen Humedad y Cenizas con ocho entradas, Grasa con seis, Fibra con tres y Carbohidratos/Energía sin entradas manuales. La orden presenta los análisis en secuencia de cálculo; el formulario explica sus dependencias de la misma muestra. Los borradores con versión retirada pueden actualizarse con confirmación y auditoría de las mediciones anteriores; los resultados calculados/completados permanecen protegidos.
+
+La carga local creó cuatro versiones y verificó las configuraciones activas en PostgreSQL. Fuente, campos y valores: [guía de réplicas 4474](../operaciones/GUIA_4474_REPLICAS.md). Validación local: 95 unitarias, prueba específica de siete plantillas y contrato OpenAPI, compilación backend y Angular. CI de publicación pendiente de ejecutar. Aceptación visual a cargo del usuario; despliegue remoto `PENDIENTE_DESPLIEGUE`.
+
 ## Cierre de Fibra con residuo nulo — 2026-11-13
 
 Cuando las pesadas de papel con residuo y papel con ceniza son idénticas, el numerador de Fibra Cruda es cero. La API permite completar ese resultado calculado como **0,00 %**, aun cuando la Humedad o la Grasa de la misma muestra sigan pendientes. Solo se omiten esas dependencias en este caso comprobado: se conservan sin valor y no se inventa una medición. Para cualquier resultado distinto de cero continúan siendo obligatorias. La interfaz explica que las otras pruebas siguen pendientes y evita avisos duplicados ante un conflicto.

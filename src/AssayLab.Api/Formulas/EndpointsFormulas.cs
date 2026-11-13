@@ -394,10 +394,7 @@ public static class EndpointsFormulas
         var ahora = DateTime.UtcNow;
         foreach (var plantilla in PlantillasReales())
         {
-            var analisis = catalogo.FirstOrDefault(x => plantilla.Codigos.Any(c =>
-                    string.Equals(x.Codigo, c, StringComparison.OrdinalIgnoreCase)))
-                ?? catalogo.FirstOrDefault(x => plantilla.Nombres.Any(n =>
-                    x.Nombre.Contains(n, StringComparison.OrdinalIgnoreCase)));
+            var analisis = BuscarAnalisis(catalogo, plantilla.Codigos, plantilla.Nombres);
             if (analisis is null && plantilla.AnalisisNuevo is not null)
             {
                 var nuevo = plantilla.AnalisisNuevo;
@@ -466,7 +463,12 @@ public static class EndpointsFormulas
                     .SequenceEqual(plantilla.Constantes.OrderBy(c => c.Nombre).Select(c => (c.Nombre, c.Valor)))
                 && (x.Variables.Select(v => v.Nombre).Intersect(
                     plantilla.Variables.Select(v => v.Nombre), StringComparer.Ordinal).Any()
-                    || plantilla.Variables.Length == 0 && x.CasosPrueba.Any(c => c.Nombre == "Caso verificado del formato fuente")));
+                    || plantilla.Variables.Length == 0 && x.CasosPrueba.Any(c => c.Nombre == "Caso verificado del formato fuente")))
+                ?? versionesExistentes.FirstOrDefault(x => x.Estado == EstadoFormula.Activa
+                    && !x.EsResultadoDirecto() && !x.EsValorConstante()
+                    && (x.Variables.Any(v => v.Nombre is "peso_caja" or "peso_crisol" or "meq_blanco" or "peso_balon")
+                        || plantilla.Nombre == "Proteína" && x.Expresion == "proteinaPromedio"
+                            && x.Constantes.Any(c => c.Nombre == "factorProteina" && c.Valor == 6.25m)));
             var formula = new FormulaVersion(
                 analisis.Id, numeroVersion, plantilla.Expresion, plantilla.Unidad, plantilla.Decimales,
                 plantilla.Variables.Select(x => new VariableFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)),
@@ -522,7 +524,7 @@ public static class EndpointsFormulas
             .SequenceEqual(plantilla.CalculosDerivados.Select(x => (x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)));
 
     private static Analisis? BuscarAnalisis(IReadOnlyList<Analisis> catalogo, string[] codigos, string[] nombres) =>
-        catalogo.FirstOrDefault(x => codigos.Any(c => string.Equals(x.Codigo, c, StringComparison.OrdinalIgnoreCase)))
+        codigos.Select(c => catalogo.FirstOrDefault(x => string.Equals(x.Codigo, c, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(x => x is not null)
         ?? catalogo.FirstOrDefault(x => nombres.Any(n => x.Nombre.Contains(n, StringComparison.OrdinalIgnoreCase)));
 
     private static bool UnidadPendiente(string unidad) =>
@@ -534,25 +536,25 @@ public static class EndpointsFormulas
     {
         var plantillas = new List<PlantillaReal>
         {
-        new("Humedad", ["Hum"], ["Humedad"],
+        new("Humedad", ["HUMEDAD","Hum"], ["Humedad"],
             "humedadPromedio", "%", 2,
-            [T("numeroCaja1","N.º de caja — réplica 1","texto"),T("numeroCaja2","N.º de caja — réplica 2","texto"),V("pesoCaja1","Peso de caja — réplica 1","g"),V("pesoCaja2","Peso de caja — réplica 2","g"),V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("pesoCajaResiduo1","Peso de caja + residuo — réplica 1","g"),V("pesoCajaResiduo2","Peso de caja + residuo — réplica 2","g")], [],
+            [T("numeroCaja1","Nº de caja — réplica 1","texto"),T("numeroCaja2","Nº de caja — réplica 2","texto"),V("pesoCaja1","Peso de caja — réplica 1","g"),V("pesoCaja2","Peso de caja — réplica 2","g"),V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("pesoCajaResiduo1","Peso de caja + residuo — réplica 1","g"),V("pesoCajaResiduo2","Peso de caja + residuo — réplica 2","g")], [],
             [Z("pesoCajaMuestra1","Peso de caja + muestra — réplica 1","g","pesoCaja1 + pesoMuestra1"),Z("pesoCajaMuestra2","Peso de caja + muestra — réplica 2","g","pesoCaja2 + pesoMuestra2"),Z("pesoResiduo1","Peso de residuo — réplica 1","g","pesoCajaMuestra1 - pesoCajaResiduo1"),Z("pesoResiduo2","Peso de residuo — réplica 2","g","pesoCajaMuestra2 - pesoCajaResiduo2"),Z("humedad1","% Humedad — réplica 1","%","pesoResiduo1 / pesoMuestra1 * 100"),Z("humedad2","% Humedad — réplica 2","%","pesoResiduo2 / pesoMuestra2 * 100"),Z("humedadPromedio","Promedio de humedad","%","(humedad1 + humedad2) / 2")],
             D(("numeroCaja1","PD"),("numeroCaja2","H"),("pesoCaja1","52.4940"),("pesoCaja2","61.8987"),("pesoMuestra1","54.6257"),("pesoMuestra2","50.8886"),("pesoCajaResiduo1","52.6454"),("pesoCajaResiduo2","62.0390")),99.72m,.01m),
-        new("Cenizas", ["CEN","PorCeni"], ["Cenizas"],
+        new("Cenizas", ["PorCeni","CENIZAS","CEN"], ["Cenizas"],
             "cenizasPromedio", "%", 2,
-            [T("numeroCrisol1","N.º de crisol — réplica 1","texto"),T("numeroCrisol2","N.º de crisol — réplica 2","texto"),V("pesoCrisol1","Peso de crisol — réplica 1","g"),V("pesoCrisol2","Peso de crisol — réplica 2","g"),V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("pesoCrisolResiduo1","Peso de crisol + residuo — réplica 1","g"),V("pesoCrisolResiduo2","Peso de crisol + residuo — réplica 2","g")], [],
+            [T("numeroCrisol1","Nº de crisol — réplica 1","texto"),T("numeroCrisol2","Nº de crisol — réplica 2","texto"),V("pesoCrisol1","Peso de crisol — réplica 1","g"),V("pesoCrisol2","Peso de crisol — réplica 2","g"),V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("pesoCrisolResiduo1","Peso de crisol + residuo — réplica 1","g"),V("pesoCrisolResiduo2","Peso de crisol + residuo — réplica 2","g")], [],
             [Z("pesoResiduo1","Peso de residuo — réplica 1","g","pesoCrisolResiduo1 - pesoCrisol1"),Z("pesoResiduo2","Peso de residuo — réplica 2","g","pesoCrisolResiduo2 - pesoCrisol2"),Z("cenizas1","% Cenizas — réplica 1","%","pesoResiduo1 / pesoMuestra1 * 100"),Z("cenizas2","% Cenizas — réplica 2","%","pesoResiduo2 / pesoMuestra2 * 100"),Z("cenizasPromedio","Promedio de cenizas","%","(cenizas1 + cenizas2) / 2")],
             D(("numeroCrisol1","D*"),("numeroCrisol2","D*"),("pesoCrisol1","17.7163"),("pesoCrisol2","17.7163"),("pesoMuestra1","3.5784"),("pesoMuestra2","3.5784"),("pesoCrisolResiduo1","17.7171"),("pesoCrisolResiduo2","17.7171")),.02m,.01m),
-        new("Proteína", ["Prot"], ["Proteina","Proteína"],
+        new("Proteína", ["PROTEINA","Prot"], ["Proteina","Proteína"],
             "proteinaPromedio", "%", 2,
-            [V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("volAcido1","Volumen H2SO4 — réplica 1","mL"),V("volAcido2","Volumen H2SO4 — réplica 2","mL"),V("normalidadAcido1","Normalidad H2SO4 — réplica 1","N"),V("normalidadAcido2","Normalidad H2SO4 — réplica 2","N"),V("volBaseInicial1","Volumen inicial NaOH — réplica 1","mL"),V("volBaseInicial2","Volumen inicial NaOH — réplica 2","mL"),V("volBaseFinal1","Volumen final NaOH — réplica 1","mL"),V("volBaseFinal2","Volumen final NaOH — réplica 2","mL"),V("normalidadBase1","Normalidad NaOH — réplica 1","N"),V("normalidadBase2","Normalidad NaOH — réplica 2","N"),V("volAcidoBlanco","Volumen H2SO4 — blanco","mL"),V("normalidadAcidoBlanco","Normalidad H2SO4 — blanco","N"),V("volBaseInicialBlanco","Volumen inicial NaOH — blanco","mL"),V("volBaseFinalBlanco","Volumen final NaOH — blanco","mL"),V("normalidadBaseBlanco","Normalidad NaOH — blanco","N")],
-            [C("factorProteina","Factor de proteína","",6.25m)],
-            [Z("meqAcido1","V × N H2SO4 — réplica 1","meq","volAcido1 * normalidadAcido1"),Z("meqAcido2","V × N H2SO4 — réplica 2","meq","volAcido2 * normalidadAcido2"),Z("volBaseConsumido1","Volumen consumido NaOH — réplica 1","mL","volBaseFinal1 - volBaseInicial1"),Z("volBaseConsumido2","Volumen consumido NaOH — réplica 2","mL","volBaseFinal2 - volBaseInicial2"),Z("meqBase1","V × N NaOH — réplica 1","meq","volBaseConsumido1 * normalidadBase1"),Z("meqBase2","V × N NaOH — réplica 2","meq","volBaseConsumido2 * normalidadBase2"),Z("diferenciaMeq1","Meq ácido − Meq base — réplica 1","meq","meqAcido1 - meqBase1"),Z("diferenciaMeq2","Meq ácido − Meq base — réplica 2","meq","meqAcido2 - meqBase2"),Z("meqAcidoBlanco","V × N H2SO4 — blanco","meq","volAcidoBlanco * normalidadAcidoBlanco"),Z("volBaseConsumidoBlanco","Volumen consumido NaOH — blanco","mL","volBaseFinalBlanco - volBaseInicialBlanco"),Z("meqBaseBlanco","V × N NaOH — blanco","meq","volBaseConsumidoBlanco * normalidadBaseBlanco"),Z("meqBlanco","Meq blanco (G65)","meq","meqAcidoBlanco - meqBaseBlanco",true),Z("meqNeto1","Meq neto — réplica 1","meq","diferenciaMeq1 - meqBlanco"),Z("meqNeto2","Meq neto — réplica 2","meq","diferenciaMeq2 - meqBlanco"),Z("nitrogeno1","% N — réplica 1","%","1.4 * meqNeto1 / pesoMuestra1"),Z("nitrogeno2","% N — réplica 2","%","1.4 * meqNeto2 / pesoMuestra2"),Z("nitrogenoPromedio","% N promedio (D70)","%","(nitrogeno1 + nitrogeno2) / 2",true),Z("proteina1","% Proteína — réplica 1","%","nitrogeno1 * factorProteina"),Z("proteina2","% Proteína — réplica 2","%","nitrogeno2 * factorProteina"),Z("proteinaPromedio","% Proteína final (D72)","%","(proteina1 + proteina2) / 2",true)],
-            D(("pesoMuestra1","1.2765"),("pesoMuestra2","1.2765"),("volAcido1","50"),("volAcido2","50"),("normalidadAcido1","0.10508"),("normalidadAcido2","0.10508"),("volBaseInicial1","0"),("volBaseInicial2","0"),("volBaseFinal1","52.1"),("volBaseFinal2","52.1"),("normalidadBase1","0.098811"),("normalidadBase2","0.098811"),("volAcidoBlanco","25"),("normalidadAcidoBlanco","0.10508"),("volBaseInicialBlanco","0"),("volBaseFinalBlanco","26.5"),("normalidadBaseBlanco","0.098811")),.67m,.01m),
-        new("Grasa total", ["Gra","Grasa Tot"], ["Grasa Total"],
+            [V("pesoMuestra1","Peso de muestra — réplica 1","g"),V("pesoMuestra2","Peso de muestra — réplica 2","g"),V("volAcido1","Volumen H2SO4 — réplica 1","mL"),V("volAcido2","Volumen H2SO4 — réplica 2","mL"),V("normalidadAcido1","Normalidad H2SO4 — réplica 1","N"),V("normalidadAcido2","Normalidad H2SO4 — réplica 2","N"),V("volBaseInicial1","Vinicial de NaOH — réplica 1","mL"),V("volBaseInicial2","Vinicial de NaOH — réplica 2","mL"),V("volBaseFinal1","Vfinal de NaOH — réplica 1","mL"),V("volBaseFinal2","Vfinal de NaOH — réplica 2","mL"),V("normalidadBase1","Normalidad NaOH — réplica 1","N"),V("normalidadBase2","Normalidad NaOH — réplica 2","N"),V("volAcidoBlanco","Volumen H2SO4 — blanco","mL"),V("normalidadAcidoBlanco","Normalidad H2SO4 — blanco","N"),V("volBaseInicialBlanco","Vinicial de NaOH — blanco","mL"),V("volBaseFinalBlanco","Vfinal de NaOH — blanco","mL"),V("normalidadBaseBlanco","Normalidad NaOH — blanco","N"),V("factorProteina1","Factor — réplica 1","factor"),V("factorProteina2","Factor — réplica 2","factor")],
+            [],
+            [Z("meqAcido1","V × N H2SO4 — réplica 1","meq","volAcido1 * normalidadAcido1"),Z("meqAcido2","V × N H2SO4 — réplica 2","meq","volAcido2 * normalidadAcido2"),Z("volBaseConsumido1","Vconsumido de NaOH — réplica 1","mL","volBaseFinal1 - volBaseInicial1"),Z("volBaseConsumido2","Vconsumido de NaOH — réplica 2","mL","volBaseFinal2 - volBaseInicial2"),Z("meqBase1","V × N NaOH — réplica 1","meq","volBaseConsumido1 * normalidadBase1"),Z("meqBase2","V × N NaOH — réplica 2","meq","volBaseConsumido2 * normalidadBase2"),Z("diferenciaMeq1","Meq ácido − Meq base — réplica 1","meq","meqAcido1 - meqBase1"),Z("diferenciaMeq2","Meq ácido − Meq base — réplica 2","meq","meqAcido2 - meqBase2"),Z("meqAcidoBlanco","V × N H2SO4 — blanco","meq","volAcidoBlanco * normalidadAcidoBlanco"),Z("volBaseConsumidoBlanco","Vconsumido de NaOH — blanco","mL","volBaseFinalBlanco - volBaseInicialBlanco"),Z("meqBaseBlanco","V × N NaOH — blanco","meq","volBaseConsumidoBlanco * normalidadBaseBlanco"),Z("meqBlanco","Meq blanco (G65)","meq","meqAcidoBlanco - meqBaseBlanco",true),Z("meqNeto1","Meq neto — réplica 1","meq","diferenciaMeq1 - meqBlanco"),Z("meqNeto2","Meq neto — réplica 2","meq","diferenciaMeq2 - meqBlanco"),Z("nitrogeno1","% N — réplica 1","%","1.4 * meqNeto1 / pesoMuestra1"),Z("nitrogeno2","% N — réplica 2","%","1.4 * meqNeto2 / pesoMuestra2"),Z("nitrogenoPromedio","% N promedio (D70)","%","(nitrogeno1 + nitrogeno2) / 2",true),Z("proteina1","% Proteína — réplica 1","%","nitrogeno1 * factorProteina1"),Z("proteina2","% Proteína — réplica 2","%","nitrogeno2 * factorProteina2"),Z("proteinaPromedio","% Proteína final (D72)","%","(proteina1 + proteina2) / 2",true)],
+            D(("pesoMuestra1","1.2765"),("pesoMuestra2","1.2765"),("volAcido1","50"),("volAcido2","50"),("normalidadAcido1","0.10508"),("normalidadAcido2","0.10508"),("volBaseInicial1","0"),("volBaseInicial2","0"),("volBaseFinal1","52.1"),("volBaseFinal2","52.1"),("normalidadBase1","0.098811"),("normalidadBase2","0.098811"),("volAcidoBlanco","25"),("normalidadAcidoBlanco","0.10508"),("volBaseInicialBlanco","0"),("volBaseFinalBlanco","26.5"),("normalidadBaseBlanco","0.098811"),("factorProteina1","6.25"),("factorProteina2","6.25")),.67m,.01m),
+        new("Grasa total", ["GRASA-TOTAL","Gra","Grasa Tot"], ["Grasa Total"],
             "grasaPromedio", "%", 2,
-            [V("pesoMuestraSeca1","Peso de muestra seca — réplica 1","g"),V("pesoMuestraSeca2","Peso de muestra seca — réplica 2","g"),V("pesoBalon1","Peso del balón — réplica 1","g"),V("pesoBalon2","Peso del balón — réplica 2","g"),V("pesoBalonResiduo1","Peso del balón + residuo — réplica 1","g"),V("pesoBalonResiduo2","Peso del balón + residuo — réplica 2","g")], [],
+            [V("pesoMuestraSeca1","Peso de muestra seca — réplica 1","g"),V("pesoMuestraSeca2","Peso de muestra seca — réplica 2","g"),V("pesoBalon1","Peso de balón — réplica 1","g"),V("pesoBalon2","Peso de balón — réplica 2","g"),V("pesoBalonResiduo1","Peso de balón+residuo — réplica 1","g"),V("pesoBalonResiduo2","Peso de balón+residuo — réplica 2","g")], [],
             [Z("pesoResiduo1","Peso del residuo — réplica 1","g","pesoBalonResiduo1 - pesoBalon1"),Z("pesoResiduo2","Peso del residuo — réplica 2","g","pesoBalonResiduo2 - pesoBalon2"),Z("correccion1","x — réplica 1","g","pesoMuestraSeca1 * humedad / (100 - humedad)"),Z("correccion2","x — réplica 2","g","pesoMuestraSeca2 * humedad / (100 - humedad)"),Z("pesoMuestraDirecta1","Peso de muestra directa — réplica 1","g","pesoMuestraSeca1 + correccion1"),Z("pesoMuestraDirecta2","Peso de muestra directa — réplica 2","g","pesoMuestraSeca2 + correccion2"),Z("grasa1","% Grasa — réplica 1","%","pesoResiduo1 / pesoMuestraDirecta1 * 100",true),Z("grasa2","% Grasa — réplica 2","%","pesoResiduo2 / pesoMuestraDirecta2 * 100",true),Z("grasaPromedio","Promedio de grasa","%","(grasa1 + grasa2) / 2",true)],
             D(("pesoMuestraSeca1","5"),("pesoMuestraSeca2","5"),("pesoBalon1","10"),("pesoBalon2","10"),("pesoBalonResiduo1","11"),("pesoBalonResiduo2","11"),("humedad","20")),16m,.01m,
             Dependencias: [B("humedad","% Humedad","%",["HUMEDAD","Hum"],["Humedad"])]),
@@ -568,7 +570,7 @@ public static class EndpointsFormulas
             [Z("totalComponentes","Total de componentes medidos","%","humedad + cenizas + proteina + grasa + fibra"),Z("carbohidratos","% Carbohidratos totales","%","100 - totalComponentes",true)],
             D(("humedad","1.874337793363"),("cenizas","1.078395094360"),("proteina","0.667909126518"),("grasa","0.103471700042"),("fibra","0")),96.28m,.01m,
             Dependencias: [B("humedad","% Humedad","%",["HUMEDAD","Hum"],["Humedad"]),B("cenizas","% Cenizas","%",["PorCeni","CEN"],["Cenizas"]),B("proteina","% Proteína","%",["PROTEINA","Prot"],["Proteína","Proteina"]),B("grasa","% Grasa","%",["GRASA-TOTAL","Gra"],["Grasa Total"]),B("fibra","% Fibra","%",["FiC","FibC"],["Fibra Cruda"])]),
-        new("Energía", ["ENER","Energia"], ["Energia Total","Energía Total"],
+        new("Energía", ["ENERGIA","ENER","Energia"], ["Energia Total","Energía Total"],
             "energiaPorGramo", "cal/g", 2,
             [], [],
             [Z("energiaCarbohidratos","Energía de carbohidratos","cal/100 g","carbohidratos * 4"),Z("energiaProteina","Energía de proteína","cal/100 g","proteina * 4"),Z("energiaGrasa","Energía de grasa","cal/100 g","grasa * 9"),Z("energiaTotal","Energía total (D139)","cal/100 g","energiaCarbohidratos + energiaProteina + energiaGrasa",true),Z("energiaPorGramo","Energía final (D140)","cal/g","energiaTotal / 100",true)],
@@ -649,13 +651,6 @@ public static class EndpointsFormulas
         ]),
         };
 
-        var proteina625 = plantillas.Single(x => x.Nombre == "Proteína");
-        plantillas.Insert(plantillas.IndexOf(proteina625) + 1, proteina625 with
-        {
-            Nombre = "Proteína — factor 6,38",
-            Constantes = [C("factorProteina", "Factor de proteína", "", 6.38m)],
-            Esperado = .68m,
-        });
         return plantillas;
     }
 

@@ -281,6 +281,7 @@ public static class EndpointsOrdenesTrabajo
         try
         {
             var versionAnterior = detalle.Resultado.FormulaVersionId;
+            var medicionesAnteriores = detalle.Resultado.Campos.ToDictionary(x => x.Clave, x => x.Valor);
             if (formula.EsValorConstante())
             {
                 detalle.Resultado.ConfigurarValorConstante(
@@ -304,7 +305,7 @@ public static class EndpointsOrdenesTrabajo
                         formula.Variables.Count + x.Orden))).ToArray();
                 if (versionAnterior is Guid anterior && anterior != formula.Id)
                     detalle.Resultado.ActualizarFormulaPendiente(
-                        formula.Id, formula.UnidadResultado, definiciones);
+                        formula.Id, formula.UnidadResultado, definiciones, solicitud.ReiniciarMediciones);
                 else
                     detalle.Resultado.ConfigurarFormula(
                         formula.Id, formula.UnidadResultado, definiciones);
@@ -312,7 +313,7 @@ public static class EndpointsOrdenesTrabajo
             if (versionAnterior != formula.Id)
                 auditoria.Registrar(new EventoAuditoriaNegocio(
                     "OrdenTrabajoAnalisis", detalle.Id.ToString(), "FORMULA_OT_SELECCIONADA", "OK",
-                    AntesJson: JsonSerializer.Serialize(new { formulaVersionId = versionAnterior }),
+                    AntesJson: JsonSerializer.Serialize(new { formulaVersionId = versionAnterior, valores = medicionesAnteriores }),
                     DespuesJson: JsonSerializer.Serialize(new { formulaVersionId = formula.Id, usuarioId })));
             await db.SaveChangesAsync(ct);
             return Results.Ok(await MapearDetalleAsync(orden, db, ct));
@@ -560,7 +561,7 @@ public static class EndpointsOrdenesTrabajo
             orden.Asignaciones.OrderBy(x => x.CreadoEn)
                 .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn, roles.GetValueOrDefault(x.UsuarioId)))
                 .ToArray(),
-            orden.Analisis.OrderBy(x => x.MuestraNombre).ThenBy(x => x.CodigoAnalisis)
+            orden.Analisis.OrderBy(x => x.MuestraNombre).ThenBy(x => OrdenCalculo(x.CodigoAnalisis, x.DescripcionAnalisis)).ThenBy(x => x.CodigoAnalisis)
                 .Select(x =>
                 {
                     var esFormula = tiposCaptura.GetValueOrDefault(x.AnalisisId);
@@ -586,6 +587,20 @@ public static class EndpointsOrdenesTrabajo
                         x.AnalistaAsignadoId is Guid rolUsuarioId ? roles.GetValueOrDefault(rolUsuarioId) : null);
                 })
                 .ToArray());
+    }
+
+    private static int OrdenCalculo(string codigo, string descripcion)
+    {
+        var clave = codigo.ToUpperInvariant();
+        if (clave is "HUMEDAD" or "HUM") return 0;
+        if (clave is "PORCENI" or "CENIZAS" or "CEN") return 1;
+        if (clave is "PROTEINA" or "PROT") return 2;
+        if (clave is "GRASA-TOTAL" or "GRA") return 3;
+        if (clave is "FIC" or "FIBC" or "FIBRA") return 4;
+        if (clave is "CANOFI" or "CARTOT" or "CARBOHIDRATOS") return 5;
+        if (clave is "ENERGIA" or "ENER") return 6;
+        if (clave is "SODIO" or "CLSO-VOL" || descripcion.Contains("Sodio", StringComparison.OrdinalIgnoreCase)) return 7;
+        return 8;
     }
 
     private static IQueryable<OrdenTrabajo> ConsultaBandeja(AssayLabDbContext db) =>
@@ -697,7 +712,7 @@ public static class EndpointsOrdenesTrabajo
     public sealed record VarianteFormulaRespuesta(
         Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado);
 
-    public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId);
+    public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId, bool ReiniciarMediciones = false);
 
     public sealed record AnalistaAsignadoRespuesta(Guid UsuarioId, string Nombre, DateTime TomadaEn, string? Rol = null);
 

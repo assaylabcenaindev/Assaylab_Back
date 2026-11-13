@@ -83,7 +83,8 @@ public sealed class ResultadoAnalisis : Entidad
     public void ActualizarFormulaPendiente(
         Guid formulaVersionId,
         string unidadResultado,
-        IEnumerable<DefinicionCampoResultado> definiciones)
+        IEnumerable<DefinicionCampoResultado> definiciones,
+        bool reiniciarMediciones = false)
     {
         if (formulaVersionId == Guid.Empty)
             throw new ArgumentException("La versión de fórmula es obligatoria.", nameof(formulaVersionId));
@@ -94,9 +95,10 @@ public sealed class ResultadoAnalisis : Entidad
             throw new ArgumentException("La nueva fórmula debe tener campos únicos.", nameof(definiciones));
 
         var clavesNuevas = nuevas.Select(x => x.Clave).ToHashSet(StringComparer.Ordinal);
-        if (Campos.Any(x => !clavesNuevas.Contains(x.Clave) && !string.IsNullOrWhiteSpace(x.Valor)))
+        if (!reiniciarMediciones && Campos.Any(x => !clavesNuevas.Contains(x.Clave) && !string.IsNullOrWhiteSpace(x.Valor)))
             throw new InvalidOperationException("Hay mediciones guardadas en campos que la fórmula nueva no utiliza. Revisa el análisis antes de cambiar la versión.");
 
+        if (reiniciarMediciones) Campos.Clear();
         foreach (var anterior in Campos.Where(x => !clavesNuevas.Contains(x.Clave)).ToArray())
             Campos.Remove(anterior);
         foreach (var definicion in nuevas)
