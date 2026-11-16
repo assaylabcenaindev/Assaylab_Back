@@ -5,7 +5,7 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261116-organolepticos-formato-4474",
@@ -23,8 +23,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-11-16T20:19:01Z",
-      "ultima_actividad_utc": "2026-11-16T20:19:01Z",
-      "nota": "Reserva publicada antes de modificar el generador PDF y la interfaz de informes."
+      "ultima_actividad_utc": "2026-11-16T20:43:51Z",
+      "nota": "Formato 4474 completado con INFORME y tabla organoleptica centrados, siete parametros procedentes de la solicitud y actualizacion transparente al abrir. CI backend 43951904178 con 96 unitarias y 133 integraciones; gobierno 43951904216; CI frontend 43950981807 con 225 pruebas. API y frontend locales verificados; despliegue remoto pendiente de destino autorizado.",
+      "cerrada_utc": "2026-11-16T20:43:51Z"
     },
     {
       "tarea": "T-050",

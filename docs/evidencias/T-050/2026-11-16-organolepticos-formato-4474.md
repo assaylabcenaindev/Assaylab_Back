@@ -19,12 +19,19 @@ Se retiró el botón `Actualizar formato PDF`. Para Administración o Dirección
 - `dotnet format AssayLab.sln --no-restore --verify-no-changes`: correcto.
 - `dotnet build AssayLab.sln --no-restore`: correcto, sin errores ni advertencias.
 - Pruebas unitarias backend: 96/96 correctas.
+- Pruebas de integración PostgreSQL en CI: 133/133 correctas.
 - Pruebas del generador PDF: 2/2 correctas.
 - Frontend: seguridad y auditoría sin vulnerabilidades, compilación correcta y 225/225 pruebas correctas.
 - PDF sintético con siete características renderizado a 144 dpi. Se revisaron sus cuatro páginas; no hay texto cortado ni superpuesto. La primera página muestra `INFORME`, la tabla organoléptica completa y el inicio de resultados; las demás conservan resultados, cierre, anexo, QR, pie y numeración.
 - Extracción con `pypdf`: una tabla organoléptica y una aparición de cada etiqueta Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia.
 
-El archivo revisado está en `tmp/pdfs/informe-4474-organolepticos-v3/informe-final.pdf`; contiene únicamente datos sintéticos. La regresión PostgreSQL ampliada queda para el CI porque Docker Desktop no está activo en este equipo.
+El archivo revisado está en `tmp/pdfs/informe-4474-organolepticos-v3/informe-final.pdf`; contiene únicamente datos sintéticos. Docker Desktop no está activo en este equipo, por lo que la regresión PostgreSQL se ejecutó en el CI autorizado y quedó aprobada.
+
+## Integración continua
+
+- Backend, calidad completa: [ejecución 43951904178](https://github.com/JOURT1/Assaylab_Back/actions/runs/43951904178), correcta con compilación, formato, 96 pruebas unitarias y 133 de integración.
+- Backend, gobierno: [ejecución 43951904216](https://github.com/JOURT1/Assaylab_Back/actions/runs/43951904216), correcta.
+- Frontend, calidad completa: [ejecución 43950981807](https://github.com/JOURT1/Assaylab_Front/actions/runs/43950981807), correcta con 225 pruebas.
 
 ## Operación
 
