@@ -5,6 +5,28 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261116-organolepticos-tabla-obligatoria",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Mostrar siempre la tabla organoleptica del formato 4474 y alinear a la izquierda las condiciones ambientales",
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "PLANTILLAS",
+        "CONTRATO:informes"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-16T22:08:42Z",
+      "ultima_actividad_utc": "2026-11-16T22:08:42Z",
+      "nota": "Reserva publicada antes de corregir la composicion y forzar una nueva version del formato."
+    },
+    {
+      "tarea": "T-050",
+      "jira": "GS-39, GS-40, GS-41",
       "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
