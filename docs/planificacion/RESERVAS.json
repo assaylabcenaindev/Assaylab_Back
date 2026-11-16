@@ -5,6 +5,30 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261116-organolepticos-formato-4474",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Completar la seccion organoleptica del formato 4474 con los datos reales de la solicitud y retirar el control manual de actualizacion",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "PLANTILLAS",
+        "CONTRATO:informes"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-16T20:19:01Z",
+      "ultima_actividad_utc": "2026-11-16T20:19:01Z",
+      "nota": "Reserva publicada antes de modificar el generador PDF y la interfaz de informes."
+    },
+    {
+      "tarea": "T-050",
+      "jira": "GS-39, GS-40, GS-41",
       "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
