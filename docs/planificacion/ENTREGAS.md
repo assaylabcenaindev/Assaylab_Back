@@ -2,6 +2,10 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-15 - T-050 - Reemisión auditada y composición 4474
+
+Los informes emitidos pueden actualizarse mediante una nueva versión inmutable: el PDF anterior queda anulado y conservado para auditoría, y la versión vigente usa la plantilla institucional actual, un QR y una huella nuevos. El bloque de 19 campos, las tablas, los textos y la hoja de responsables se alinean y centran siguiendo la referencia 4474; cada página repite encabezado, pie institucional y numeración. [Implementación, comprobaciones y límite local](../evidencias/T-050/2026-11-15-reemision-formato-4474.md).
+
 ## 2026-11-15 - T-050 - Formato multipágina del informe
 
 Las vistas previas e informes finales nuevos alinean sus 19 campos, tabla de parámetros/resultados, bloques de texto y pie institucional con la referencia 4474. El PDF conserva su QR cuando el formato lo requiere y enumera todas las páginas. [Comprobaciones y límites](../evidencias/T-050/2026-11-15-formato-informe-4474.md).

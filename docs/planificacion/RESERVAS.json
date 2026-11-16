@@ -5,7 +5,7 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261115-reemision-formato-4474",
@@ -23,9 +23,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-11-16T01:32:12Z",
-      "ultima_actividad_utc": "2026-11-16T01:32:12Z",
-      "nota": "La API local sirve un publish anterior y el informe ya emitido conserva su archivo. Se implementara reemision explicita con preservacion del archivo previo, auditoria y nueva verificacion visual.",
-      "cerrada_utc": null
+      "ultima_actividad_utc": "2026-11-16T01:47:42Z",
+      "nota": "Reemision auditada implementada: crea una version nueva con la plantilla vigente, QR nuevo y archivo inmutable; anula y conserva la version anterior. Formato 4474 centrado y verificado en tres paginas. Compilaciones, 96 unitarias, OpenAPI, 2 PDF y 224 frontend correctas; regresion PostgreSQL compilada y pendiente de CI porque Docker local esta apagado.",
+      "cerrada_utc": "2026-11-16T01:47:42Z"
     },
     {
       "tarea": "T-050",

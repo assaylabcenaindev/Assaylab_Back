@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Reemisión auditada del formato 4474 - 2026-11-15
+
+Administración y Dirección Técnica pueden generar una versión nueva de un informe final con el formato institucional vigente. El archivo anterior no se sobrescribe: queda anulado y conservado con su historial; la nueva versión recibe PDF, QR, huella y registro de auditoría propios. Los 19 datos se presentan en un bloque compacto y centrado, y la hoja de notas y responsables repite encabezado, pie y numeración. [Evidencia de implementación y QA visual](../evidencias/T-050/2026-11-15-reemision-formato-4474.md).
+
 ## Formato de informe 4474 - 2026-11-15
 
 Las vistas previas y los informes finales nuevos muestran los 19 datos de identificación y trazabilidad, la tabla de parámetros y resultados, rótulos de textos adicionales en negrita y un único aviso de alcance de las muestras. El pie institucional y la numeración se imprimen en cada página. [Evidencia de PDF](../evidencias/T-050/2026-11-15-formato-informe-4474.md).

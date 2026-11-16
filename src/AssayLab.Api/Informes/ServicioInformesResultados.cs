@@ -483,6 +483,123 @@ public sealed class ServicioInformesResultados(
         }
     }
 
+    public async Task<InformeFinalEmitido> ReemitirConFormatoVigenteAsync(
+        Guid informeId,
+        Guid emitidoPor,
+        string claveIdempotencia,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(claveIdempotencia) || claveIdempotencia.Trim().Length > 128)
+            throw new ArgumentException("La cabecera Idempotency-Key es obligatoria y admite hasta 128 caracteres.", nameof(claveIdempotencia));
+        claveIdempotencia = claveIdempotencia.Trim();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var fuente = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var repetido = await db.InformesResultados.SingleOrDefaultAsync(x => x.ClaveIdempotenciaEmision == claveIdempotencia, ct);
+        if (repetido is not null)
+        {
+            if (repetido.OrdenTrabajoId != fuente.OrdenTrabajoId || repetido.DocumentoFinalId is null)
+                throw new InvalidOperationException("La clave de idempotencia ya se utilizó para otra emisión.");
+            var archivoRepetido = await db.ArchivosDocumento.SingleAsync(x => x.Id == repetido.DocumentoFinalId.Value, ct);
+            await transaccion.CommitAsync(ct);
+            return new InformeFinalEmitido(repetido, archivoRepetido);
+        }
+
+        if (fuente.Estado != EstadoInformeResultados.Emitido)
+            throw new InvalidOperationException("Solo un informe final vigente puede actualizarse al formato institucional actual.");
+        var vigenteId = await db.InformesResultados
+            .Where(x => x.OrdenTrabajoId == fuente.OrdenTrabajoId)
+            .OrderByDescending(x => x.NumeroVersion)
+            .Select(x => x.Id)
+            .FirstAsync(ct);
+        if (vigenteId != fuente.Id)
+            throw new InvalidOperationException("Este informe ya tiene una versión posterior. Actualiza la bandeja para abrirla.");
+
+        var plantilla = await PlantillaActivaAsync(ct);
+        var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(fuente.DatosSnapshotJson, Json)
+            ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        datos = datos with { FechaEmision = DateOnly.FromDateTime(ahora) };
+        var snapshot = JsonSerializer.Serialize(datos, Json);
+        var nuevo = new InformeResultados(
+            fuente.OrdenTrabajoId,
+            plantilla.Id,
+            fuente.NumeroVersion + 1,
+            snapshot,
+            emitidoPor);
+
+        byte[]? firmaBytes = null;
+        byte[]? selloBytes = null;
+        if (fuente.FirmaUsuarioId is Guid firmaId && fuente.SelloUsuarioId is Guid selloId)
+        {
+            var firma = await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == firmaId, ct);
+            firmaBytes = await LeerFirmaVerificadaAsync(firma, ct);
+            var sello = await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == selloId, ct);
+            selloBytes = await LeerSelloVerificadoAsync(sello, ct);
+        }
+
+        nuevo.Autorizar(fuente.FirmaUsuarioId, fuente.SelloUsuarioId, emitidoPor, ahora);
+        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var tokenHash = HashToken(token);
+        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: false,
+            FirmaImagen: firmaBytes,
+            SelloImagen: selloBytes,
+            QrImagen: GenerarQr(token),
+            CodigoVerificacion: tokenHash[..12],
+            MostrarLogo: firmaBytes is not null));
+        var archivo = CrearArchivo(
+            CategoriaDocumento.InformeResultados,
+            nuevo.Id,
+            emitidoPor,
+            plantilla.Id,
+            $"informe-resultados-{datos.NumeroInforme}-v{nuevo.NumeroVersion}.pdf",
+            $"informes/{nuevo.OrdenTrabajoId:N}/{nuevo.Id:N}/final-{Guid.NewGuid():N}.pdf",
+            contenido);
+
+        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+        try
+        {
+            db.InformesResultados.Add(nuevo);
+            db.RevisionesInforme.Add(new RevisionInforme(
+                nuevo.Id,
+                EstadoInformeResultados.EnRevision,
+                EstadoInformeResultados.Autorizado,
+                nuevo.DatosSnapshotJson,
+                emitidoPor,
+                "Autorización conservada durante la reemisión con el formato institucional vigente."));
+            db.ArchivosDocumento.Add(archivo);
+            nuevo.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, ahora);
+            db.RevisionesInforme.Add(new RevisionInforme(
+                nuevo.Id,
+                EstadoInformeResultados.Autorizado,
+                EstadoInformeResultados.Emitido,
+                nuevo.DatosSnapshotJson,
+                emitidoPor,
+                $"Reemisión final inmutable desde la versión {fuente.NumeroVersion}, con el formato institucional vigente."));
+
+            var motivo = $"Sustituido por la versión {nuevo.NumeroVersion}, reemitida con el formato institucional vigente.";
+            fuente.Anular(motivo, emitidoPor, ahora);
+            db.RevisionesInforme.Add(new RevisionInforme(
+                fuente.Id,
+                EstadoInformeResultados.Emitido,
+                EstadoInformeResultados.Anulado,
+                fuente.DatosSnapshotJson,
+                emitidoPor,
+                motivo));
+
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return new InformeFinalEmitido(nuevo, archivo);
+        }
+        catch
+        {
+            await almacenamiento.EliminarSiExisteAsync(archivo.RutaRelativa, ct);
+            throw;
+        }
+    }
+
     public async Task<Guid> EnviarVistaPreviaAsync(Guid informeId, Guid usuarioId, CancellationToken ct)
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);

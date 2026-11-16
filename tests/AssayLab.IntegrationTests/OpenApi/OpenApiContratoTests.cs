@@ -56,6 +56,7 @@ public sealed class OpenApiContratoTests
             "/api/v1/informes/{informeId}/emitir",
             "/api/v1/informes/{informeId}/emitir-final",
             "/api/v1/informes/{informeId}/anular",
+            "/api/v1/informes/{informeId}/reemitir-formato",
             "/api/v1/firmas",
             "/api/v1/portal/informes",
             "/api/v1/portal/informes/{id}/documento",
@@ -68,6 +69,13 @@ public sealed class OpenApiContratoTests
             parametro.GetProperty("in").GetString() == "header"
             && parametro.GetProperty("name").GetString() == "Idempotency-Key");
         Assert.True(idempotencia.GetProperty("required").GetBoolean());
+
+        var reemitir = rutas.GetProperty("/api/v1/informes/{informeId}/reemitir-formato").GetProperty("post");
+        Assert.True(reemitir.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        Assert.Single(reemitir.GetProperty("parameters").EnumerateArray(), parametro =>
+            parametro.GetProperty("in").GetString() == "header"
+            && parametro.GetProperty("name").GetString() == "Idempotency-Key"
+            && parametro.GetProperty("required").GetBoolean());
 
         var qr = rutas.GetProperty("/api/v1/qr/{token}").GetProperty("get");
         Assert.False(qr.TryGetProperty("security", out _));

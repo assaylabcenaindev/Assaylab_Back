@@ -8,6 +8,7 @@ using AssayLab.Api.Correo;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Formulas;
+using AssayLab.Domain.Informes;
 using AssayLab.Domain.Portal;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
@@ -613,6 +614,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         emitir.Headers.TryAddWithoutValidation("Idempotency-Key", "emision-final-sin-firma-qa");
         var final = await direccion.SendAsync(emitir);
         Assert.Equal(HttpStatusCode.OK, final.StatusCode);
+        var finalEmitido = (await final.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
         Assert.Equal(HttpStatusCode.OK,
             (await clienteA.GetAsync($"/api/v1/portal/informes/{ajustadoId}/documento")).StatusCode);
         await using (var db = fixture.CrearContexto())
@@ -621,6 +623,36 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.NotNull(persistido.QrTokenHash);
             Assert.Null(persistido.FirmaUsuarioId);
             Assert.Null(persistido.SelloUsuarioId);
+        }
+
+        using var reemitir = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/informes/{ajustadoId}/reemitir-formato");
+        reemitir.Headers.TryAddWithoutValidation("Idempotency-Key", "reemitir-formato-4474-qa");
+        var reemitidoHttp = await direccion.SendAsync(reemitir);
+        Assert.Equal(HttpStatusCode.OK, reemitidoHttp.StatusCode);
+        var reemitido = (await reemitidoHttp.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
+        Assert.NotEqual(ajustadoId, reemitido.Id);
+        Assert.Equal(finalEmitido.NumeroVersion + 1, reemitido.NumeroVersion);
+        Assert.Equal("Emitido", reemitido.Estado);
+        Assert.NotNull(reemitido.DocumentoFinalId);
+        Assert.Equal(HttpStatusCode.OK,
+            (await clienteA.GetAsync($"/api/v1/portal/informes/{reemitido.Id}/documento")).StatusCode);
+
+        using var repetirReemision = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/informes/{ajustadoId}/reemitir-formato");
+        repetirReemision.Headers.TryAddWithoutValidation("Idempotency-Key", "reemitir-formato-4474-qa");
+        var repetidoHttp = await direccion.SendAsync(repetirReemision);
+        Assert.Equal(HttpStatusCode.OK, repetidoHttp.StatusCode);
+        Assert.Equal(reemitido.Id,
+            (await repetidoHttp.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!.Id);
+        await using (var db = fixture.CrearContexto())
+        {
+            var anterior = await db.InformesResultados.AsNoTracking().SingleAsync(x => x.Id == ajustadoId);
+            var vigenteReemitido = await db.InformesResultados.AsNoTracking().SingleAsync(x => x.Id == reemitido.Id);
+            Assert.Equal(EstadoInformeResultados.Anulado, anterior.Estado);
+            Assert.Contains($"versión {reemitido.NumeroVersion}", anterior.MotivoAnulacion);
+            Assert.Equal(EstadoInformeResultados.Emitido, vigenteReemitido.Estado);
+            Assert.NotEqual(anterior.DocumentoFinalId, vigenteReemitido.DocumentoFinalId);
+            Assert.True(await db.ArchivosDocumento.AsNoTracking().AnyAsync(x => x.Id == anterior.DocumentoFinalId));
+            Assert.True(await db.ArchivosDocumento.AsNoTracking().AnyAsync(x => x.Id == vigenteReemitido.DocumentoFinalId));
         }
 
         var rectificar = await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-rectificacion-posterior-ot", false));

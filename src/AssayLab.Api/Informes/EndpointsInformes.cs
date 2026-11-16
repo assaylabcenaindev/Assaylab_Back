@@ -37,6 +37,10 @@ public static class EndpointsInformes
         grupo.MapPost("/{informeId:guid}/emitir", Emitir)
             .RequireAuthorization("INFORME_FIRMAR")
             .WithName("EmitirInformeResultados");
+        grupo.MapPost("/{informeId:guid}/reemitir-formato", ReemitirFormato)
+            .RequireAuthorization("INFORME_AUTORIZAR")
+            .WithName("ReemitirInformeResultadosConFormatoVigente")
+            .Produces<InformeRespuesta>();
         grupo.MapPost("/{informeId:guid}/anular", Anular).RequireAuthorization("INFORME_AUTORIZAR");
         grupo.MapGet("/{informeId:guid}/documento", Descargar).RequireAuthorization("INFORME_REVISAR");
 
@@ -388,6 +392,37 @@ public static class EndpointsInformes
         catch (InvalidOperationException ex) { return Conflicto(ex); }
         catch (Exception ex) when (ex is DbUpdateException or Npgsql.PostgresException { SqlState: "40001" })
         { return Results.Conflict(new { title = "El informe cambió durante la emisión. Actualiza la bandeja y vuelve a intentarlo." }); }
+        catch (UnauthorizedAccessException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> ReemitirFormato(
+        Guid informeId,
+        HttpRequest http,
+        ClaimsPrincipal principal,
+        ServicioInformesResultados servicio,
+        AssayLabDbContext db,
+        IAuditoria auditoria,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        var clave = http.Headers["Idempotency-Key"].ToString();
+        try
+        {
+            var resultado = await servicio.ReemitirConFormatoVigenteAsync(informeId, usuarioId, clave, ct);
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "InformeResultados",
+                resultado.Informe.Id.ToString(),
+                "INFORME_RESULTADOS_REEMITIDO_FORMATO",
+                "OK",
+                AntesJson: JsonSerializer.Serialize(new { informeOrigenId = informeId })));
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(Respuesta(resultado.Informe, resultado.Archivo));
+        }
+        catch (ArgumentException ex) { return EntradaInvalida("Idempotency-Key", ex.Message); }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (InvalidDataException ex) { return Results.Problem(statusCode: 409, title: ex.Message); }
+        catch (InvalidOperationException ex) { return Conflicto(ex); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
         catch (UnauthorizedAccessException) { return Results.Forbid(); }
     }
 

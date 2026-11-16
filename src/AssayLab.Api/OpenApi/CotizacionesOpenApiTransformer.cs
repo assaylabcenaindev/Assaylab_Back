@@ -59,7 +59,8 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
                 120);
         }
 
-        if (string.Equals(operation.OperationId, "EmitirInformeResultados", StringComparison.Ordinal))
+        if (string.Equals(operation.OperationId, "EmitirInformeResultados", StringComparison.Ordinal)
+            || string.Equals(operation.OperationId, "ReemitirInformeResultadosConFormatoVigente", StringComparison.Ordinal))
         {
             operation.Parameters ??= new List<IOpenApiParameter>();
             AgregarCabeceraObligatoria(
