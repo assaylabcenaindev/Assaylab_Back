@@ -16,7 +16,7 @@ namespace AssayLab.IntegrationTests.Catalogo;
 public sealed class CatalogoHttpTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
     [Fact]
-    public async Task Precios_SecretariaEsSoloLecturaYAdministradorAuditaMutaciones()
+    public async Task Precios_SecretariaYAdministracionGestionanCatalogoConAuditoria()
     {
         await using (var migrador = fixture.CrearContexto())
         {
@@ -31,13 +31,6 @@ public sealed class CatalogoHttpTests(PostgreSqlFixture fixture) : IClassFixture
 
         await AutenticarAsync(cliente, secretaria.Email!);
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/catalogo/listas-precio")).StatusCode);
-        var intentoSinPermiso = await cliente.PostAsJsonAsync("/api/v1/catalogo/listas-precio", new
-        {
-            nombre = "Lista no autorizada",
-            vigenteDesde = DateOnly.FromDateTime(DateTime.UtcNow),
-            precios = new[] { new { analisisId = Guid.CreateVersion7(), precio = 1m } },
-        });
-        Assert.Equal(HttpStatusCode.Forbidden, intentoSinPermiso.StatusCode);
 
         await AutenticarAsync(cliente, administrador.Email!);
         Guid[] analisisIds;
@@ -55,9 +48,9 @@ public sealed class CatalogoHttpTests(PostgreSqlFixture fixture) : IClassFixture
             vigenteDesde = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)),
             precios = analisisIds.Select((id, indice) => new { analisisId = id, precio = 20m + indice }).ToArray(),
         });
-        Assert.Equal(HttpStatusCode.Created, creacionDireccion.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, creacionDireccion.StatusCode);
 
-        await AutenticarAsync(cliente, administrador.Email!);
+        await AutenticarAsync(cliente, secretaria.Email!);
         var creacion = await cliente.PostAsJsonAsync("/api/v1/catalogo/listas-precio", new
         {
             nombre = $"Lista QA {Guid.CreateVersion7():N}",
@@ -68,6 +61,7 @@ public sealed class CatalogoHttpTests(PostgreSqlFixture fixture) : IClassFixture
         using var json = JsonDocument.Parse(await creacion.Content.ReadAsStringAsync());
         var listaId = json.RootElement.GetProperty("id").GetGuid();
 
+        await AutenticarAsync(cliente, administrador.Email!);
         var activacion = await cliente.PostAsync($"/api/v1/catalogo/listas-precio/{listaId}/activar", null);
         Assert.Equal(HttpStatusCode.NoContent, activacion.StatusCode);
 

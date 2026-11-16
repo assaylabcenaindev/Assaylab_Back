@@ -1,5 +1,57 @@
 # Estado del proyecto
 
+## Formato de informe 4474 - 2026-11-15
+
+Las vistas previas y los informes finales nuevos muestran los 19 datos de identificación y trazabilidad, la tabla de parámetros y resultados, rótulos de textos adicionales en negrita y un único aviso de alcance de las muestras. El pie institucional y la numeración se imprimen en cada página. [Evidencia de PDF](../evidencias/T-050/2026-11-15-formato-informe-4474.md).
+
+## Solicitud de análisis — 2026-11-14
+
+El paso de análisis mantiene las selecciones al limpiar la búsqueda y muestra las secciones creadas. Entrega conserva la ronda de revisión al reenviar el aviso y diferencia cola, fallo y aceptación SMTP. [Verificación local](../evidencias/T-011/2026-11-14-secciones-y-reenvio.md).
+
+## Bandejas de órdenes con filtros y alcance por rol — 2026-11-13
+
+Disponibles, Mis análisis y Finalizadas comparten tabla y filtros aplicados en PostgreSQL. Administración consulta todas las finalizadas. El analista consulta las que ayudó a completar o envió a informe. [Validación local con Supabase](../evidencias/T-031/2026-11-13-bandejas-filtros-finalizadas.md).
+
+## Flujo local de revisión y emisión de informes — 2026-11-13
+
+La bandeja distingue las observaciones por atender, la revisión de ensayos y el regreso desde Órdenes de trabajo. Los cambios en el borrador crean una versión nueva. Administración y Dirección Técnica pueden previsualizar y emitir con o sin logo, firma y sello institucionales. Ambos formatos muestran un QR por página en la previsualización interna y reciben el código único de verificación al emitirse. [Validación local, permisos y pasos para probar](../evidencias/T-052/2026-11-13-flujo-revision-emision-local.md).
+
+## Carga rápida y paginación local — 2026-11-13
+
+Auditoría, órdenes, fórmulas y los principales listados sirven páginas de 20 desde PostgreSQL. Auditoría carga por separado sus eventos, métricas, opciones y cambios. Se conserva el historial y se amplía la cobertura de escrituras de AssayLab. Las lecturas autenticadas con cuatro peticiones concurrentes alcanzaron un p95 de 2.061 ms en Auditoría, 388 ms en Fórmulas y 1.659 ms en el detalle de la orden 2026-00001. La [evidencia de rendimiento](../evidencias/T-031/2026-11-13-carga-rapida-paginacion.md) registra arranques en frío, validaciones, carga sintética y pasos de revisión.
+
+## Cambio local: corregido bucle de variantes al abrir Mis análisis — 2026-11-13
+
+Causa reproducida: el agrupamiento recreaba las filas en cada comprobación de Angular; un selector de variante propio con NgModel provocaba otra comprobación y repetía el ciclo (NG0103). Se conservan los grupos y se identifican secciones/análisis por claves estables, incluso al actualizar desde la API. La variante elegida permanece y los cambios de responsable se reflejan. Retirados contador, mensaje de veinte segundos y botón técnico de cancelación; la carga solo indica «Cargando orden…» y el diálogo conserva su cierre.
+
+La API sí devuelve los doce análisis para la identidad exacta reportada (aproximadamente 1,13 s); el fallo reproducido era de renderizado. Regresión fallida antes/correcta después y 220 pruebas frontend aprobadas; build, seguridad y auditoría de dependencias aprobados. Frontend/API HTTP 200 y módulo local actualizado comprobados. [Causa, comprobaciones y límites](../evidencias/T-031/2026-11-13-bucle-variantes.md). Sin cambios de datos ni migraciones, sin commit, push ni deploy. La solución anterior de acotar esperas no se considera corrección de esta causa.
+
+## Cambio local: apertura de órdenes y validación de acceso acotadas — 2026-11-13
+
+La validación de usuario/roles consulta datos vigentes con un contexto nuevo por intento, cancelación de la petición y presupuesto total de seis segundos. No confía en permisos antiguos del JWT. Un agotamiento de conexión se clasifica como 503 recuperable. Las lecturas de órdenes conservan reintentos limitados con contexto nuevo y un presupuesto de doce segundos, incluido el tiempo entre intentos. No se amplían los reintentos de escrituras.
+
+La apertura del detalle termina a los veinte segundos, muestra el tiempo transcurrido, permite Cancelar y ofrece Reintentar al fallar; una respuesta vacía tampoco deja una ventana sin salida. Se cancelan las cargas de bandeja/refresco al abrir una orden. El refresco consulta solo el detalle abierto o la pestaña visible cada quince segundos, pausa pestañas ocultas y espacia los intentos fallidos hasta sesenta segundos, conservando el último contenido. Cambiar de pestaña actualiza sus datos.
+
+Verificación: 218 pruebas frontend, 95 unitarias backend y 17 comprobaciones locales de contrato/cancelación/roles/lectura aprobadas; formato, compilaciones y seguridad frontend correctos. Lecturas reales secuenciales y concurrentes como analista asignado: HTTP 200 y doce análisis; permisos actuales rechazan un cliente con claims elevados (403). Cancelación HTTP y lectura posterior comprobadas. [Evidencia y límites](../evidencias/T-031/2026-11-13-espera-orden-acceso.md). API/frontend activos; sin migraciones, Docker, automatización de navegador, commit, push ni deploy. El fallo intermitente no se presenta como una garantía de disponibilidad de Supabase.
+
+## Cambio local: guía ilustrada del cliente 2.0 — 2026-11-13
+
+Guía vigente de nueve páginas, con esquemas vectoriales identificados como orientativos y datos ficticios. Explica cuenta y correos iniciales, acceso/recuperación, múltiples procesos, solicitud y correcciones, cotización/pago, porcentaje real de análisis, vista previa, observaciones, informe final, QR/comparación del PDF, avisos y ayuda. Los mensajes de activación/revisión/documentos se ajustan al recorrido actual; sus enlaces de guía usan el mismo origen del portal. La ruta pública estable distribuye el PDF 2.0 sin caché persistente; las fuentes 1.x quedan como historial.
+
+Release sin errores/advertencias; formato y 17 pruebas de contrato/correos aprobadas. Nueve páginas renderizadas, texto y márgenes revisados, generación reproducible y descarga real HTTP 200 con hash idéntico. Frontend y API siguen HTTP 200. [Guía y evidencia](../evidencias/T-028/2026-11-13-guia-cliente-v2.md). Sin enviar correos de prueba, migraciones, commit, push ni deploy; ampliación solo local de GS-60, que continúa Finalizada en Jira.
+
+## Cambio local: seguimiento del cliente y autenticidad del informe — 2026-11-13
+
+El portal muestra cinco etapas (solicitud, cotización, pago, análisis e informe), la siguiente acción y su responsable. El avance usa los análisis realmente completados de la orden, distingue por empezar/preparación/ejecución y se actualiza cada veinte segundos. En la orden real consultada: 11 de 12 completados, uno en ejecución y 92 %. No se exponen mediciones, fórmulas ni resultados parciales. Un 100 % de análisis no significa informe final emitido.
+
+La vista previa solo queda accesible al propietario cuando el laboratorio la comparte explícitamente; el cliente puede enviar observaciones, que reabren la revisión, notifican al laboratorio y se auditan. El informe emitido conserva descarga privada y verificaciones de integridad. Para nuevas emisiones, su QR aparece en cada página, incluidos anexos, y abre una consulta pública con identidad del documento y comparación SHA-256 del PDF en el navegador, sin subir el archivo. Las vistas previas no llevan QR de autenticidad y los PDF ya emitidos no se reescriben.
+
+Verificación local: 95 unitarias backend, 19 pruebas de seguimiento/contrato/PDF y 213 frontend aprobadas; compilaciones, formato y seguridad correctos. API y frontend HTTP 200; consulta autenticada real del portal HTTP 200. [Evidencia, alcance y límites](../evidencias/T-052/2026-11-13-portal-trazabilidad-local.md). Sin migraciones, commit, push ni deploy por instrucción del usuario. Copia generada frontend pendiente de próxima publicación autorizada. Revisión visual del portal a cargo del usuario; no se automatizó el navegador.
+
+## Cambio local: tabla de pendientes de cotización — 2026-11-13
+
+Tabla de solicitudes aprobadas pendientes de cotización, filtros de cliente/identificación/orden y paginación real de veinte en servidor. Se mantiene el editor existente y la apertura desde seguimiento. Backend y frontend compilados, nueve pruebas OpenAPI y 207 pruebas frontend aprobadas; lectura autenticada local HTTP 200. Regresión PostgreSQL añadida y compilada, pendiente de ejecución en el próximo CI autorizado. [Evidencia y límites](../evidencias/T-014/2026-11-13-tabla-pendientes-local.md). Por instrucción explícita del usuario: sin commit, push ni deploy; la documentación y el código son cambios locales, aún sin sincronizar la copia frontend desde un commit nuevo.
+
 ## Carga recuperable de órdenes — 2026-11-13
 
 El detalle de la orden consulta metadatos de variantes sin multiplicar cinco colecciones. Las lecturas reintentan cortes transitorios con contexto nuevo y límite de tiempo. La interfaz permite cerrar/reintentar una apertura, cancela respuestas antiguas y limita la restauración de sesión, mostrando su preparación en lugar de una pantalla vacía. Comprobado el detalle real mediante la API en el puerto 460: HTTP 200, 12 análisis, 14 variantes, aproximadamente 1,2–1,4 segundos. 95 unitarias, 14 verificaciones locales de integración/contrato y 201 pruebas frontend aprobadas. Evidencia: [T-031](../evidencias/T-031/2026-11-13-carga-orden.md). Despliegue remoto PENDIENTE_DESPLIEGUE por ausencia de VPS/staging; revisión visual del usuario.
@@ -252,7 +304,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-002 | GS-2 | COMPLETADA_TECNICAMENTE | Brechas corregidas, CI publicado y evidencia real por cinco roles en `docs/evidencias/Sprint-1/`. |
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
-| T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788212`/`38748041632` y conciliación Jira idempotente aprobados. |
+| T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788213`/`38748041632` y conciliación Jira idempotente aprobados. |
 | T-007 | GS-75 (sub. de GS-3) | COMPLETADA | `BE@2179fbc`; roles, migraciones, permisos, ADMIN persistente, login y readiness en Supabase aprobados; QA independiente `39291529101` y gobierno `39291528739` verdes. |
 | T-008 | GS-76 (sub. de GS-4) | COMPLETADA | `FE@d8acfac`; Angular 20, saneamiento UX, contenedor, 70/70 pruebas, recorrido Playwright y QA independiente `38910643835` aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |

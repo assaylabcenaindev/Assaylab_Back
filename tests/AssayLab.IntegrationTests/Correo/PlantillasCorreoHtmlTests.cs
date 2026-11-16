@@ -5,6 +5,41 @@ namespace AssayLab.IntegrationTests.Correo;
 
 public sealed class PlantillasCorreoHtmlTests
 {
+    [Theory]
+    [InlineData(TipoPlantillaCorreo.Activacion)]
+    [InlineData(TipoPlantillaCorreo.RevisionSolicitud)]
+    [InlineData(TipoPlantillaCorreo.VistaPrevia)]
+    [InlineData(TipoPlantillaCorreo.InformeFinal)]
+    public void CorreosDelRecorrido_EnlazanGuiaYExplicanLaAccionDisponible(TipoPlantillaCorreo tipo)
+    {
+        const string guia = "https://portal.prueba.local/api/v1/public/manual-cliente";
+        var variables = new Dictionary<string, string>(Variables)
+        {
+            ["manualUrl"] = guia,
+            ["portalUrl"] = "https://portal.prueba.local/portal/procesos/ORDEN-DEMO",
+            ["clienteNombre"] = "Cliente de ejemplo",
+        };
+        var html = PlantillasCorreoHtml.Crear(tipo, variables)!;
+        var texto = PlantillasCorreoHtml.CrearTexto(tipo, variables, "respaldo");
+        Assert.Contains(guia, html, StringComparison.Ordinal);
+        Assert.Contains(guia, texto, StringComparison.Ordinal);
+        if (tipo == TipoPlantillaCorreo.Activacion)
+        {
+            Assert.Contains("porcentaje de análisis completados", html, StringComparison.Ordinal);
+            Assert.Contains("solicitud, cotización, pago, análisis e informe", texto, StringComparison.Ordinal);
+        }
+        if (tipo == TipoPlantillaCorreo.VistaPrevia)
+        {
+            Assert.Contains("Enviar observaciones al laboratorio", html, StringComparison.Ordinal);
+            Assert.Contains("Enviar observaciones al laboratorio", texto, StringComparison.Ordinal);
+        }
+        if (tipo == TipoPlantillaCorreo.InformeFinal)
+        {
+            Assert.Contains("comparar tu PDF", html, StringComparison.Ordinal);
+            Assert.Contains("sin subirlo al servidor", texto, StringComparison.Ordinal);
+        }
+    }
+
     private static readonly IReadOnlyDictionary<string, string> Variables =
         new Dictionary<string, string>
         {

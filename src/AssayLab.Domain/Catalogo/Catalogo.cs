@@ -17,6 +17,7 @@ public enum TipoOrigenResultado
     Externo,
 }
 
+[Auditable]
 public sealed class CasoEstudio : Entidad
 {
     private CasoEstudio() { }
@@ -29,6 +30,7 @@ public sealed class CasoEstudio : Entidad
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
 
+[Auditable]
 public sealed class Analisis : Entidad
 {
     private Analisis() { }
@@ -133,6 +135,7 @@ public sealed class Analisis : Entidad
     private static string Requerido(string valor, string nombre) => string.IsNullOrWhiteSpace(valor) ? throw new ArgumentException("El valor es obligatorio.", nombre) : valor.Trim();
 }
 
+[Auditable]
 public sealed class CasoEstudioAnalisis : Entidad
 {
     private CasoEstudioAnalisis() { }
@@ -143,6 +146,7 @@ public sealed class CasoEstudioAnalisis : Entidad
     public Analisis Analisis { get; private set; } = null!;
 }
 
+[Auditable]
 public sealed class ListaPrecio : Entidad
 {
     private ListaPrecio() { }
@@ -156,6 +160,7 @@ public sealed class ListaPrecio : Entidad
     public void Desactivar(DateOnly hasta) { Activa = false; VigenteHasta = hasta; }
 }
 
+[Auditable]
 public sealed class PrecioAnalisis : Entidad
 {
     private PrecioAnalisis() { }

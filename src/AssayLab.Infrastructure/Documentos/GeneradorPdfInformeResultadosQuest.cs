@@ -25,6 +25,10 @@ public sealed record ConfiguracionPlantillaInformeResultados(
 
 public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeResultados
 {
+    private const string PieInstitucional =
+        "Av. Real Audiencia N66-97 y De Los Eucaliptos, Piso 3 • Teléfonos: 248 3333 / 350 0276/ 346 5302 Cel: 0997101449 e-mail: assaylabcenain@gmail.com •Pagina Web: www.assaylabcenain.com.ec Quito - Ecuador";
+    private const string AvisoMuestraAnalizada = "Los resultados se refieren únicamente a las muestras analizadas.";
+    private const string SinDato = "No consta";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Lazy<bool> Fuentes = new(() =>
     {
@@ -111,7 +115,8 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         {
             columna.Item().Row(fila =>
             {
-                fila.ConstantItem(125).Height(45).Image(Logo.Value).FitArea();
+                if (opciones.MostrarLogo)
+                    fila.ConstantItem(125).Height(45).Image(Logo.Value).FitArea();
                 fila.RelativeItem().PaddingHorizontal(8).AlignMiddle().AlignCenter()
                     .Text(config.DescripcionLaboratorio ?? "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales")
                     .FontSize(8).FontColor(config.ColorPrimario);
@@ -122,7 +127,9 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
             columna.Item().PaddingTop(3).LineHorizontal(0.9f).LineColor(config.ColorPrimario);
             columna.Item().PaddingTop(4).Text($"N° {datos.NumeroInforme}").Bold().FontSize(9);
             if (opciones.VistaPrevia)
-                columna.Item().AlignRight().Text("BORRADOR PARA REVISIÓN · SIN FIRMA").Bold().FontSize(6.5f);
+                columna.Item().AlignRight().Text(opciones.PrevisualizacionFinal
+                    ? "VISTA PREVIA INTERNA · SIN VALIDEZ"
+                    : "BORRADOR PARA REVISIÓN · SIN FIRMA").Bold().FontSize(6.5f);
         });
     }
 
@@ -162,8 +169,8 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
             Dato(tabla, "MUESTRA TOMADA POR:", datos.MuestraTomadaPor);
             Dato(tabla, "FECHA DE RECEPCIÓN:", datos.FechaRecepcion);
             Dato(tabla, "PERIODO DE REALIZACIÓN DE ENSAYO:", datos.PeriodoEnsayo);
+            DatoSeccion(tabla, "CONDICIONES AMBIENTALES DE RECEPCIÓN EN EL LABORATORIO", datos.CondicionRecepcion);
             Dato(tabla, "TEMPERATURA:", datos.TemperaturaRecepcion);
-            Dato(tabla, "CONDICIÓN DE RECEPCIÓN:", datos.CondicionRecepcion);
             Dato(tabla, "CONTENIDO DECLARADO:", datos.ContenidoDeclarado);
             Dato(tabla, "CONTENIDO ENCONTRADO:", datos.ContenidoEncontrado);
             Dato(tabla, "TIPO DE ENVASE:", datos.TipoEnvase);
@@ -231,9 +238,10 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         TextoAdicional(columna, "NOTAS", datos.Notas);
         TextoAdicional(columna, "NOTA DE DESCARGO", datos.NotaDescargo);
         TextoAdicional(columna, "COMENTARIOS", datos.Comentarios);
-        columna.Item().Text("Los resultados se refieren únicamente a las muestras analizadas.").Italic().FontSize(7);
-        if (!opciones.VistaPrevia)
-            columna.Item().Element(x => Firmas(x, opciones, incluirQr: true));
+        if (!ContieneAvisoMuestra(datos))
+            columna.Item().Text(AvisoMuestraAnalizada).Italic().FontSize(7);
+        if (!opciones.VistaPrevia || opciones.PrevisualizacionFinal)
+            columna.Item().Element(x => Firmas(x, opciones));
 
     }
 
@@ -273,12 +281,12 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 }
             });
             TextoAdicional(columna, "NOTAS", anexo.Notas);
-            if (!opciones.VistaPrevia)
-                columna.Item().PaddingTop(12).Element(x => Firmas(x, opciones, incluirQr: false));
+            if (!opciones.VistaPrevia || opciones.PrevisualizacionFinal)
+                columna.Item().PaddingTop(12).Element(x => Firmas(x, opciones));
         });
     }
 
-    private static void Firmas(IContainer contenedor, OpcionesPdfInformeResultados opciones, bool incluirQr)
+    private static void Firmas(IContainer contenedor, OpcionesPdfInformeResultados opciones)
     {
         contenedor.Row(fila =>
         {
@@ -286,14 +294,7 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 fila.RelativeItem().Height(82).PaddingRight(8).Image(opciones.FirmaImagen).FitArea();
             if (opciones.SelloImagen is { Length: > 0 })
                 fila.RelativeItem().Height(82).PaddingHorizontal(8).Image(opciones.SelloImagen).FitArea();
-            if (incluirQr && opciones.QrImagen is { Length: > 0 })
-                fila.ConstantItem(92).AlignRight().Column(qr =>
-                {
-                    qr.Item().Width(72).Height(72).Image(opciones.QrImagen).FitArea();
-                    qr.Item().AlignCenter().Text("Verificar informe").FontSize(6);
-                    if (!string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
-                        qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
-                });
+
         });
     }
 
@@ -310,23 +311,52 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 });
             });
             columna.Item().PaddingTop(2).LineHorizontal(0.7f).LineColor(config.ColorPrimario);
-            columna.Item().PaddingTop(2).AlignCenter().Text(config.ContactoPie ?? config.PiePagina)
-                .FontSize(6.5f).FontColor(config.ColorPrimario);
+            columna.Item().PaddingTop(3).Row(fila =>
+            {
+                fila.RelativeItem().AlignMiddle().PaddingRight(8).Text(PieInstitucional)
+                    .FontSize(6.5f).FontColor(config.ColorPrimario);
+                if ((!opciones.VistaPrevia || opciones.PrevisualizacionFinal) && opciones.QrImagen is { Length: > 0 })
+                    fila.ConstantItem(76).AlignRight().Column(qr =>
+                    {
+                        qr.Item().AlignCenter().Width(64).Height(64).Image(opciones.QrImagen).FitArea();
+                        qr.Item().AlignCenter().Text(opciones.VistaPrevia ? "QR de vista previa" : "Verificar informe").FontSize(5.5f);
+                        if (!opciones.VistaPrevia && !string.IsNullOrWhiteSpace(opciones.CodigoVerificacion))
+                            qr.Item().AlignCenter().Text(opciones.CodigoVerificacion).FontSize(5);
+                    });
+            });
         });
     }
 
     private static void Dato(TableDescriptor tabla, string etiqueta, string? valor)
     {
-        if (string.IsNullOrWhiteSpace(valor)) return;
         tabla.Cell().PaddingVertical(0.5f).Text(etiqueta).FontSize(7.2f);
-        tabla.Cell().PaddingVertical(0.5f).Text(valor.Trim()).FontSize(7.2f);
+        tabla.Cell().PaddingVertical(0.5f).Text(ValorInforme(valor)).FontSize(7.2f);
+    }
+
+    private static void DatoSeccion(TableDescriptor tabla, string etiqueta, string? valor)
+    {
+        tabla.Cell().ColumnSpan(2).PaddingTop(1).Text(etiqueta).FontSize(7.2f).Bold();
+        if (!string.IsNullOrWhiteSpace(valor))
+            tabla.Cell().ColumnSpan(2).PaddingLeft(8).Text(valor.Trim()).FontSize(7.2f);
     }
 
     private static void TextoAdicional(ColumnDescriptor columna, string etiqueta, string? valor)
     {
         if (!string.IsNullOrWhiteSpace(valor))
-            columna.Item().Text($"{etiqueta}: {valor.Trim()}").FontSize(7);
+            columna.Item().Text(texto =>
+            {
+                texto.Span($"{etiqueta}: ").Bold().FontSize(7);
+                texto.Span(valor.Trim()).FontSize(7);
+            });
     }
+
+    private static string ValorInforme(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? SinDato : valor.Trim();
+
+    private static bool ContieneAvisoMuestra(InformeResultadosDatos datos) =>
+        new[] { datos.Equivalencias, datos.Notas, datos.NotaDescargo, datos.Comentarios }
+            .Any(texto => !string.IsNullOrWhiteSpace(texto)
+                && texto.Contains(AvisoMuestraAnalizada, StringComparison.OrdinalIgnoreCase));
 
     private static IContainer Celda(IContainer contenedor) =>
         contenedor.Border(0.45f).BorderColor(Colors.Grey.Darken3).Padding(3);

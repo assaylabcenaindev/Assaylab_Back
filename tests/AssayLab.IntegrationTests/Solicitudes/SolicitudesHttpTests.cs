@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AssayLab.Api.Identidad;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Formulas;
+using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Auditoria;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -74,6 +75,52 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
         eliminar.Headers.TryAddWithoutValidation("If-Match", $"\"{creada.Version}\"");
         Assert.Equal(HttpStatusCode.NoContent, (await cliente.SendAsync(eliminar)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/api/v1/solicitudes/{creada.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Solicitudes_PendientesDeCotizacion_FiltraEnServidorAntesDePaginar()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var http = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "tabla-cotizar", "SECRETARIA");
+        await AutenticarAsync(http, usuario.Email!);
+        var identificacion = $"09{Random.Shared.Next(10000000, 99999999)}";
+        var nombre = $"Cliente tabla {Guid.NewGuid():N}";
+        var esperadas = new HashSet<Guid>();
+        var anio = Random.Shared.Next(2060, 2099);
+        var secuencia = Random.Shared.Next(10000, 90000);
+        await using (var db = fixture.CrearContexto())
+        {
+            var cliente = new Cliente(identificacion, nombre);
+            for (var indice = 1; indice <= 23; indice++)
+            {
+                var solicitud = new Solicitud(cliente);
+                solicitud.AsignarNumero(anio, secuencia + indice, $"{anio}-{secuencia + indice:00000}");
+                db.Solicitudes.Add(solicitud);
+                // Estados de fixture: el escenario verifica la consulta, no sustituye el flujo de aprobación.
+                db.Entry(solicitud).Property(x => x.Estado).CurrentValue = indice <= 21
+                    ? EstadoSolicitud.SolicitudAprobada : indice == 22 ? EstadoSolicitud.Cotizada : EstadoSolicitud.Borrador;
+                if (indice <= 21) esperadas.Add(solicitud.Id);
+            }
+            await db.SaveChangesAsync();
+        }
+        var filtros = $"tamano=20&grupoEstado=pendientesCotizacion&cliente={Uri.EscapeDataString(nombre)}&identificacion={identificacion}";
+        var primera = (await http.GetFromJsonAsync<PaginaSolicitudes>($"/api/v1/solicitudes?pagina=1&{filtros}"))!;
+        var segunda = (await http.GetFromJsonAsync<PaginaSolicitudes>($"/api/v1/solicitudes?pagina=2&{filtros}"))!;
+        Assert.Equal(21, primera.Total);
+        Assert.Equal(21, segunda.Total);
+        Assert.Equal(20, primera.Items.Count);
+        Assert.Single(segunda.Items);
+        Assert.True(esperadas.SetEquals(primera.Items.Concat(segunda.Items).Select(x => x.Id)));
+        var numero = primera.Items[0].NumeroOrden;
+        var porOrden = (await http.GetFromJsonAsync<PaginaSolicitudes>($"/api/v1/solicitudes?pagina=1&{filtros}&numeroOrden={numero}"))!;
+        Assert.Equal(1, porOrden.Total);
+        Assert.Equal(numero, Assert.Single(porOrden.Items).NumeroOrden);
+        var sinCoincidencia = (await http.GetFromJsonAsync<PaginaSolicitudes>(
+            $"/api/v1/solicitudes?pagina=1&tamano=20&grupoEstado=pendientesCotizacion&cliente=Nombre-inexistente&identificacion={identificacion}"))!;
+        Assert.Equal(0, sinCoincidencia.Total);
+        Assert.Empty(sinCoincidencia.Items);
     }
 
     [Fact]

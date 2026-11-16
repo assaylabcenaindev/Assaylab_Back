@@ -457,15 +457,15 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-028 — Manual guía del cliente v1
-- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_COMO_PROTOTIPO · Complejidad: S · Riesgo: bajo
-- **Resultado:** PDF breve para el cliente: cómo ingresar al portal, cambiar la clave, revisar, aprobar, rechazar o pedir recotización, consultar estado e informes; se adjunta en los correos de cotización (C-12).
+- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA / AMPLIACION_LOCAL_SIN_PUBLICAR · Complejidad: S · Riesgo: bajo
+- **Resultado:** guía cliente 2.0 de nueve páginas con acceso, solicitud, cotización/pago, avance, revisión del informe, descarga y autenticidad. Esquemas identificados como orientativos, no capturas. El enlace estable de guía se incluye en los correos de activación, solicitud, cotización y documentos. Actualización del 2026-11-13 verificada solo localmente; Jira GS-60 permanece Finalizada.
 - **Requisitos:** REQ-POR-02.
 - **Alcance:** contenido v1. **Exclusiones:** manuales internos (T-054).
-- **Repos:** BE `docs/manuales/manual-cliente-v1.md` (fuente); el PDF se carga como archivo de sistema en T-021.
+- **Repos:** BE `docs/manuales/manual-cliente-v2.md` (fuente), generador reproducible y PDF v2 empaquetado por API. V1 se conserva como historial; T-021 distribuye el enlace público.
 - **Dependencias:** ninguna (las capturas se actualizan cuando exista el portal).
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 - **Criterios de aceptación:** revisado por el equipo; versión identificada; sin datos reales.
-- **Pruebas / evidencias:** `docs/evidencias/T-028/README.md`; PDF reproducible de 4 páginas, SHA-256, extracción de texto, revisión visual y control de datos sensibles.
+- **Pruebas / evidencias:** `docs/evidencias/T-028/2026-11-13-guia-cliente-v2.md`; nueve páginas, SHA-256, generación reproducible, extracción y revisión visual, anonimización, 17 pruebas de contrato/correos y descarga real HTTP 200. Evidencia histórica en README.
 - **Conflictos:** ninguno.
 - **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
@@ -732,12 +732,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 
 ### T-052 — Portal: informes finales, descarga segura y QR
 - **Jira:** GS-44 (US 5.3) + GS-45 (Tarea 5.3.1) · Sprint 5 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: alto
-- **Resultado:** el portal lista informes finales emitidos del cliente; descarga con verificación de hash y de propietario; registro de descarga en auditoría; ruta de destino del QR que exige login y redirige al proceso.
+- **Resultado:** el portal lista informes finales emitidos del cliente; descarga con verificación de hash y de propietario; registro de descarga en auditoría. Ampliación local del 2026-11-13: pipeline de cinco etapas, avance real agregado de análisis, vista previa compartida con observaciones auditadas y QR público de autenticidad en cada página nueva. La verificación pública muestra identificación, versión, emisión y huella; los resultados y descargas siguen restringidos al propietario. Comparación del PDF por SHA-256 sin subir el archivo. Sin publicar por instrucción del usuario.
 - **Requisitos:** REQ-POR-05, REQ-POR-06, REQ-POR-07, REQ-ACC-07, REQ-INF-04.
 - **Repos:** BE `Modules/Portal`; FE `modules/portal`.
 - **Dependencias:** T-050, T-021.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisa `SEGURIDAD_DATOS`.
-- **Contratos:** `GET /api/v1/portal/informes`, `GET /api/v1/portal/informes/{id}/documento`, `GET /api/v1/qr/{token}` → redirección.
+- **Contratos:** `GET /api/v1/portal/informes`, `GET /api/v1/portal/informes/{id}/documento`, `GET /api/v1/qr/{token}` → redirección pública; `GET /api/v1/public/informes/verificar/{token}`, `GET /api/v1/portal/informes/{id}/vista-previa`, `POST /api/v1/portal/informes/{id}/correccion`; seguimiento agregado en listado/detalle de procesos.
 - **Criterios de aceptación:** PR-POR-05, PR-POR-06, PR-INF-04 aprobadas.
 - **Pruebas:** A, UF, E.
 - **Evidencias:** reporte.

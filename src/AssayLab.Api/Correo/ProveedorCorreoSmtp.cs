@@ -41,8 +41,7 @@ public sealed class ProveedorCorreoSmtp : IProveedorCorreo
 
     public async Task<ResultadoEnvioCorreo> EnviarAsync(CorreoPreparado correo, CancellationToken cancellationToken)
     {
-        if (destinatariosPermitidos.Length > 0 && !destinatariosPermitidos.Any(x =>
-                string.Equals(x.Trim(), correo.Destinatario, StringComparison.OrdinalIgnoreCase)))
+        if (!DestinatarioPermitido(destinatariosPermitidos, correo.Destinatario))
             throw new InvalidOperationException("El destinatario no pertenece a la lista permitida SMTP.");
 
         var mensaje = new MimeMessage();
@@ -82,6 +81,10 @@ public sealed class ProveedorCorreoSmtp : IProveedorCorreo
         await cliente.DisconnectAsync(true, cancellationToken);
         return new ResultadoEnvioCorreo(mensaje.MessageId);
     }
+
+    internal static bool DestinatarioPermitido(string[] permitidos, string destinatario) =>
+        permitidos.Length == 0 || permitidos.Any(x =>
+            string.Equals(x.Trim(), destinatario, StringComparison.OrdinalIgnoreCase));
 
     private static string Requerido(string? valor, string nombre)
         => string.IsNullOrWhiteSpace(valor)

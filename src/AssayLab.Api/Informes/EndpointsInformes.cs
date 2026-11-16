@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Informes;
 using AssayLab.Domain.OrdenesTrabajo;
@@ -16,15 +17,23 @@ public static class EndpointsInformes
             .RequireAuthorization("INFORME_REVISAR")
             .WithTags("Informes de resultados")
             .WithName("CrearVistaPreviaInforme");
+        app.MapGet("/api/v1/ot/{ordenId:guid}/informes/previsualizar-final", PrevisualizarFinal)
+            .RequireAuthorization("INFORME_AUTORIZAR", "INFORME_FIRMAR")
+            .WithTags("Informes de resultados").WithName("PrevisualizarFormatoFinalInforme");
 
         var grupo = app.MapGroup("/api/v1/informes").WithTags("Informes de resultados");
-        grupo.MapGet("", Listar).RequireAuthorization("INFORME_REVISAR");
+        grupo.MapGet("", Listar).RequireAuthorization("INFORME_REVISAR").Produces<IReadOnlyList<InformeBandejaRespuesta>>();
+        grupo.MapGet("/pagina", ListarPagina).RequireAuthorization("INFORME_REVISAR").WithName("ListarPaginaInformes");
         grupo.MapGet("/{informeId:guid}/datos", ObtenerDatos).RequireAuthorization("INFORME_REVISAR");
         grupo.MapPut("/{informeId:guid}/complementos", GuardarComplementos).RequireAuthorization("INFORME_REVISAR");
         grupo.MapGet("/{informeId:guid}/vista-previa", DescargarVistaPrevia).RequireAuthorization("INFORME_REVISAR");
         grupo.MapPost("/{informeId:guid}/enviar-vista-previa", EnviarVistaPrevia).RequireAuthorization("VISTA_PREVIA_ENVIAR");
         grupo.MapPost("/{informeId:guid}/solicitar-correccion", SolicitarCorreccion).RequireAuthorization("INFORME_REVISAR");
         grupo.MapPost("/{informeId:guid}/autorizar", Autorizar).RequireAuthorization("INFORME_AUTORIZAR");
+        grupo.MapPost("/{informeId:guid}/emitir-final", EmitirFinal)
+            .RequireAuthorization("INFORME_AUTORIZAR", "INFORME_FIRMAR")
+            .WithName("EmitirInformeFinalConFormato")
+            .Produces<InformeRespuesta>();
         grupo.MapPost("/{informeId:guid}/emitir", Emitir)
             .RequireAuthorization("INFORME_FIRMAR")
             .WithName("EmitirInformeResultados");
@@ -41,6 +50,9 @@ public static class EndpointsInformes
         sellos.MapGet("/activo", ObtenerSelloActivo);
         sellos.MapGet("/activo/imagen", ObtenerSelloActivoImagen);
 
+        app.MapGet("/api/v1/public/informes/verificar/{token}", VerificarInformePublico)
+            .AllowAnonymous().WithTags("Informes de resultados").WithName("VerificarInformePublico")
+            .Produces<VerificacionInformePublica>().Produces(404);
         app.MapGet("/api/v1/qr/{token}", ResolverQr)
             .AllowAnonymous()
             .WithTags("Informes de resultados")
@@ -48,19 +60,92 @@ public static class EndpointsInformes
         return app;
     }
 
-    private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
+    private static async Task<IResult> ListarPagina(string vista, int pagina, string? codigo, string? correo,
+        AssayLabDbContext db, CancellationToken ct)
     {
+        if (pagina is < 1 or > 1_000_000 || vista is not ("pendientes" or "finales")) return Results.BadRequest();
+        var ordenes = from orden in db.OrdenesTrabajo.AsNoTracking()
+                      join solicitud in db.Solicitudes on orden.SolicitudId equals solicitud.Id
+                      join cliente in db.Clientes on solicitud.ClienteId equals cliente.Id
+                      where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
+                          || db.InformesResultados.Any(i => i.OrdenTrabajoId == orden.Id)
+                      let informe = db.InformesResultados.Where(i => i.OrdenTrabajoId == orden.Id)
+                          .OrderByDescending(i => i.NumeroVersion).FirstOrDefault()
+                      select new
+                      {
+                          orden.Id,
+                          orden.NumeroOrden,
+                          orden.EnviadaAInformeEn,
+                          Email = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? "",
+                          Informe = informe,
+                      };
+        if (vista == "pendientes")
+        {
+            var pendientes = await ordenes.Where(x => x.Informe == null
+                    || (x.Informe.Estado != EstadoInformeResultados.Emitido && x.Informe.Estado != EstadoInformeResultados.Anulado))
+                .OrderByDescending(x => x.EnviadaAInformeEn).ThenBy(x => x.Id)
+                .Skip((pagina - 1) * 20).Take(21).Select(x => x.Id).ToArrayAsync(ct);
+            var detalle = await ConsultarBandeja(db, pendientes.Take(20).ToArray(), ct);
+            return Results.Ok(new { items = detalle, pagina, haySiguiente = pendientes.Length > 20 });
+        }
+
+        var patronCodigo = $"%{codigo?.Trim()}%";
+        var patronCorreo = $"%{correo?.Trim()}%";
+        var generados = ordenes.Where(x => x.Informe != null &&
+                (x.Informe.Estado == EstadoInformeResultados.Emitido || x.Informe.Estado == EstadoInformeResultados.Anulado)
+                && EF.Functions.ILike(x.NumeroOrden, patronCodigo) && EF.Functions.ILike(x.Email, patronCorreo))
+            .Select(x => new
+            {
+                x.Id,
+                Fecha = x.Informe!.EmitidoEn.HasValue
+                ? (DateOnly?)DateOnly.FromDateTime(x.Informe.EmitidoEn.Value) : null,
+                Historico = false
+            });
+        var archivo = from informe in db.InformesHistoricos.AsNoTracking()
+                      join cliente in db.Clientes on informe.ClienteId equals cliente.Id
+                      where !EndpointsInformesHistoricos.ReservadosIngresoManual.Contains(informe.NumeroOriginal)
+                          && EF.Functions.ILike(informe.NumeroOriginal, patronCodigo)
+                          && EF.Functions.ILike(cliente.Email ?? "", patronCorreo)
+                      select new { informe.Id, Fecha = (DateOnly?)informe.FechaEmisionOriginal, Historico = true };
+        var consulta = generados.Concat(archivo);
+        var total = await consulta.CountAsync(ct);
+        var claves = await consulta.OrderByDescending(x => x.Fecha ?? DateOnly.MinValue)
+            .ThenBy(x => x.Historico).ThenBy(x => x.Id).Skip((pagina - 1) * 20).Take(20).ToArrayAsync(ct);
+        var bandeja = (await ConsultarBandeja(db, claves.Where(x => !x.Historico).Select(x => x.Id).ToArray(), ct))
+            .ToDictionary(x => x.OrdenTrabajoId);
+        var idsHistoricos = claves.Where(x => x.Historico).Select(x => x.Id).ToArray();
+        var historicos = await db.InformesHistoricos.AsNoTracking().Where(x => idsHistoricos.Contains(x.Id))
+            .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id, (i, c) =>
+                new InformeHistoricoResumen(i.Id, i.NumeroOriginal, i.FechaEmisionOriginal, i.Muestra,
+                    c.Id, c.RazonSocial, c.Email ?? "", c.IdentificacionSimulada, i.DatosVerificados, i.PdfSha256))
+            .ToDictionaryAsync(x => x.Id, ct);
+        var items = claves.Select(x => new
+        {
+            informe = x.Historico ? null : bandeja.GetValueOrDefault(x.Id),
+            historico = x.Historico ? historicos.GetValueOrDefault(x.Id) : null,
+        }).Where(x => x.informe != null || x.historico != null);
+        return Results.Ok(new { items, pagina, total });
+    }
+
+    private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct) =>
+        Results.Ok(await ConsultarBandeja(db, null, ct));
+
+    private static async Task<InformeBandejaRespuesta[]> ConsultarBandeja(AssayLabDbContext db, Guid[]? ordenesIds, CancellationToken ct)
+    {
+        if (ordenesIds is { Length: 0 }) return [];
         var ordenes = await (from orden in db.OrdenesTrabajo.AsNoTracking()
                              join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
                              join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
-                             where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
-                                 || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id)
-                             orderby orden.EnviadaAInformeEn descending
+                             where (ordenesIds == null || ordenesIds.Contains(orden.Id))
+                                 && (orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
+                                     || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id))
+                             orderby orden.EnviadaAInformeEn descending, orden.Id
                              select new
                              {
                                  orden.Id,
                                  orden.NumeroOrden,
                                  orden.EnviadaAInformeEn,
+                                 EstadoOrden = orden.Estado,
                                  CantidadAnalisis = orden.Analisis.Count,
                                  ClienteNombre = solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
                                  ClienteEmail = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? string.Empty,
@@ -71,9 +156,26 @@ public static class EndpointsInformes
             .Where(x => ids.Contains(x.OrdenTrabajoId))
             .OrderByDescending(x => x.NumeroVersion)
             .ToListAsync(ct);
+        var idsInformes = informes.GroupBy(x => x.OrdenTrabajoId).Select(x => x.First().Id).ToArray();
+        var compartidas = await AssayLab.Api.Portal.SeguimientoPortal.VistasCompartidas(db)
+            .Where(x => idsInformes.Contains(x)).ToArrayAsync(ct);
+        var observaciones = await db.RevisionesInforme.AsNoTracking()
+            .Where(x => idsInformes.Contains(x.InformeId) && x.EstadoNuevo == EstadoInformeResultados.CorreccionSolicitada)
+            .OrderByDescending(x => x.CreadoEn).ThenByDescending(x => x.Id)
+            .Select(x => new { x.InformeId, x.Motivo, x.CreadoEn }).ToListAsync(ct);
         var respuesta = ordenes.Select(orden =>
         {
             var informe = informes.FirstOrDefault(x => x.OrdenTrabajoId == orden.Id);
+            var revision = observaciones.FirstOrDefault(x => x.InformeId == informe?.Id);
+            var observacionCliente = observaciones.FirstOrDefault(x => x.InformeId == informe?.Id
+                && x.Motivo?.StartsWith(ServicioInformesResultados.PrefijoObservacionCliente, StringComparison.Ordinal) == true);
+            var estado = informe?.Estado.ToString();
+            if (informe?.Estado == EstadoInformeResultados.CorreccionSolicitada)
+            {
+                estado = ServicioInformesResultados.VolvioDeAnalisis(orden.EstadoOrden, orden.EnviadaAInformeEn, revision?.CreadoEn)
+                    ? "ListaParaNuevaVersion"
+                    : orden.EstadoOrden == EstadoOrdenTrabajo.EnviadaAInforme ? "ObservacionesPendientes" : "EnCorreccionAnalisis";
+            }
             return new InformeBandejaRespuesta(
                 orden.Id,
                 informe?.Id,
@@ -83,15 +185,19 @@ public static class EndpointsInformes
                 orden.EnviadaAInformeEn,
                 orden.CantidadAnalisis,
                 informe?.NumeroVersion,
-                informe?.Estado.ToString(),
+                estado,
                 informe?.VistaPreviaDocumentoId,
                 informe?.DocumentoFinalId,
                 informe?.AutorizadoEn,
                 informe?.EmitidoEn,
                 informe?.AnuladoEn,
-                informe?.MotivoAnulacion);
+                informe?.MotivoAnulacion,
+                revision?.Motivo,
+                informe is not null && compartidas.Contains(informe.Id),
+                informe?.FirmaUsuarioId.HasValue == true && informe.SelloUsuarioId.HasValue,
+                observacionCliente != revision ? observacionCliente?.Motivo : null);
         }).ToArray();
-        return Results.Ok(respuesta);
+        return respuesta;
     }
 
     private static async Task<IResult> CrearVistaPrevia(
@@ -122,6 +228,20 @@ public static class EndpointsInformes
         catch (KeyNotFoundException) { return Results.NotFound(); }
     }
 
+    private static async Task<IResult> PrevisualizarFinal(Guid ordenId, bool conFirmaYSello,
+        ServicioInformesResultados servicio, HttpResponse respuesta, CancellationToken ct)
+    {
+        respuesta.Headers.CacheControl = "no-store";
+        try
+        {
+            var pdf = await servicio.GenerarPrevisualizacionFinalAsync(ordenId, conFirmaYSello, ct);
+            return Results.File(pdf, "application/pdf", "vista-previa-formato-final.pdf");
+        }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (InvalidDataException) { return IntegridadFallida(); }
+        catch (InvalidOperationException ex) { return Conflicto(ex); }
+    }
+
     private static async Task<IResult> GuardarComplementos(
         Guid informeId, ComplementosInforme entrada, ClaimsPrincipal principal,
         ServicioInformesResultados servicio, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct)
@@ -138,6 +258,7 @@ public static class EndpointsInformes
         catch (KeyNotFoundException) { return Results.NotFound(); }
         catch (ArgumentException ex) { return Results.BadRequest(new { title = ex.Message }); }
         catch (InvalidOperationException ex) { return Conflicto(ex); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 
     private static async Task<IResult> DescargarVistaPrevia(
@@ -189,6 +310,7 @@ public static class EndpointsInformes
         }
         catch (KeyNotFoundException) { return Results.NotFound(); }
         catch (InvalidOperationException ex) { return Conflicto(ex); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 
     private static async Task<IResult> SolicitarCorreccion(
@@ -213,6 +335,7 @@ public static class EndpointsInformes
         catch (KeyNotFoundException) { return Results.NotFound(); }
         catch (ArgumentException ex) { return EntradaInvalida("motivo", ex.Message); }
         catch (InvalidOperationException ex) { return Conflicto(ex); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 
     private static async Task<IResult> Autorizar(
@@ -237,20 +360,24 @@ public static class EndpointsInformes
         catch (InvalidOperationException ex) { return Conflicto(ex); }
     }
 
-    private static async Task<IResult> Emitir(
-        Guid informeId,
-        HttpRequest http,
-        ClaimsPrincipal principal,
-        ServicioInformesResultados servicio,
-        AssayLabDbContext db,
-        IAuditoria auditoria,
-        CancellationToken ct)
+    private static Task<IResult> Emitir(Guid informeId, HttpRequest http, ClaimsPrincipal principal,
+        ServicioInformesResultados servicio, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) =>
+        EmitirCore(informeId, http, principal, servicio, db, auditoria, ct, null);
+
+    private static Task<IResult> EmitirFinal(Guid informeId, EmitirInformeFinalRequest request, HttpRequest http,
+        ClaimsPrincipal principal, ServicioInformesResultados servicio, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) =>
+        request.ConFirmaYSello is bool firmar
+            ? EmitirCore(informeId, http, principal, servicio, db, auditoria, ct, firmar)
+            : Task.FromResult(EntradaInvalida("conFirmaYSello", "Selecciona el formato de emisión."));
+
+    private static async Task<IResult> EmitirCore(Guid informeId, HttpRequest http, ClaimsPrincipal principal,
+        ServicioInformesResultados servicio, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct, bool? conFirmaYSello)
     {
         if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
         var clave = http.Headers["Idempotency-Key"].ToString();
         try
         {
-            var resultado = await servicio.EmitirAsync(informeId, usuarioId, clave, ct);
+            var resultado = await servicio.EmitirAsync(informeId, usuarioId, clave, ct, conFirmaYSello);
             auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", informeId.ToString(), "INFORME_RESULTADOS_EMITIDO", "OK"));
             await db.SaveChangesAsync(ct);
             return Results.Ok(Respuesta(resultado.Informe, resultado.Archivo));
@@ -259,7 +386,9 @@ public static class EndpointsInformes
         catch (KeyNotFoundException) { return Results.NotFound(); }
         catch (InvalidDataException ex) { return Results.Problem(statusCode: 409, title: ex.Message); }
         catch (InvalidOperationException ex) { return Conflicto(ex); }
-        catch (DbUpdateException) { return Results.Conflict(new { title = "Otra operación emitió primero el informe." }); }
+        catch (Exception ex) when (ex is DbUpdateException or Npgsql.PostgresException { SqlState: "40001" })
+        { return Results.Conflict(new { title = "El informe cambió durante la emisión. Actualiza la bandeja y vuelve a intentarlo." }); }
+        catch (UnauthorizedAccessException) { return Results.Forbid(); }
     }
 
     private static async Task<IResult> Anular(
@@ -336,30 +465,30 @@ public static class EndpointsInformes
             return Results.Created($"/api/v1/firmas/{firma.Id}", new FirmaUsuarioRespuesta(firma.Id, firma.NombreArchivo, firma.TipoContenido, firma.Sha256, firma.CreadoEn));
         }
         catch (ArgumentException ex) { return EntradaInvalida("archivo", ex.Message); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 
     private static async Task<IResult> ObtenerFirmaActiva(
-        ClaimsPrincipal principal,
-        AssayLabDbContext db,
+        ServicioInformesResultados servicio,
         CancellationToken ct)
     {
-        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
-        var firma = await db.FirmasUsuario.AsNoTracking().SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        var firma = await servicio.ObtenerFirmaActivaAsync(ct);
         return firma is null
             ? Results.NotFound()
             : Results.Ok(new FirmaUsuarioRespuesta(firma.Id, firma.NombreArchivo, firma.TipoContenido, firma.Sha256, firma.CreadoEn));
     }
 
     private static async Task<IResult> ObtenerFirmaActivaImagen(
-        ClaimsPrincipal principal,
         ServicioInformesResultados servicio,
         CancellationToken ct)
     {
-        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
-        var resultado = await servicio.LeerFirmaActivaAsync(usuarioId, ct);
-        return resultado is null
-            ? Results.NotFound()
-            : Results.File(resultado.Value.Contenido, resultado.Value.Firma.TipoContenido, enableRangeProcessing: false);
+        try
+        {
+            var resultado = await servicio.LeerFirmaActivaAsync(ct);
+            return resultado is null ? Results.NotFound()
+                : Results.File(resultado.Value.Contenido, resultado.Value.Firma.TipoContenido, enableRangeProcessing: false);
+        }
+        catch (InvalidDataException) { return IntegridadFallida(); }
     }
 
     private static async Task<IResult> RegistrarSello(
@@ -383,47 +512,56 @@ public static class EndpointsInformes
             return Results.Created($"/api/v1/sellos/{sello.Id}", new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
         }
         catch (ArgumentException ex) { return EntradaInvalida("archivo", ex.Message); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 
     private static async Task<IResult> ObtenerSelloActivo(
-        ClaimsPrincipal principal,
-        AssayLabDbContext db,
+        ServicioInformesResultados servicio,
         CancellationToken ct)
     {
-        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
-        var sello = await db.SellosUsuario.AsNoTracking().SingleOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Activa, ct);
+        var sello = await servicio.ObtenerSelloActivoAsync(ct);
         return sello is null
             ? Results.NotFound()
             : Results.Ok(new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
     }
 
     private static async Task<IResult> ObtenerSelloActivoImagen(
-        ClaimsPrincipal principal,
         ServicioInformesResultados servicio,
         CancellationToken ct)
     {
-        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
-        var resultado = await servicio.LeerSelloActivoAsync(usuarioId, ct);
-        return resultado is null
-            ? Results.NotFound()
-            : Results.File(resultado.Value.Contenido, resultado.Value.Sello.TipoContenido, enableRangeProcessing: false);
+        try
+        {
+            var resultado = await servicio.LeerSelloActivoAsync(ct);
+            return resultado is null ? Results.NotFound()
+                : Results.File(resultado.Value.Contenido, resultado.Value.Sello.TipoContenido, enableRangeProcessing: false);
+        }
+        catch (InvalidDataException) { return IntegridadFallida(); }
     }
 
-    private static async Task<IResult> ResolverQr(
-        string token,
-        ServicioInformesResultados servicio,
-        AssayLabDbContext db,
-        IConfiguration configuracion,
-        CancellationToken ct)
+    private static IResult ResolverQr(string token, IConfiguration configuracion)
     {
+        if (token.Length > 200) return Results.NotFound();
+        var baseUrl = (configuracion["Frontend:BaseUrl"] ?? configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        return Results.Redirect($"{baseUrl}/verificar-informe/{Uri.EscapeDataString(token)}");
+    }
+
+    private static async Task<IResult> VerificarInformePublico(string token, ServicioInformesResultados servicio,
+        AssayLabDbContext db, HttpResponse response, CancellationToken ct)
+    {
+        response.Headers.CacheControl = "no-store";
+        response.Headers["Referrer-Policy"] = "no-referrer";
         var informe = await servicio.ResolverQrAsync(token, ct);
-        if (informe is null) return Results.NotFound();
-        var numero = await db.OrdenesTrabajo.AsNoTracking()
-            .Where(x => x.Id == informe.OrdenTrabajoId)
-            .Select(x => x.NumeroOrden)
-            .SingleAsync(ct);
-        var baseUrl = configuracion["Frontend:BaseUrl"]?.TrimEnd('/') ?? "http://127.0.0.1:460";
-        return Results.Redirect($"{baseUrl}/portal/procesos/{Uri.EscapeDataString(numero)}");
+        if (informe?.DocumentoFinalId is not Guid documentoId) return Results.NotFound();
+        var archivo = await db.ArchivosDocumento.AsNoTracking().SingleOrDefaultAsync(x => x.Id == documentoId, ct);
+        if (archivo is null) return Results.NotFound();
+        var numero = await db.OrdenesTrabajo.AsNoTracking().Where(x => x.Id == informe.OrdenTrabajoId).Select(x => x.NumeroOrden).SingleAsync(ct);
+        using var datos = JsonDocument.Parse(informe.DatosSnapshotJson);
+        var snapshot = datos.RootElement;
+        return Results.Ok(new VerificacionInformePublica(
+            snapshot.TryGetProperty("numeroInforme", out var numeroInforme) ? numeroInforme.GetString() ?? numero : numero,
+            numero, informe.NumeroVersion,
+            snapshot.TryGetProperty("cliente", out var cliente) ? cliente.GetString() ?? "Cliente registrado" : "Cliente registrado",
+            informe.EmitidoEn!.Value, archivo.Sha256, informe.Estado.ToString(), informe.QrTokenHash![..12]));
     }
 
     private static InformeRespuesta Respuesta(InformeResultados informe, AssayLab.Domain.Documentos.ArchivoDocumento? archivo) => new(
@@ -449,6 +587,13 @@ public static class EndpointsInformes
 
     private static IResult Conflicto(Exception ex) => Results.Conflict(new { title = ex.Message });
 
+    private static bool ConflictoDeEscritura(Exception ex) =>
+        ex is DbUpdateConcurrencyException or Npgsql.PostgresException { SqlState: "40001" }
+            or DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "40001" or "23505" } };
+
+    private static IResult ActualizarBandeja() =>
+        Results.Conflict(new { title = "El informe cambió durante la operación. Actualiza la bandeja y vuelve a intentarlo." });
+
     private static IResult IntegridadFallida() => Results.Problem(
         statusCode: StatusCodes.Status409Conflict,
         title: "El informe no superó la verificación de integridad.");
@@ -456,6 +601,7 @@ public static class EndpointsInformes
 
 public sealed record SolicitarCorreccionInformeRequest(string Motivo);
 public sealed record AutorizarInformeRequest(Guid? FirmaId, Guid? SelloId);
+public sealed record EmitirInformeFinalRequest(bool? ConFirmaYSello);
 public sealed record AnularInformeRequest(string Motivo);
 public sealed record FirmaUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
 public sealed record SelloUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
@@ -487,4 +633,10 @@ public sealed record InformeBandejaRespuesta(
     DateTime? AutorizadoEn,
     DateTime? EmitidoEn,
     DateTime? AnuladoEn,
-    string? MotivoAnulacion);
+    string? MotivoAnulacion,
+    string? ObservacionRevision = null,
+    bool VistaPreviaCompartida = false,
+    bool ConFirmaYSello = false,
+    string? ObservacionCliente = null);
+
+public sealed record VerificacionInformePublica(string NumeroInforme, string NumeroOrden, int NumeroVersion, string Cliente, DateTime EmitidoEn, string Sha256, string Estado, string CodigoVerificacion);

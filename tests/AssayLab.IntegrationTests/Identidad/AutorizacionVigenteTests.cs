@@ -27,12 +27,12 @@ public sealed class AutorizacionVigenteTests(PostgreSqlFixture fixture) : IClass
         var usuario = await CrearUsuarioAsync(usuarios, "vigencia-roles");
         Assert.True((await usuarios.AddToRoleAsync(usuario, "ADMIN")).Succeeded);
 
-        Assert.True(await AutorizaAsync(usuarios, usuario.Id, Permisos.GestionarUsuarios));
+        Assert.True(await AutorizaAsync(alcance.ServiceProvider, usuario.Id, Permisos.GestionarUsuarios));
 
         Assert.True((await usuarios.RemoveFromRoleAsync(usuario, "ADMIN")).Succeeded);
         Assert.True((await usuarios.AddToRoleAsync(usuario, "SECRETARIA")).Succeeded);
 
-        Assert.False(await AutorizaAsync(usuarios, usuario.Id, Permisos.GestionarUsuarios));
+        Assert.False(await AutorizaAsync(alcance.ServiceProvider, usuario.Id, Permisos.GestionarUsuarios));
     }
 
     [Fact]
@@ -48,12 +48,12 @@ public sealed class AutorizacionVigenteTests(PostgreSqlFixture fixture) : IClass
         var usuario = await CrearUsuarioAsync(usuarios, "vigencia-activo");
         Assert.True((await usuarios.AddToRoleAsync(usuario, "ADMIN")).Succeeded);
 
-        Assert.True(await AutorizaAsync(usuarios, usuario.Id, permiso: null));
+        Assert.True(await AutorizaAsync(alcance.ServiceProvider, usuario.Id, permiso: null));
 
         usuario.LockoutEnd = DateTimeOffset.MaxValue;
         Assert.True((await usuarios.UpdateAsync(usuario)).Succeeded);
 
-        Assert.False(await AutorizaAsync(usuarios, usuario.Id, permiso: null));
+        Assert.False(await AutorizaAsync(alcance.ServiceProvider, usuario.Id, permiso: null));
     }
 
     private ServiceProvider CrearServicios()
@@ -98,14 +98,14 @@ public sealed class AutorizacionVigenteTests(PostgreSqlFixture fixture) : IClass
         return usuario;
     }
 
-    private static async Task<bool> AutorizaAsync(UserManager<UsuarioAssayLab> usuarios, Guid usuarioId, string? permiso)
+    private static async Task<bool> AutorizaAsync(IServiceProvider servicios, Guid usuarioId, string? permiso)
     {
         var requisito = new UsuarioVigenteRequirement(permiso);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, usuarioId.ToString())],
             authenticationType: "prueba"));
         var contexto = new AuthorizationHandlerContext([requisito], principal, resource: null);
-        await new UsuarioVigenteHandler(usuarios).HandleAsync(contexto);
+        await new UsuarioVigenteHandler(servicios.GetRequiredService<IServiceScopeFactory>(), new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System).HandleAsync(contexto);
         return contexto.HasSucceeded;
     }
 }

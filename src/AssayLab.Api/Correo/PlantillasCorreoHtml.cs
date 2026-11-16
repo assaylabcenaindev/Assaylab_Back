@@ -59,10 +59,10 @@ internal static class PlantillasCorreoHtml
             $"Este enlace es personal, de un solo uso y estará vigente durante {vigencia} horas.",
             "Con tu cuenta podrás",
             [
-                "Revisar, descargar, aprobar o solicitar ajustes de tus cotizaciones.",
-                "Consultar en qué etapa se encuentran tus muestras y análisis.",
-                "Dar seguimiento a las novedades del proceso desde un solo lugar.",
-                "Descargar el informe final cuando el laboratorio complete y publique los resultados.",
+                "Revisar tu solicitud de análisis, aprobarla o solicitar correcciones.",
+                "Consultar solicitud, cotización, pago, análisis e informe en un mismo proceso.",
+                "Ver el porcentaje de análisis completados y quién debe realizar el siguiente paso.",
+                "Revisar una vista previa compartida y descargar y verificar el informe final. La guía ilustrada explica cada etapa.",
             ],
             portal,
             manual,
@@ -123,6 +123,7 @@ internal static class PlantillasCorreoHtml
                 "Verifica las muestras y los análisis solicitados.",
                 "Si falta algo, solicita una corrección e indica exactamente qué debe cambiarse.",
                 "La cotización se preparará únicamente después de tu aprobación.",
+                "Consulta la guía ilustrada para conocer tus acciones, los avisos y el seguimiento hasta el informe final.",
             ],
             portal,
             manual,
@@ -197,11 +198,12 @@ internal static class PlantillasCorreoHtml
                     "Descargar y conservar el informe final adjunto.",
                     "Consultar el estado y el historial del proceso en el portal.",
                     "Verificar que el documento corresponda a tus muestras y análisis.",
+                    "Escanear el QR de sus páginas y comparar tu PDF con el original registrado, sin subirlo al servidor.",
                 ]
                 : [
                     "Revisa la identificación del cliente, las muestras y los análisis incluidos.",
                     "Comprueba que la información presentada corresponda al proceso solicitado.",
-                    "Comunica cualquier observación al laboratorio antes de la emisión definitiva.",
+                    "Abre Tu informe de resultados en el portal y usa Enviar observaciones al laboratorio si necesitas un cambio.",
                 ],
             portal,
             manual,
@@ -225,7 +227,9 @@ internal static class PlantillasCorreoHtml
 
             Este enlace es personal, de un solo uso y estará vigente durante {ValorTexto(variables, "vigenciaHoras", "24")} horas.
 
-            Con tu cuenta podrás revisar y decidir sobre cotizaciones, consultar el estado de tus muestras y análisis, y descargar el informe final cuando esté publicado.
+            Con tu cuenta podrás revisar la solicitud de análisis y responder cotizaciones. Sigue las etapas solicitud, cotización, pago, análisis e informe; consulta el porcentaje completado y quién debe actuar. Podrás revisar la vista previa compartida y descargar y verificar el informe final.
+
+            La guía ilustrada explica cada etapa, las decisiones y los avisos que puedes recibir.
 
             Portal cliente: {UrlTexto(variables, "portalUrl")}
             Guía de uso: {UrlTexto(variables, "manualUrl")}
@@ -271,6 +275,8 @@ internal static class PlantillasCorreoHtml
 
             Puedes aprobar la solicitud, pedir una corrección con comentarios o rechazar el proceso. La cotización se preparará únicamente después de tu aprobación.
 
+            La guía ilustrada explica tus acciones y el seguimiento de solicitud, cotización, pago, análisis e informe.
+
             Guía de uso: {UrlTexto(variables, "manualUrl")}
             """;
 
@@ -314,6 +320,8 @@ internal static class PlantillasCorreoHtml
             Proceso: {orden}
 
             {detalle}
+
+            {(esFinal ? "Escanea el QR y compara tu PDF con el original registrado, sin subirlo al servidor." : "Si necesitas cambios, usa Enviar observaciones al laboratorio en Tu informe de resultados del portal.")}
 
             Consulta el proceso en el portal:
             {UrlTexto(variables, "portalUrl")}

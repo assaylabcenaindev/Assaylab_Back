@@ -15,6 +15,7 @@ using AssayLab.Api.Notificaciones;
 using AssayLab.Api.OpenApi;
 using AssayLab.Api.OrdenesTrabajo;
 using AssayLab.Api.Pagos;
+using AssayLab.Api.Persistencia;
 using AssayLab.Api.Portal;
 using AssayLab.Api.Procesos;
 using AssayLab.Api.Resultados;
@@ -29,6 +30,7 @@ using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -122,8 +124,18 @@ builder.Services.AddAuthorization(opciones =>
         .RequireAuthenticatedUser()
         .AddRequirements(new UsuarioVigenteRequirement(
             permisosAlternativos: [Permisos.SolicitudRegistrar, Permisos.SolicitudEditar])));
+    opciones.AddPolicy(Permisos.AccederUsuarios, politica => politica
+        .RequireAuthenticatedUser()
+        .AddRequirements(new UsuarioVigenteRequirement(
+            permisosAlternativos: [Permisos.GestionarUsuarios, Permisos.GestionarUsuariosOperativos])));
 });
 builder.Services.AddHttpContextAccessor();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddScoped<MedicionLecturas>();
+    builder.Services.AddSingleton<IInterceptor, MedicionLecturas.Conexion>();
+    builder.Services.AddSingleton<IInterceptor, MedicionLecturas.Lectura>();
+}
 builder.Services.AddScoped<IContextoAuditoria, ContextoAuditoriaHttp>();
 builder.Services.AddExceptionHandler<EntradaInvalidaExceptionHandler>();
 builder.Services.AddProblemDetails(options =>
@@ -140,6 +152,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("Spa");
+if (app.Environment.IsDevelopment()) MedicionLecturas.Configurar(app);
 app.UseAuthentication();
 app.UseAuthorization();
 

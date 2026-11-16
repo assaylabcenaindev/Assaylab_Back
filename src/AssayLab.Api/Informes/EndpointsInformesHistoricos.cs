@@ -15,7 +15,7 @@ namespace AssayLab.Api.Informes;
 
 public static class EndpointsInformesHistoricos
 {
-    private static readonly string[] ReservadosIngresoManual = ["4491-00-FQ1M1-S01", "4706-00-FQ1M1"];
+    internal static readonly string[] ReservadosIngresoManual = ["4491-00-FQ1M1-S01", "4706-00-FQ1M1"];
     public static IEndpointRouteBuilder MapearInformesHistoricos(this IEndpointRouteBuilder app)
     {
         var internos = app.MapGroup("/api/v1/informes-historicos").WithTags("Informes históricos");
@@ -278,17 +278,20 @@ public static class EndpointsInformesHistoricos
     private static async Task<IResult> Descargar(Guid id, AssayLabDbContext db, CancellationToken ct) =>
         await Archivo(id, db, ct, clienteIds: null);
 
-    private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)
+    private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct, int? pagina)
     {
+        if (pagina is < 1 or > 1_000_000) return Results.BadRequest();
         var clienteIds = await ClientesPortal(principal, db, ct);
-        if (clienteIds is null) return Results.Ok(Array.Empty<InformeHistoricoPortal>());
-        var informes = await db.InformesHistoricos.AsNoTracking()
+        if (clienteIds is null)
+            return pagina.HasValue ? Results.Ok(new { items = Array.Empty<InformeHistoricoPortal>(), pagina, haySiguiente = false }) : Results.Ok(Array.Empty<InformeHistoricoPortal>());
+        var consulta = db.InformesHistoricos.AsNoTracking()
             .Where(x => clienteIds.Contains(x.ClienteId))
             .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))
-            .OrderByDescending(x => x.FechaEmisionOriginal)
-            .Select(x => new InformeHistoricoPortal(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal, x.Muestra))
-            .ToListAsync(ct);
-        return Results.Ok(informes);
+            .OrderByDescending(x => x.FechaEmisionOriginal).ThenBy(x => x.Id)
+            .Select(x => new InformeHistoricoPortal(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal, x.Muestra));
+        if (pagina is int numero) consulta = consulta.Skip((numero - 1) * 20).Take(21);
+        var informes = await consulta.ToListAsync(ct);
+        return pagina.HasValue ? Results.Ok(new { items = informes.Take(20), pagina, haySiguiente = informes.Count > 20 }) : Results.Ok(informes);
     }
 
     private static async Task<IResult> DescargarPortal(Guid id, ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct)

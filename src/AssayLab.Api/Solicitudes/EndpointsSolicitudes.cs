@@ -63,10 +63,19 @@ public static class EndpointsSolicitudes
             .Produces(StatusCodes.Status412PreconditionFailed)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        solicitudes.MapGet("/{id:guid}/correo-revision", ObtenerCorreoRevision)
+            .RequireAuthorization(Permisos.SolicitudConsultar)
+            .WithName("ObtenerCorreoRevisionSolicitud")
+            .Produces<EstadoCorreoRevision>().Produces(StatusCodes.Status204NoContent);
+        solicitudes.MapPost("/{id:guid}/reenviar-revision", ReenviarRevision)
+            .RequireAuthorization(Permisos.SolicitudEditar)
+            .WithName("ReenviarCorreoRevisionSolicitud")
+            .Produces<EstadoCorreoRevision>(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         return app;
     }
 
-    private static async Task<IResult> Crear(CrearSolicitudRequest? req, HttpResponse response, AssayLabDbContext db, CancellationToken ct)
+    private static async Task<IResult> Crear(CrearSolicitudRequest? req, HttpResponse response, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct)
     {
         if (req is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["solicitud"] = ["El cuerpo es obligatorio."] });
         if (req.Cliente is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["cliente"] = ["El cliente es obligatorio."] }, statusCode: 422);
@@ -101,6 +110,9 @@ public static class EndpointsSolicitudes
         var anio = DateTime.UtcNow.Year;
         var numero = await SiguienteNumeroAsync(db, anio, ct);
         solicitud.AsignarNumero(anio, numero, NumeroOrden.Crear(anio, numero).ToString());
+        auditoria.Registrar(new EventoAuditoriaNegocio("SecuenciaOrden", solicitud.NumeroOrden, "NUMERO_ORDEN_ASIGNADO", "OK",
+            JsonSerializer.Serialize(new { anio, ultimaSecuencia = numero - 1 }),
+            JsonSerializer.Serialize(new { anio, ultimaSecuencia = numero, solicitud.NumeroOrden })));
         db.Solicitudes.Add(solicitud);
         try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }
         catch (DbUpdateException) { return Results.Conflict(new { title = "No fue posible asignar un número de orden concurrente." }); }
@@ -127,7 +139,10 @@ public static class EndpointsSolicitudes
         return Convert.ToInt32(await comando.ExecuteScalarAsync(ct));
     }
 
-    private static async Task<IResult> Listar(int? pagina, int? tamano, string? filtro, string? grupoEstado, AssayLabDbContext db, CancellationToken ct)
+    private static async Task<IResult> Listar(
+        int? pagina, int? tamano, string? filtro, string? grupoEstado,
+        string? cliente, string? identificacion, string? numeroOrden,
+        AssayLabDbContext db, CancellationToken ct)
     {
         pagina ??= 1;
         tamano ??= 20;
@@ -143,13 +158,28 @@ public static class EndpointsSolicitudes
                 || EF.Functions.ILike(x.Cliente.RazonSocial, $"%{termino}%")
                 || EF.Functions.ILike(x.Cliente.Identificacion, $"%{termino}%"));
         }
+        if (!string.IsNullOrWhiteSpace(cliente))
+        {
+            var nombre = cliente.Trim();
+            consulta = consulta.Where(x => EF.Functions.ILike(x.Cliente.RazonSocial, $"%{nombre}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(identificacion))
+        {
+            var documento = identificacion.Trim().Replace("-", "", StringComparison.Ordinal);
+            consulta = consulta.Where(x => x.Cliente.Identificacion == documento);
+        }
+        if (!string.IsNullOrWhiteSpace(numeroOrden))
+        {
+            var numero = numeroOrden.Trim();
+            consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, $"%{numero}%"));
+        }
         if (!string.IsNullOrWhiteSpace(grupoEstado))
         {
             var grupoNormalizado = grupoEstado.Trim().ToLowerInvariant();
-            if (grupoNormalizado is not ("todas" or "borradores" or "seguimiento" or "listas" or "revision" or "correcciones" or "aprobadas" or "cerradas"))
+            if (grupoNormalizado is not ("todas" or "borradores" or "seguimiento" or "listas" or "revision" or "correcciones" or "aprobadas" or "pendientescotizacion" or "cerradas"))
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    ["grupoEstado"] = ["Use todas, borradores, seguimiento, listas, revision, correcciones, aprobadas o cerradas."],
+                    ["grupoEstado"] = ["Use todas, borradores, seguimiento, listas, revision, correcciones, aprobadas, pendientesCotizacion o cerradas."],
                 }, statusCode: 422);
 
             consulta = grupoNormalizado switch
@@ -163,6 +193,7 @@ public static class EndpointsSolicitudes
                 "listas" => consulta.Where(x => x.Estado == EstadoSolicitud.Completa),
                 "revision" => consulta.Where(x => x.Estado == EstadoSolicitud.PendienteRevisionCliente),
                 "correcciones" => consulta.Where(x => x.Estado == EstadoSolicitud.CorreccionSolicitada),
+                "pendientescotizacion" => consulta.Where(x => x.Estado == EstadoSolicitud.SolicitudAprobada),
                 "aprobadas" => consulta.Where(x =>
                     x.Estado == EstadoSolicitud.SolicitudAprobada
                     || x.Estado == EstadoSolicitud.Cotizada
@@ -305,6 +336,23 @@ public static class EndpointsSolicitudes
             await transaccion.RollbackAsync(ct);
             return Results.Conflict(new { title = ex.Message });
         }
+    }
+
+    private static async Task<IResult> ObtenerCorreoRevision(Guid id, ServicioPortalCliente portal, CancellationToken ct)
+    {
+        var correo = await portal.ObtenerEstadoCorreoRevisionAsync(id, ct);
+        return correo is null ? Results.NoContent() : Results.Ok(correo);
+    }
+
+    private static async Task<IResult> ReenviarRevision(Guid id, ServicioPortalCliente portal, CancellationToken ct)
+    {
+        try
+        {
+            var correo = await portal.ReenviarRevisionSolicitudAsync(id, ct);
+            return Results.Accepted($"/api/v1/solicitudes/{id}/correo-revision", correo);
+        }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (ConflictoCuentaPortalException ex) { return Results.Conflict(new { title = ex.Message }); }
     }
 
     private static async Task<IResult> ActualizarTrazabilidad(

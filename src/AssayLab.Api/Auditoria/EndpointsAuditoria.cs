@@ -13,7 +13,7 @@ public static class EndpointsAuditoria
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["seguridad"] = ["Identidad", "Usuario", "TokenActualizacion", "TokenRecuperacionClave"],
-            ["comercial"] = ["Cliente", "Solicitud", "SolicitudAnalisis", "RevisionSolicitudCliente", "Cotizacion", "CotizacionLinea", "RegistroPago", "RespuestaCotizacionCliente"],
+            ["comercial"] = ["Cliente", "Solicitud", "SecuenciaOrden", "Muestra", "SolicitudAnalisis", "RevisionSolicitudCliente", "Cotizacion", "CotizacionLinea", "RegistroPago", "RespuestaCotizacionCliente"],
             ["laboratorio"] = ["OrdenTrabajo", "OrdenTrabajoAnalisis", "AsignacionOrdenTrabajo", "ResultadoAnalisis", "ResultadoCampo", "CorreccionResultado"],
             ["informes"] = ["InformeResultados", "RevisionInforme", "InformeHistorico", "RevisionInformeHistorico", "FirmaUsuario", "SelloUsuario", "ArchivoDocumento", "DocumentoReferencia", "PlantillaDocumento"],
             ["configuracion"] = ["CasoEstudio", "Analisis", "CasoEstudioAnalisis", "ListaPrecio", "PrecioAnalisis", "FormulaVersion", "FormulaVariable", "FormulaConstante", "FormulaDependencia", "FormulaCalculoDerivado", "CasoPruebaFormula"],
@@ -35,7 +35,84 @@ public static class EndpointsAuditoria
         grupo.MapGet("/exportar", Exportar)
             .WithName("ExportarAuditoria")
             .WithSummary("Exporta en CSV el resultado completo de los filtros aplicados.");
+        grupo.MapGet("/eventos", ListarEventos).WithName("ListarEventosAuditoria");
+        grupo.MapGet("/eventos/{id:guid}", ObtenerEvento).WithName("ObtenerEventoAuditoria");
+        grupo.MapGet("/resumen", Resumir).WithName("ResumirAuditoria");
+        grupo.MapGet("/filtros", ObtenerFiltros).WithName("ObtenerFiltrosAuditoria");
         return app;
+    }
+
+    private static async Task<IResult> ListarEventos(
+        [AsParameters] FiltrosAuditoria filtros, DateTimeOffset? cursorFecha, Guid? cursorId,
+        AssayLabDbContext db, CancellationToken ct)
+    {
+        if (Validar(filtros) is { } error) return error;
+        if (cursorFecha.HasValue != cursorId.HasValue)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["cursor"] = ["El cursor requiere fecha e identificador."] });
+
+        var consulta = ConstruirConsulta(db, filtros);
+        if (cursorFecha is { } fecha && cursorId is { } id)
+        {
+            var instante = fecha.UtcDateTime;
+            consulta = consulta.Where(x => EF.Functions.LessThan(
+                ValueTuple.Create(x.OcurridoEn, x.Id), ValueTuple.Create(instante, id)));
+        }
+
+        var filas = await (from evento in consulta
+                           join usuario in db.Users.AsNoTracking() on evento.ActorId equals (Guid?)usuario.Id into usuarios
+                           from usuario in usuarios.DefaultIfEmpty()
+                           orderby evento.OcurridoEn descending, evento.Id descending
+                           select new
+                           {
+                               evento.Id,
+                               evento.OcurridoEn,
+                               evento.ActorId,
+                               evento.Rol,
+                               evento.Accion,
+                               evento.TipoEntidad,
+                               evento.EntidadId,
+                               evento.Resultado,
+                               evento.IdCorrelacion,
+                               Nombre = usuario == null ? null : usuario.Nombre,
+                               Email = usuario == null ? null : usuario.Email,
+                           }).Take(21).ToListAsync(ct);
+
+        var items = filas.Take(20).Select(x =>
+        {
+            var tema = ObtenerTema(x.TipoEntidad);
+            return new EventoAuditoriaRespuesta(x.Id, x.OcurridoEn, tema, EtiquetaTema(tema), x.ActorId,
+                x.Nombre ?? NombreActorAusente(x.ActorId), x.Email, x.Rol, x.Accion, x.TipoEntidad,
+                x.EntidadId, x.Resultado, null, x.IdCorrelacion, null, null);
+        }).ToArray();
+        var siguiente = filas.Count > 20 ? new CursorAuditoria(items[^1].OcurridoEn, items[^1].Id) : null;
+        return Results.Ok(new PaginaEventosAuditoria(items, siguiente));
+    }
+
+    private static async Task<IResult> ObtenerEvento(Guid id, AssayLabDbContext db, CancellationToken ct)
+    {
+        var evento = await db.AuditoriaEventos.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (evento is null) return Results.NotFound();
+        return Results.Ok(Mapear(evento, await ObtenerActoresAsync(db, [evento.ActorId], ct)));
+    }
+
+    private static async Task<IResult> Resumir([AsParameters] FiltrosAuditoria filtros, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (Validar(filtros) is { } error) return error;
+        var resumen = await ConstruirConsulta(db, filtros).GroupBy(_ => 1)
+            .Select(g => new ResumenAuditoria(g.Count(), g.Count(x => x.Resultado == "OK"),
+                g.Count(x => x.Resultado == "RECHAZADO"), g.Select(x => x.ActorId).Distinct().Count(x => x != null),
+                g.Max(x => (DateTime?)x.OcurridoEn)))
+            .SingleOrDefaultAsync(ct);
+        return Results.Ok(resumen ?? new ResumenAuditoria(0, 0, 0, 0, null));
+    }
+
+    private static async Task<IResult> ObtenerFiltros(AssayLabDbContext db, CancellationToken ct)
+    {
+        var eventos = db.AuditoriaEventos.AsNoTracking();
+        var acciones = await eventos.Select(x => x.Accion).Distinct().OrderBy(x => x).ToListAsync(ct);
+        var entidades = await eventos.Select(x => x.TipoEntidad).Distinct().OrderBy(x => x).ToListAsync(ct);
+        var roles = await eventos.Where(x => x.Rol != null).Select(x => x.Rol!).Distinct().OrderBy(x => x).ToListAsync(ct);
+        return Results.Ok(new OpcionesAuditoria([], acciones, entidades, roles, []));
     }
 
     private static async Task<IResult> Consultar(
@@ -46,7 +123,7 @@ public static class EndpointsAuditoria
         var error = Validar(filtros);
         if (error is not null) return error;
 
-        var consulta = await ConstruirConsultaAsync(db, filtros, ct);
+        var consulta = ConstruirConsulta(db, filtros);
         var total = await consulta.CountAsync(ct);
         var pagina = Math.Max(1, filtros.Pagina);
         var porPagina = Math.Clamp(filtros.PorPagina, 1, 100);
@@ -89,7 +166,7 @@ public static class EndpointsAuditoria
         var error = Validar(filtros);
         if (error is not null) return error;
 
-        var consulta = await ConstruirConsultaAsync(db, filtros, ct);
+        var consulta = ConstruirConsulta(db, filtros);
         var total = await consulta.CountAsync(ct);
         if (total > 50_000)
             return Results.UnprocessableEntity(new { title = "La exportación supera 50.000 eventos.", detail = "Reduce el rango de fechas o aplica más filtros." });
@@ -125,10 +202,7 @@ public static class EndpointsAuditoria
         return null;
     }
 
-    private static async Task<IQueryable<AuditoriaEvento>> ConstruirConsultaAsync(
-        AssayLabDbContext db,
-        FiltrosAuditoria filtros,
-        CancellationToken ct)
+    private static IQueryable<AuditoriaEvento> ConstruirConsulta(AssayLabDbContext db, FiltrosAuditoria filtros)
     {
         var consulta = db.AuditoriaEventos.AsNoTracking().AsQueryable();
         if (filtros.Desde is { } desde)
@@ -163,17 +237,19 @@ public static class EndpointsAuditoria
         {
             var termino = filtros.Usuario.Trim();
             var patron = $"%{termino}%";
-            var ids = await db.Users.AsNoTracking()
+            var ids = db.Users.AsNoTracking()
                 .Where(x => EF.Functions.ILike(x.Nombre, patron) || (x.Email != null && EF.Functions.ILike(x.Email, patron)))
-                .Select(x => x.Id).ToListAsync(ct);
-            if (Guid.TryParse(termino, out var id)) ids.Add(id);
-            ids = ids.Distinct().ToList();
-            consulta = consulta.Where(x => x.ActorId != null && ids.Contains(x.ActorId.Value));
+                .Select(x => x.Id);
+            Guid? id = Guid.TryParse(termino, out var encontrado) ? encontrado : null;
+            consulta = consulta.Where(x => x.ActorId != null && (x.ActorId == id || ids.Contains(x.ActorId.Value)));
         }
         if (!string.IsNullOrWhiteSpace(filtros.NumeroOrden))
         {
-            var idsProceso = await ObtenerIdsProcesoAsync(db, filtros.NumeroOrden.Trim(), ct);
-            consulta = consulta.Where(x => idsProceso.Contains(x.EntidadId));
+            var termino = filtros.NumeroOrden.Trim();
+            var patron = $"%{termino}%";
+            var idsProceso = ObtenerIdsProceso(db, termino).Select(x => x.ToString());
+            consulta = consulta.Where(x => idsProceso.Contains(x.EntidadId)
+                || (x.TipoEntidad == "SecuenciaOrden" && EF.Functions.ILike(x.EntidadId, patron)));
         }
         if (!string.IsNullOrWhiteSpace(filtros.Tema))
         {
@@ -183,22 +259,25 @@ public static class EndpointsAuditoria
         return consulta;
     }
 
-    private static async Task<List<string>> ObtenerIdsProcesoAsync(AssayLabDbContext db, string numeroOrden, CancellationToken ct)
+    private static IQueryable<Guid> ObtenerIdsProceso(AssayLabDbContext db, string numeroOrden)
     {
         var patron = $"%{numeroOrden}%";
-        var solicitudes = await db.Solicitudes.AsNoTracking().Where(x => EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id).Take(200).ToListAsync(ct);
-        var cotizaciones = await db.Cotizaciones.AsNoTracking().Where(x => solicitudes.Contains(x.SolicitudId) || EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id).Take(500).ToListAsync(ct);
-        var ordenes = await db.OrdenesTrabajo.AsNoTracking().Where(x => solicitudes.Contains(x.SolicitudId) || EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id).Take(200).ToListAsync(ct);
-        var detalles = await db.OrdenesTrabajoAnalisis.AsNoTracking().Where(x => ordenes.Contains(x.OrdenTrabajoId)).Select(x => x.Id).ToListAsync(ct);
-        var resultados = await db.ResultadosAnalisis.AsNoTracking().Where(x => detalles.Contains(x.OrdenTrabajoAnalisisId)).Select(x => x.Id).ToListAsync(ct);
-        var campos = await db.ResultadosCampos.AsNoTracking().Where(x => resultados.Contains(x.ResultadoAnalisisId)).Select(x => x.Id).ToListAsync(ct);
-        var correcciones = await db.CorreccionesResultado.AsNoTracking().Where(x => resultados.Contains(x.ResultadoAnalisisId)).Select(x => x.Id).ToListAsync(ct);
-        var pagos = await db.RegistrosPago.AsNoTracking().Where(x => solicitudes.Contains(x.SolicitudId)).Select(x => x.Id).ToListAsync(ct);
-        var informes = await db.InformesResultados.AsNoTracking().Where(x => ordenes.Contains(x.OrdenTrabajoId)).Select(x => x.Id).ToListAsync(ct);
-        var revisiones = await db.RevisionesInforme.AsNoTracking().Where(x => informes.Contains(x.InformeId)).Select(x => x.Id).ToListAsync(ct);
+        var solicitudes = db.Solicitudes.Where(x => EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id);
+        var cotizaciones = db.Cotizaciones.Where(x => solicitudes.Contains(x.SolicitudId) || EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id);
+        var ordenes = db.OrdenesTrabajo.Where(x => solicitudes.Contains(x.SolicitudId) || EF.Functions.ILike(x.NumeroOrden, patron)).Select(x => x.Id);
+        var detalles = db.OrdenesTrabajoAnalisis.Where(x => ordenes.Contains(x.OrdenTrabajoId)).Select(x => x.Id);
+        var resultados = db.ResultadosAnalisis.Where(x => detalles.Contains(x.OrdenTrabajoAnalisisId)).Select(x => x.Id);
+        var campos = db.ResultadosCampos.Where(x => resultados.Contains(x.ResultadoAnalisisId)).Select(x => x.Id);
+        var correcciones = db.CorreccionesResultado.Where(x => resultados.Contains(x.ResultadoAnalisisId)).Select(x => x.Id);
+        var pagos = db.RegistrosPago.Where(x => solicitudes.Contains(x.SolicitudId)).Select(x => x.Id);
+        var informes = db.InformesResultados.Where(x => ordenes.Contains(x.OrdenTrabajoId)).Select(x => x.Id);
+        var revisiones = db.RevisionesInforme.Where(x => informes.Contains(x.InformeId)).Select(x => x.Id);
+        var asignaciones = db.AsignacionesOrdenTrabajo.Where(x => ordenes.Contains(x.OrdenTrabajoId)).Select(x => x.Id);
+        var analisisSolicitados = db.SolicitudesAnalisis.Where(x => solicitudes.Contains(x.SolicitudId)).Select(x => x.Id);
+        var lineas = db.CotizacionesLineas.Where(x => cotizaciones.Contains(x.CotizacionId)).Select(x => x.Id);
         return solicitudes.Concat(cotizaciones).Concat(ordenes).Concat(detalles).Concat(resultados).Concat(campos)
             .Concat(correcciones).Concat(pagos).Concat(informes).Concat(revisiones)
-            .Select(x => x.ToString()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            .Concat(asignaciones).Concat(analisisSolicitados).Concat(lineas);
     }
 
     private static async Task<Dictionary<Guid, ActorAuditoria>> ObtenerActoresAsync(
@@ -217,10 +296,13 @@ public static class EndpointsAuditoria
         actores.TryGetValue(evento.ActorId ?? Guid.Empty, out var actor);
         var tema = ObtenerTema(evento.TipoEntidad);
         return new EventoAuditoriaRespuesta(evento.Id, evento.OcurridoEn, tema, EtiquetaTema(tema), evento.ActorId,
-            actor?.Nombre ?? (evento.ActorId is null ? "Sistema / acceso anónimo" : "Usuario eliminado"), actor?.Email,
+            actor?.Nombre ?? NombreActorAusente(evento.ActorId), actor?.Email,
             evento.Rol, evento.Accion, evento.TipoEntidad, evento.EntidadId, evento.Resultado, evento.DireccionIp,
             evento.IdCorrelacion, evento.AntesJson, evento.DespuesJson);
     }
+
+    private static string NombreActorAusente(Guid? actorId) =>
+        actorId is null ? "Sistema / acceso anónimo" : "Usuario eliminado";
 
     private static string ObtenerTema(string entidad) => EntidadesPorTema.FirstOrDefault(x => x.Value.Contains(entidad, StringComparer.OrdinalIgnoreCase)).Key ?? "sistema";
     private static string EtiquetaTema(string tema) => tema.ToLowerInvariant() switch
@@ -258,6 +340,8 @@ public sealed record EventoAuditoriaRespuesta(
     string? ActorEmail, string? Rol, string Accion, string TipoEntidad, string EntidadId, string Resultado,
     string? DireccionIp, string? IdCorrelacion, string? AntesJson, string? DespuesJson);
 public sealed record ResumenAuditoria(int Total, int Exitosos, int Rechazados, int Actores, DateTime? UltimoEvento);
+public sealed record CursorAuditoria(DateTime OcurridoEn, Guid Id);
+public sealed record PaginaEventosAuditoria(IReadOnlyCollection<EventoAuditoriaRespuesta> Items, CursorAuditoria? Siguiente);
 public sealed record PaginaAuditoria(IReadOnlyCollection<EventoAuditoriaRespuesta> Items, int Total, int Pagina, int PorPagina, int TotalPaginas, ResumenAuditoria Resumen);
 public sealed record OpcionUsuarioAuditoria(Guid Id, string Nombre, string Email);
 public sealed record OpcionTemaAuditoria(string Codigo, string Nombre);

@@ -7,17 +7,19 @@ internal static class ReintentoPostgreSql
 {
     private const int MaximoIntentos = 3;
 
-    public static async Task<T> EjecutarAsync<T>(Func<Task<T>> operacion)
+    public static async Task<T> EjecutarAsync<T>(Func<Task<T>> operacion, CancellationToken ct = default)
     {
         for (var intento = 1; ; intento++)
         {
+            ct.ThrowIfCancellationRequested();
             try
             {
                 return await operacion();
             }
             catch (Exception excepcion) when (intento < MaximoIntentos && EsTransitoria(excepcion))
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(150 * intento));
+                ct.ThrowIfCancellationRequested();
+                await Task.Delay(TimeSpan.FromMilliseconds(150 * intento), ct);
             }
         }
     }

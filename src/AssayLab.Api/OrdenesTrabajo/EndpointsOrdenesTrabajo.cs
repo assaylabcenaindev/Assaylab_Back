@@ -24,7 +24,7 @@ public static class EndpointsOrdenesTrabajo
 
         grupo.MapGet("/bandeja-general", BandejaGeneral)
             .WithName("ListarBandejaGeneralOrdenesTrabajo")
-            .WithSummary("Lista las órdenes que aún no fueron enviadas a informe y su avance.")
+            .WithSummary("Lista las órdenes activas y su avance.")
             .Produces<IReadOnlyList<OrdenTrabajoBandejaRespuesta>>()
             .Produces(401)
             .Produces(403);
@@ -37,7 +37,15 @@ public static class EndpointsOrdenesTrabajo
             .Produces(401)
             .Produces(403);
 
+        grupo.MapGet("/bandeja", BandejaPaginada)
+            .WithName("ListarPaginaBandejaOrdenesTrabajo")
+            .WithSummary("Lista hasta 20 órdenes por vista, con filtros y alcance según el rol.")
+            .ProducesValidationProblem()
+            .Produces(401).Produces(403);
+        grupo.MapGet("/{id:guid}/analisis", ObtenerPaginaAnalisis).WithName("ListarPaginaAnalisisOrdenTrabajo");
+
         grupo.MapPost("/{id:guid}/tomar", Tomar)
+            .RequireAuthorization(Permisos.OtTomar)
             .WithName("TomarOrdenTrabajo")
             .WithSummary("Agrega una orden a la bandeja personal sin retirarla de la bandeja general.")
             .Produces<AsignacionOrdenTrabajoRespuesta>(200)
@@ -48,7 +56,7 @@ public static class EndpointsOrdenesTrabajo
             .Produces(409);
 
         grupo.MapPost("/{id:guid}/dejar", Dejar)
-            .RequireAuthorization("OT_TOMAR")
+            .RequireAuthorization(Permisos.OtTomar)
             .WithName("DejarOrdenTrabajo")
             .WithSummary("Retira la orden de la bandeja personal solo si el analista no conserva análisis asignados.")
             .Produces(204).Produces(401).Produces(403).Produces(404).ProducesProblem(409);
@@ -103,10 +111,164 @@ public static class EndpointsOrdenesTrabajo
     private static Task<IResult> BandejaGeneral(IServiceScopeFactory scopes, CancellationToken ct) =>
         ConsultarAsync(scopes, BandejaGeneralUnaVez, ct);
 
+    private const int TamanoPagina = 20;
+
+    private static readonly TimeSpan HoraEcuadorContinental = TimeSpan.FromHours(-5);
+
+    private static Task<IResult> BandejaPaginada(string vista, int pagina, [AsParameters] FiltrosBandeja filtros, ClaimsPrincipal principal,
+        IServiceScopeFactory scopes, CancellationToken ct)
+    {
+        if (pagina is < 1 or > 1_000_000 || vista is not ("general" or "editables" or "completadas" or "todas"))
+            return Task.FromResult(Results.BadRequest());
+        if ((filtros.Desde is { } desde && filtros.Hasta is { } hasta && desde > hasta)
+            || filtros.Hasta == DateOnly.MaxValue)
+            return Task.FromResult(Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["hasta"] = ["Indica una fecha final válida e igual o posterior a la inicial."],
+            }));
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Task.FromResult(Results.Unauthorized());
+        return ConsultarAsync(scopes, async (db, token) =>
+        {
+            var alcanceGlobal = false;
+            if (vista is "completadas" or "todas")
+            {
+                alcanceGlobal = await (from asignacion in db.UserRoles
+                                       join rol in db.Roles on asignacion.RoleId equals rol.Id
+                                       where asignacion.UserId == usuarioId &&
+                                             (rol.Name == "ADMIN" || (vista == "todas" && rol.Name == "SECRETARIA"))
+                                       select rol.Id).AnyAsync(token);
+                if (vista == "todas" && !alcanceGlobal) return Results.Forbid();
+            }
+
+            var consulta = db.OrdenesTrabajo.AsNoTracking().AsQueryable();
+            consulta = vista switch
+            {
+                "general" => OrdenesActivas(consulta),
+                "editables" => OrdenesActivas(consulta).Where(x => x.Asignaciones.Any(a => a.UsuarioId == usuarioId)),
+                "completadas" => OrdenesFinalizadas(consulta, alcanceGlobal ? null : usuarioId),
+                _ => consulta,
+            };
+            consulta = AplicarFiltros(consulta, filtros, db);
+            var ordenadas = vista == "general"
+                ? consulta.OrderByDescending(x => x.Prioridad == PrioridadOrdenTrabajo.Urgente).ThenBy(x => x.CreadoEn)
+                : consulta.OrderByDescending(x => x.ActualizadoEn);
+            var filas = await ordenadas.ThenBy(x => x.Id)
+                .Skip((pagina - 1) * TamanoPagina).Take(TamanoPagina + 1)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.NumeroOrden,
+                    x.Estado,
+                    x.Prioridad,
+                    x.CreadoEn,
+                    Total = x.Analisis.Count,
+                    Completados = x.Analisis.Count(a => a.Estado == EstadoOrdenTrabajoAnalisis.Completado),
+                    Muestras = x.Analisis.Select(a => a.MuestraNombre).Distinct().ToArray(),
+                    Asignaciones = x.Asignaciones.OrderBy(a => a.CreadoEn)
+                        .Select(a => new { a.UsuarioId, a.CreadoEn }).ToArray(),
+                }).AsSplitQuery().ToListAsync(token);
+            var visibles = filas.Take(TamanoPagina).ToArray();
+            var nombres = await ObtenerNombresAnalistasAsync(visibles.SelectMany(x => x.Asignaciones).Select(a => a.UsuarioId), db, token);
+            var items = visibles.Select(x => new OrdenTrabajoBandejaRespuesta(
+                x.Id, x.NumeroOrden, x.Estado.ToString(), x.Prioridad.ToString(), x.CreadoEn,
+                CalcularAvance(x.Total, x.Completados), x.Total, x.Completados, x.Muestras.Order().ToArray(),
+                x.Asignaciones.Select(a => new AnalistaAsignadoRespuesta(a.UsuarioId,
+                    nombres.GetValueOrDefault(a.UsuarioId, "Analista"), a.CreadoEn)).ToArray())).ToArray();
+            return Results.Ok(new { items, pagina, haySiguiente = filas.Count > TamanoPagina });
+        }, ct);
+    }
+
+    private static IQueryable<OrdenTrabajo> OrdenesActivas(IQueryable<OrdenTrabajo> consulta) =>
+        consulta.Where(x => x.Estado == EstadoOrdenTrabajo.Pendiente || x.Estado == EstadoOrdenTrabajo.EnProceso);
+
+    private static IQueryable<OrdenTrabajo> OrdenesFinalizadas(IQueryable<OrdenTrabajo> consulta, Guid? participante)
+    {
+        consulta = consulta.Where(x => x.Estado == EstadoOrdenTrabajo.Completada || x.Estado == EstadoOrdenTrabajo.EnviadaAInforme);
+        if (participante is not { } usuarioId) return consulta;
+        return consulta.Where(x => x.EnviadaAInformePorId == usuarioId
+            || x.Analisis.Any(a => a.Estado == EstadoOrdenTrabajoAnalisis.Completado && a.AnalistaAsignadoId == usuarioId));
+    }
+
+    private static IQueryable<OrdenTrabajo> AplicarFiltros(IQueryable<OrdenTrabajo> consulta, FiltrosBandeja filtros, AssayLabDbContext db)
+    {
+        if (!string.IsNullOrWhiteSpace(filtros.Buscar))
+        {
+            var patron = PatronBusqueda(filtros.Buscar);
+            consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, patron)
+                || x.Analisis.Any(a => EF.Functions.ILike(a.MuestraNombre, patron)));
+        }
+        if (!string.IsNullOrWhiteSpace(filtros.Analista))
+        {
+            var patron = PatronBusqueda(filtros.Analista);
+            var ids = db.Users.Where(u => EF.Functions.ILike(u.Nombre, patron)
+                || (u.Email != null && EF.Functions.ILike(u.Email, patron))).Select(u => u.Id);
+            consulta = consulta.Where(x => x.Asignaciones.Any(a => ids.Contains(a.UsuarioId)));
+        }
+        if (filtros.Estado is { } estado) consulta = consulta.Where(x => x.Estado == estado);
+        if (filtros.Prioridad is { } prioridad) consulta = consulta.Where(x => x.Prioridad == prioridad);
+        if (filtros.Desde is { } desde)
+        {
+            var inicio = new DateTimeOffset(desde.ToDateTime(TimeOnly.MinValue), HoraEcuadorContinental).UtcDateTime;
+            consulta = consulta.Where(x => x.CreadoEn >= inicio);
+        }
+        if (filtros.Hasta is { } hasta)
+        {
+            var finExclusivo = new DateTimeOffset(hasta.AddDays(1).ToDateTime(TimeOnly.MinValue), HoraEcuadorContinental).UtcDateTime;
+            consulta = consulta.Where(x => x.CreadoEn < finExclusivo);
+        }
+        return consulta;
+    }
+
+    private static string PatronBusqueda(string texto) =>
+        $"%{texto.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+
+    private static Task<IResult> ObtenerPaginaAnalisis(Guid id, int pagina, IServiceScopeFactory scopes, CancellationToken ct)
+    {
+        if (pagina is < 1 or > 1_000_000) return Task.FromResult(Results.BadRequest());
+        return ConsultarAsync(scopes, async (db, token) =>
+        {
+            var totales = await db.OrdenesTrabajo.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new
+                {
+                    Total = x.Analisis.Count,
+                    Disponibles = x.Analisis.Count(a => a.Estado != EstadoOrdenTrabajoAnalisis.Completado && a.AnalistaAsignadoId == null),
+                    EnCurso = x.Analisis.Count(a => a.Estado != EstadoOrdenTrabajoAnalisis.Completado && a.AnalistaAsignadoId != null),
+                    Completados = x.Analisis.Count(a => a.Estado == EstadoOrdenTrabajoAnalisis.Completado),
+                }).SingleOrDefaultAsync(token);
+            if (totales is null) return Results.NotFound();
+            var ids = await db.OrdenesTrabajoAnalisis.AsNoTracking().Where(x => x.OrdenTrabajoId == id)
+                .OrderBy(x => x.MuestraNombre).ThenBy(x => x.CodigoAnalisis.ToUpper() == "HUMEDAD" || x.CodigoAnalisis.ToUpper() == "HUM" ? 0
+                    : new[] { "PORCENI", "CENIZAS", "CEN" }.Contains(x.CodigoAnalisis.ToUpper()) ? 1
+                    : new[] { "PROTEINA", "PROT" }.Contains(x.CodigoAnalisis.ToUpper()) ? 2
+                    : new[] { "GRASA-TOTAL", "GRA" }.Contains(x.CodigoAnalisis.ToUpper()) ? 3
+                    : new[] { "FIC", "FIBC", "FIBRA" }.Contains(x.CodigoAnalisis.ToUpper()) ? 4
+                    : new[] { "CANOFI", "CARTOT", "CARBOHIDRATOS" }.Contains(x.CodigoAnalisis.ToUpper()) ? 5
+                    : new[] { "ENERGIA", "ENER" }.Contains(x.CodigoAnalisis.ToUpper()) ? 6
+                    : new[] { "SODIO", "CLSO-VOL" }.Contains(x.CodigoAnalisis.ToUpper()) || EF.Functions.ILike(x.DescripcionAnalisis, "%sodio%") ? 7 : 8)
+                .ThenBy(x => x.CodigoAnalisis).ThenBy(x => x.Id)
+                .Skip((pagina - 1) * TamanoPagina).Take(TamanoPagina).Select(x => x.Id).ToArrayAsync(token);
+            var orden = await db.OrdenesTrabajo.AsNoTracking().AsSingleQuery()
+                .Include(x => x.Analisis.Where(a => ids.Contains(a.Id)))
+                .ThenInclude(x => x.Resultado).ThenInclude(x => x.Campos.Where(c => c.Clave == "valor"))
+                .Include(x => x.Asignaciones).SingleOrDefaultAsync(x => x.Id == id, token);
+            if (orden is null) return Results.NotFound();
+            var detalle = await MapearDetalleAsync(orden, db, token);
+            var porId = detalle.Analisis.ToDictionary(x => x.Id);
+            return Results.Ok(new
+            {
+                detalle = detalle with { AvancePorcentaje = CalcularAvance(totales.Total, totales.Completados), Analisis = ids.Where(porId.ContainsKey).Select(x => porId[x]).ToArray() },
+                pagina,
+                totales.Total,
+                totales.Disponibles,
+                totales.EnCurso,
+                totales.Completados,
+            });
+        }, ct);
+    }
+
     private static async Task<IResult> BandejaGeneralUnaVez(AssayLabDbContext db, CancellationToken ct)
     {
-        var ordenes = await ConsultaBandeja(db)
-            .Where(x => x.Estado != EstadoOrdenTrabajo.EnviadaAInforme)
+        var ordenes = await OrdenesActivas(ConsultaBandeja(db))
             .OrderByDescending(x => x.Prioridad == PrioridadOrdenTrabajo.Urgente)
             .ThenBy(x => x.CreadoEn)
             .ToListAsync(ct);
@@ -131,10 +293,10 @@ public static class EndpointsOrdenesTrabajo
                 ["estado"] = ["El estado debe ser 'editables' o 'completadas'."],
             });
 
-        var consulta = ConsultaBandeja(db).Where(x => x.Asignaciones.Any(a => a.UsuarioId == usuarioId));
+        var consulta = ConsultaBandeja(db);
         consulta = filtro == "editables"
-            ? consulta.Where(x => x.Estado != EstadoOrdenTrabajo.Completada && x.Estado != EstadoOrdenTrabajo.EnviadaAInforme)
-            : consulta.Where(x => x.Estado == EstadoOrdenTrabajo.Completada || x.Estado == EstadoOrdenTrabajo.EnviadaAInforme);
+            ? OrdenesActivas(consulta).Where(x => x.Asignaciones.Any(a => a.UsuarioId == usuarioId))
+            : OrdenesFinalizadas(consulta, usuarioId);
         var ordenes = await consulta.OrderByDescending(x => x.ActualizadoEn).ToListAsync(ct);
         return Results.Ok(await MapearBandejaAsync(ordenes, db, ct));
     }
@@ -146,7 +308,7 @@ public static class EndpointsOrdenesTrabajo
         CancellationToken ct)
     {
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limite.CancelAfter(TimeSpan.FromSeconds(20));
+        limite.CancelAfter(TimeSpan.FromSeconds(12));
         try
         {
             return await ReintentoPostgreSql.EjecutarAsync(async () =>
@@ -154,7 +316,7 @@ public static class EndpointsOrdenesTrabajo
                 limite.Token.ThrowIfCancellationRequested();
                 await using var scope = scopes.CreateAsyncScope();
                 return await consulta(scope.ServiceProvider.GetRequiredService<AssayLabDbContext>(), limite.Token);
-            });
+            }, limite.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && limite.IsCancellationRequested)
         {
@@ -559,8 +721,7 @@ public static class EndpointsOrdenesTrabajo
         var usuariosAnalistas = orden.Asignaciones.Select(x => x.UsuarioId)
             .Concat(orden.Analisis.Where(x => x.AnalistaAsignadoId is not null).Select(x => x.AnalistaAsignadoId!.Value))
             .Distinct().ToArray();
-        var nombres = await ObtenerNombresAnalistasAsync(usuariosAnalistas, db, ct);
-        var roles = await ObtenerRolesAnalistasAsync(usuariosAnalistas, db, ct);
+        var (nombres, roles) = await ObtenerIdentidadAnalistasAsync(usuariosAnalistas, db, ct);
         var tiposCaptura = await db.Analisis.AsNoTracking()
             .Where(x => orden.Analisis.Select(a => a.AnalisisId).Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.TieneFormula, ct);
@@ -570,16 +731,18 @@ public static class EndpointsOrdenesTrabajo
             .ToArray();
         var idsAnalisis = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
         var secciones = await db.SolicitudesAnalisis.AsNoTracking()
-            .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null)
+            .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null && idsAnalisis.Contains(x.AnalisisId))
             .ToDictionaryAsync(x => new { x.MuestraId, x.AnalisisId }, x => x.Seccion, ct);
         var formulasDisponibles = await db.FormulasVersion.AsNoTracking()
-            .Where(x => idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
+            .Where(x => (idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
+                || formulasCongeladas.Contains(x.Id))
             .OrderBy(x => x.NumeroVersion)
             .Select(x => new
             {
                 x.Id,
                 x.AnalisisId,
                 x.NumeroVersion,
+                x.Estado,
                 x.Expresion,
                 x.UnidadResultado,
                 EsDirecta = x.Expresion == "resultado" && x.Variables.Any()
@@ -588,10 +751,8 @@ public static class EndpointsOrdenesTrabajo
                     && !x.CalculosDerivados.Any() && !x.CasosPrueba.Any(),
             })
             .ToListAsync(ct);
-        var versionesFormula = await db.FormulasVersion.AsNoTracking()
-            .Where(x => formulasCongeladas.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, x => x.NumeroVersion, ct);
-        var variantesPorAnalisis = formulasDisponibles
+        var versionesFormula = formulasDisponibles.ToDictionary(x => x.Id, x => x.NumeroVersion);
+        var variantesPorAnalisis = formulasDisponibles.Where(x => x.Estado == EstadoFormula.Activa)
             .GroupBy(x => x.AnalisisId)
             .ToDictionary(
                 x => x.Key,
@@ -679,8 +840,7 @@ public static class EndpointsOrdenesTrabajo
         CancellationToken ct)
     {
         var usuariosAnalistas = ordenes.SelectMany(x => x.Asignaciones).Select(x => x.UsuarioId).Distinct().ToArray();
-        var nombres = await ObtenerNombresAnalistasAsync(usuariosAnalistas, db, ct);
-        var roles = await ObtenerRolesAnalistasAsync(usuariosAnalistas, db, ct);
+        var (nombres, roles) = await ObtenerIdentidadAnalistasAsync(usuariosAnalistas, db, ct);
         return ordenes.Select(orden => new OrdenTrabajoBandejaRespuesta(
             orden.Id,
             orden.NumeroOrden,
@@ -707,34 +867,34 @@ public static class EndpointsOrdenesTrabajo
             : await db.Users.AsNoTracking().Where(x => unicos.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Nombre, ct);
     }
 
-    private static async Task<Dictionary<Guid, string>> ObtenerRolesAnalistasAsync(
-        IEnumerable<Guid> ids,
-        AssayLabDbContext db,
-        CancellationToken ct)
+    private static async Task<(Dictionary<Guid, string> Nombres, Dictionary<Guid, string> Roles)> ObtenerIdentidadAnalistasAsync(
+        Guid[] ids, AssayLabDbContext db, CancellationToken ct)
     {
-        var unicos = ids.Distinct().ToArray();
-        if (unicos.Length == 0) return [];
-
-        var asignaciones = await (
-            from usuarioRol in db.UserRoles.AsNoTracking()
-            join rol in db.Roles.AsNoTracking() on usuarioRol.RoleId equals rol.Id
-            where unicos.Contains(usuarioRol.UserId)
-            select new { usuarioRol.UserId, rol.Name }).ToListAsync(ct);
-
-        return asignaciones.GroupBy(x => x.UserId).ToDictionary(
-            grupo => grupo.Key,
-            grupo => string.Join(", ", grupo.Where(x => x.Name is not null)
-                .Select(x => Permisos.InformacionRoles.TryGetValue(x.Name!, out var informacion)
-                    ? informacion.Nombre : x.Name!)
-                .Distinct().OrderBy(x => x)));
+        if (ids.Length == 0) return ([], []);
+        var asignaciones = await (from usuario in db.Users.AsNoTracking()
+                                  where ids.Contains(usuario.Id)
+                                  join ur in db.UserRoles on usuario.Id equals ur.UserId into permisos
+                                  from ur in permisos.DefaultIfEmpty()
+                                  join rol in db.Roles on ur.RoleId equals rol.Id into roles
+                                  from rol in roles.DefaultIfEmpty()
+                                  select new { usuario.Id, usuario.Nombre, Rol = rol.Name }).ToListAsync(ct);
+        var grupos = asignaciones.GroupBy(x => x.Id).ToArray();
+        var nombres = grupos.ToDictionary(g => g.Key, g => g.First().Nombre);
+        var porUsuario = grupos.Where(g => g.Any(x => x.Rol is not null)).ToDictionary(g => g.Key,
+            g => string.Join(", ", g.Where(x => x.Rol is not null)
+                .Select(x => Permisos.InformacionRoles.TryGetValue(x.Rol!, out var informacion)
+                    ? informacion.Nombre : x.Rol!).Distinct().OrderBy(x => x)));
+        return (nombres, porUsuario);
     }
 
     private static int CalcularAvance(OrdenTrabajo orden)
     {
-        if (orden.Analisis.Count == 0) return 0;
         var completados = orden.Analisis.Count(x => x.Estado == EstadoOrdenTrabajoAnalisis.Completado);
-        return (int)Math.Round(completados * 100m / orden.Analisis.Count, MidpointRounding.AwayFromZero);
+        return CalcularAvance(orden.Analisis.Count, completados);
     }
+
+    private static int CalcularAvance(int total, int completados) =>
+        total == 0 ? 0 : (int)Math.Round(completados * 100m / total, MidpointRounding.AwayFromZero);
 
     private static async Task<AsignacionOrdenTrabajoRespuesta> MapearAsignacionAsync(
         AsignacionOrdenTrabajo asignacion,
@@ -782,6 +942,10 @@ public static class EndpointsOrdenesTrabajo
     public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId, bool ReiniciarMediciones = false);
 
     public sealed record AnalistaAsignadoRespuesta(Guid UsuarioId, string Nombre, DateTime TomadaEn, string? Rol = null);
+
+    public sealed record FiltrosBandeja(
+        string? Buscar, string? Analista, EstadoOrdenTrabajo? Estado, PrioridadOrdenTrabajo? Prioridad,
+        DateOnly? Desde, DateOnly? Hasta);
 
     public sealed record OrdenTrabajoBandejaRespuesta(
         Guid Id, string NumeroOrden, string Estado, string Prioridad, DateTime CreadaEn,

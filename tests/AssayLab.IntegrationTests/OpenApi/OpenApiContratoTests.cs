@@ -9,6 +9,39 @@ namespace AssayLab.IntegrationTests.OpenApi;
 public sealed class OpenApiContratoTests
 {
     [Fact]
+    public async Task GuiaClientePublica_DistribuyeElPdfActualSinSesion()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        using var respuesta = await cliente.GetAsync("/api/v1/public/manual-cliente");
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("application/pdf", respuesta.Content.Headers.ContentType?.MediaType);
+        Assert.True(respuesta.Headers.CacheControl?.NoCache);
+        Assert.Contains("guia-cliente-assaylab-v2.pdf", respuesta.Content.Headers.ContentDisposition?.ToString());
+        var contenido = await respuesta.Content.ReadAsByteArrayAsync();
+        Assert.True(contenido.Length > 30_000);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(contenido, 0, 4));
+        var original = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "manuales", "manual-cliente-v2.pdf"));
+        Assert.Equal(System.Security.Cryptography.SHA256.HashData(original), System.Security.Cryptography.SHA256.HashData(contenido));
+    }
+
+    [Fact]
+    public async Task VerificacionPublicaNoExponeResultados_YVistaPreviaExigeSesion()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync($"/api/v1/portal/informes/{Guid.NewGuid()}/vista-previa")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/v1/public/informes/verificar/invalido")).StatusCode);
+        using var json = JsonDocument.Parse(await cliente.GetStringAsync("/openapi/v1.json"));
+        var publico = json.RootElement.GetProperty("paths").GetProperty("/api/v1/public/informes/verificar/{token}").GetProperty("get");
+        Assert.False(publico.TryGetProperty("security", out _));
+        var propiedades = json.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("VerificacionInformePublica").GetProperty("properties");
+        Assert.True(propiedades.TryGetProperty("sha256", out _));
+        Assert.False(propiedades.TryGetProperty("resultados", out _));
+        Assert.False(propiedades.TryGetProperty("email", out _));
+    }
+
+    [Fact]
     public async Task Informes_DeclaranRevisionFirmaEmisionQrYPortalAislado()
     {
         using var fabrica = new FabricaApi(null, "Development");
@@ -21,6 +54,7 @@ public sealed class OpenApiContratoTests
             "/api/v1/ot/{ordenId}/informes/vista-previa",
             "/api/v1/informes/{informeId}/autorizar",
             "/api/v1/informes/{informeId}/emitir",
+            "/api/v1/informes/{informeId}/emitir-final",
             "/api/v1/informes/{informeId}/anular",
             "/api/v1/firmas",
             "/api/v1/portal/informes",

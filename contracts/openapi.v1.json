@@ -1272,6 +1272,82 @@
         ]
       }
     },
+    "/api/v1/ot/{ordenId}/informes/previsualizar-final": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "PrevisualizarFormatoFinalInforme",
+        "parameters": [
+          {
+            "name": "ordenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conFirmaYSello",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/public/informes/verificar/{token}": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "VerificarInformePublico",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificacionInformePublica"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/qr/{token}": {
       "get": {
         "tags": [
@@ -1682,6 +1758,59 @@
         ]
       }
     },
+    "/api/v1/usuarios/pagina": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "operationId": "ListarPaginaUsuarios",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/usuarios/{id}": {
       "put": {
         "tags": [
@@ -2042,6 +2171,132 @@
         ]
       }
     },
+    "/api/v1/catalogo/analisis/seleccionados": {
+      "post": {
+        "tags": [
+          "Catalogo"
+        ],
+        "summary": "Recupera los nombres de los análisis ya seleccionados, incluidos los históricos.",
+        "operationId": "ConsultarAnalisisSeleccionados",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalisisRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogo/analisis/pagina": {
+      "get": {
+        "tags": [
+          "Catalogo"
+        ],
+        "operationId": "ListarPaginaCatalogo",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nombre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minimo",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "maximo",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/catalogo/analisis": {
       "get": {
         "tags": [
@@ -2367,6 +2622,29 @@
         ]
       }
     },
+    "/api/v1/catalogo/listas-precio/activa": {
+      "get": {
+        "tags": [
+          "Catalogo"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/catalogo/listas-precio": {
       "get": {
         "tags": [
@@ -2674,6 +2952,27 @@
           },
           {
             "name": "grupoEstado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identificacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "numeroOrden",
             "in": "query",
             "schema": {
               "type": "string"
@@ -3102,6 +3401,106 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/correo-revision": {
+      "get": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "operationId": "ObtenerCorreoRevisionSolicitud",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCorreoRevision"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/reenviar-revision": {
+      "post": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "operationId": "ReenviarCorreoRevisionSolicitud",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCorreoRevision"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "409": {
             "description": "Conflict",
@@ -3797,6 +4196,34 @@
           "Portal"
         ],
         "operationId": "ListarProcesosPortal",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4004,6 +4431,20 @@
           "Portal"
         ],
         "operationId": "ListarInformesPortal",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4062,6 +4503,122 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/informes/{id}/vista-previa": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "DescargarVistaPreviaInformePortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/informes/{id}/correccion": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "SolicitarCorreccionInformePortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorreccionInformePortalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -4254,7 +4811,7 @@
         "tags": [
           "Órdenes de trabajo"
         ],
-        "summary": "Lista las órdenes que aún no fueron enviadas a informe y su avance.",
+        "summary": "Lista las órdenes activas y su avance.",
         "operationId": "ListarBandejaGeneralOrdenesTrabajo",
         "responses": {
           "200": {
@@ -4329,6 +4886,153 @@
           },
           "403": {
             "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/bandeja": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Lista hasta 20 órdenes por vista, con filtros y alcance según el rol.",
+        "operationId": "ListarPaginaBandejaOrdenesTrabajo",
+        "parameters": [
+          {
+            "name": "vista",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Buscar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Analista",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Estado",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EstadoOrdenTrabajo"
+            }
+          },
+          {
+            "name": "Prioridad",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PrioridadOrdenTrabajo"
+            }
+          },
+          {
+            "name": "Desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Hasta",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{id}/analisis": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "operationId": "ListarPaginaAnalisisOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -4630,6 +5334,209 @@
           },
           "422": {
             "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/catalogo": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "operationId": "CatalogoPaginadoFormulas",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "configuradas",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "minimo",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "maximo",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/analisis/{analisisId}/variantes": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "operationId": "VariantesResumenFormulas",
+        "parameters": [
+          {
+            "name": "analisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/analisis/{analisisId}/historial": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "operationId": "HistorialPaginadoFormulas",
+        "parameters": [
+          {
+            "name": "analisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "varianteId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/{id}": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "operationId": "ObtenerVersionFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -4988,6 +5895,77 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InformeBandejaRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/pagina": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "ListarPaginaInformes",
+        "parameters": [
+          {
+            "name": "vista",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "correo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "OK"
           },
           "401": {
@@ -5235,6 +6213,58 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/{informeId}/emitir-final": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "EmitirInformeFinalConFormato",
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmitirInformeFinalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformeRespuesta"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -5769,6 +6799,20 @@
         "tags": [
           "Portal"
         ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -6106,6 +7150,357 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auditoria/eventos": {
+      "get": {
+        "tags": [
+          "Auditoría"
+        ],
+        "operationId": "ListarEventosAuditoria",
+        "parameters": [
+          {
+            "name": "Pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "PorPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Busqueda",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Usuario",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Entidad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "EntidadId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "NumeroOrden",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Resultado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Rol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Tema",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Correlacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Hasta",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursorFecha",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auditoria/eventos/{id}": {
+      "get": {
+        "tags": [
+          "Auditoría"
+        ],
+        "operationId": "ObtenerEventoAuditoria",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auditoria/resumen": {
+      "get": {
+        "tags": [
+          "Auditoría"
+        ],
+        "operationId": "ResumirAuditoria",
+        "parameters": [
+          {
+            "name": "Pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "PorPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Busqueda",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Usuario",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Entidad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "EntidadId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "NumeroOrden",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Resultado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Rol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Tema",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Correlacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Hasta",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auditoria/filtros": {
+      "get": {
+        "tags": [
+          "Auditoría"
+        ],
+        "operationId": "ObtenerFiltrosAuditoria",
         "responses": {
           "200": {
             "description": "OK"
@@ -7063,6 +8458,16 @@
               "null",
               "string"
             ]
+          },
+          "datosDescriptivos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosDescriptivosInforme"
+              }
+            ]
           }
         }
       },
@@ -7150,6 +8555,20 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "CorreccionInformePortalRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7736,6 +9155,77 @@
           }
         }
       },
+      "DatosDescriptivosInforme": {
+        "required": [
+          "cliente",
+          "direccionCliente",
+          "muestra",
+          "descripcion",
+          "lote",
+          "fechaElaboracion",
+          "fechaVencimiento",
+          "fechaRecepcion",
+          "contenidoDeclarado",
+          "tipoEnvase"
+        ],
+        "type": "object",
+        "properties": {
+          "cliente": {
+            "type": "string"
+          },
+          "direccionCliente": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestra": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoDeclarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoEnvase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DatosInformeEntrada": {
         "required": [
           "razonSocial",
@@ -7951,6 +9441,20 @@
           }
         }
       },
+      "EmitirInformeFinalRequest": {
+        "required": [
+          "conFirmaYSello"
+        ],
+        "type": "object",
+        "properties": {
+          "conFirmaYSello": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "EntregaSolicitudEntrada": {
         "required": [
           "formaInforme",
@@ -8047,6 +9551,29 @@
           }
         }
       },
+      "EstadoCorreoRevision": {
+        "required": [
+          "destinatario",
+          "estado",
+          "aceptadoEn"
+        ],
+        "type": "object",
+        "properties": {
+          "destinatario": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "aceptadoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "EstadoCorreoSalida": {
         "enum": [
           "pendiente",
@@ -8070,6 +9597,15 @@
           "aprobada",
           "activa",
           "retirada"
+        ]
+      },
+      "EstadoOrdenTrabajo": {
+        "enum": [
+          "pendiente",
+          "enProceso",
+          "completada",
+          "enviadaAInforme",
+          null
         ]
       },
       "EstadoResultadoAnalisis": {
@@ -8640,6 +10176,139 @@
           }
         }
       },
+      "InformeBandejaRespuesta": {
+        "required": [
+          "ordenTrabajoId",
+          "informeId",
+          "numeroOrden",
+          "clienteNombre",
+          "clienteEmail",
+          "enviadaAInformeEn",
+          "cantidadAnalisis",
+          "numeroVersion",
+          "estado",
+          "vistaPreviaDocumentoId",
+          "documentoFinalId",
+          "autorizadoEn",
+          "emitidoEn",
+          "anuladoEn",
+          "motivoAnulacion"
+        ],
+        "type": "object",
+        "properties": {
+          "ordenTrabajoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "informeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "clienteNombre": {
+            "type": "string"
+          },
+          "clienteEmail": {
+            "type": "string"
+          },
+          "enviadaAInformeEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cantidadAnalisis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vistaPreviaDocumentoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "documentoFinalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "autorizadoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "emitidoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "anuladoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "motivoAnulacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacionRevision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vistaPreviaCompartida": {
+            "type": "boolean",
+            "default": false
+          },
+          "conFirmaYSello": {
+            "type": "boolean",
+            "default": false
+          },
+          "observacionCliente": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "InformeDatoOrganoleptico": {
         "required": [
           "parametro",
@@ -8652,6 +10321,97 @@
           },
           "resultado": {
             "type": "string"
+          }
+        }
+      },
+      "InformeRespuesta": {
+        "required": [
+          "id",
+          "ordenTrabajoId",
+          "numeroVersion",
+          "estado",
+          "vistaPreviaDocumentoId",
+          "documentoFinalId",
+          "nombre",
+          "sha256",
+          "autorizadoEn",
+          "emitidoEn",
+          "anuladoEn",
+          "motivoAnulacion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordenTrabajoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "vistaPreviaDocumentoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "documentoFinalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "autorizadoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "emitidoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "anuladoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "motivoAnulacion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9991,6 +11751,53 @@
           }
         }
       },
+      "PortalAvanceAnalisis": {
+        "required": [
+          "estado",
+          "total",
+          "completados",
+          "enCurso",
+          "porcentaje"
+        ],
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "completados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "enCurso": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "porcentaje": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PortalContactoSolicitud": {
         "required": [
           "razonSocial",
@@ -10226,6 +12033,29 @@
           }
         }
       },
+      "PortalEtapa": {
+        "required": [
+          "codigo",
+          "titulo",
+          "estado",
+          "descripcion"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          }
+        }
+      },
       "PortalHito": {
         "required": [
           "fecha",
@@ -10246,6 +12076,52 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PortalInformeEstado": {
+        "required": [
+          "id",
+          "numeroVersion",
+          "estado",
+          "documentoDisponible",
+          "vistaPreviaDisponible",
+          "emitidoEn",
+          "actualizadoEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "documentoDisponible": {
+            "type": "boolean"
+          },
+          "vistaPreviaDisponible": {
+            "type": "boolean"
+          },
+          "emitidoEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10474,6 +12350,16 @@
             "items": {
               "$ref": "#/components/schemas/PortalHito"
             }
+          },
+          "seguimiento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PortalSeguimiento"
+              }
+            ]
           }
         }
       },
@@ -10510,6 +12396,99 @@
                 "$ref": "#/components/schemas/PortalCotizacionResumen"
               }
             ]
+          },
+          "seguimiento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PortalSeguimiento"
+              }
+            ]
+          },
+          "tipoServicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestras": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PortalSeguimiento": {
+        "required": [
+          "etapaActual",
+          "mensaje",
+          "responsable",
+          "requiereAccionCliente",
+          "finalizado",
+          "actualizadoEn",
+          "etapas",
+          "analisis",
+          "informe",
+          "hitos"
+        ],
+        "type": "object",
+        "properties": {
+          "etapaActual": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "responsable": {
+            "type": "string"
+          },
+          "requiereAccionCliente": {
+            "type": "boolean"
+          },
+          "finalizado": {
+            "type": "boolean"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "etapas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalEtapa"
+            }
+          },
+          "analisis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PortalAvanceAnalisis"
+              }
+            ]
+          },
+          "informe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PortalInformeEstado"
+              }
+            ]
+          },
+          "hitos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalHito"
+            }
           }
         }
       },
@@ -10762,6 +12741,13 @@
             }
           }
         }
+      },
+      "PrioridadOrdenTrabajo": {
+        "enum": [
+          "normal",
+          "urgente",
+          null
+        ]
       },
       "ProbarFormulaRequest": {
         "required": [
@@ -11853,6 +13839,51 @@
             "type": "string"
           },
           "unidadResultado": {
+            "type": "string"
+          }
+        }
+      },
+      "VerificacionInformePublica": {
+        "required": [
+          "numeroInforme",
+          "numeroOrden",
+          "numeroVersion",
+          "cliente",
+          "emitidoEn",
+          "sha256",
+          "estado",
+          "codigoVerificacion"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroInforme": {
+            "type": "string"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "emitidoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "codigoVerificacion": {
             "type": "string"
           }
         }

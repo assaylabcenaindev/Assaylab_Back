@@ -13,7 +13,7 @@ public static class EndpointsCatalogo
     public static IEndpointRouteBuilder MapearCatalogo(this IEndpointRouteBuilder app)
     {
         var catalogo = app.MapGroup("/api/v1/catalogo").WithTags("Catalogo");
-        catalogo.MapGet("/casos-estudio", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.CasosEstudio.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Codigo).Select(x => new CasoResumen(x.Id, x.Codigo, x.Nombre)).ToListAsync(ct))).RequireAuthorization()
+        catalogo.MapGet("/casos-estudio", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.CasosEstudio.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Codigo).Select(x => new CasoResumen(x.Id, x.Codigo, x.Nombre)).ToListAsync(ct))).RequireAuthorization(Permisos.SolicitudConsultar)
             .Produces<IReadOnlyCollection<CasoResumen>>(StatusCodes.Status200OK);
         catalogo.MapGet("/casos-estudio/{id:guid}/analisis", async (Guid id, DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
         {
@@ -23,7 +23,7 @@ public static class EndpointsCatalogo
                     && db.FormulasVersion.Any(f => f.AnalisisId == x.AnalisisId && f.Estado == EstadoFormula.Activa))
                 .OrderBy(x => x.Analisis.Codigo)
                 .Select(x => new AnalisisRespuesta(x.Analisis.Id, x.Analisis.Codigo, x.Analisis.Nombre, x.Analisis.Tipo.ToString(), x.Analisis.MetodoNorma, x.Analisis.Unidad, x.Analisis.Referencia, true, x.Analisis.TipoResultado.ToString(), null, x.Analisis.Precios.Where(p => p.ListaPrecio.Activa && p.ListaPrecio.VigenteDesde <= dia && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia)).Select(p => (decimal?)p.Precio).FirstOrDefault())).ToListAsync(ct));
-        }).RequireAuthorization()
+        }).RequireAuthorization(Permisos.SolicitudConsultar)
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         catalogo.MapGet("/analisis-disponibles", async (DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
         {
@@ -39,7 +39,7 @@ public static class EndpointsCatalogo
                         && (p.ListaPrecio.VigenteHasta == null || p.ListaPrecio.VigenteHasta >= dia))
                         .Select(p => (decimal?)p.Precio).FirstOrDefault()))
                 .ToListAsync(ct));
-        }).RequireAuthorization()
+        }).RequireAuthorization(Permisos.SolicitudConsultar)
             .WithSummary("Lista todos los análisis activos que tienen una variante activa, calculada o de captura directa.")
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         catalogo.MapGet("/analisis-disponibles/pagina", async (int? pagina, int? tamano, string? buscar, DateOnly? fecha, AssayLabDbContext db, CancellationToken ct) =>
@@ -59,13 +59,13 @@ public static class EndpointsCatalogo
             var termino = buscar?.Trim();
             if (!string.IsNullOrWhiteSpace(termino))
             {
-                var patron = $"%{termino}%";
+                var patron = $"%{termino.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
                 consulta = consulta.Where(x => EF.Functions.ILike(x.Codigo, patron)
                     || EF.Functions.ILike(x.Nombre, patron));
             }
 
             var total = await consulta.CountAsync(ct);
-            var paginaBase = await consulta.OrderBy(x => x.Codigo)
+            var paginaBase = await consulta.OrderBy(x => x.Codigo).ThenBy(x => x.Id)
                 .Skip((numeroPagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .Select(x => new
@@ -97,11 +97,24 @@ public static class EndpointsCatalogo
                 true, x.TipoResultado.ToString(), null,
                 preciosPorAnalisis.GetValueOrDefault(x.Id))).ToList();
             return Results.Ok(new PaginaAnalisisRespuesta(items, numeroPagina, tamanoPagina, total));
-        }).RequireAuthorization()
+        }).RequireAuthorization(Permisos.SolicitudConsultar)
             .WithSummary("Busca análisis disponibles y devuelve una página de resultados para la solicitud.")
             .Produces<PaginaAnalisisRespuesta>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+        catalogo.MapPost("/analisis/seleccionados", async (Guid[] ids, AssayLabDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.Analisis.AsNoTracking().Where(x => ids.Contains(x.Id))
+                .OrderBy(x => x.Codigo).ThenBy(x => x.Id)
+                .Select(x => new AnalisisRespuesta(
+                    x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia,
+                    x.Activo && db.FormulasVersion.Any(f => f.AnalisisId == x.Id && f.Estado == EstadoFormula.Activa),
+                    x.TipoResultado.ToString(), null, null))
+                .ToListAsync(ct)))
+            .RequireAuthorization(Permisos.SolicitudConsultar)
+            .WithName("ConsultarAnalisisSeleccionados")
+            .WithSummary("Recupera los nombres de los análisis ya seleccionados, incluidos los históricos.")
+            .Produces<IReadOnlyList<AnalisisRespuesta>>();
         var administrar = catalogo.MapGroup("").RequireAuthorization(Permisos.CatalogoGestionar);
+        administrar.MapGet("/analisis/pagina", ListarPaginaCatalogo).WithName("ListarPaginaCatalogo");
         administrar.MapGet("/analisis", async (bool? incluirRetirados, AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.Analisis.AsNoTracking().Where(x => incluirRetirados == true || x.Activo).OrderBy(x => x.Codigo).Select(x => new AnalisisRespuesta(x.Id, x.Codigo, x.Nombre, x.Tipo.ToString(), x.MetodoNorma, x.Unidad, x.Referencia, x.TieneFormula, x.TipoResultado.ToString(), x.TieneFormula ? null : "valor directo al informe", x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(), x.Activo)).ToListAsync(ct)))
             .Produces<IReadOnlyCollection<AnalisisRespuesta>>(StatusCodes.Status200OK);
         administrar.MapPost("/analisis-basico", CrearAnalisisBasico)
@@ -129,7 +142,11 @@ public static class EndpointsCatalogo
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status422UnprocessableEntity);
         var precios = catalogo.MapGroup("/listas-precio");
-        precios.MapGet("", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.ListasPrecio.AsNoTracking().OrderByDescending(x => x.VigenteDesde).Select(x => new ListaRespuesta(x.Id, x.Nombre, x.VigenteDesde, x.VigenteHasta, x.Activa, x.Precios.Count)).ToListAsync(ct))).RequireAuthorization()
+        precios.MapGet("/activa", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.ListasPrecio.AsNoTracking()
+            .Where(x => x.Activa).OrderByDescending(x => x.VigenteDesde).ThenBy(x => x.Id)
+            .Select(x => new ListaRespuesta(x.Id, x.Nombre, x.VigenteDesde, x.VigenteHasta, x.Activa, x.Precios.Count))
+            .FirstOrDefaultAsync(ct))).RequireAuthorization(Permisos.CatalogoGestionar);
+        precios.MapGet("", async (AssayLabDbContext db, CancellationToken ct) => Results.Ok(await db.ListasPrecio.AsNoTracking().OrderByDescending(x => x.VigenteDesde).Select(x => new ListaRespuesta(x.Id, x.Nombre, x.VigenteDesde, x.VigenteHasta, x.Activa, x.Precios.Count)).ToListAsync(ct))).RequireAuthorization(Permisos.CatalogoGestionar)
             .Produces<IReadOnlyCollection<ListaRespuesta>>(StatusCodes.Status200OK);
         precios.MapPost("", async (CrearListaRequest? req, AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct) => { if (req is null || string.IsNullOrWhiteSpace(req.Nombre) || req.Precios is null || req.Precios.Count == 0) return Results.ValidationProblem(new Dictionary<string, string[]> { ["lista"] = ["Nombre y precios son obligatorios."] }); if (req.Precios.Any(p => p.AnalisisId == Guid.Empty || p.Precio <= 0) || req.Precios.Select(p => p.AnalisisId).Distinct().Count() != req.Precios.Count) return Results.ValidationProblem(new Dictionary<string, string[]> { ["precios"] = ["Los precios deben ser positivos, con analisis valido y sin duplicados."] }); var ids = await db.Analisis.Where(x => req.Precios.Select(p => p.AnalisisId).Contains(x.Id)).Select(x => x.Id).ToListAsync(ct); if (ids.Count != req.Precios.Select(p => p.AnalisisId).Distinct().Count()) return Results.ValidationProblem(new Dictionary<string, string[]> { ["precios"] = ["Existe un analisis inexistente."] }); var lista = new ListaPrecio(req.Nombre, req.VigenteDesde); foreach (var p in req.Precios) lista.Precios.Add(new PrecioAnalisis(lista.Id, p.AnalisisId, p.Precio)); db.ListasPrecio.Add(lista); auditoria.Registrar(new EventoAuditoriaNegocio("ListaPrecio", lista.Id.ToString(), "LISTA_PRECIO_CREADA", "OK", DespuesJson: JsonSerializer.Serialize(new { lista.Nombre, lista.VigenteDesde, cantidad = lista.Precios.Count }))); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/catalogo/listas-precio/{lista.Id}", new RecursoCreadoRespuesta(lista.Id)); }).RequireAuthorization(Permisos.PreciosGestionar)
             .Produces<RecursoCreadoRespuesta>(StatusCodes.Status201Created)
@@ -140,6 +157,41 @@ public static class EndpointsCatalogo
             .Produces(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status422UnprocessableEntity);
         return app;
+    }
+
+    private static async Task<IResult> ListarPaginaCatalogo(int pagina, string? filtro, string? nombre,
+        decimal? minimo, decimal? maximo, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (pagina is < 1 or > 1_000_000 || minimo > maximo) return Results.BadRequest();
+        var consulta = db.Analisis.AsNoTracking().Where(x => x.Activo)
+            .Select(x => new
+            {
+                x.Id,
+                x.Codigo,
+                x.Nombre,
+                x.Activo,
+                PrecioVigente = x.Precios.Where(p => p.ListaPrecio.Activa)
+                    .OrderByDescending(p => p.ListaPrecio.VigenteDesde).ThenBy(p => p.ListaPrecio.Id)
+                    .Select(p => (decimal?)p.Precio).FirstOrDefault(),
+            });
+        if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            var patron = $"%{filtro.Trim()}%";
+            consulta = consulta.Where(x => EF.Functions.ILike(x.Codigo, patron) || EF.Functions.ILike(x.Nombre, patron));
+        }
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            var patron = $"%{nombre.Trim()}%";
+            consulta = consulta.Where(x => EF.Functions.ILike(x.Nombre, patron));
+        }
+        if (minimo is decimal desde) consulta = consulta.Where(x => x.PrecioVigente >= desde);
+        if (maximo is decimal hasta) consulta = consulta.Where(x => x.PrecioVigente <= hasta);
+        var items = await consulta.OrderBy(x => x.Codigo).ThenBy(x => x.Id)
+            .Skip((pagina - 1) * 20).Take(20).ToListAsync(ct);
+        var resumen = await consulta.GroupBy(_ => 1)
+            .Select(x => new { Total = x.Count(), Valor = x.Sum(a => a.PrecioVigente ?? 0) })
+            .SingleOrDefaultAsync(ct);
+        return Results.Ok(new { items, pagina, total = resumen?.Total ?? 0, valorTotal = resumen?.Valor ?? 0 });
     }
 
     private static async Task<IResult> CrearAnalisisBasico(AnalisisBasicoRequest? req,

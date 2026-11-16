@@ -1,6 +1,7 @@
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Infrastructure.Auditoria;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,7 +34,8 @@ public static class RegistroPersistencia
             opciones.UsarPostgreSqlAssayLab(conexion)
                 .AddInterceptors(
                     proveedor.GetRequiredService<FechasUtcInterceptor>(),
-                    proveedor.GetRequiredService<AuditoriaInterceptor>());
+                    proveedor.GetRequiredService<AuditoriaInterceptor>())
+                .AddInterceptors(proveedor.GetServices<IInterceptor>());
         });
         servicios.AddScoped<IAuditoria, AuditoriaEf>();
         servicios.AddScoped<EstadoPersistencia>();

@@ -30,6 +30,11 @@ public static class EndpointsFormulas
             .Produces<IReadOnlyList<FormulaRespuesta>>()
             .Produces(401).Produces(403);
 
+        grupo.MapGet("/catalogo", CatalogoPaginado).WithName("CatalogoPaginadoFormulas");
+        grupo.MapGet("/analisis/{analisisId:guid}/variantes", Variantes).WithName("VariantesResumenFormulas");
+        grupo.MapGet("/analisis/{analisisId:guid}/historial", Historial).WithName("HistorialPaginadoFormulas");
+        grupo.MapGet("/{id:guid}", ObtenerVersion).WithName("ObtenerVersionFormula");
+
         grupo.MapPost("", Crear)
             .WithName("CrearFormula")
             .WithSummary("Crea una versión inmutable de fórmula en estado borrador.")
@@ -92,6 +97,113 @@ public static class EndpointsFormulas
         if (analisisId is not null) consulta = consulta.Where(x => x.AnalisisId == analisisId);
         var formulas = await consulta.OrderBy(x => x.AnalisisId).ThenByDescending(x => x.NumeroVersion).ToListAsync(ct);
         return Results.Ok(formulas.Select(Mapear).ToArray());
+    }
+
+    private static async Task<IResult> CatalogoPaginado(int pagina, string? filtro, bool? configuradas,
+        decimal? minimo, decimal? maximo, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (pagina is < 1 or > 1_000_000 || minimo > maximo) return Results.BadRequest();
+        var vigentes = db.FormulasVersion.AsNoTracking().Where(x => x.Estado != EstadoFormula.Retirada);
+        var consulta = db.Analisis.AsNoTracking().Where(x => x.Activo)
+            .Select(x => new
+            {
+                x.Id,
+                x.Codigo,
+                x.Nombre,
+                x.Unidad,
+                x.Activo,
+                x.TieneFormula,
+                PrecioVigente = x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(),
+                Variantes = vigentes.Where(v => v.AnalisisId == x.Id).Select(v => v.VarianteId).Distinct().Count(),
+                Versiones = db.FormulasVersion.Count(v => v.AnalisisId == x.Id),
+                Activa = vigentes.Any(v => v.AnalisisId == x.Id && v.Estado == EstadoFormula.Activa),
+                Estado = vigentes.Where(v => v.AnalisisId == x.Id).OrderByDescending(v => v.NumeroVersion)
+                    .Select(v => (EstadoFormula?)v.Estado).FirstOrDefault(),
+            });
+        if (configuradas == true) consulta = consulta.Where(x => x.Variantes > 0 && x.TieneFormula);
+        if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            var patron = $"%{filtro.Trim()}%";
+            consulta = consulta.Where(x => EF.Functions.ILike(x.Codigo, patron) || EF.Functions.ILike(x.Nombre, patron));
+        }
+        if (minimo is decimal desde) consulta = consulta.Where(x => (x.PrecioVigente ?? 0) >= desde);
+        if (maximo is decimal hasta) consulta = consulta.Where(x => (x.PrecioVigente ?? 0) <= hasta);
+        var filas = await consulta.OrderBy(x => x.Codigo).ThenBy(x => x.Id)
+            .Skip((pagina - 1) * 20).Take(21).ToListAsync(ct);
+        return Results.Ok(new { items = filas.Take(20), pagina, haySiguiente = filas.Count > 20 });
+    }
+
+    private static async Task<IResult> Variantes(Guid analisisId, AssayLabDbContext db, CancellationToken ct)
+    {
+        var versiones = db.FormulasVersion.AsNoTracking().Where(x => x.AnalisisId == analisisId);
+        var items = await versiones.GroupBy(x => x.VarianteId)
+            .Where(g => g.Any(x => x.Estado != EstadoFormula.Retirada))
+            .Select(g => new
+            {
+                Id = g.Key,
+                Cantidad = g.Count(),
+                Primera = g.Min(x => x.NumeroVersion),
+                Activa = g.Any(x => x.Estado == EstadoFormula.Activa),
+                Actual = g.OrderByDescending(x => x.NumeroVersion).Select(x => new
+                {
+                    x.Id,
+                    x.NumeroVersion,
+                    x.Estado,
+                    x.Expresion,
+                    x.UnidadResultado,
+                    EsDirecta = x.Expresion == "resultado" && x.Variables.Any() && !x.Constantes.Any()
+                        && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
+                    SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
+                        && !x.CalculosDerivados.Any() && !x.CasosPrueba.Any(),
+                }).First(),
+            }).OrderBy(x => x.Primera).ToListAsync(ct);
+        return Results.Ok(items);
+    }
+
+    private static async Task<IResult> Historial(Guid analisisId, Guid? varianteId, int pagina, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (pagina is < 1 or > 1_000_000) return Results.BadRequest();
+        var consulta = db.FormulasVersion.AsNoTracking().Where(x => x.AnalisisId == analisisId);
+        if (varianteId is Guid variante) consulta = consulta.Where(x => x.VarianteId == variante);
+        var filas = await consulta.OrderByDescending(x => x.NumeroVersion).ThenByDescending(x => x.Id)
+            .Skip((pagina - 1) * 20).Take(21)
+            .Select(x => new
+            {
+                x.Id,
+                x.AnalisisId,
+                x.VarianteId,
+                x.NumeroVersion,
+                x.Expresion,
+                x.UnidadResultado,
+                x.Estado,
+                EsDirecta = x.Expresion == "resultado" && x.Variables.Any() && !x.Constantes.Any()
+                    && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
+                SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
+                    && !x.CalculosDerivados.Any() && !x.CasosPrueba.Any(),
+            }).ToListAsync(ct);
+        var items = filas.Take(20).Select(x => new
+        {
+            x.Id,
+            x.AnalisisId,
+            x.VarianteId,
+            x.NumeroVersion,
+            x.Expresion,
+            x.UnidadResultado,
+            x.Estado,
+            TipoConfiguracion = x.EsDirecta ? TipoConfiguracionFormula.ResultadoDirecto
+                : x.SinEntradas && decimal.TryParse(x.Expresion, NumberStyles.Number, CultureInfo.InvariantCulture, out _)
+                    ? TipoConfiguracionFormula.ValorConstante : TipoConfiguracionFormula.Formula,
+        });
+        return Results.Ok(new { items, pagina, haySiguiente = filas.Count > 20 });
+    }
+
+    private static async Task<IResult> ObtenerVersion(Guid id, AssayLabDbContext db, CancellationToken ct)
+    {
+        var version = await db.FormulasVersion.AsNoTracking().AsSplitQuery()
+            .Include(x => x.Variables).Include(x => x.Constantes).Include(x => x.Dependencias)
+            .Include(x => x.CalculosDerivados).Include(x => x.CasosPrueba)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+        return version is null ? Results.NotFound() : Results.Ok(Mapear(version));
     }
 
     private static async Task<IResult> Crear(

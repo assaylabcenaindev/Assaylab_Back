@@ -74,7 +74,9 @@ public sealed record OpcionesPdfInformeResultados(
     byte[]? FirmaImagen = null,
     byte[]? SelloImagen = null,
     byte[]? QrImagen = null,
-    string? CodigoVerificacion = null);
+    string? CodigoVerificacion = null,
+    bool MostrarLogo = true,
+    bool PrevisualizacionFinal = false);
 
 public interface IGeneradorPdfInformeResultados
 {

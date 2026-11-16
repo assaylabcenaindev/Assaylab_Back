@@ -3,6 +3,9 @@ namespace AssayLab.Infrastructure.Identidad;
 public static class Permisos
 {
     public const string GestionarUsuarios = "USUARIOS_GESTIONAR";
+    public const string GestionarUsuariosOperativos = "USUARIOS_OPERATIVOS_GESTIONAR";
+    public const string AccederUsuarios = "USUARIOS_ACCEDER";
+    public const string OtTomar = "OT_TOMAR";
     public const string ConsultarAuditoria = "AUDITORIA_CONSULTAR";
     public const string PortalPropio = "PORTAL_PROPIO";
     public const string CatalogoGestionar = "CATALOGO_GESTIONAR";
@@ -30,9 +33,9 @@ public static class Permisos
 
     public static readonly string[] Todos =
     [
-        GestionarUsuarios, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
+        GestionarUsuarios, GestionarUsuariosOperativos, CatalogoGestionar, PreciosGestionar, FormulasGestionar,
         PlantillasGestionar, DocumentosReferenciaGestionar, SolicitudRegistrar, SolicitudEditar, MuestraTrazabilidadEditar, CotizacionEmitir, CorreosReintentar,
-        CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, "OT_TOMAR",
+        CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, OtTomar,
         ResultadoRegistrar, ResultadoCorregir, OtCerrar, InformeRevisar,
         InformeAutorizar, InformeFirmar, VistaPreviaEnviar, ConsultarAuditoria,
         "NOTIFICACIONES_VER", PortalPropio,
@@ -40,11 +43,14 @@ public static class Permisos
 
     public static readonly IReadOnlyDictionary<string, string[]> Roles = new Dictionary<string, string[]>
     {
-        ["ADMIN"] = Todos.Except([InformeAutorizar, InformeFirmar], StringComparer.Ordinal).ToArray(),
-        ["DIRECCION_TECNICA"] = Todos,
-        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, MuestraTrazabilidadEditar, CotizacionEmitir, CorreosReintentar, CotizacionReenviar, ProcesosConsultar, PagoRegistrar, VistaPreviaEnviar, "NOTIFICACIONES_VER"],
-        ["ANALISTA"] = [MuestraTrazabilidadEditar, OtBandeja, "OT_TOMAR", ResultadoRegistrar, OtCerrar, "NOTIFICACIONES_VER"],
-        ["AUDITOR"] = [ConsultarAuditoria, ProcesosConsultar],
+        ["ADMIN"] = Todos,
+        ["DIRECCION_TECNICA"] = [MuestraTrazabilidadEditar, OtBandeja, OtTomar, ResultadoRegistrar, ResultadoCorregir, OtCerrar,
+            FormulasGestionar, PlantillasGestionar, InformeRevisar, InformeAutorizar, InformeFirmar, VistaPreviaEnviar,
+            ConsultarAuditoria, "NOTIFICACIONES_VER"],
+        ["SECRETARIA"] = [SolicitudRegistrar, SolicitudEditar, MuestraTrazabilidadEditar, CotizacionEmitir, CorreosReintentar,
+            CotizacionReenviar, ProcesosConsultar, PagoRegistrar, OtBandeja, GestionarUsuariosOperativos, CatalogoGestionar, PreciosGestionar, "NOTIFICACIONES_VER"],
+        ["ANALISTA"] = [MuestraTrazabilidadEditar, OtBandeja, OtTomar, ResultadoRegistrar, OtCerrar, "NOTIFICACIONES_VER"],
+        ["AUDITOR"] = [ConsultarAuditoria],
         ["CLIENTE"] = [PortalPropio],
     };
 
@@ -53,19 +59,21 @@ public static class Permisos
         {
             ["ADMIN"] = new(
                 "Administrador",
-                "Administra la plataforma y sus configuraciones sin sustituir la responsabilidad técnica del laboratorio.",
-                ["Gestionar usuarios y accesos", "Administrar catálogo, precios y fórmulas", "Gestionar solicitudes, cotizaciones, pagos y órdenes", "Revisar informes y consultar toda la auditoría"],
-                ["No puede registrar ni aplicar firma o sello institucional", "No puede autorizar el informe final en nombre de Dirección Técnica"]),
+                "Gestiona todos los módulos internos, incluidos la emisión de informes y sus imágenes institucionales.",
+                ["Gestionar usuarios y accesos", "Administrar catálogo, precios y fórmulas", "Gestionar solicitudes, cotizaciones, pagos y órdenes",
+                    "Cargar firma y sello, autorizar y emitir informes", "Consultar auditoría"],
+                ["Los informes emitidos se conservan como documentos inmutables."]),
             ["DIRECCION_TECNICA"] = new(
                 "Dirección Técnica",
-                "Responsable técnico y gerencial con acceso integral y responsabilidad exclusiva sobre la aprobación institucional.",
-                ["Revisar y autorizar informes finales", "Registrar y aplicar su propia firma y sello", "Administrar configuraciones técnicas y usuarios", "Consultar la trazabilidad completa; todas sus acciones quedan auditadas"],
-                ["No puede utilizar la firma o el sello de otra persona", "No puede alterar documentos finales ya emitidos; debe anular y versionar"]),
+                "Supervisa la operación técnica del laboratorio y la emisión documental.",
+                ["Gestionar fórmulas y órdenes de trabajo", "Revisar y corregir resultados", "Cargar firma y sello, autorizar y emitir informes", "Consultar auditoría"],
+                ["Sin administración de usuarios, catálogo, precios ni cotizaciones."]),
             ["SECRETARIA"] = new(
                 "Secretaría",
                 "Opera el flujo comercial y de atención al cliente sin intervenir en resultados técnicos.",
-                ["Crear y corregir solicitudes", "Registrar la recepción física y trazabilidad de las muestras", "Preparar, emitir y reenviar cotizaciones", "Registrar pagos y consultar procesos", "Enviar vistas previas autorizadas para revisión"],
-                ["No administra usuarios, catálogo, precios ni fórmulas", "No registra resultados ni firma, sella o autoriza informes", "No consulta la auditoría general"]),
+                ["Gestionar solicitudes, cotizaciones y pagos", "Consultar órdenes de trabajo", "Gestionar catálogo y precios",
+                    "Crear, editar y retirar acceso a cuentas de cliente y analista"],
+                ["Sin fórmulas, resultados, emisión de informes ni auditoría. La eliminación definitiva de usuarios corresponde a Administración."]),
             ["ANALISTA"] = new(
                 "Analista",
                 "Ejecuta el trabajo de laboratorio asignado y registra resultados con trazabilidad.",
@@ -74,7 +82,7 @@ public static class Permisos
             ["AUDITOR"] = new(
                 "Auditor",
                 "Perfil independiente de solo lectura para supervisar procesos y trazabilidad.",
-                ["Consultar el historial de auditoría", "Filtrar, revisar antes/después y exportar evidencia", "Consultar el estado de procesos"],
+                ["Consultar el historial de auditoría", "Filtrar, revisar antes/después y exportar evidencia"],
                 ["No crea, modifica, aprueba ni elimina información", "No accede a firmas, sellos ni operaciones administrativas"]),
             ["CLIENTE"] = new(
                 "Cliente",

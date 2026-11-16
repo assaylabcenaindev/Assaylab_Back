@@ -19,7 +19,7 @@ public sealed class GeneradorPdfInformeResultadosTests
           "descripcionLaboratorio": "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales",
           "notaAcreditacion": "Los métodos acreditados se identifican según el alcance oficial vigente.",
           "codigoFormato": "MC-4.7-F01 REV. 01",
-          "contactoPie": "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
+          "contactoPie": "Av. Real Audiencia N66-97 y De Los Eucaliptos, Piso 3 • Teléfonos: 248 3333 / 350 0276/ 346 5302 Cel: 0997101449 e-mail: assaylabcenain@gmail.com •Pagina Web: www.assaylabcenain.com.ec Quito - Ecuador",
           "acreditacionCabecera": "Información de acreditación según alcance oficial vigente"
         }
         """;
@@ -36,15 +36,15 @@ public sealed class GeneradorPdfInformeResultadosTests
         var datos = new InformeResultadosDatos(
             "4474-00-FQ1",
             new DateOnly(2026, 3, 4),
-            "Stephany Aguirre Freire",
-            "Conocoto-Quito",
+            "Cliente de prueba",
+            "Dirección de prueba",
             "Azúcar y derivados",
             "Panela molida CANAPÉ",
             "020612",
             "06-02-2026",
             "06-02-2027",
             "09-02-2026",
-            "Ambiente",
+            "Envase íntegro",
             "4 unidades de 100 g c/u",
             "4 unidades de 100 g c/u",
             "Funda plástica",
@@ -97,20 +97,32 @@ public sealed class GeneradorPdfInformeResultadosTests
             SelloImagen: qr,
             QrImagen: qr,
             CodigoVerificacion: "abcdef123456"));
+        var sinCredenciales = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: false, QrImagen: qr, CodigoVerificacion: "abcdef123456", MostrarLogo: false));
         var vistaPrevia = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
+        var formatoConCredenciales = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: true, FirmaImagen: qr, SelloImagen: qr, QrImagen: qr, PrevisualizacionFinal: true));
+        var formatoSinCredenciales = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+            VistaPrevia: true, QrImagen: qr, MostrarLogo: false, PrevisualizacionFinal: true));
 
         Assert.True(final.Length > 1_000);
         Assert.True(vistaPrevia.Length > 1_000);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(final, 0, 4));
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(vistaPrevia, 0, 4));
         Assert.NotEqual(final, vistaPrevia);
+        Assert.NotEqual(final, sinCredenciales);
+        Assert.NotEqual(sinCredenciales, vistaPrevia);
+        Assert.NotEqual(formatoSinCredenciales, formatoConCredenciales);
 
         var directorioSalida = Environment.GetEnvironmentVariable("ASSAYLAB_PDF_QA_DIR");
         if (!string.IsNullOrWhiteSpace(directorioSalida))
         {
             Directory.CreateDirectory(directorioSalida);
             File.WriteAllBytes(Path.Combine(directorioSalida, "informe-final.pdf"), final);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "informe-final-sin-credenciales.pdf"), sinCredenciales);
             File.WriteAllBytes(Path.Combine(directorioSalida, "informe-vista-previa.pdf"), vistaPrevia);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "formato-vista-previa-con-credenciales.pdf"), formatoConCredenciales);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "formato-vista-previa-sin-credenciales.pdf"), formatoSinCredenciales);
         }
     }
 

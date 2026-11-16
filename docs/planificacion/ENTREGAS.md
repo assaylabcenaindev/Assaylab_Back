@@ -2,6 +2,50 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-15 - T-050 - Formato multipágina del informe
+
+Las vistas previas e informes finales nuevos alinean sus 19 campos, tabla de parámetros/resultados, bloques de texto y pie institucional con la referencia 4474. El PDF conserva su QR cuando el formato lo requiere y enumera todas las páginas. [Comprobaciones y límites](../evidencias/T-050/2026-11-15-formato-informe-4474.md).
+
+## 2026-11-14 — T-011 — Secciones y reenvío de solicitud
+
+El catálogo conserva la búsqueda paginada, las selecciones quedan visibles al limpiar y Entrega permite consultar y reenviar el aviso de la revisión pendiente. [Validación local de la solicitud 2026-00002](../evidencias/T-011/2026-11-14-secciones-y-reenvio.md).
+
+## 2026-11-13 — T-031 — Filtros y visibilidad de órdenes finalizadas
+
+Las bandejas muestran tablas filtrables de 20 órdenes por página. La orden 2026-00001 vuelve a estar visible en Finalizadas para Administración y para su analista participante. [Comprobaciones locales y alcance por rol](../evidencias/T-031/2026-11-13-bandejas-filtros-finalizadas.md).
+
+## 2026-11-13 — T-052 — Guardado de borradores y emisión desde Administración
+
+Corregido el conflicto del índice único que impedía guardar complementos. Cada cambio crea su versión y su propio PDF. Administración y Dirección Técnica pueden previsualizar ambos formatos, gestionar firma y sello institucionales y emitir. Se ajustaron los permisos de Secretaría y Auditor. [Cambios y comprobaciones locales](../evidencias/T-052/2026-11-13-flujo-revision-emision-local.md#guardado-imágenes-y-permisos).
+
+## 2026-11-13 — T-052 — Revisión y emisión de informes
+
+Las observaciones del cliente quedan en la bandeja de informes. El laboratorio puede ajustar los datos del PDF o devolver la orden para revisar ensayos. Dirección Técnica puede emitir en dos formatos con QR por página. La [evidencia local](../evidencias/T-052/2026-11-13-flujo-revision-emision-local.md) registra la verificación, los pasos para probar y la configuración del enlace de verificación.
+
+## Carga rápida y paginación local — 2026-11-13
+
+Auditoría, órdenes, fórmulas y los principales listados sirven páginas de 20 desde PostgreSQL. Auditoría carga por separado sus eventos, métricas, opciones y cambios. Se conserva el historial y se amplía la cobertura de escrituras de AssayLab. Las lecturas autenticadas con cuatro peticiones concurrentes alcanzaron un p95 de 2.061 ms en Auditoría, 388 ms en Fórmulas y 1.659 ms en el detalle de la orden 2026-00001. La [evidencia de rendimiento](../evidencias/T-031/2026-11-13-carga-rapida-paginacion.md) registra arranques en frío, validaciones, carga sintética y pasos de revisión.
+
+## 2026-11-13 — T-031 — BUCLE DE RENDERIZADO DE VARIANTES REPRODUCIDO Y CORREGIDO (SOLO LOCAL)
+
+GS-25. Se reprodujo NG0103 al abrir un análisis propio con selector de variantes: grupos nuevos en cada comprobación destruían/recreaban NgModel indefinidamente. Grupos conservados y claves estables por sección/muestra/análisis corrigen el ciclo y mantienen la selección durante el refresco. Se retira la interfaz técnica de contador/límite; conserva cierre y carga simple. La identidad exacta reportada obtiene HTTP 200 con doce análisis en aproximadamente 1,13 s. Suite frontend 220/220; build, seguridad y auditoría de dependencias aprobados. Servidores y módulo actualizado comprobados por HTTP. [Evidencia y límites](../evidencias/T-031/2026-11-13-bucle-variantes.md). Sin modificaciones de datos, permisos ni migraciones, sin automatizar la sesión del navegador y sin commit, push ni deploy.
+
+## 2026-11-13 — T-031 — APERTURA ACOTADA Y MENOS CONSULTAS DE REFRESCO (SOLO LOCAL)
+
+GS-25. La lectura de usuario/roles actual se acota a seis segundos y usa contexto nuevo por intento con cancelación; detalle de orden a doce segundos; apertura frontend a veinte con contador, Cancelar y Reintentar. Se prioriza la apertura cancelando las bandejas pendientes. Refresco solo del detalle/pestaña visible, pausado en pestañas ocultas y con espera creciente ante cortes. 218 pruebas frontend, 95 unitarias y 17 comprobaciones locales backend aprobadas. Release/build/formato/seguridad correctos. Lectura real como analista: doce análisis y HTTP 200, con cancelación seguida de reapertura y restricción de permisos actuales 403. [Evidencia](../evidencias/T-031/2026-11-13-espera-orden-acceso.md). Cambios locales; sin commit, push ni deploy; se preservan las ampliaciones de cotización, portal y guía.
+
+## 2026-11-13 — T-028 — GUÍA ILUSTRADA DEL CLIENTE 2.0 (SOLO LOCAL)
+
+GS-60. Guía de nueve páginas con el flujo actual de inicio a fin, esquemas orientativos, decisiones del cliente, porcentaje de análisis, vista previa/final, QR, avisos y ayuda. Se conserva la ruta pública de descarga y se empaqueta el PDF v2; los nuevos correos enlazan al mismo origen del portal y explican las acciones actuales. Release y formato aprobados; 17 pruebas de correos/contrato, extracción, reproducción determinista, revisión visual y descarga HTTP 200 con hash idéntico. [Evidencia](../evidencias/T-028/2026-11-13-guia-cliente-v2.md). API/frontend activos. No se envían correos para probar, no se modifican estados/sprints Jira y no se hace commit, push ni deploy por instrucción vigente.
+
+## 2026-11-13 — T-052 — SEGUIMIENTO CLIENTE Y VERIFICACIÓN PÚBLICA (SOLO LOCAL)
+
+GS-44/GS-45. Pipeline de cinco etapas, porcentaje real por análisis, estados de espera/ejecución/revisión/emisión, tarjetas de procesos con filtros y actualización periódica. Vista previa compartida con observaciones del cliente, control de propietario, reapertura y auditoría. QR en todas las páginas nuevas y consulta pública sin resultados privados; comparación local del PDF por SHA-256. Comprobado en la orden actual: 11/12 completados, uno en ejecución, 92 %, HTTP 200. 95 unitarias, 19 verificaciones locales backend y 213 pruebas frontend aprobadas; PDF final/vista previa de tres páginas revisados. [Evidencia y límites](../evidencias/T-052/2026-11-13-portal-trazabilidad-local.md). Sin commit, push ni deploy por petición expresa; no se modifican documentos emitidos ni se aplican migraciones. Revisión visual del portal corresponde al usuario; despliegue remoto pendiente de destino y autorización.
+
+## 2026-11-13 — T-014 — TABLA DE PENDIENTES (SOLO LOCAL)
+
+Tabla de solicitudes aprobadas pendientes de cotización, filtros de cliente/identificación/orden y paginación real de veinte en servidor. Se mantiene el editor existente y la apertura desde seguimiento. Backend y frontend compilados, nueve pruebas OpenAPI y 207 pruebas frontend aprobadas; lectura autenticada local HTTP 200. Regresión PostgreSQL añadida y compilada, pendiente de ejecución en el próximo CI autorizado. [Evidencia y límites](../evidencias/T-014/2026-11-13-tabla-pendientes-local.md). Por instrucción explícita del usuario: sin commit, push ni deploy; la documentación y el código son cambios locales, aún sin sincronizar la copia frontend desde un commit nuevo.
+
 ## 2026-11-13 — T-031 — APERTURA DE ÓRDENES SIN ESPERA INDEFINIDA
 
 GS-25. Proyección ligera de variantes, consultas separadas del detalle y reintentos de lectura con contexto nuevo. Apertura cancelable con Reintentar/Cerrar, respuestas tardías descartadas, restauración de sesión con timeout y pantalla inicial informativa. Verificación: 95 unitarias, 14 pruebas locales de contrato/resiliencia, 201 pruebas frontend, build y seguridad correctos. Lectura autenticada de la orden real por el puerto 460: HTTP 200 y 12 análisis, 14 variantes (1,2–1,4 s). [Evidencia y límites](../evidencias/T-031/2026-11-13-carga-orden.md). Publicación solo en developer y CI de ambos repositorios; sin destino remoto, PENDIENTE_DESPLIEGUE.

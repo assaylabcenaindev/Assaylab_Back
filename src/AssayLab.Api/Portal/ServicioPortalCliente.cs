@@ -27,6 +27,8 @@ public sealed record ResultadoActivacionPortal(bool Exitosa, bool TokenInvalido,
 
 public sealed record ResultadoReenvioCotizacion(CorreoSalida Correo, bool Creado);
 
+public sealed record EstadoCorreoRevision(string Destinatario, string Estado, DateTime? AceptadoEn);
+
 public sealed class ServicioPortalCliente(
     UserManager<UsuarioAssayLab> usuarios,
     AssayLabDbContext db,
@@ -56,19 +58,18 @@ public sealed class ServicioPortalCliente(
             ct);
 
         var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
-        var apiBaseUrl = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
         var horasVigencia = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
         var variablesComunes = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
-            ["manualUrl"] = $"{apiBaseUrl}/api/v1/public/manual-cliente",
+            ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
             ["clienteNombre"] = cotizacion.ClienteRazonSocial,
             ["numeroOrden"] = cotizacion.NumeroOrden,
             ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        await EncolarActivacionSiNuevaAsync(cuenta, cuentaNueva, email, variablesComunes, baseUrl, horasVigencia, ct);
+        await EncolarActivacionAsync(cuenta, cuentaNueva, email, variablesComunes, baseUrl, horasVigencia, ct);
 
         await bandejaCorreo.EncolarAsync(
             cotizacion.NumeroVersion == 1 ? TipoPlantillaCorreo.Cotizacion : TipoPlantillaCorreo.Recotizacion,
@@ -95,6 +96,7 @@ public sealed class ServicioPortalCliente(
         }
 
         var clienteNombre = solicitud.FacturacionRazonSocial ?? solicitud.Cliente.RazonSocial;
+        ValidarDestinatarioRevision(email);
         var (cuenta, cuentaNueva) = await AsegurarCuentaAsync(
             email,
             clienteNombre,
@@ -113,29 +115,99 @@ public sealed class ServicioPortalCliente(
         solicitud.EnviarARevisionCliente();
         db.RevisionesSolicitudCliente.Add(revision);
 
-        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
-        var apiBaseUrl = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
-        var horasVigencia = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
-        var variables = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(solicitud.NumeroOrden)}",
-            ["manualUrl"] = $"{apiBaseUrl}/api/v1/public/manual-cliente",
-            ["clienteNombre"] = clienteNombre,
-            ["numeroOrden"] = solicitud.NumeroOrden,
-            ["version"] = numeroRevision.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        };
-        await EncolarActivacionSiNuevaAsync(cuenta, cuentaNueva, email, variables, baseUrl, horasVigencia, ct);
-        await bandejaCorreo.EncolarAsync(
-            TipoPlantillaCorreo.RevisionSolicitud,
-            email,
-            variables,
-            $"portal-solicitud-revision:{revision.Id:N}",
-            ct);
+        await EncolarCorreoRevisionAsync(solicitud, revision, cuenta, cuentaNueva, email, clienteNombre,
+            ClaveCorreoRevision(revision.Id), ct);
         auditoria.Registrar(new EventoAuditoriaNegocio(
             "Solicitud", solicitud.Id.ToString(), "SOLICITUD_ENVIADA_REVISION", "OK",
             DespuesJson: JsonSerializer.Serialize(new { solicitud.NumeroOrden, numeroRevision, cuentaNueva, revisionId = revision.Id })));
         return revision;
+    }
+
+    public async Task<EstadoCorreoRevision?> ObtenerEstadoCorreoRevisionAsync(Guid solicitudId, CancellationToken ct)
+    {
+        var revisionId = await db.RevisionesSolicitudCliente.AsNoTracking().Where(x => x.SolicitudId == solicitudId)
+            .OrderByDescending(x => x.NumeroRevision).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+        if (revisionId is null) return null;
+        var correo = await ConsultarCorreosRevision(revisionId.Value).AsNoTracking().FirstOrDefaultAsync(ct);
+        return correo is null ? null : MapearCorreoRevision(correo);
+    }
+
+    public async Task<EstadoCorreoRevision> ReenviarRevisionSolicitudAsync(Guid solicitudId, CancellationToken ct)
+    {
+        // Serializa reenvíos de la misma solicitud antes de verificar si todavía hay un envío activo.
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var solicitud = await db.Solicitudes
+            .FromSqlInterpolated($"SELECT solicitud.*, solicitud.xmin FROM assaylab.solicitud WHERE id = {solicitudId} FOR UPDATE")
+            .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
+        var revision = await db.RevisionesSolicitudCliente.Include(x => x.CuentaPortal)
+            .Where(x => x.SolicitudId == solicitudId).OrderByDescending(x => x.NumeroRevision).FirstOrDefaultAsync(ct);
+        if (solicitud.Estado != EstadoSolicitud.PendienteRevisionCliente
+            || revision?.Estado != EstadoRevisionSolicitudCliente.Pendiente)
+            throw new ConflictoCuentaPortalException("Solo se puede reenviar una solicitud que espera respuesta del cliente.");
+
+        var anterior = await ConsultarCorreosRevision(revision.Id).FirstOrDefaultAsync(ct);
+        if (anterior?.Estado is EstadoCorreoSalida.Pendiente or EstadoCorreoSalida.Procesando or EstadoCorreoSalida.Reintento)
+            return MapearCorreoRevision(anterior);
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        if (anterior is not null && anterior.EnviadoEn > ahora.AddMinutes(-1))
+            return MapearCorreoRevision(anterior);
+
+        var usuario = await usuarios.FindByIdAsync(revision.CuentaPortal.UsuarioId.ToString());
+        var email = usuario?.Email;
+        if (usuario is null || string.IsNullOrWhiteSpace(email) || (anterior is not null
+            && !string.Equals(anterior.Destinatario, email, StringComparison.OrdinalIgnoreCase)))
+            throw new ConflictoCuentaPortalException("Verifica el correo de la cuenta vinculada a esta revisión.");
+        ValidarDestinatarioRevision(email);
+        var correo = await EncolarCorreoRevisionAsync(solicitud, revision, revision.CuentaPortal,
+            revision.CuentaPortal.ActivadaEn is null, email, solicitud.FacturacionRazonSocial ?? usuario.Nombre,
+            $"{ClaveCorreoRevision(revision.Id)}:{Guid.CreateVersion7():N}", ct);
+        auditoria.Registrar(new EventoAuditoriaNegocio("Solicitud", solicitud.Id.ToString(),
+            "SOLICITUD_REENVIO_SOLICITADO", "OK",
+            DespuesJson: JsonSerializer.Serialize(new { revision.NumeroRevision, correoId = correo.Id })));
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+        return MapearCorreoRevision(correo);
+    }
+
+    private static string ClaveCorreoRevision(Guid id) => $"portal-solicitud-revision:{id:N}";
+
+    private IOrderedQueryable<CorreoSalida> ConsultarCorreosRevision(Guid id)
+    {
+        var clave = ClaveCorreoRevision(id);
+        return db.CorreosSalida.Where(x => x.ClaveIdempotencia == clave || x.ClaveIdempotencia.StartsWith(clave + ":"))
+            .OrderByDescending(x => x.CreadoEn).ThenByDescending(x => x.Id);
+    }
+
+    private static EstadoCorreoRevision MapearCorreoRevision(CorreoSalida correo) =>
+        correo.IdProveedor?.StartsWith("local-", StringComparison.Ordinal) == true
+            ? new(correo.Destinatario, "ArchivoLocal", null)
+            : new(correo.Destinatario, correo.Estado.ToString(), correo.EnviadoEn);
+
+    private void ValidarDestinatarioRevision(string email)
+    {
+        if (string.Equals(configuracion["Correo:Proveedor"], "Smtp", StringComparison.OrdinalIgnoreCase)
+            && !ProveedorCorreoSmtp.DestinatarioPermitido(
+                configuracion.GetSection("Correo:Smtp:DestinatariosPermitidos").Get<string[]>() ?? [], email))
+            throw new ConflictoCuentaPortalException("El correo del cliente no está habilitado para envíos SMTP en este entorno.");
+    }
+
+    private async Task<CorreoSalida> EncolarCorreoRevisionAsync(
+        Solicitud solicitud, RevisionSolicitudCliente revision, CuentaPortal cuenta, bool enviarActivacion,
+        string email, string clienteNombre, string clave, CancellationToken ct)
+    {
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        var horasVigencia = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
+        var variables = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(solicitud.NumeroOrden)}",
+            ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+            ["clienteNombre"] = clienteNombre,
+            ["numeroOrden"] = solicitud.NumeroOrden,
+            ["version"] = revision.NumeroRevision.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+        await EncolarActivacionAsync(cuenta, enviarActivacion, email, variables, baseUrl, horasVigencia, ct);
+        return await bandejaCorreo.EncolarAsync(TipoPlantillaCorreo.RevisionSolicitud, email, variables, clave, ct);
     }
 
     public async Task<ResultadoReenvioCotizacion> ReenviarCotizacionAsync(
@@ -151,7 +223,6 @@ public sealed class ServicioPortalCliente(
         ArgumentException.ThrowIfNullOrWhiteSpace(claveIdempotencia);
 
         var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
-        var apiBaseUrl = (configuracion["Api:UrlBase"] ?? "http://127.0.0.1:5087").TrimEnd('/');
         var claveCorreo = $"reenvio:{cotizacion.Id:N}:{claveIdempotencia}";
         var existia = db.CorreosSalida.Local.Any(x => x.ClaveIdempotencia == claveCorreo)
             || await db.CorreosSalida.AnyAsync(x => x.ClaveIdempotencia == claveCorreo, ct);
@@ -161,7 +232,7 @@ public sealed class ServicioPortalCliente(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
-                ["manualUrl"] = $"{apiBaseUrl}/api/v1/public/manual-cliente",
+                ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
                 ["clienteNombre"] = cotizacion.ClienteRazonSocial,
                 ["numeroOrden"] = cotizacion.NumeroOrden,
                 ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -307,16 +378,16 @@ public sealed class ServicioPortalCliente(
         return (cuenta, cuentaNueva);
     }
 
-    private async Task EncolarActivacionSiNuevaAsync(
+    private async Task EncolarActivacionAsync(
         CuentaPortal cuenta,
-        bool cuentaNueva,
+        bool enviarActivacion,
         string email,
         IReadOnlyDictionary<string, string> variables,
         string baseUrl,
         int horasVigencia,
         CancellationToken ct)
     {
-        if (!cuentaNueva) return;
+        if (!enviarActivacion) return;
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var tokenPersistido = new TokenActivacionPortal(cuenta.Id, Hash(token), ahora.AddHours(horasVigencia));

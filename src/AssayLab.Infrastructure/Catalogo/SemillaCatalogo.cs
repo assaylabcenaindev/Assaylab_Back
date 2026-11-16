@@ -123,7 +123,7 @@ public static class SemillaCatalogo
             descripcionLaboratorio = "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales",
             notaAcreditacion = "Los métodos cubiertos por acreditación se identifican según el alcance oficial vigente del laboratorio.",
             codigoFormato = "Informe de resultados · formato controlado",
-            contactoPie = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
+            contactoPie = "Av. Real Audiencia N66-97 y De Los Eucaliptos, Piso 3 • Teléfonos: 248 3333 / 350 0276/ 346 5302 Cel: 0997101449 e-mail: assaylabcenain@gmail.com •Pagina Web: www.assaylabcenain.com.ec Quito - Ecuador",
             acreditacionCabecera = "Información de acreditación según alcance oficial vigente",
         });
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Cotizacion, "Cotización institucional", configuracionCotizacion);

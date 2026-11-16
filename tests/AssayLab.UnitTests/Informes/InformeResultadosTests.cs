@@ -32,6 +32,24 @@ public sealed class InformeResultadosTests
     }
 
     [Fact]
+    public void PuedeEmitirSinCredencialesPeroNoConUnaSola()
+    {
+        var usuario = Guid.NewGuid();
+        var informe = new InformeResultados(Guid.NewGuid(), Guid.NewGuid(), 1, "{}", usuario);
+        var ahora = DateTime.UtcNow;
+
+        Assert.Throws<ArgumentException>(() => informe.Autorizar(Guid.NewGuid(), null, usuario, ahora));
+        informe.Autorizar(null, null, usuario, ahora);
+        informe.Emitir(Guid.NewGuid(), new string('a', 64), "emision-sin-imagenes", usuario, ahora);
+
+        Assert.Equal(EstadoInformeResultados.Emitido, informe.Estado);
+        Assert.Equal(usuario, informe.AutorizadoPorId);
+        Assert.Null(informe.FirmaUsuarioId);
+        Assert.Null(informe.SelloUsuarioId);
+        Assert.NotNull(informe.QrTokenHash);
+    }
+
+    [Fact]
     public void CorreccionImpideAutorizarLaMismaVersion()
     {
         var usuario = Guid.CreateVersion7();

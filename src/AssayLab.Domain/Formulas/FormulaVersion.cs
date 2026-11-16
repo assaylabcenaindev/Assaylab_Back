@@ -280,6 +280,7 @@ public sealed class FormulaVersion : Entidad
     }
 }
 
+[Auditable]
 public sealed class FormulaCalculoDerivado : Entidad
 {
     private FormulaCalculoDerivado() { }
@@ -322,6 +323,7 @@ public sealed class FormulaCalculoDerivado : Entidad
     }
 }
 
+[Auditable]
 public sealed class FormulaVariable : Entidad
 {
     private FormulaVariable() { }
@@ -351,6 +353,7 @@ public sealed class FormulaVariable : Entidad
     public FormulaVersion FormulaVersion { get; private set; } = null!;
 }
 
+[Auditable]
 public sealed class FormulaConstante : Entidad
 {
     private FormulaConstante() { }
@@ -390,6 +393,7 @@ public sealed class FormulaConstante : Entidad
     }
 }
 
+[Auditable]
 public sealed class FormulaDependencia : Entidad
 {
     private FormulaDependencia() { }
@@ -429,6 +433,7 @@ public sealed class FormulaDependencia : Entidad
     }
 }
 
+[Auditable]
 public sealed class CasoPruebaFormula : Entidad
 {
     private CasoPruebaFormula() { }

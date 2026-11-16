@@ -1,5 +1,11 @@
 # T-028 — Manual guía del cliente v1
 
+## Versión vigente del contenido: guía 2.0 (cambio local)
+
+Actualización 2026-11-13: [fuente v2](../../manuales/manual-cliente-v2.md), [PDF v2](../../manuales/manual-cliente-v2.pdf) y [evidencia vigente](2026-11-13-guia-cliente-v2.md). El comando de generación que aparece abajo produce ahora v2 por defecto. El contenido v1 y su evidencia se conservan como historial; no describen la interfaz actual. V2 permanece sin commit, push ni deploy por instrucción del usuario.
+
+## Evidencia histórica de la versión 1
+
 ## Identificación
 
 - Jira: GS-60

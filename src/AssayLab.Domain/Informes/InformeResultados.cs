@@ -79,12 +79,12 @@ public sealed class InformeResultados : Entidad
         Estado = EstadoInformeResultados.CorreccionSolicitada;
     }
 
-    public void Autorizar(Guid firmaUsuarioId, Guid selloUsuarioId, Guid autorizadoPorId, DateTime ahora)
+    public void Autorizar(Guid? firmaUsuarioId, Guid? selloUsuarioId, Guid autorizadoPorId, DateTime ahora)
     {
         if (Estado != EstadoInformeResultados.EnRevision)
             throw new InvalidOperationException("Solo un informe en revisión puede autorizarse.");
-        if (firmaUsuarioId == Guid.Empty) throw new ArgumentException("La firma es obligatoria.", nameof(firmaUsuarioId));
-        if (selloUsuarioId == Guid.Empty) throw new ArgumentException("El sello es obligatorio.", nameof(selloUsuarioId));
+        if (firmaUsuarioId.HasValue != selloUsuarioId.HasValue || firmaUsuarioId == Guid.Empty || selloUsuarioId == Guid.Empty)
+            throw new ArgumentException("La firma y el sello deben seleccionarse juntos.");
         if (autorizadoPorId == Guid.Empty) throw new ArgumentException("El autorizador es obligatorio.", nameof(autorizadoPorId));
         ValidarUtc(ahora, nameof(ahora));
         FirmaUsuarioId = firmaUsuarioId;

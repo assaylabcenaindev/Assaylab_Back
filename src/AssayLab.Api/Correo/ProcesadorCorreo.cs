@@ -90,6 +90,8 @@ public sealed class ProcesadorCorreo(
                         ct);
                     auditoria.Registrar(new EventoAuditoriaNegocio("CorreoSalida", reclamado.Correo.Id.ToString(), "CORREO_FALLIDO", "RECHAZADO"));
                 }
+                else
+                    auditoria.Registrar(new EventoAuditoriaNegocio("CorreoSalida", reclamado.Correo.Id.ToString(), "CORREO_REINTENTO", "RECHAZADO"));
             }
             await db.SaveChangesAsync(ct);
         }

@@ -173,8 +173,8 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
 
     [Theory]
     [InlineData("ADMIN", true)]
-    [InlineData("DIRECCION_TECNICA", true)]
-    [InlineData("SECRETARIA", false)]
+    [InlineData("DIRECCION_TECNICA", false)]
+    [InlineData("SECRETARIA", true)]
     [InlineData("ANALISTA", false)]
     [InlineData("AUDITOR", false)]
     [InlineData("CLIENTE", false)]
@@ -212,7 +212,18 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
             Assert.Equal(HttpStatusCode.BadRequest, creacion.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, edicion.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, deshabilitar.StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, eliminar.StatusCode);
+            Assert.Equal(rol == "ADMIN" ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden, eliminar.StatusCode);
+            if (rol == "SECRETARIA")
+            {
+                using var elevar = await cliente.PostAsJsonAsync("/api/v1/usuarios/", new
+                {
+                    nombre = "Alta administrativa",
+                    email = "matriz-elevacion@prueba.local",
+                    roles = new[] { "ADMIN" },
+                    claveInicial = Clave,
+                });
+                Assert.Equal(HttpStatusCode.Forbidden, elevar.StatusCode);
+            }
         }
         else
         {

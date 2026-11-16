@@ -65,6 +65,11 @@ public static class EndpointsPortal
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        portal.MapGet("/informes/{id:guid}/vista-previa", DescargarVistaPrevia)
+            .WithName("DescargarVistaPreviaInformePortal").Produces(200, contentType: "application/pdf").Produces(404).ProducesProblem(409);
+        portal.MapPost("/informes/{id:guid}/correccion", SolicitarCorreccionInforme)
+            .WithName("SolicitarCorreccionInformePortal").Accepts<CorreccionInformePortalRequest>("application/json")
+            .Produces(204).Produces(404).ProducesProblem(409).ProducesValidationProblem(422);
         portal.MapPost("/cotizaciones/{id:guid}/respuesta", ResponderCotizacion)
             .WithName("ResponderCotizacionPortal")
             .Accepts<ResponderCotizacionRequest>("application/json")
@@ -94,29 +99,76 @@ public static class EndpointsPortal
         new Dictionary<string, string[]> { ["token"] = ["El enlace no es válido, expiró o ya fue utilizado."] },
         statusCode: StatusCodes.Status400BadRequest);
 
-    private static IResult DescargarManual()
+    private static IResult DescargarManual(HttpResponse response)
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "manuales", "manual-cliente-v1.pdf");
+        response.Headers.CacheControl = "no-cache";
+        var ruta = Path.Combine(AppContext.BaseDirectory, "manuales", "manual-cliente-v2.pdf");
         return File.Exists(ruta)
-            ? Results.File(ruta, "application/pdf", "manual-cliente-v1.pdf", enableRangeProcessing: false)
+            ? Results.File(ruta, "application/pdf", "guia-cliente-assaylab-v2.pdf", enableRangeProcessing: false)
             : Results.NotFound();
     }
 
     private static async Task<IResult> ListarProcesos(
         ClaimsPrincipal principal,
         AssayLabDbContext db,
-        CancellationToken ct)
+        CancellationToken ct,
+        int? pagina,
+        string? filtro,
+        string? estado)
     {
+        if (pagina is < 1 or > 1_000_000 || estado is not (null or "todos" or "atencion" or "activos" or "finalizados"))
+            return Results.BadRequest();
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
         // Un cliente puede haber creado su contraseña antes de que el laboratorio
         // le asocie la primera solicitud. Es un estado vacío válido, no un fallo de
         // autenticación: el grupo de rutas ya verificó sesión, permiso y rol.
-        if (cuenta is null) return Results.Ok(Array.Empty<PortalProcesoResumen>());
+        if (cuenta is null)
+            return pagina.HasValue ? Results.Ok(new { items = Array.Empty<PortalProcesoResumen>(), total = 0, pagina }) : Results.Ok(Array.Empty<PortalProcesoResumen>());
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
-        var solicitudes = await db.Solicitudes.AsNoTracking()
-            .Where(x => clienteIds.Contains(x.ClienteId))
-            .OrderByDescending(x => x.ActualizadoEn)
-            .Select(x => new { x.Id, x.NumeroOrden, x.Estado, x.CreadoEn, x.ActualizadoEn })
+        var consulta = db.Solicitudes.AsNoTracking().Where(x => clienteIds.Contains(x.ClienteId));
+        if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            var patron = $"%{filtro.Trim()}%";
+            consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, patron)
+                || (x.TipoServicio != null && EF.Functions.ILike(x.TipoServicio, patron))
+                || x.Muestras.Any(m => EF.Functions.ILike(m.Nombre, patron)));
+        }
+        var ultimoInforme = from orden in db.OrdenesTrabajo
+                            from informe in db.InformesResultados.Where(i => i.OrdenTrabajoId == orden.Id)
+                                .OrderByDescending(i => i.NumeroVersion).Take(1)
+                            select new { orden.SolicitudId, Informe = informe };
+        var finales = ultimoInforme.Where(x => x.Informe.Estado == EstadoInformeResultados.Emitido && x.Informe.DocumentoFinalId != null)
+            .Select(x => x.SolicitudId);
+        if (estado == "finalizados") consulta = consulta.Where(x => finales.Contains(x.Id));
+        if (estado == "activos") consulta = consulta.Where(x => x.Estado != EstadoSolicitud.CerradaRechazada && !finales.Contains(x.Id));
+        if (estado == "atencion")
+        {
+            var vistaPrevia = ultimoInforme.Where(x => x.Informe.Estado == EstadoInformeResultados.EnRevision
+                    && x.Informe.VistaPreviaDocumentoId != null
+                    && SeguimientoPortal.VistasCompartidas(db).Contains(x.Informe.Id))
+                .Select(x => x.SolicitudId);
+            consulta = consulta.Where(x => x.Estado != EstadoSolicitud.CerradaRechazada &&
+                (x.Estado == EstadoSolicitud.PendienteRevisionCliente || vistaPrevia.Contains(x.Id)
+                    || ((x.Estado == EstadoSolicitud.Cotizada || x.Estado == EstadoSolicitud.SolicitudAprobada
+                            || x.Estado == EstadoSolicitud.CorreccionSolicitada || x.Estado == EstadoSolicitud.PendienteRevisionCliente)
+                        && db.Cotizaciones.Where(c => c.SolicitudId == x.Id && c.Estado == EstadoCotizacion.Emitida)
+                            .OrderByDescending(c => c.NumeroVersion).Take(1)
+                            .Any(c => !db.RespuestasCotizacionCliente.Any(r => r.CotizacionId == c.Id)))));
+        }
+        var total = pagina.HasValue ? await consulta.CountAsync(ct) : 0;
+        IQueryable<Solicitud> ordenadas = consulta.OrderByDescending(x => x.ActualizadoEn).ThenBy(x => x.Id);
+        if (pagina is int numero) ordenadas = ordenadas.Skip((numero - 1) * 20).Take(20);
+        var solicitudes = await ordenadas
+            .Select(x => new
+            {
+                x.Id,
+                x.NumeroOrden,
+                x.Estado,
+                x.CreadoEn,
+                x.ActualizadoEn,
+                x.TipoServicio,
+                Muestras = x.Muestras.OrderBy(m => m.CreadoEn).Select(m => m.Nombre).ToArray()
+            })
             .ToListAsync(ct);
         var ids = solicitudes.Select(x => x.Id).ToArray();
         var cotizaciones = await db.Cotizaciones.AsNoTracking()
@@ -127,18 +179,22 @@ public static class EndpointsPortal
             .Where(x => cotizaciones.Select(c => c.Id).Contains(x.CotizacionId))
             .ToDictionaryAsync(x => x.CotizacionId, ct);
 
+        var avances = await SeguimientoPortal.CargarAsync(db, ids, ct);
         var resultado = solicitudes.Select(solicitud =>
         {
             var vigente = cotizaciones.FirstOrDefault(x => x.SolicitudId == solicitud.Id && x.Estado == EstadoCotizacion.Emitida);
             respuestas.TryGetValue(vigente?.Id ?? Guid.Empty, out var respuesta);
+            var seguimiento = SeguimientoPortal.Calcular(solicitud.Estado, solicitud.ActualizadoEn,
+                vigente is not null, respuesta is null ? null : Decision(respuesta.Decision), avances[solicitud.Id]);
             return new PortalProcesoResumen(
                 solicitud.NumeroOrden,
                 solicitud.Estado.ToString(),
                 solicitud.CreadoEn,
-                solicitud.ActualizadoEn,
-                vigente is null ? null : CotizacionResumen(vigente, respuesta));
+                seguimiento.ActualizadoEn,
+                vigente is null ? null : CotizacionResumen(vigente, respuesta), seguimiento,
+                solicitud.TipoServicio, solicitud.Muestras);
         }).ToArray();
-        return Results.Ok(resultado);
+        return pagina.HasValue ? Results.Ok(new { items = resultado, total, pagina }) : Results.Ok(resultado);
     }
 
     private static async Task<IResult> ObtenerProceso(
@@ -239,15 +295,20 @@ public static class EndpointsPortal
             if (respuestas.TryGetValue(cotizacion.Id, out var respuesta))
                 hitos.Add(new(respuesta.RespondidaEn, TituloDecision(respuesta.Decision), respuesta.Comentario));
         }
+        var datosAvance = (await SeguimientoPortal.CargarAsync(db, [solicitud.Id], ct))[solicitud.Id];
+        var vigente = versiones.FirstOrDefault(x => x.Estado == "Emitida");
+        var seguimiento = SeguimientoPortal.Calcular(solicitud.Estado, solicitud.ActualizadoEn,
+            vigente is not null, vigente?.Decision, datosAvance);
+        hitos.AddRange(seguimiento.Hitos);
         return Results.Ok(new PortalProcesoDetalle(
             solicitud.NumeroOrden,
             solicitud.Estado.ToString(),
             solicitud.TipoServicio,
             solicitud.CreadoEn,
-            solicitud.ActualizadoEn,
+            seguimiento.ActualizadoEn,
             solicitudDetalle,
             versiones,
-            hitos.OrderBy(x => x.Fecha).ToArray()));
+            hitos.OrderBy(x => x.Fecha).ToArray(), seguimiento));
     }
 
     private static async Task<IResult> ResponderSolicitud(
@@ -361,25 +422,29 @@ public static class EndpointsPortal
     private static async Task<IResult> ListarInformes(
         ClaimsPrincipal principal,
         AssayLabDbContext db,
-        CancellationToken ct)
+        CancellationToken ct,
+        int? pagina)
     {
+        if (pagina is < 1 or > 1_000_000) return Results.BadRequest();
         var cuenta = await ResolverCuentaAsync(principal, db, ct);
-        if (cuenta is null) return Results.Ok(Array.Empty<PortalInformeResumen>());
+        if (cuenta is null)
+            return pagina.HasValue ? Results.Ok(new { items = Array.Empty<PortalInformeResumen>(), pagina, haySiguiente = false }) : Results.Ok(Array.Empty<PortalInformeResumen>());
         var clienteIds = ClientesDeCuenta(db, cuenta.Id);
-        var items = await db.InformesResultados.AsNoTracking()
+        var consulta = db.InformesResultados.AsNoTracking()
             .Where(informe => informe.Estado == EstadoInformeResultados.Emitido
                 && db.OrdenesTrabajo.Any(orden => orden.Id == informe.OrdenTrabajoId
                     && db.Solicitudes.Any(solicitud => solicitud.Id == orden.SolicitudId
                         && clienteIds.Contains(solicitud.ClienteId))))
-            .OrderByDescending(x => x.EmitidoEn)
+            .OrderByDescending(x => x.EmitidoEn).ThenBy(x => x.Id)
             .Select(informe => new PortalInformeResumen(
                 informe.Id,
                 db.OrdenesTrabajo.Where(x => x.Id == informe.OrdenTrabajoId).Select(x => x.NumeroOrden).Single(),
                 informe.NumeroVersion,
                 informe.EmitidoEn!.Value,
-                informe.DocumentoFinalId != null))
-            .ToListAsync(ct);
-        return Results.Ok(items);
+                informe.DocumentoFinalId != null));
+        if (pagina is int numero) consulta = consulta.Skip((numero - 1) * 20).Take(21);
+        var items = await consulta.ToListAsync(ct);
+        return pagina.HasValue ? Results.Ok(new { items = items.Take(20), pagina, haySiguiente = items.Count > 20 }) : Results.Ok(items);
     }
 
     private static async Task<IResult> DescargarInforme(
@@ -413,6 +478,68 @@ public static class EndpointsPortal
             await db.SaveChangesAsync(ct);
             return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "El documento no superó la verificación de integridad.");
         }
+    }
+
+    private static async Task<bool> InformePerteneceAsync(Guid id, CuentaPortal cuenta, AssayLabDbContext db, CancellationToken ct)
+    {
+        var clientes = ClientesDeCuenta(db, cuenta.Id);
+        return await db.InformesResultados.AnyAsync(i => i.Id == id && db.OrdenesTrabajo.Any(o => o.Id == i.OrdenTrabajoId
+            && db.Solicitudes.Any(s => s.Id == o.SolicitudId && clientes.Contains(s.ClienteId))), ct);
+    }
+
+    private static async Task<IResult> DescargarVistaPrevia(Guid id, ClaimsPrincipal principal, AssayLabDbContext db,
+        ServicioInformesResultados informes, IAuditoria auditoria, CancellationToken ct)
+    {
+        var cuenta = await ResolverCuentaAsync(principal, db, ct);
+        if (cuenta is null || !await InformePerteneceAsync(id, cuenta, db, ct)) return Results.NotFound();
+        var compartida = await db.InformesResultados.AnyAsync(i => i.Id == id && i.Estado == EstadoInformeResultados.EnRevision
+            && SeguimientoPortal.VistasCompartidas(db).Contains(i.Id)
+            && !db.InformesResultados.Any(n => n.OrdenTrabajoId == i.OrdenTrabajoId && n.NumeroVersion > i.NumeroVersion), ct);
+        if (!compartida) return Results.NotFound();
+        try
+        {
+            var archivo = await informes.LeerVistaPreviaVerificadaAsync(id, ct);
+            if (archivo is null) return Results.NotFound();
+            auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", id.ToString(), "VISTA_PREVIA_DESCARGADA_PORTAL", "OK"));
+            await db.SaveChangesAsync(ct);
+            return Results.File(archivo.Value.Contenido, archivo.Value.Archivo.TipoContenido, archivo.Value.Archivo.Nombre);
+        }
+        catch (InvalidDataException) { return Results.Problem(statusCode: 409, title: "La vista previa no superó la verificación de integridad."); }
+    }
+
+    private static async Task<IResult> SolicitarCorreccionInforme(Guid id, CorreccionInformePortalRequest request,
+        ClaimsPrincipal principal, AssayLabDbContext db, ServicioInformesResultados informes,
+        ServicioNotificaciones notificaciones, IAuditoria auditoria, CancellationToken ct)
+    {
+        var cuenta = await ResolverCuentaAsync(principal, db, ct);
+        if (cuenta is null || !await InformePerteneceAsync(id, cuenta, db, ct)) return Results.NotFound();
+        var motivo = request.Motivo?.Trim();
+        if (string.IsNullOrWhiteSpace(motivo) || motivo.Length > 1900)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["motivo"] = ["Describe la corrección solicitada (máximo 1900 caracteres)."] }, statusCode: 422);
+        var observacion = $"{ServicioInformesResultados.PrefijoObservacionCliente}{motivo}";
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var informe = await db.InformesResultados.SingleAsync(x => x.Id == id, ct);
+        if (informe.Estado == EstadoInformeResultados.CorreccionSolicitada
+            && await db.RevisionesInforme.AnyAsync(x => x.InformeId == id && x.CreadoPorId == cuenta.UsuarioId && x.Motivo == observacion, ct))
+            return Results.NoContent();
+        if (informe.Estado != EstadoInformeResultados.EnRevision
+            || !await SeguimientoPortal.VistasCompartidas(db).ContainsAsync(id, ct)
+            || await db.InformesResultados.AnyAsync(x => x.OrdenTrabajoId == informe.OrdenTrabajoId && x.NumeroVersion > informe.NumeroVersion, ct))
+            return Results.Conflict(new { title = "Esta versión ya cambió o no está disponible para correcciones. Actualiza el proceso." });
+        try
+        {
+            await informes.RegistrarObservacionClienteAsync(informe, observacion, cuenta.UsuarioId, ct);
+            auditoria.Registrar(new EventoAuditoriaNegocio("InformeResultados", id.ToString(), "INFORME_CORRECCION_SOLICITADA_CLIENTE", "OK",
+                DespuesJson: JsonSerializer.Serialize(new { motivo })));
+            await notificaciones.PublicarParaRolesAsync(["ADMIN", "DIRECCION_TECNICA"], "INFORME_CORRECCION_CLIENTE",
+                "El cliente solicita corregir la vista previa", "Revisa las observaciones registradas antes de autorizar el informe.", "InformeResultados", id.ToString(), ct);
+            await db.SaveChangesAsync(ct);
+            await transaccion.CommitAsync(ct);
+            return Results.NoContent();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException { InnerException: null } or DbUpdateConcurrencyException
+            || ex is Npgsql.PostgresException { SqlState: "40001" })
+        { return Results.Conflict(new { title = "El informe cambió durante la revisión. Actualiza el proceso y vuelve a intentarlo." }); }
     }
 
     private static async Task<IResult> ResponderCotizacion(
@@ -589,9 +716,10 @@ public static class EndpointsPortal
 public sealed record ActivarCuentaPortalRequest(string Token, string NuevaClave);
 public sealed record ResponderCotizacionRequest(string Decision, string? Comentario);
 public sealed record ResponderSolicitudRequest(string Decision, string? Comentario);
-public sealed record PortalProcesoResumen(string NumeroOrden, string Estado, DateTime CreadoEn, DateTime ActualizadoEn, PortalCotizacionResumen? CotizacionVigente);
+public sealed record PortalProcesoResumen(string NumeroOrden, string Estado, DateTime CreadoEn, DateTime ActualizadoEn,
+    PortalCotizacionResumen? CotizacionVigente, PortalSeguimiento? Seguimiento = null, string? TipoServicio = null, IReadOnlyList<string>? Muestras = null);
 public sealed record PortalCotizacionResumen(Guid Id, int NumeroVersion, string Estado, decimal Total, DateTime? EmitidaEn, string? Decision, DateTime? RespondidaEn);
-public sealed record PortalProcesoDetalle(string NumeroOrden, string Estado, string? TipoServicio, DateTime CreadoEn, DateTime ActualizadoEn, PortalSolicitudDetalle Solicitud, IReadOnlyList<PortalCotizacionDetalle> Cotizaciones, IReadOnlyList<PortalHito> LineaTiempo);
+public sealed record PortalProcesoDetalle(string NumeroOrden, string Estado, string? TipoServicio, DateTime CreadoEn, DateTime ActualizadoEn, PortalSolicitudDetalle Solicitud, IReadOnlyList<PortalCotizacionDetalle> Cotizaciones, IReadOnlyList<PortalHito> LineaTiempo, PortalSeguimiento? Seguimiento = null);
 public sealed record PortalSolicitudDetalle(
     Guid Id,
     string Estado,
@@ -628,3 +756,5 @@ public sealed record PortalCotizacionDetalle(Guid Id, int NumeroVersion, string 
 public sealed record RespuestaCotizacionPortal(Guid Id, Guid CotizacionId, string Decision, string? Comentario, DateTime RespondidaEn);
 public sealed record RespuestaSolicitudPortal(Guid Id, Guid SolicitudId, int NumeroRevision, string Estado, string? Comentario, DateTime? RespondidaEn);
 public sealed record PortalInformeResumen(Guid Id, string NumeroOrden, int NumeroVersion, DateTime EmitidoEn, bool DocumentoDisponible);
+
+public sealed record CorreccionInformePortalRequest(string? Motivo);

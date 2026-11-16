@@ -41,6 +41,7 @@ public sealed class NotificacionInterna : Entidad
     }
 }
 
+[Auditable]
 public sealed class NotificacionDestinatario
 {
     private NotificacionDestinatario() { }

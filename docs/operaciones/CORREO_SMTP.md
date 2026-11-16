@@ -8,6 +8,8 @@ Mantener `Correo:Proveedor=ArchivoLocal`. Definir `Correo:Desarrollo:Destinatari
 
 ## SMTP configurable y Brevo actual
 
+En **Solicitud → Estado de solicitudes → Ver detalle → Entrega**, el personal autorizado consulta el destinatario y el estado del aviso de revisión. Si la revisión sigue pendiente, puede reenviar el aviso de la misma ronda. El sistema prepara un enlace nuevo de activación cuando la cuenta sigue sin activar. Las solicitudes detectan un destinatario fuera de la lista SMTP antes de abrir una revisión o encolar su reenvío. La aceptación SMTP indica que el proveedor recibió el mensaje para procesarlo. Con la URL local, los enlaces de los correos apuntan al equipo que ejecuta AssayLab.
+
 El adaptador `Smtp` usa autenticación SMTP, TLS obligatorio y adjuntos MIME. En desarrollo y staging exige una lista de destinatarios permitidos para evitar enviar datos de prueba a terceros. No poner credenciales en `appsettings.json`, Git, el frontend ni el historial de comandos. Guardarlas en el gestor de secretos del entorno o en variables protegidas del servidor:
 
 | Configuración | Significado |

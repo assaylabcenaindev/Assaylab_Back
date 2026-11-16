@@ -198,7 +198,8 @@ public sealed class ServicioReconstruccionInformesHistoricos(
                     "RECONSTRUCCIÓN HISTÓRICA"),
                 usuarioId,
                 ct);
-            informeResultadosId = previa.Informe.Id;
+            informeResultadosId = await db.InformesResultados.AsNoTracking().Where(x => x.OrdenTrabajoId == orden.Id)
+                .OrderByDescending(x => x.NumeroVersion).Select(x => x.Id).FirstAsync(ct);
         }
         catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
         {
