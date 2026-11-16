@@ -64,7 +64,7 @@ public sealed class ServicioInformesResultados(
     TimeProvider reloj,
     IConfiguration configuracion)
 {
-    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v4";
+    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v5";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal const string PrefijoObservacionCliente = "Observación del cliente: ";
 
@@ -80,6 +80,17 @@ public sealed class ServicioInformesResultados(
             ?? throw new KeyNotFoundException("El informe no existe.");
         var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
             ?? throw new InvalidOperationException("Los datos del informe no son válidos.");
+        var organolepticosRegistrados = FiltrarOrganolepticos(datos.Organolepticos);
+        if (organolepticosRegistrados.Count > 0)
+            datos = datos with { Organolepticos = organolepticosRegistrados };
+        else
+        {
+            var contexto = await CargarContextoAsync(informe.OrdenTrabajoId, ct);
+            var principal = contexto.Solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
+            var organolepticosSolicitud = Organolepticos(principal);
+            if (organolepticosSolicitud.Count > 0)
+                datos = datos with { Organolepticos = organolepticosSolicitud };
+        }
         return new DatosInformeEditable(datos, Huella(informe.DatosSnapshotJson));
     }
 
@@ -119,9 +130,9 @@ public sealed class ServicioInformesResultados(
                 TipoEnvase = Opcional(campos.TipoEnvase, 250),
             };
         }
-        var organolepticos = entrada.Organolepticos?.ToArray() ?? [];
-        if (organolepticos.Length > 30 || organolepticos.Any(x =>
-            x is null || string.IsNullOrWhiteSpace(x.Parametro) || string.IsNullOrWhiteSpace(x.Resultado)
+        var organolepticos = FiltrarOrganolepticos(entrada.Organolepticos);
+        if (organolepticos.Count > 30 || organolepticos.Any(x =>
+            string.IsNullOrWhiteSpace(x.Parametro) || string.IsNullOrWhiteSpace(x.Resultado)
             || x.Parametro.Length > 100 || x.Resultado.Length > 200))
             throw new ArgumentException("Las características organolépticas deben estar completas y ser breves.");
         var anexos = ValidarAnexos(entrada.Anexos);
@@ -1124,6 +1135,12 @@ public sealed class ServicioInformesResultados(
         return valores.Where(x => !string.IsNullOrWhiteSpace(x.Valor))
             .Select(x => new InformeDatoOrganoleptico(x.Etiqueta, x.Valor!.Trim())).ToArray();
     }
+
+    private static IReadOnlyList<InformeDatoOrganoleptico> FiltrarOrganolepticos(
+        IReadOnlyList<InformeDatoOrganoleptico>? valores) => (valores ?? [])
+        .Where(x => !string.IsNullOrWhiteSpace(x.Parametro) && !string.IsNullOrWhiteSpace(x.Resultado))
+        .Select(x => new InformeDatoOrganoleptico(x.Parametro.Trim(), x.Resultado.Trim()))
+        .ToArray();
 
     private static string? Equivalencias(IReadOnlyList<InformeResultadoFila> filas)
     {

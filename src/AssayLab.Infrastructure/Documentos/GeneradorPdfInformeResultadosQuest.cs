@@ -189,18 +189,22 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         });
 
         columna.Item().PaddingTop(6).PaddingBottom(2).AlignCenter().Text("INFORME").Bold().FontSize(14);
-        columna.Item().AlignCenter().Width(300).Table(tabla =>
+        var organolepticos = FilasOrganolepticas(datos.Organolepticos);
+        if (organolepticos.Count > 0)
         {
-            tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(); columnas.RelativeColumn(); });
-            tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold().FontSize(8);
-            tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold().FontSize(8);
-            tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold().FontSize(8);
-            foreach (var dato in FilasOrganolepticas(datos.Organolepticos))
+            columna.Item().AlignCenter().Width(300).Table(tabla =>
             {
-                tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro).FontSize(8);
-                tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado).FontSize(8);
-            }
-        });
+                tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(); columnas.RelativeColumn(); });
+                tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold().FontSize(8);
+                tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold().FontSize(8);
+                tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold().FontSize(8);
+                foreach (var dato in organolepticos)
+                {
+                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro).FontSize(8);
+                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado).FontSize(8);
+                }
+            });
+        }
 
         if (!string.IsNullOrWhiteSpace(config.NotaAcreditacion))
             columna.Item().AlignCenter().Text(config.NotaAcreditacion).Italic().Bold().FontSize(7);
@@ -374,16 +378,15 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         IReadOnlyList<InformeDatoOrganoleptico>? registrados)
     {
         var valores = (registrados ?? [])
-            .Where(x => !string.IsNullOrWhiteSpace(x.Parametro))
+            .Where(x => !string.IsNullOrWhiteSpace(x.Parametro) && !string.IsNullOrWhiteSpace(x.Resultado))
             .GroupBy(x => x.Parametro.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 x => x.Key,
                 x => ValorInforme(x.Select(y => y.Resultado).FirstOrDefault(y => !string.IsNullOrWhiteSpace(y))),
                 StringComparer.OrdinalIgnoreCase);
         var filas = ParametrosOrganolepticos
-            .Select(parametro => new InformeDatoOrganoleptico(
-                parametro,
-                valores.TryGetValue(parametro, out var resultado) ? resultado : SinDato))
+            .Where(valores.ContainsKey)
+            .Select(parametro => new InformeDatoOrganoleptico(parametro, valores[parametro]))
             .ToList();
         filas.AddRange(valores
             .Where(x => !ParametrosOrganolepticos.Contains(x.Key, StringComparer.OrdinalIgnoreCase))
