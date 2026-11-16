@@ -5,7 +5,7 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261116-organolepticos-tabla-obligatoria",
@@ -21,8 +21,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-11-16T22:08:42Z",
-      "ultima_actividad_utc": "2026-11-16T22:08:42Z",
-      "nota": "Reserva publicada antes de corregir la composicion y forzar una nueva version del formato."
+      "ultima_actividad_utc": "2026-11-16T22:23:52Z",
+      "nota": "Tabla organoleptica obligatoria con siete filas y No consta para campos ausentes; valores reales preservados. Condiciones ambientales alineadas a la izquierda y formato v4 con regeneracion automatica. CI 43968859177: 96 unitarias y 133 integraciones; gobierno 43968859267. API y frontend locales HTTP 200.",
+      "cerrada_utc": "2026-11-16T22:23:52Z"
     },
     {
       "tarea": "T-050",

@@ -52,3 +52,5 @@ Comprobaciones locales de la v4:
 - Extracción de texto: una tabla, una aparición de cada parámetro estándar y siete resultados `No consta` dentro de la tabla vacía.
 
 Los artefactos sintéticos revisados están en `tmp/pdfs/informe-4474-organolepticos-v4/`.
+
+CI de la corrección v4: [calidad backend 43968859177](https://github.com/JOURT1/Assaylab_Back/actions/runs/43968859177) y [gobierno 43968859267](https://github.com/JOURT1/Assaylab_Back/actions/runs/43968859267), ambas correctas. La calidad ejecutó compilación, formato, 96 pruebas unitarias y 133 pruebas de integración PostgreSQL.
