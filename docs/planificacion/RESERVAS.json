@@ -3,6 +3,146 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-050",
+      "jira": "GS-39, GS-40, GS-41",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261115-formato-informe-4474",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Alinear la vista previa y el PDF final al formato INF RES 4474: 19 campos, tabla de informe, notas sin duplicados y pie paginado",
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "PLANTILLAS"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-15T00:10:00Z",
+      "ultima_actividad_utc": "2026-11-15T00:10:00Z",
+      "nota": "Reserva creada antes de modificar el generador de PDFs. La referencia visual es el formato entregado por el laboratorio; no se versiona el archivo fuente ni datos personales.",
+      "cerrada_utc": null
+    },
+    {
+      "tarea": "T-031",
+      "jira": "GS-25",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-bucle-render-orden",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Reproducir y corregir bucle de renderizado de variantes en orden del analista",
+      "repos": [
+        "FE",
+        "BE"
+      ],
+      "recursos": [
+        "REPO:FE",
+        "REPO:BE"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T23:49:24Z",
+      "ultima_actividad_utc": "2026-11-13T23:56:44Z",
+      "nota": "Causa NG0103 reproducida antes y corregida con identidad estable de grupos y filas. 220 pruebas FE aprobadas, build seguridad y auditoria correctos; identidad exacta reportada obtiene 12 analisis por HTTP 200. Interfaz sin contador ni mensaje tecnico. Solo local, sin commit push ni deploy por instruccion vigente.",
+      "cerrada_utc": "2026-11-13T23:56:44Z"
+    },
+    {
+      "tarea": "T-031",
+      "jira": "GS-25",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-orden-espera",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Diagnosticar apertura de orden tomada y corregir esperas de UI y conexion; conservar cambios locales de cotizacion, portal y guia",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:ot"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T23:22:37Z",
+      "ultima_actividad_utc": "2026-11-13T23:39:55Z",
+      "nota": "Cambio local validado: acceso vigente cancelable con presupuesto, lectura limitada y apertura de 20 s con Cancelar/Reintentar; refresco reducido. 218 frontend, 95 unitarias y 17 comprobaciones backend aprobadas. Lecturas reales secuenciales/concurrentes HTTP 200 con 12 analisis, cancelacion/reapertura y roles vigentes 403. Sin migraciones, Docker, navegador automatizado, commit, push ni deploy.",
+      "cerrada_utc": "2026-11-13T23:39:55Z"
+    },
+    {
+      "tarea": "T-028",
+      "jira": "GS-60",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-guia-cliente",
+      "rol": "DOCUMENTACION",
+      "alcance": "Actualizar guia PDF ilustrada del cliente, enlaces de correos y contenido del flujo actual; preservar cambios locales previos",
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "DOC:manual-cliente"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T23:00:21Z",
+      "ultima_actividad_utc": "2026-11-13T23:16:54Z",
+      "nota": "Guia 2.0 de 9 paginas reproducible y revisada; enlaces y plantillas actualizados. 17 pruebas aprobadas, Release y descarga HTTP 200 con hash identico. Sin correos de prueba ni migraciones; sin commit, push ni deploy por instruccion vigente. Reserva solo local.",
+      "cerrada_utc": "2026-11-13T23:16:54Z"
+    },
+    {
+      "tarea": "T-052",
+      "jira": "GS-44, GS-45",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-portal-trazabilidad",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Portal cliente con pipeline real, avance agregado de analisis y verificacion publica de informe final con QR en todas las paginas",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:portal",
+        "CONTRATO:informes"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T20:44:14Z",
+      "ultima_actividad_utc": "2026-11-13T21:24:42Z",
+      "nota": "Cambio local completo: pipeline real y 11/12 completados (92 %) comprobados por HTTP; QR publico y pie multipagina; observaciones cliente auditadas y visibles al laboratorio. 95 unitarias, 19 verificaciones backend y 213 frontend aprobadas. Sin commit, push ni deploy por instruccion vigente. Reserva no publicada; integracion PostgreSQL aislada pendiente de CI autorizado; revision visual portal del usuario.",
+      "cerrada_utc": "2026-11-13T21:24:42Z"
+    },
+    {
+      "tarea": "T-014",
+      "jira": "GS-8",
+      "estado": "COMPLETADA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261113-tabla-cotizacion",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Tabla paginada de solicitudes aprobadas pendientes de cotizacion; trabajo exclusivamente local por peticion expresa del usuario",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:solicitudes"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-13T19:39:33Z",
+      "ultima_actividad_utc": "2026-11-13T19:50:49Z",
+      "nota": "Cambio local completo: tabla y filtros servidor, 207 pruebas frontend, 9 OpenAPI y build aprobados; lectura real HTTP 200. Prueba PostgreSQL nueva compilada, ejecucion pendiente del proximo CI autorizado. Sin commit, push ni deploy por peticion expresa; reserva no publicada.",
+      "cerrada_utc": "2026-11-13T19:50:49Z"
+    },
+    {
       "tarea": "T-031",
       "jira": "GS-25",
       "estado": "COMPLETADA",
