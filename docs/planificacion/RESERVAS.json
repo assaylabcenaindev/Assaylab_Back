@@ -5,6 +5,31 @@
     {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
+      "estado": "ACTIVA",
+      "agente": "codex",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261115-reemision-formato-4474",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Alinear visualmente el PDF al informe 4474 y permitir reemitir de forma auditada un final existente con el formato vigente",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "PLANTILLAS",
+        "CONTRATO:informes"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-16T01:32:12Z",
+      "ultima_actividad_utc": "2026-11-16T01:32:12Z",
+      "nota": "La API local sirve un publish anterior y el informe ya emitido conserva su archivo. Se implementara reemision explicita con preservacion del archivo previo, auditoria y nueva verificacion visual.",
+      "cerrada_utc": null
+    },
+    {
+      "tarea": "T-050",
+      "jira": "GS-39, GS-40, GS-41",
       "estado": "COMPLETADA",
       "agente": "codex",
       "equipo": "EQUIPO-01",
