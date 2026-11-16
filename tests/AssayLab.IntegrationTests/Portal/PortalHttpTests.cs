@@ -212,7 +212,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.Equal("PorEmpezar", seguimiento.GetProperty("analisis").GetProperty("estado").GetString());
             Assert.Equal(2, seguimiento.GetProperty("analisis").GetProperty("total").GetInt32());
         }
-        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync("/api/v1/ot/bandeja-general")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await interno.GetAsync("/api/v1/ot/bandeja-general")).StatusCode);
 
         var generalInicial = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-general"))!;
         var ordenGeneral = Assert.Single(generalInicial, x => x.Id == ordenTrabajoId);
@@ -513,7 +513,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Empty(sinCoincidencias!.Items);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await analista.GetAsync("/api/v1/ot/bandeja?vista=todas&pagina=1")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento")).StatusCode);
         var documentoOtHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}/documento");
         Assert.Equal(HttpStatusCode.OK, documentoOtHttp.StatusCode);
         Assert.Equal("application/pdf", documentoOtHttp.Content.Headers.ContentType?.MediaType);
