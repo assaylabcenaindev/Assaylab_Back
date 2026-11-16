@@ -6325,6 +6325,58 @@
         ]
       }
     },
+    "/api/v1/informes/{informeId}/reemitir-formato": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "ReemitirInformeResultadosConFormatoVigente",
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave única de hasta 128 caracteres para reintentar la emisión sin duplicar el informe final.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformeRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/informes/{informeId}/anular": {
       "post": {
         "tags": [
