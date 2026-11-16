@@ -24,7 +24,7 @@
       "rama": "developer",
       "creada_utc": "2026-11-16T01:32:12Z",
       "ultima_actividad_utc": "2026-11-16T01:47:42Z",
-      "nota": "Reemision auditada implementada: crea una version nueva con la plantilla vigente, QR nuevo y archivo inmutable; anula y conserva la version anterior. Formato 4474 centrado y verificado en tres paginas. Compilaciones, 96 unitarias, OpenAPI, 2 PDF y 224 frontend correctas; regresion PostgreSQL compilada y pendiente de CI porque Docker local esta apagado.",
+      "nota": "Reemision auditada implementada: crea una version nueva con la plantilla vigente, QR nuevo y archivo inmutable; anula y conserva la version anterior. Formato 4474 centrado y verificado en tres paginas. CI backend correcto con 96 unitarias y 133 integraciones; frontend correcto con 224 pruebas.",
       "cerrada_utc": "2026-11-16T01:47:42Z"
     },
     {

@@ -25,6 +25,8 @@ Fecha: 2026-11-15.
 7. `npm run build`: correcto.
 8. `npm run test:ci`: 224/224 correctas.
 
-## Límite local
+## Integración y límite local
 
-La regresión HTTP de PostgreSQL para reemisión, preservación del archivo anterior e idempotencia quedó implementada y compilada. Su ejecución local se bloqueó antes de iniciar por Docker/Testcontainers apagado (`npipe://./pipe/docker_engine`); corresponde verificarla en el CI del backend. El informe operativo existente no se sobrescribe: después de actualizar la API, el usuario debe pulsar `Actualizar formato PDF` una vez para crear la versión vigente.
+La regresión HTTP de PostgreSQL para reemisión, preservación del archivo anterior e idempotencia quedó implementada. Su ejecución local se bloqueó antes de iniciar por Docker/Testcontainers apagado (`npipe://./pipe/docker_engine`), pero el [CI del backend 43789184682](https://github.com/JOURT1/Assaylab_Back/actions/runs/43789184682) la ejecutó dentro de 133/133 pruebas de integración correctas, además de 96/96 unitarias.
+
+El informe operativo existente no se sobrescribe: con la API actualizada, el usuario debe pulsar `Actualizar formato PDF` una vez para crear la versión vigente.
