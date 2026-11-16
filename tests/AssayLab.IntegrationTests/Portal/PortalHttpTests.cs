@@ -619,7 +619,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             (await clienteA.GetAsync($"/api/v1/portal/informes/{ajustadoId}/documento")).StatusCode);
         await using (var db = fixture.CrearContexto())
         {
-            var persistido = await db.InformesResultados.SingleAsync(x => x.Id == ajustadoId);
+            var persistido = await db.InformesResultados.AsNoTracking().SingleAsync(x => x.Id == ajustadoId);
             Assert.NotNull(persistido.QrTokenHash);
             Assert.Null(persistido.FirmaUsuarioId);
             Assert.Null(persistido.SelloUsuarioId);
@@ -628,9 +628,12 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
                 AssayLab.Application.Abstractions.Documentos.InformeResultadosDatos>(
                     persistido.DatosSnapshotJson, opcionesJson)! with
             { VersionFormato = null };
-            db.Entry(persistido).Property(x => x.DatosSnapshotJson).CurrentValue =
-                System.Text.Json.JsonSerializer.Serialize(snapshotAnterior, opcionesJson);
-            await db.SaveChangesAsync();
+            var jsonAnterior = System.Text.Json.JsonSerializer.Serialize(snapshotAnterior, opcionesJson);
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE assaylab.informe_resultados
+                SET datos_snapshot_json = CAST({jsonAnterior} AS jsonb)
+                WHERE id = {ajustadoId}
+                """);
         }
 
         using var reemitir = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/informes/{ajustadoId}/reemitir-formato");
