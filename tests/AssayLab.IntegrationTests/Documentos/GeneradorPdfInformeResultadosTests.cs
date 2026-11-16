@@ -72,7 +72,16 @@ public sealed class GeneradorPdfInformeResultadosTests
             MuestraTomadaPor: "Cliente",
             PeriodoEnsayo: "09-02-2026 — 04-03-2026",
             TemperaturaRecepcion: "Ambiente",
-            Organolepticos: [new InformeDatoOrganoleptico("Color", "Característico"), new InformeDatoOrganoleptico("Olor", "Característico"), new InformeDatoOrganoleptico("Estado", "Sólido")],
+            Organolepticos:
+            [
+                new InformeDatoOrganoleptico("Color", "Característico"),
+                new InformeDatoOrganoleptico("Olor", "Característico"),
+                new InformeDatoOrganoleptico("Sabor", "Característico"),
+                new InformeDatoOrganoleptico("Textura", "Blanda"),
+                new InformeDatoOrganoleptico("Aspecto", "Homogéneo"),
+                new InformeDatoOrganoleptico("Estado", "Sólido"),
+                new InformeDatoOrganoleptico("Apariencia", "Homogénea"),
+            ],
             Equivalencias: "1 g/100 g = 1 % · 1 mg/100 g = 10 mg/kg = 10 ppm · 1 mg/kg = 1 ppm",
             NotaDescargo: "Los datos declarados por el cliente se conservan como información de origen.",
             Anexos: [new InformeAnexo(

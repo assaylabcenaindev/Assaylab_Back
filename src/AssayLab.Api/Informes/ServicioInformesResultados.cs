@@ -64,6 +64,7 @@ public sealed class ServicioInformesResultados(
     TimeProvider reloj,
     IConfiguration configuracion)
 {
+    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v3";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal const string PrefijoObservacionCliente = "Observación del cliente: ";
 
@@ -141,6 +142,7 @@ public sealed class ServicioInformesResultados(
             Comentarios = Opcional(entrada.Comentarios, 2000),
             Anexos = anexos,
             TituloComplementario = Opcional(entrada.TituloComplementario, 150),
+            VersionFormato = VersionFormatoPdfActual,
         };
         var snapshot = JsonSerializer.Serialize(datos, Json);
         if (snapshot == JsonSerializer.Serialize(datosAnteriores with
@@ -519,8 +521,27 @@ public sealed class ServicioInformesResultados(
         var plantilla = await PlantillaActivaAsync(ct);
         var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(fuente.DatosSnapshotJson, Json)
             ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
+        if (fuente.PlantillaDocumentoId == plantilla.Id
+            && string.Equals(datos.VersionFormato, VersionFormatoPdfActual, StringComparison.Ordinal))
+        {
+            var archivoVigente = await db.ArchivosDocumento.SingleAsync(
+                x => x.Id == fuente.DocumentoFinalId, ct);
+            await transaccion.CommitAsync(ct);
+            return new InformeFinalEmitido(fuente, archivoVigente);
+        }
+
+        var contexto = await CargarContextoAsync(fuente.OrdenTrabajoId, ct);
+        var principal = contexto.Solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
+        var organolepticosSolicitud = Organolepticos(principal);
         var ahora = reloj.GetUtcNow().UtcDateTime;
-        datos = datos with { FechaEmision = DateOnly.FromDateTime(ahora) };
+        datos = datos with
+        {
+            FechaEmision = DateOnly.FromDateTime(ahora),
+            Organolepticos = organolepticosSolicitud.Count > 0
+                ? organolepticosSolicitud
+                : datos.Organolepticos,
+            VersionFormato = VersionFormatoPdfActual,
+        };
         var snapshot = JsonSerializer.Serialize(datos, Json);
         var nuevo = new InformeResultados(
             fuente.OrdenTrabajoId,
@@ -936,7 +957,8 @@ public sealed class ServicioInformesResultados(
             principal.TemperaturaRecepcion,
             Organolepticos(principal),
             Equivalencias(filas),
-            "Los datos declarados por el cliente se conservan como información de origen y no forman parte de la medición del laboratorio.");
+            "Los datos declarados por el cliente se conservan como información de origen y no forman parte de la medición del laboratorio.",
+            VersionFormato: VersionFormatoPdfActual);
     }
 
     private async Task<DatosCorreoInforme> ObtenerDatosCorreoAsync(Guid ordenId, CancellationToken ct) =>

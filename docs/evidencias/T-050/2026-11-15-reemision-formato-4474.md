@@ -11,7 +11,7 @@ Fecha: 2026-11-15.
 - `POST /api/v1/informes/{informeId}/reemitir-formato` exige `INFORME_AUTORIZAR` e `Idempotency-Key`.
 - La operación solo acepta la versión final vigente, crea la versión siguiente con la plantilla activa, conserva el mismo modo de firma y sello y genera PDF, QR, código y SHA-256 nuevos.
 - La versión anterior pasa a `Anulado` con el motivo de sustitución, pero conserva su `ArchivoDocumento`, QR, huella y revisiones. No se reenvía correo automáticamente.
-- La bandeja ofrece `Actualizar formato PDF` y explica antes de confirmar que se conservará el archivo anterior para auditoría.
+- La primera entrega incluyó un control manual de actualización; fue sustituido el 2026-11-16 por la comprobación automática al abrir el PDF.
 - El PDF usa un bloque centrado para los 19 datos, rótulos en negrita, título y tablas centrados, una hoja explícita de notas/comentarios/responsables y pie institucional simétrico con QR.
 
 ## Comprobaciones
@@ -29,4 +29,4 @@ Fecha: 2026-11-15.
 
 La regresión HTTP de PostgreSQL para reemisión, preservación del archivo anterior e idempotencia quedó implementada. Su ejecución local se bloqueó antes de iniciar por Docker/Testcontainers apagado (`npipe://./pipe/docker_engine`), pero el [CI del backend 43789184682](https://github.com/JOURT1/Assaylab_Back/actions/runs/43789184682) la ejecutó dentro de 133/133 pruebas de integración correctas, además de 96/96 unitarias.
 
-El informe operativo existente no se sobrescribe: con la API actualizada, el usuario debe pulsar `Actualizar formato PDF` una vez para crear la versión vigente.
+El informe operativo existente no se sobrescribe. Desde la [corrección del 2026-11-16](2026-11-16-organolepticos-formato-4474.md), `Abrir PDF final` crea la versión vigente solo cuando el formato está desactualizado y el control manual dejó de mostrarse.

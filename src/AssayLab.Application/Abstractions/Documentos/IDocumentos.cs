@@ -67,7 +67,8 @@ public sealed record InformeResultadosDatos(
     string? Equivalencias = null,
     string? NotaDescargo = null,
     IReadOnlyList<InformeAnexo>? Anexos = null,
-    string? TituloComplementario = null);
+    string? TituloComplementario = null,
+    string? VersionFormato = null);
 
 public sealed record OpcionesPdfInformeResultados(
     bool VistaPrevia,

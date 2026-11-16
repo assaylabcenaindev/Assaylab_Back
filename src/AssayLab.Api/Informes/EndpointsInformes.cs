@@ -409,13 +409,16 @@ public static class EndpointsInformes
         try
         {
             var resultado = await servicio.ReemitirConFormatoVigenteAsync(informeId, usuarioId, clave, ct);
-            auditoria.Registrar(new EventoAuditoriaNegocio(
-                "InformeResultados",
-                resultado.Informe.Id.ToString(),
-                "INFORME_RESULTADOS_REEMITIDO_FORMATO",
-                "OK",
-                AntesJson: JsonSerializer.Serialize(new { informeOrigenId = informeId })));
-            await db.SaveChangesAsync(ct);
+            if (resultado.Informe.Id != informeId)
+            {
+                auditoria.Registrar(new EventoAuditoriaNegocio(
+                    "InformeResultados",
+                    resultado.Informe.Id.ToString(),
+                    "INFORME_RESULTADOS_REEMITIDO_FORMATO",
+                    "OK",
+                    AntesJson: JsonSerializer.Serialize(new { informeOrigenId = informeId })));
+                await db.SaveChangesAsync(ct);
+            }
             return Results.Ok(Respuesta(resultado.Informe, resultado.Archivo));
         }
         catch (ArgumentException ex) { return EntradaInvalida("Idempotency-Key", ex.Message); }

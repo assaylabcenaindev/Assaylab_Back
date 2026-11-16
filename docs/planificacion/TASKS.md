@@ -707,7 +707,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Repos:** BE `Modules/Informes`, `Infrastructure/Qr`; FE `modules/informes`, `modules/admin/firma` (sustituye la maqueta `informe-final`).
 - **Dependencias:** T-042, T-022, T-023.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisan `SEGURIDAD_DATOS` y `QA`.
-- **Contratos:** `POST /api/v1/firmas` (multipart, titular), `POST /api/v1/informes/{id}/autorizar`, `POST /api/v1/informes/{id}/emitir` (Idempotency-Key), `POST /api/v1/informes/{id}/anular`, `GET /api/v1/informes/{id}/documento`.
+- **Contratos:** `POST /api/v1/firmas` (multipart, titular), `POST /api/v1/informes/{id}/autorizar`, `POST /api/v1/informes/{id}/emitir` (Idempotency-Key), `POST /api/v1/informes/{id}/reemitir-formato` (idempotente por versión de composición), `POST /api/v1/informes/{id}/anular`, `GET /api/v1/informes/{id}/documento`.
 - **Casos:** emitir con análisis pendientes → 409 (PR-INF-05); firmar sin permiso o con firma ajena → 403; cambiar plantilla después de emitir → PDF emitido intacto (PR-INF-06).
 - **Criterios de aceptación:** PR-INF-02, 03, 05, 06 aprobadas; QR escaneado desde un móvil abre el portal.
 - **Pruebas:** U, I, A, M.

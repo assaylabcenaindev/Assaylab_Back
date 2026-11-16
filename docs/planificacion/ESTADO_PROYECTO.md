@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Características organolépticas en el formato 4474 - 2026-11-16
+
+El PDF muestra `INFORME` destacado y centrado, seguido de la tabla de características con los valores realmente registrados para Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia. Los informes antiguos recuperan esos datos desde la muestra de la solicitud al abrirse; el marcador de composición evita reemisiones repetidas. Se retiró el botón manual `Actualizar formato PDF`. [Implementación y QA visual](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
+
 ## Reemisión auditada del formato 4474 - 2026-11-15
 
 Administración y Dirección Técnica pueden generar una versión nueva de un informe final con el formato institucional vigente. El archivo anterior no se sobrescribe: queda anulado y conservado con su historial; la nueva versión recibe PDF, QR, huella y registro de auditoría propios. Los 19 datos se presentan en un bloque compacto y centrado, y la hoja de notas y responsables repite encabezado, pie y numeración. [Evidencia de implementación y QA visual](../evidencias/T-050/2026-11-15-reemision-formato-4474.md).

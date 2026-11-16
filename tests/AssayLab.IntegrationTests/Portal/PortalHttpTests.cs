@@ -619,10 +619,18 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             (await clienteA.GetAsync($"/api/v1/portal/informes/{ajustadoId}/documento")).StatusCode);
         await using (var db = fixture.CrearContexto())
         {
-            var persistido = await db.InformesResultados.AsNoTracking().SingleAsync(x => x.Id == ajustadoId);
+            var persistido = await db.InformesResultados.SingleAsync(x => x.Id == ajustadoId);
             Assert.NotNull(persistido.QrTokenHash);
             Assert.Null(persistido.FirmaUsuarioId);
             Assert.Null(persistido.SelloUsuarioId);
+            var opcionesJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+            var snapshotAnterior = System.Text.Json.JsonSerializer.Deserialize<
+                AssayLab.Application.Abstractions.Documentos.InformeResultadosDatos>(
+                    persistido.DatosSnapshotJson, opcionesJson)! with
+            { VersionFormato = null };
+            db.Entry(persistido).Property(x => x.DatosSnapshotJson).CurrentValue =
+                System.Text.Json.JsonSerializer.Serialize(snapshotAnterior, opcionesJson);
+            await db.SaveChangesAsync();
         }
 
         using var reemitir = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/informes/{ajustadoId}/reemitir-formato");
@@ -643,6 +651,14 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.OK, repetidoHttp.StatusCode);
         Assert.Equal(reemitido.Id,
             (await repetidoHttp.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!.Id);
+
+        using var asegurarVigente = new HttpRequestMessage(HttpMethod.Post,
+            $"/api/v1/informes/{reemitido.Id}/reemitir-formato");
+        asegurarVigente.Headers.TryAddWithoutValidation("Idempotency-Key", "asegurar-formato-4474-vigente-qa");
+        var vigenteHttp = await direccion.SendAsync(asegurarVigente);
+        Assert.Equal(HttpStatusCode.OK, vigenteHttp.StatusCode);
+        Assert.Equal(reemitido.Id,
+            (await vigenteHttp.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!.Id);
         await using (var db = fixture.CrearContexto())
         {
             var anterior = await db.InformesResultados.AsNoTracking().SingleAsync(x => x.Id == ajustadoId);
@@ -653,6 +669,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.NotEqual(anterior.DocumentoFinalId, vigenteReemitido.DocumentoFinalId);
             Assert.True(await db.ArchivosDocumento.AsNoTracking().AnyAsync(x => x.Id == anterior.DocumentoFinalId));
             Assert.True(await db.ArchivosDocumento.AsNoTracking().AnyAsync(x => x.Id == vigenteReemitido.DocumentoFinalId));
+            Assert.Equal(reemitido.NumeroVersion,
+                await db.InformesResultados.AsNoTracking().Where(x => x.OrdenTrabajoId == ordenTrabajoId)
+                    .MaxAsync(x => x.NumeroVersion));
         }
 
         var rectificar = await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-rectificacion-posterior-ot", false));

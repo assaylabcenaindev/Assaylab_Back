@@ -186,18 +186,18 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
             Dato(tabla, "TIPO DE ENVASE:", datos.TipoEnvase);
         });
 
-        columna.Item().PaddingTop(2).AlignCenter().Text("INFORME").Bold().FontSize(10);
+        columna.Item().PaddingTop(6).PaddingBottom(2).AlignCenter().Text("INFORME").Bold().FontSize(14);
         if (datos.Organolepticos is { Count: > 0 })
-            columna.Item().AlignCenter().Width(270).Table(tabla =>
+            columna.Item().AlignCenter().Width(300).Table(tabla =>
             {
                 tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(); columnas.RelativeColumn(); });
-                tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold();
-                tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold();
-                tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold();
+                tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold().FontSize(8);
+                tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold().FontSize(8);
+                tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold().FontSize(8);
                 foreach (var dato in datos.Organolepticos)
                 {
-                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro);
-                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado);
+                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro).FontSize(8);
+                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado).FontSize(8);
                 }
             });
 

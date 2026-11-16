@@ -1,0 +1,31 @@
+# T-050 - Características organolépticas en el formato 4474
+
+Fecha: 2026-11-16.
+
+## Corrección aplicada
+
+- El bloque `INFORME` se presenta centrado y con una jerarquía mayor antes de la tabla organoléptica.
+- La tabla `CARACTERÍSTICAS ORGANOLÉPTICAS` conserva dos columnas centradas: `PARÁMETROS` y `RESULTADO`.
+- Los siete parámetros admitidos son Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia. Solo se imprimen los que tienen un resultado registrado; no se inventan valores para campos no reportados.
+- Al actualizar un PDF anterior, la operación vuelve a consultar la muestra principal de la solicitud. Si la solicitud tiene características registradas, estas sustituyen el bloque vacío o antiguo del snapshot; si no las tiene, se conservan los complementos ingresados durante la revisión del informe.
+- Cada PDF queda marcado con la versión de composición vigente. Abrir nuevamente un documento ya actualizado no crea otra versión ni otro evento de reemisión.
+
+## Flujo de la interfaz
+
+Se retiró el botón `Actualizar formato PDF`. Para Administración o Dirección Técnica, `Abrir PDF final` asegura primero el formato vigente: si el archivo es anterior crea una única versión inmutable nueva, conserva el original anulado para auditoría y abre la nueva; si ya está vigente, descarga el mismo archivo sin modificarlo. Los demás perfiles mantienen la descarga autorizada sin intentar reemitir.
+
+## Comprobaciones locales
+
+- `dotnet format AssayLab.sln --no-restore --verify-no-changes`: correcto.
+- `dotnet build AssayLab.sln --no-restore`: correcto, sin errores ni advertencias.
+- Pruebas unitarias backend: 96/96 correctas.
+- Pruebas del generador PDF: 2/2 correctas.
+- Frontend: seguridad y auditoría sin vulnerabilidades, compilación correcta y 225/225 pruebas correctas.
+- PDF sintético con siete características renderizado a 144 dpi. Se revisaron sus cuatro páginas; no hay texto cortado ni superpuesto. La primera página muestra `INFORME`, la tabla organoléptica completa y el inicio de resultados; las demás conservan resultados, cierre, anexo, QR, pie y numeración.
+- Extracción con `pypdf`: una tabla organoléptica y una aparición de cada etiqueta Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia.
+
+El archivo revisado está en `tmp/pdfs/informe-4474-organolepticos-v3/informe-final.pdf`; contiene únicamente datos sintéticos. La regresión PostgreSQL ampliada queda para el CI porque Docker Desktop no está activo en este equipo.
+
+## Operación
+
+No se sobrescriben binarios finales ya emitidos: eso invalidaría su SHA-256 y su QR. La actualización automática al abrir crea una versión nueva solo cuando el marcador de formato o la plantilla activa cambian. No existe un destino remoto autorizado; el despliegue continúa como `PENDIENTE_DESPLIEGUE`.

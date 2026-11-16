@@ -2,6 +2,10 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-16 - T-050 - Tabla organoléptica y actualización directa
+
+El formato 4474 presenta `INFORME` y la tabla organoléptica centrados. Los siete parámetros proceden de la muestra registrada y solo se imprimen cuando tienen valor. `Abrir PDF final` actualiza una sola vez los documentos anteriores y luego reutiliza la versión vigente; ya no existe un botón separado de actualización. [Implementación, pruebas y render](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
+
 ## 2026-11-15 - T-050 - Reemisión auditada y composición 4474
 
 Los informes emitidos pueden actualizarse mediante una nueva versión inmutable: el PDF anterior queda anulado y conservado para auditoría, y la versión vigente usa la plantilla institucional actual, un QR y una huella nuevos. El bloque de 19 campos, las tablas, los textos y la hoja de responsables se alinean y centran siguiendo la referencia 4474; cada página repite encabezado, pie institucional y numeración. [Implementación, comprobaciones y límite local](../evidencias/T-050/2026-11-15-reemision-formato-4474.md).
