@@ -29,6 +29,8 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         "Av. Real Audiencia N66-97 y De Los Eucaliptos, Piso 3 • Teléfonos: 248 3333 / 350 0276/ 346 5302 Cel: 0997101449 e-mail: assaylabcenain@gmail.com •Pagina Web: www.assaylabcenain.com.ec Quito - Ecuador";
     private const string AvisoMuestraAnalizada = "Los resultados se refieren únicamente a las muestras analizadas.";
     private const string SinDato = "No consta";
+    private static readonly string[] ParametrosOrganolepticos =
+        ["Color", "Olor", "Sabor", "Textura", "Aspecto", "Estado", "Apariencia"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Lazy<bool> Fuentes = new(() =>
     {
@@ -187,19 +189,18 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         });
 
         columna.Item().PaddingTop(6).PaddingBottom(2).AlignCenter().Text("INFORME").Bold().FontSize(14);
-        if (datos.Organolepticos is { Count: > 0 })
-            columna.Item().AlignCenter().Width(300).Table(tabla =>
+        columna.Item().AlignCenter().Width(300).Table(tabla =>
+        {
+            tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(); columnas.RelativeColumn(); });
+            tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold().FontSize(8);
+            tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold().FontSize(8);
+            tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold().FontSize(8);
+            foreach (var dato in FilasOrganolepticas(datos.Organolepticos))
             {
-                tabla.ColumnsDefinition(columnas => { columnas.RelativeColumn(); columnas.RelativeColumn(); });
-                tabla.Cell().ColumnSpan(2).Element(CeldaEncabezado).Text("CARACTERÍSTICAS ORGANOLÉPTICAS").Bold().FontSize(8);
-                tabla.Cell().Element(CeldaEncabezado).Text("PARÁMETROS").Bold().FontSize(8);
-                tabla.Cell().Element(CeldaEncabezado).Text("RESULTADO").Bold().FontSize(8);
-                foreach (var dato in datos.Organolepticos)
-                {
-                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro).FontSize(8);
-                    tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado).FontSize(8);
-                }
-            });
+                tabla.Cell().Element(Celda).AlignCenter().Text(dato.Parametro).FontSize(8);
+                tabla.Cell().Element(Celda).AlignCenter().Text(dato.Resultado).FontSize(8);
+            }
+        });
 
         if (!string.IsNullOrWhiteSpace(config.NotaAcreditacion))
             columna.Item().AlignCenter().Text(config.NotaAcreditacion).Italic().Bold().FontSize(7);
@@ -362,9 +363,32 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
 
     private static void DatoSeccion(TableDescriptor tabla, string etiqueta, string? valor)
     {
-        tabla.Cell().ColumnSpan(2).PaddingTop(1.5f).AlignCenter().Text(etiqueta).FontSize(7.2f).Bold();
-        if (!string.IsNullOrWhiteSpace(valor))
-            tabla.Cell().ColumnSpan(2).AlignCenter().Text(valor.Trim()).FontSize(7.2f);
+        tabla.Cell().ColumnSpan(2).PaddingVertical(0.45f).AlignLeft().Text(texto =>
+        {
+            texto.Span($"{etiqueta}: ").Bold().FontSize(7.2f);
+            texto.Span(ValorInforme(valor)).FontSize(7.2f);
+        });
+    }
+
+    private static IReadOnlyList<InformeDatoOrganoleptico> FilasOrganolepticas(
+        IReadOnlyList<InformeDatoOrganoleptico>? registrados)
+    {
+        var valores = (registrados ?? [])
+            .Where(x => !string.IsNullOrWhiteSpace(x.Parametro))
+            .GroupBy(x => x.Parametro.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                x => x.Key,
+                x => ValorInforme(x.Select(y => y.Resultado).FirstOrDefault(y => !string.IsNullOrWhiteSpace(y))),
+                StringComparer.OrdinalIgnoreCase);
+        var filas = ParametrosOrganolepticos
+            .Select(parametro => new InformeDatoOrganoleptico(
+                parametro,
+                valores.TryGetValue(parametro, out var resultado) ? resultado : SinDato))
+            .ToList();
+        filas.AddRange(valores
+            .Where(x => !ParametrosOrganolepticos.Contains(x.Key, StringComparer.OrdinalIgnoreCase))
+            .Select(x => new InformeDatoOrganoleptico(x.Key, x.Value)));
+        return filas;
     }
 
     private static void TextoAdicional(ColumnDescriptor columna, string etiqueta, string? valor)

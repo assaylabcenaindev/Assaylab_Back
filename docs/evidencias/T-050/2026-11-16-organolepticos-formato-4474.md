@@ -36,3 +36,19 @@ El archivo revisado está en `tmp/pdfs/informe-4474-organolepticos-v3/informe-fi
 ## Operación
 
 No se sobrescriben binarios finales ya emitidos: eso invalidaría su SHA-256 y su QR. La actualización automática al abrir crea una versión nueva solo cuando el marcador de formato o la plantilla activa cambian. No existe un destino remoto autorizado; el despliegue continúa como `PENDIENTE_DESPLIEGUE`.
+
+## Corrección v4: tabla obligatoria y rótulo alineado
+
+La inspección de solo lectura de la orden de prueba confirmó que los siete campos organolépticos de su muestra y el arreglo del snapshot estaban vacíos; por eso la composición v3 ocultaba la tabla completa. La v4 conserva los valores reales cuando existen y, cuando no fueron registrados, imprime las siete filas estándar con `No consta`. No se deducen ni inventan características.
+
+`CONDICIONES AMBIENTALES DE RECEPCIÓN EN EL LABORATORIO` se imprime como un rótulo de ancho completo alineado a la izquierda, con su valor en la misma línea. El marcador `4474-2026-11-16-organolepticos-v4` fuerza que un PDF v3 se regenere una sola vez al abrirlo.
+
+Comprobaciones locales de la v4:
+
+- Compilación Release correcta, sin errores ni advertencias.
+- Formato correcto y 96/96 pruebas unitarias aprobadas.
+- 2/2 pruebas del generador PDF aprobadas, incluido el caso sin datos organolépticos.
+- Render de cuatro páginas a 144 dpi revisado sin cortes ni superposiciones.
+- Extracción de texto: una tabla, una aparición de cada parámetro estándar y siete resultados `No consta` dentro de la tabla vacía.
+
+Los artefactos sintéticos revisados están en `tmp/pdfs/informe-4474-organolepticos-v4/`.

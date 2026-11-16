@@ -4,7 +4,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 
 ## 2026-11-16 - T-050 - Tabla organoléptica y actualización directa
 
-El formato 4474 presenta `INFORME` y la tabla organoléptica centrados. Los siete parámetros proceden de la muestra registrada y solo se imprimen cuando tienen valor. `Abrir PDF final` actualiza una sola vez los documentos anteriores y luego reutiliza la versión vigente; ya no existe un botón separado de actualización. [Implementación, pruebas y render](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
+El formato 4474 presenta `INFORME` y la tabla organoléptica centrados. Los siete parámetros proceden de la muestra registrada; la tabla permanece visible y usa `No consta` cuando un dato falta. El rótulo de condiciones ambientales se alinea a la izquierda. `Abrir PDF final` actualiza una sola vez los documentos anteriores y luego reutiliza la versión vigente; ya no existe un botón separado de actualización. [Implementación, pruebas y render](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
 
 ## 2026-11-15 - T-050 - Reemisión auditada y composición 4474
 

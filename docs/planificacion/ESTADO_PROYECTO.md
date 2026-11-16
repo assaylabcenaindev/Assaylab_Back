@@ -2,7 +2,7 @@
 
 ## Características organolépticas en el formato 4474 - 2026-11-16
 
-El PDF muestra `INFORME` destacado y centrado, seguido de la tabla de características con los valores realmente registrados para Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia. Los informes antiguos recuperan esos datos desde la muestra de la solicitud al abrirse; el marcador de composición evita reemisiones repetidas. Se retiró el botón manual `Actualizar formato PDF`. [Implementación y QA visual](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
+El PDF muestra `INFORME` destacado y centrado, seguido siempre por la tabla de características para Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia. Usa los valores registrados y marca `No consta` cuando falten, sin inventarlos. El rótulo de condiciones ambientales queda alineado a la izquierda. Los informes antiguos recuperan los datos desde la muestra al abrirse; el marcador v4 evita reemisiones repetidas. Se retiró el botón manual `Actualizar formato PDF`. [Implementación y QA visual](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
 
 ## Reemisión auditada del formato 4474 - 2026-11-15
 

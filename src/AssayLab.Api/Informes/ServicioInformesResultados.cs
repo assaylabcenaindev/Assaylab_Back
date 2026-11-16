@@ -64,7 +64,7 @@ public sealed class ServicioInformesResultados(
     TimeProvider reloj,
     IConfiguration configuracion)
 {
-    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v3";
+    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v4";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal const string PrefijoObservacionCliente = "Observación del cliente: ";
 

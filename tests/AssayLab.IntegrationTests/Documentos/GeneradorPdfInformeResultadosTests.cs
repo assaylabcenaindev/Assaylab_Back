@@ -113,6 +113,8 @@ public sealed class GeneradorPdfInformeResultadosTests
             VistaPrevia: true, FirmaImagen: qr, SelloImagen: qr, QrImagen: qr, PrevisualizacionFinal: true));
         var formatoSinCredenciales = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
             VistaPrevia: true, QrImagen: qr, MostrarLogo: false, PrevisualizacionFinal: true));
+        var sinOrganolepticos = generador.Generar(datos with { Organolepticos = [] }, plantilla,
+            new OpcionesPdfInformeResultados(VistaPrevia: false, QrImagen: qr, CodigoVerificacion: "abcdef123456"));
 
         Assert.True(final.Length > 1_000);
         Assert.True(vistaPrevia.Length > 1_000);
@@ -122,6 +124,7 @@ public sealed class GeneradorPdfInformeResultadosTests
         Assert.NotEqual(final, sinCredenciales);
         Assert.NotEqual(sinCredenciales, vistaPrevia);
         Assert.NotEqual(formatoSinCredenciales, formatoConCredenciales);
+        Assert.True(sinOrganolepticos.Length > 1_000);
 
         var directorioSalida = Environment.GetEnvironmentVariable("ASSAYLAB_PDF_QA_DIR");
         if (!string.IsNullOrWhiteSpace(directorioSalida))
@@ -132,6 +135,7 @@ public sealed class GeneradorPdfInformeResultadosTests
             File.WriteAllBytes(Path.Combine(directorioSalida, "informe-vista-previa.pdf"), vistaPrevia);
             File.WriteAllBytes(Path.Combine(directorioSalida, "formato-vista-previa-con-credenciales.pdf"), formatoConCredenciales);
             File.WriteAllBytes(Path.Combine(directorioSalida, "formato-vista-previa-sin-credenciales.pdf"), formatoSinCredenciales);
+            File.WriteAllBytes(Path.Combine(directorioSalida, "informe-final-sin-datos-organolepticos.pdf"), sinOrganolepticos);
         }
     }
 
