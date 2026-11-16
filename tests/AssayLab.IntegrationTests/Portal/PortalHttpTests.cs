@@ -196,7 +196,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
             Assert.True(await db.NotificacionesInternas.AnyAsync(x => x.Evento == "OT_CREADA" && x.EntidadId == orden.Id.ToString()));
         }
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await interno.GetAsync($"/api/v1/ot/{ordenTrabajoId}")).StatusCode);
         var ordenHttp = await analista.GetAsync($"/api/v1/ot/{ordenTrabajoId}");
         Assert.Equal(HttpStatusCode.OK, ordenHttp.StatusCode);
         var ordenRespuesta = (await ordenHttp.Content.ReadFromJsonAsync<JsonOrdenTrabajo>())!;

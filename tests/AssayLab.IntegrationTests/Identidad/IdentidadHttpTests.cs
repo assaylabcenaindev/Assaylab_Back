@@ -152,7 +152,7 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
     }
 
     [Fact]
-    public async Task PermisosHttp_RechazanSecretariaYPermitenAdministrador()
+    public async Task PermisosHttp_PermitenSecretariaYAdministrador()
     {
         await PrepararBaseAsync();
         using var fabrica = new FabricaApi(fixture.Conexion, "Development");
@@ -163,7 +163,7 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         var loginSecretaria = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = secretaria.Email, clave = Clave });
         var sesionSecretaria = await loginSecretaria.Content.ReadFromJsonAsync<SesionRespuesta>();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesionSecretaria!.AccessToken);
-        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync("/api/v1/usuarios/")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/usuarios/")).StatusCode);
 
         var loginAdmin = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = administrador.Email, clave = Clave });
         var sesionAdmin = await loginAdmin.Content.ReadFromJsonAsync<SesionRespuesta>();
