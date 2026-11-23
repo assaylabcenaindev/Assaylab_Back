@@ -217,7 +217,8 @@ public sealed class OrdenTrabajoAnalisis : Entidad
     }
 
     public bool Tomar(Guid usuarioId, DateTime ahoraUtc)
-    {        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
         if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
         if (Estado == EstadoOrdenTrabajoAnalisis.Completado)
             throw new InvalidOperationException("El análisis ya está completado y no se puede tomar.");

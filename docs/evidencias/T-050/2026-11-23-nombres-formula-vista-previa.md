@@ -31,7 +31,7 @@ Se corrigió el snapshot por posición de parámetro con SQL UTF-8 para `% Humed
 | PDF generado | 3 páginas; sin caracteres de dibujo; doce parámetros, anexo nutricional en la página 3 y QR de vista previa por página |
 | SHA-256 de un PDF verificado | `75105D47F2458DF2DE6462A5999398FA2B8482CFD74917ECE9B9D9A69F5F1F81`; el QR incorpora datos de generación, por lo que el hash cambia entre emisiones aunque el contenido verificado sea equivalente |
 
-La firma y el sello aparecen una sola vez y el anexo queda después de la firma, al final del documento. La revisión visual interactiva frente al formato institucional corresponde al laboratorio; esta evidencia cubre compilación, pruebas automatizadas no visuales, base de datos real y comprobaciones HTTP.
+La firma y el sello aparecen una sola vez y el anexo queda después de la firma, al final del documento. El primer workflow de calidad del backend (`45111495206`) falló en `Comprobar formato` por un salto de línea y una marca de orden de bytes en dos archivos; ambos se normalizaron y se volvió a publicar. La revisión visual interactiva frente al formato institucional corresponde al laboratorio; esta evidencia cubre compilación, pruebas automatizadas no visuales, base de datos real y comprobaciones HTTP.
 
 ## Límites
 
