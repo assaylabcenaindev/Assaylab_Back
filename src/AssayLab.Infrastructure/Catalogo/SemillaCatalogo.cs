@@ -180,7 +180,8 @@ public static class SemillaCatalogo
             definicion.Expresion,
             definicion.UnidadResultado,
             definicion.EscalaResultado,
-            definicion.Variables);
+            definicion.Variables,
+            nombre: analisis.Nombre);
         var valores = definicion.Variables.Select((x, indice) => new { x.Nombre, Valor = 2m + indice })
             .ToDictionary(x => x.Nombre, x => x.Valor, StringComparer.Ordinal);
         var esperado = new EvaluadorFormulaDecimal().Evaluar(

@@ -2,6 +2,10 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-23 - T-000 / T-033 / T-050 - Nombre de fórmula y vista previa 4474
+
+El catálogo y las pantallas de creación de análisis usan **Nombre**; toda variante nueva o versionsada exige **Nombre de la fórmula**. El nombre viaja a la orden de trabajo y a la columna **PARÁMETROS** del informe, con respaldo de la descripción del análisis para versiones históricas. La migración `20261123011421_AgregarNombreFormulaVersion` quedó aplicada y el backfill de doce variantes fue verificado. Se corrigió el `500` de **Vista previa del formato**: el snapshot de `2026-00001` tenía acentos convertidos en caracteres de dibujo y QuestPDF rechazaba esos glifos; tras la corrección UTF-8 el endpoint autenticado devuelve `200` y el PDF de tres páginas conserva anexos al final, firma y sello una sola vez. Validación: 98 unitarias y 2 integraciones backend, 225 pruebas frontend, compilaciones y controles de seguridad correctos. [Evidencia](../evidencias/T-050/2026-11-23-nombres-formula-vista-previa.md). `PENDIENTE_DESPLIEGUE` por ausencia de VPS o staging autorizado; la aceptación visual del formato y la carga de los nueve informes y nueve archivos siguen a cargo del laboratorio.
+
 ## 2026-11-16 - T-050 - Tabla organoléptica y actualización directa
 
 El formato 4474 presenta `INFORME` y la tabla organoléptica centrados. Los siete parámetros proceden de la muestra registrada; la tabla permanece visible y usa `No consta` cuando un dato falta. El rótulo de condiciones ambientales se alinea a la izquierda. `Abrir PDF final` actualiza una sola vez los documentos anteriores y luego reutiliza la versión vigente; ya no existe un botón separado de actualización. [Implementación, pruebas y render](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).

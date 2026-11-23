@@ -474,6 +474,8 @@ public static class EndpointsOrdenesTrabajo
                 && x.Estado == EstadoFormula.Activa, ct);
         if (formula is null)
             return Results.Conflict(new { title = "La variante seleccionada ya no está activa para este análisis." });
+        if (!string.IsNullOrWhiteSpace(formula.Nombre))
+            detalle.CambiarDescripcion(formula.Nombre);
 
         try
         {

@@ -160,6 +160,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         modelBuilder.Entity<FormulaVersion>(e =>
         {
             e.ToTable("formula_version");
+            e.Property(x => x.Nombre).HasMaxLength(200);
             e.Property(x => x.Expresion).HasMaxLength(2000);
             e.Property(x => x.UnidadResultado).HasMaxLength(50);
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);

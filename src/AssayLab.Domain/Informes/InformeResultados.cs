@@ -122,6 +122,30 @@ public sealed class InformeResultados : Entidad
         Estado = EstadoInformeResultados.Anulado;
     }
 
+    /// <summary>
+    /// Devuelve un informe ya emitido al estado de revisión para completar datos o
+    /// anexos. La emisión anterior deja de ser válida: se descarta su documento final
+    /// y su código QR, de modo que el informe debe volver a emitirse.
+    /// </summary>
+    public void Reabrir()
+    {
+        if (Estado != EstadoInformeResultados.Emitido)
+            throw new InvalidOperationException("Solo un informe emitido puede reabrirse para corrección.");
+        Estado = EstadoInformeResultados.EnRevision;
+        DocumentoFinalId = null;
+        ClaveIdempotenciaEmision = null;
+        QrTokenHash = null;
+        EmitidoPorId = null;
+        EmitidoEn = null;
+        AutorizadoPorId = null;
+        AutorizadoEn = null;
+        FirmaUsuarioId = null;
+        SelloUsuarioId = null;
+        AnuladoPorId = null;
+        AnuladoEn = null;
+        MotivoAnulacion = null;
+    }
+
     private static void ValidarHash(string valor, string nombre)
     {
         if (valor.Length != 64 || valor.Any(c => !Uri.IsHexDigit(c)))

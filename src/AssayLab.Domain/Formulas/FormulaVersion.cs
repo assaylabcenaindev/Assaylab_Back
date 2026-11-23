@@ -48,7 +48,8 @@ public sealed class FormulaVersion : Entidad
         string unidadResultado,
         DateTime ahoraUtc,
         Guid? varianteId = null,
-        TipoVariableFormula tipoResultado = TipoVariableFormula.Decimal)
+        TipoVariableFormula tipoResultado = TipoVariableFormula.Decimal,
+        string? nombre = null)
     {
         if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
 
@@ -63,7 +64,8 @@ public sealed class FormulaVersion : Entidad
                 "Resultado obtenido",
                 unidadResultado,
                 tipoResultado)],
-            varianteId: varianteId)
+            varianteId: varianteId,
+            nombre: nombre)
         {
             Estado = EstadoFormula.Activa,
             VigenteDesde = ahoraUtc,
@@ -107,7 +109,8 @@ public sealed class FormulaVersion : Entidad
         IEnumerable<ConstanteFormulaEntrada>? constantes = null,
         IEnumerable<DependenciaFormulaEntrada>? dependencias = null,
         IEnumerable<CalculoDerivadoFormulaEntrada>? calculosDerivados = null,
-        Guid? varianteId = null)
+        Guid? varianteId = null,
+        string? nombre = null)
     {
         if (analisisId == Guid.Empty) throw new ArgumentException("El análisis es obligatorio.", nameof(analisisId));
         if (numeroVersion <= 0) throw new ArgumentOutOfRangeException(nameof(numeroVersion));
@@ -117,6 +120,7 @@ public sealed class FormulaVersion : Entidad
         AnalisisId = analisisId;
         VarianteId = varianteId is null || varianteId == Guid.Empty ? Id : varianteId.Value;
         NumeroVersion = numeroVersion;
+        Nombre = Limpiar(nombre, 200);
         Expresion = Requerido(expresion, nameof(expresion), 2000);
         UnidadResultado = Requerido(unidadResultado, nameof(unidadResultado), 50);
         EscalaResultado = escalaResultado;
@@ -188,6 +192,7 @@ public sealed class FormulaVersion : Entidad
     public Guid AnalisisId { get; private set; }
     public Guid VarianteId { get; private set; }
     public int NumeroVersion { get; private set; }
+    public string? Nombre { get; private set; }
     public string Expresion { get; private set; } = null!;
     public string UnidadResultado { get; private set; } = null!;
     public int EscalaResultado { get; private set; }
@@ -264,6 +269,14 @@ public sealed class FormulaVersion : Entidad
         if (string.IsNullOrWhiteSpace(valor)) throw new ArgumentException("El valor es obligatorio.", nombre);
         var limpio = valor.Trim();
         if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nombre);
+        return limpio;
+    }
+
+    private static string? Limpiar(string? valor, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        var limpio = valor.Trim();
+        if (limpio.Length > maximo) throw new ArgumentException($"El valor admite hasta {maximo} caracteres.", nameof(valor));
         return limpio;
     }
 

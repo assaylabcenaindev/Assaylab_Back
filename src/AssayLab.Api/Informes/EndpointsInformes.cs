@@ -42,6 +42,10 @@ public static class EndpointsInformes
             .WithName("ReemitirInformeResultadosConFormatoVigente")
             .Produces<InformeRespuesta>();
         grupo.MapPost("/{informeId:guid}/anular", Anular).RequireAuthorization("INFORME_AUTORIZAR");
+        grupo.MapPost("/{informeId:guid}/reabrir", Reabrir)
+            .RequireAuthorization("INFORME_AUTORIZAR")
+            .WithName("ReabrirInformeResultados")
+            .Produces<InformeRespuesta>();
         grupo.MapGet("/{informeId:guid}/documento", Descargar).RequireAuthorization("INFORME_REVISAR");
 
         var firmas = app.MapGroup("/api/v1/firmas").WithTags("Firmas").RequireAuthorization("INFORME_FIRMAR");
@@ -97,7 +101,21 @@ public static class EndpointsInformes
         var patronCorreo = $"%{correo?.Trim()}%";
         var generados = ordenes.Where(x => x.Informe != null &&
                 (x.Informe.Estado == EstadoInformeResultados.Emitido || x.Informe.Estado == EstadoInformeResultados.Anulado)
-                && EF.Functions.ILike(x.NumeroOrden, patronCodigo) && EF.Functions.ILike(x.Email, patronCorreo))
+                && EF.Functions.ILike(x.Email, patronCorreo))
+            .AsEnumerable()
+            .Where(x =>
+            {
+                if (string.IsNullOrWhiteSpace(codigo)) return true;
+                var numero = x.NumeroOrden;
+                try
+                {
+                    using var snapshot = JsonDocument.Parse(x.Informe!.DatosSnapshotJson);
+                    if (snapshot.RootElement.TryGetProperty("numeroInforme", out var numeroElemento))
+                        numero = numeroElemento.GetString() ?? numero;
+                }
+                catch (JsonException) { }
+                return numero.Contains(codigo.Trim(), StringComparison.OrdinalIgnoreCase);
+            })
             .Select(x => new
             {
                 x.Id,
@@ -111,10 +129,12 @@ public static class EndpointsInformes
                           && EF.Functions.ILike(informe.NumeroOriginal, patronCodigo)
                           && EF.Functions.ILike(cliente.Email ?? "", patronCorreo)
                       select new { informe.Id, Fecha = (DateOnly?)informe.FechaEmisionOriginal, Historico = true };
-        var consulta = generados.Concat(archivo);
-        var total = await consulta.CountAsync(ct);
-        var claves = await consulta.OrderByDescending(x => x.Fecha ?? DateOnly.MinValue)
-            .ThenBy(x => x.Historico).ThenBy(x => x.Id).Skip((pagina - 1) * 20).Take(20).ToArrayAsync(ct);
+        var generadosArray = generados.ToArray();
+        var archivoArray = await archivo.ToArrayAsync(ct);
+        var consulta = generadosArray.Concat(archivoArray);
+        var total = consulta.Count();
+        var claves = consulta.OrderByDescending(x => x.Fecha ?? DateOnly.MinValue)
+            .ThenBy(x => x.Historico).ThenBy(x => x.Id).Skip((pagina - 1) * 20).Take(20).ToArray();
         var bandeja = (await ConsultarBandeja(db, claves.Where(x => !x.Historico).Select(x => x.Id).ToArray(), ct))
             .ToDictionary(x => x.OrdenTrabajoId);
         var idsHistoricos = claves.Where(x => x.Historico).Select(x => x.Id).ToArray();
@@ -174,6 +194,22 @@ public static class EndpointsInformes
             var observacionCliente = observaciones.FirstOrDefault(x => x.InformeId == informe?.Id
                 && x.Motivo?.StartsWith(ServicioInformesResultados.PrefijoObservacionCliente, StringComparison.Ordinal) == true);
             var estado = informe?.Estado.ToString();
+            var numeroVisible = orden.NumeroOrden;
+            if (informe is not null)
+            {
+                try
+                {
+                    using var snapshot = JsonDocument.Parse(informe.DatosSnapshotJson);
+                    var codigoSnapshot = snapshot.RootElement.TryGetProperty("numeroInforme", out var numeroElemento)
+                        ? numeroElemento.GetString()
+                        : null;
+                    if (!string.IsNullOrWhiteSpace(codigoSnapshot)) numeroVisible = codigoSnapshot.Trim();
+                }
+                catch (JsonException)
+                {
+                    // Conserva el número de la orden si un snapshot antiguo no es JSON válido.
+                }
+            }
             if (informe?.Estado == EstadoInformeResultados.CorreccionSolicitada)
             {
                 estado = ServicioInformesResultados.VolvioDeAnalisis(orden.EstadoOrden, orden.EnviadaAInformeEn, revision?.CreadoEn)
@@ -183,7 +219,7 @@ public static class EndpointsInformes
             return new InformeBandejaRespuesta(
                 orden.Id,
                 informe?.Id,
-                orden.NumeroOrden,
+                numeroVisible,
                 orden.ClienteNombre,
                 orden.ClienteEmail,
                 orden.EnviadaAInformeEn,
@@ -453,6 +489,30 @@ public static class EndpointsInformes
         catch (InvalidOperationException ex) { return Conflicto(ex); }
     }
 
+    private static async Task<IResult> Reabrir(
+        Guid informeId,
+        ReabrirInformeRequest? request,
+        ClaimsPrincipal principal,
+        ServicioInformesResultados servicio,
+        IAuditoria auditoria,
+        AssayLabDbContext db,
+        CancellationToken ct)
+    {
+        if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        try
+        {
+            var informe = await servicio.ReabrirAsync(informeId, request?.Motivo, usuarioId, ct);
+            auditoria.Registrar(new EventoAuditoriaNegocio(
+                "InformeResultados", informeId.ToString(), "INFORME_REABIERTO_PARA_CORRECCION", "OK"));
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(Respuesta(informe, null));
+        }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (ArgumentException ex) { return EntradaInvalida("motivo", ex.Message); }
+        catch (InvalidOperationException ex) { return Conflicto(ex); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
+    }
+
     private static async Task<IResult> Descargar(
         Guid informeId,
         ServicioInformesResultados servicio,
@@ -641,6 +701,7 @@ public sealed record SolicitarCorreccionInformeRequest(string Motivo);
 public sealed record AutorizarInformeRequest(Guid? FirmaId, Guid? SelloId);
 public sealed record EmitirInformeFinalRequest(bool? ConFirmaYSello);
 public sealed record AnularInformeRequest(string Motivo);
+public sealed record ReabrirInformeRequest(string? Motivo);
 public sealed record FirmaUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
 public sealed record SelloUsuarioRespuesta(Guid Id, string NombreArchivo, string TipoContenido, string Sha256, DateTime CreadaEn);
 public sealed record InformeRespuesta(

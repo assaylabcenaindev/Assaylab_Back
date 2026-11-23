@@ -1524,6 +1524,33 @@
       "ultima_actividad_utc": "2026-09-29T17:02:24Z",
       "cerrada_utc": "2026-09-29T17:02:24Z",
       "nota": "Revision de ARQUITECTURA aprobada sobre checkout limpio de 541961f; reserva liberada para que EQUIPO-02 ejecute la validacion pendiente."
+    },
+    {
+      "tarea": "T-000, T-033, T-050",
+      "jira": "GS-39, GS-40, GS-41, GS-64",
+      "estado": "COMPLETADA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261123-nombre-formula-vista-previa",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Rotular Nombre en catalogo y formulas, propagar el nombre de la formula a orden de trabajo e informe y corregir la vista previa final del formato 4474",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "MIGRACIONES",
+        "CONTRATO:formulas",
+        "CONTRATO:informes",
+        "PLANTILLAS"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-11-23T04:10:00Z",
+      "ultima_actividad_utc": "2026-11-23T04:20:00Z",
+      "nota": "Migracion aplicada y backfill de doce variantes verificado. El 500 de la vista previa se corrigio al normalizar UTF-8 el snapshot 2026-00001; endpoint autenticado 200 y PDF de tres paginas con doce parametros, anexo final y firma unica. Build backend sin advertencias, 98 unitarias y 2 integraciones de PDF; build frontend, 225 pruebas, seguridad y auditoria correctos. Publicacion en developer; PENDIENTE_DESPLIEGUE por ausencia de destino autorizado.",
+      "cerrada_utc": "2026-11-23T04:20:00Z"
     }
   ]
 }

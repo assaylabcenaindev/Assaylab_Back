@@ -1,6 +1,6 @@
 param(
     [string]$Manifest = 'output/private-informes/manifest.json',
-    [string]$ApiBase = 'http://127.0.0.1:5087',
+    [string]$ApiBase = 'http://127.0.0.1:5587',
     [string]$CorreoAdmin,
     [ValidateRange(1, 3)][int]$MaxIntentosLogin = 3,
     [bool]$ReconstruirProcesos = $true

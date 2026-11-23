@@ -1075,6 +1075,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("expresion");
 
+                    b.Property<string>("Nombre")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
                     b.Property<int>("NumeroVersion")
                         .HasColumnType("integer")
                         .HasColumnName("numero_version");

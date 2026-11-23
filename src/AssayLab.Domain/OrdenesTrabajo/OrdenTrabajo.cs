@@ -206,9 +206,18 @@ public sealed class OrdenTrabajoAnalisis : Entidad
     public OrdenTrabajo OrdenTrabajo { get; private set; } = null!;
     public ResultadoAnalisis Resultado { get; private set; } = null!;
 
-    public bool Tomar(Guid usuarioId, DateTime ahoraUtc)
+    public bool CambiarDescripcion(string? descripcion)
     {
-        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
+        if (string.IsNullOrWhiteSpace(descripcion)) return false;
+        var limpia = descripcion.Trim();
+        if (limpia.Length > 250) limpia = limpia[..250];
+        if (string.Equals(DescripcionAnalisis, limpia, StringComparison.Ordinal)) return false;
+        DescripcionAnalisis = limpia;
+        return true;
+    }
+
+    public bool Tomar(Guid usuarioId, DateTime ahoraUtc)
+    {        if (usuarioId == Guid.Empty) throw new ArgumentException("El analista es obligatorio.", nameof(usuarioId));
         if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.", nameof(ahoraUtc));
         if (Estado == EstadoOrdenTrabajoAnalisis.Completado)
             throw new InvalidOperationException("El análisis ya está completado y no se puede tomar.");

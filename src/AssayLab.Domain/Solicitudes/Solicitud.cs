@@ -309,6 +309,18 @@ public sealed class Solicitud : Entidad
         Estado = EstadoSolicitud.Finalizada;
     }
 
+    /// <summary>
+    /// Devuelve un proceso finalizado al estado de informe cuando el informe
+    /// emitido se reabre para corregir datos o anexos.
+    /// </summary>
+    public void ReabrirParaInforme()
+    {
+        if (Estado == EstadoSolicitud.EnInforme) return;
+        if (Estado != EstadoSolicitud.Finalizada)
+            throw new InvalidOperationException("Solo un proceso finalizado puede volver a informe.");
+        Estado = EstadoSolicitud.EnInforme;
+    }
+
     private void AplicarFacturacion(DatosFacturacionEntrada datos)
     {
         FacturacionRazonSocial = Limpiar(datos.RazonSocial);

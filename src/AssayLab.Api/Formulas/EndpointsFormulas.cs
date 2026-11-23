@@ -148,6 +148,7 @@ public static class EndpointsFormulas
                 {
                     x.Id,
                     x.NumeroVersion,
+                    x.Nombre,
                     x.Estado,
                     x.Expresion,
                     x.UnidadResultado,
@@ -173,6 +174,7 @@ public static class EndpointsFormulas
                 x.AnalisisId,
                 x.VarianteId,
                 x.NumeroVersion,
+                x.Nombre,
                 x.Expresion,
                 x.UnidadResultado,
                 x.Estado,
@@ -187,6 +189,7 @@ public static class EndpointsFormulas
             x.AnalisisId,
             x.VarianteId,
             x.NumeroVersion,
+            x.Nombre,
             x.Expresion,
             x.UnidadResultado,
             x.Estado,
@@ -217,6 +220,10 @@ public static class EndpointsFormulas
             return Invalida("formula", "La definición de la fórmula es obligatoria.");
         if (solicitud.AnalisisId == Guid.Empty)
             return Invalida("analisisId", "El análisis es obligatorio.");
+        if (string.IsNullOrWhiteSpace(solicitud.Nombre))
+            return Invalida("nombre", "El nombre de la fórmula es obligatorio.");
+        if (solicitud.Nombre.Trim().Length > 200)
+            return Invalida("nombre", "El nombre de la fórmula admite hasta 200 caracteres.");
 
         var analisis = await db.Analisis.SingleOrDefaultAsync(x => x.Id == solicitud.AnalisisId, ct);
         if (analisis is null) return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_INEXISTENTE", "El análisis indicado no existe."));
@@ -286,7 +293,8 @@ public static class EndpointsFormulas
                     x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)),
                 calculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)),
-                solicitud.VarianteId);
+                solicitud.VarianteId,
+                solicitud.Nombre);
             foreach (var caso in casosPrueba)
             {
                 _ = ParsearValoresPrueba(caso.Valores, formula, incluirConstantes: false);
@@ -350,7 +358,8 @@ public static class EndpointsFormulas
                 numeroVersion,
                 solicitud.UnidadResultado,
                 reloj.GetUtcNow().UtcDateTime,
-                solicitud.VarianteId);
+                solicitud.VarianteId,
+                nombre: solicitud.Nombre);
         }
         catch (ArgumentException ex)
         {
@@ -467,7 +476,8 @@ public static class EndpointsFormulas
                 constantes.Select(x => new ConstanteFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Valor)),
                 dependencias.Select(x => new DependenciaFormulaEntrada(x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad)),
                 calculosDerivados.Select(x => new CalculoDerivadoFormulaEntrada(
-                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)));
+                    x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)),
+                nombre: definicion.Nombre);
             ValidarDefinicion(evaluador, formula.Expresion, NombresEntradaFormula(formula),
                 formula.CalculosDerivados.OrderBy(x => x.Orden)
                     .Select(x => new CalculoDerivadoFormulaRequest(x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
@@ -969,8 +979,8 @@ public static class EndpointsFormulas
     }
 
     private static FormulaRespuesta Mapear(FormulaVersion formula) => new(
-        formula.Id, formula.AnalisisId, formula.VarianteId, formula.NumeroVersion, formula.Expresion,
-        formula.UnidadResultado, formula.EscalaResultado, formula.Estado,
+        formula.Id, formula.AnalisisId, formula.VarianteId, formula.NumeroVersion, formula.Nombre,
+        formula.Expresion, formula.UnidadResultado, formula.EscalaResultado, formula.Estado,
         formula.Estado == EstadoFormula.Activa, formula.VigenteDesde, formula.VigenteHasta,
         formula.ValidadaEn, formula.AprobadaEn, formula.AprobadaPorId,
         formula.EsResultadoDirecto()
@@ -1103,7 +1113,8 @@ public static class EndpointsFormulas
         IReadOnlyList<CalculoDerivadoFormulaRequest>? CalculosDerivados = null,
         TipoConfiguracionFormula TipoConfiguracion = TipoConfiguracionFormula.Formula,
         decimal? ValorConstante = null,
-        Guid? VarianteId = null);
+        Guid? VarianteId = null,
+        string? Nombre = null);
     public sealed record VariableFormulaRequest(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRequest(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRequest(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
@@ -1137,7 +1148,8 @@ public static class EndpointsFormulas
         TipoOrigenResultado? TipoResultado = null,
         DependenciaPlantilla[]? Dependencias = null);
     public sealed record FormulaRespuesta(
-        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string Expresion, string UnidadResultado,
+        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string? Nombre, string Expresion,
+        string UnidadResultado,
         int EscalaResultado, EstadoFormula Estado, bool Activa, DateTime? VigenteDesde,
         DateTime? VigenteHasta, DateTime? ValidadaEn, DateTime? AprobadaEn, Guid? AprobadaPorId,
         TipoConfiguracionFormula TipoConfiguracion, string? ValorConstante,

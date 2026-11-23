@@ -87,6 +87,36 @@ public sealed class InformeResultadosTests
     }
 
     [Fact]
+    public void ReabrirDevuelveElInformeARevisionYLimpiaLaEmision()
+    {
+        var usuario = Guid.CreateVersion7();
+        var informe = new InformeResultados(Guid.CreateVersion7(), Guid.CreateVersion7(), 1,
+            "{\"notas\":null}", usuario);
+        var ahora = DateTime.SpecifyKind(new DateTime(2026, 11, 20, 1, 0, 0), DateTimeKind.Utc);
+        informe.Autorizar(null, null, usuario, ahora);
+        informe.Emitir(Guid.CreateVersion7(), new string('d', 64), "emision-reabrir", usuario, ahora.AddMinutes(1));
+
+        informe.Reabrir();
+
+        Assert.Equal(EstadoInformeResultados.EnRevision, informe.Estado);
+        Assert.Null(informe.DocumentoFinalId);
+        Assert.Null(informe.QrTokenHash);
+        Assert.Null(informe.ClaveIdempotenciaEmision);
+        Assert.Null(informe.EmitidoEn);
+        Assert.Null(informe.AutorizadoEn);
+        Assert.Null(informe.FirmaUsuarioId);
+        Assert.InRange(informe.DatosSnapshotJson.Length, 1, 100_000);
+    }
+
+    [Fact]
+    public void ReabrirSoloAplicaAUnInformeEmitido()
+    {
+        var informe = new InformeResultados(Guid.CreateVersion7(), Guid.CreateVersion7(), 1, "{}", Guid.CreateVersion7());
+
+        Assert.Throws<InvalidOperationException>(() => informe.Reabrir());
+    }
+
+    [Fact]
     public void FirmaSoloPermiteDesactivacionSinPerderMetadatos()
     {
         var firma = new FirmaUsuario(

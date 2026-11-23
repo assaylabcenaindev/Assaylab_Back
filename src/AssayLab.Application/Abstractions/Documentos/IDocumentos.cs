@@ -31,11 +31,30 @@ public sealed record InformeDatoOrganoleptico(string Parametro, string Resultado
 
 public sealed record InformeAnexoDato(string Etiqueta, string Valor, string? Unidad = null);
 
+public sealed record InformeAnexoNutricionalFila(
+    string Etiqueta,
+    string Valor,
+    string? Unidad = null,
+    string? Porcentaje = null);
+
+public sealed record InformeAnexoNutricional(
+    string TamanioPorcion,
+    string PorcionesPorEnvase,
+    string EnergiaUnidad,
+    string EnergiaKj,
+    string EnergiaValor,
+    string EnergiaGrasaUnidad,
+    string EnergiaGrasaKj,
+    string EnergiaGrasaValor,
+    IReadOnlyList<InformeAnexoNutricionalFila> Filas,
+    string? Comentarios = null);
+
 public sealed record InformeAnexo(
     string Titulo,
     string? Subtitulo,
     IReadOnlyList<InformeAnexoDato> Datos,
-    string? Notas = null);
+    string? Notas = null,
+    InformeAnexoNutricional? Nutricional = null);
 
 public sealed record InformeResultadosDatos(
     string NumeroInforme,

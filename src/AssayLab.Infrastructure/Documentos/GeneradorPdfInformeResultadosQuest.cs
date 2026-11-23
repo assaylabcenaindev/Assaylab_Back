@@ -99,15 +99,18 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
                 pagina.Content().PaddingTop(12).Element(x => Cierre(x, datos, opciones));
                 pagina.Footer().Element(x => Pie(x, config, opciones));
             });
-            foreach (var anexo in datos.Anexos ?? [])
+            var anexos = datos.Anexos ?? [];
+            for (var indiceAnexo = 0; indiceAnexo < anexos.Count; indiceAnexo++)
             {
+                var anexo = anexos[indiceAnexo];
+                var numeroAnexo = indiceAnexo + 1;
                 paginas = paginas.Page(pagina =>
                 {
                     pagina.Size(PageSizes.A4);
                     pagina.MarginHorizontal(31);
                     pagina.MarginVertical(24);
                     pagina.DefaultTextStyle(x => x.FontFamily("Noto Serif").FontSize(8).FontColor(Colors.Black));
-                    pagina.Content().Element(x => Anexo(x, anexo, datos, config, opciones));
+                    pagina.Content().Element(x => Anexo(x, anexo, numeroAnexo, datos, config, opciones));
                     pagina.Footer().Element(x => Pie(x, config, opciones));
                 });
             }
@@ -181,7 +184,7 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
             Dato(tabla, "MUESTRA TOMADA POR:", datos.MuestraTomadaPor);
             Dato(tabla, "FECHA DE RECEPCIÓN:", datos.FechaRecepcion);
             Dato(tabla, "PERIODO DE REALIZACIÓN DE ENSAYO:", datos.PeriodoEnsayo);
-            DatoSeccion(tabla, "CONDICIONES AMBIENTALES DE RECEPCIÓN EN EL LABORATORIO", datos.CondicionRecepcion);
+            Titulo(tabla, "CONDICIONES AMBIENTALES DE RECEPCIÓN EN EL LABORATORIO");
             Dato(tabla, "TEMPERATURA:", datos.TemperaturaRecepcion);
             Dato(tabla, "CONTENIDO DECLARADO:", datos.ContenidoDeclarado);
             Dato(tabla, "CONTENIDO ENCONTRADO:", datos.ContenidoEncontrado);
@@ -277,6 +280,7 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
     private static void Anexo(
         IContainer contenedor,
         InformeAnexo anexo,
+        int numero,
         InformeResultadosDatos datos,
         ConfiguracionPlantillaInformeResultados config,
         OpcionesPdfInformeResultados opciones)
@@ -285,34 +289,89 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         {
             columna.Spacing(7);
             columna.Item().Element(x => Cabecera(x, datos, config, opciones));
+            columna.Item().PaddingTop(8).AlignCenter().Text($"ANEXO {numero}").Bold().FontSize(12);
             columna.Item().AlignCenter().Text(anexo.Titulo.ToUpperInvariant()).Bold().FontSize(11)
-                .FontColor(config.ColorPrimario);
+                .FontColor(Colors.Black);
             if (!string.IsNullOrWhiteSpace(anexo.Subtitulo))
-                columna.Item().AlignCenter().Text(anexo.Subtitulo).FontSize(8);
-            columna.Item().Table(tabla =>
-            {
-                tabla.ColumnsDefinition(columnas =>
-                {
-                    columnas.RelativeColumn(2.4f);
-                    columnas.RelativeColumn(1.2f);
-                    columnas.RelativeColumn(0.7f);
-                });
-                tabla.Header(encabezado =>
-                {
-                    foreach (var texto in new[] { "PARÁMETRO", "VALOR", "UNIDAD" })
-                        encabezado.Cell().Element(CeldaEncabezado).Text(texto).Bold().FontSize(7);
-                });
-                foreach (var dato in anexo.Datos)
-                {
-                    tabla.Cell().Element(Celda).Text(dato.Etiqueta);
-                    tabla.Cell().Element(CeldaCentrada).Text(dato.Valor).Bold();
-                    tabla.Cell().Element(CeldaCentrada).Text(dato.Unidad ?? string.Empty);
-                }
-            });
+                columna.Item().AlignCenter().Text(anexo.Subtitulo.ToUpperInvariant()).Bold().FontSize(9);
+            if (anexo.Nutricional is { } nutricional)
+                CuadroNutricional(columna, nutricional);
+            else
+                TablaAnexo(columna, anexo);
             TextoAdicional(columna, "NOTAS", anexo.Notas);
-            if (!opciones.VistaPrevia || opciones.PrevisualizacionFinal)
-                columna.Item().PaddingTop(12).Element(x => Firmas(x, opciones));
         });
+    }
+
+    private static void TablaAnexo(ColumnDescriptor columna, InformeAnexo anexo)
+    {
+        columna.Item().Table(tabla =>
+        {
+            tabla.ColumnsDefinition(columnas =>
+            {
+                columnas.RelativeColumn(2.4f);
+                columnas.RelativeColumn(1.2f);
+                columnas.RelativeColumn(0.7f);
+            });
+            tabla.Header(encabezado =>
+            {
+                foreach (var texto in new[] { "PARÁMETRO", "VALOR", "UNIDAD" })
+                    encabezado.Cell().Element(CeldaEncabezado).Text(texto).Bold().FontSize(7);
+            });
+            foreach (var dato in anexo.Datos)
+            {
+                tabla.Cell().Element(Celda).Text(dato.Etiqueta);
+                tabla.Cell().Element(CeldaCentrada).Text(dato.Valor).Bold();
+                tabla.Cell().Element(CeldaCentrada).Text(dato.Unidad ?? string.Empty);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Reproduce el cuadro de información nutricional del formato físico: encabezado,
+    /// tamaño y porciones, energía, % de valor diario, nutrientes y comentarios.
+    /// </summary>
+    private static void CuadroNutricional(ColumnDescriptor columna, InformeAnexoNutricional nutricional)
+    {
+        columna.Item().PaddingTop(10).AlignCenter().Width(270)
+            .Border(0.7f).BorderColor(Colors.Black).Padding(4)
+            .Column(caja =>
+            {
+                caja.Item().Text("Información Nutricional").Bold().FontSize(9);
+                caja.Item().Text($"Tamaño por porción: {nutricional.TamanioPorcion}").FontSize(6.4f);
+                caja.Item().PaddingVertical(1.6f).LineHorizontal(1.2f).LineColor(Colors.Black);
+                caja.Item().Text($"Porciones por envase: {nutricional.PorcionesPorEnvase}").FontSize(6.4f);
+                caja.Item().PaddingVertical(1.6f).LineHorizontal(1.2f).LineColor(Colors.Black);
+                caja.Item().Text("Cantidad por porción").FontSize(6.4f);
+                caja.Item().LineHorizontal(0.45f).LineColor(Colors.Grey.Darken2);
+                caja.Item().Text(Energia(nutricional.EnergiaUnidad, nutricional.EnergiaKj,
+                    nutricional.EnergiaValor, "Energía")).FontSize(6.4f);
+                caja.Item().LineHorizontal(0.45f).LineColor(Colors.Grey.Darken2);
+                caja.Item().Text(Energia(nutricional.EnergiaGrasaUnidad, nutricional.EnergiaGrasaKj,
+                    nutricional.EnergiaGrasaValor, "Energía de la grasa")).FontSize(6.4f);
+                caja.Item().PaddingVertical(1.6f).LineHorizontal(1.2f).LineColor(Colors.Black);
+                caja.Item().AlignRight().Text("% Valor Diario").FontSize(6.2f);
+                caja.Item().LineHorizontal(0.45f).LineColor(Colors.Grey.Darken2);
+                foreach (var fila in nutricional.Filas)
+                {
+                    caja.Item().Row(renglon =>
+                    {
+                        var unidad = string.IsNullOrWhiteSpace(fila.Unidad) ? string.Empty : $" {fila.Unidad.Trim()}";
+                        renglon.RelativeItem().Text($"{fila.Etiqueta}  {fila.Valor}{unidad}").FontSize(6.4f);
+                        renglon.ConstantItem(46).AlignRight()
+                            .Text(string.IsNullOrWhiteSpace(fila.Porcentaje) ? string.Empty : $"{fila.Porcentaje.Trim()} %")
+                            .FontSize(6.4f);
+                    });
+                    caja.Item().LineHorizontal(0.45f).LineColor(Colors.Grey.Darken2);
+                }
+                if (!string.IsNullOrWhiteSpace(nutricional.Comentarios))
+                    caja.Item().PaddingTop(2).Text(nutricional.Comentarios.Trim()).FontSize(6.1f);
+            });
+    }
+
+    private static string Energia(string unidad, string kj, string valor, string etiqueta)
+    {
+        var sufijo = unidad.Contains("kilo", StringComparison.OrdinalIgnoreCase) ? "kcal" : "Cal";
+        return $"{etiqueta} ({unidad}): {kj} kJ ({valor} {sufijo})";
     }
 
     private static void Firmas(IContainer contenedor, OpcionesPdfInformeResultados opciones)
@@ -365,13 +424,14 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
         tabla.Cell().PaddingVertical(0.45f).Text(ValorInforme(valor)).FontSize(7.2f);
     }
 
-    private static void DatoSeccion(TableDescriptor tabla, string etiqueta, string? valor)
+    /// <summary>
+    /// Encabezado de sección sin valor: "CONDICIONES AMBIENTALES DE RECEPCIÓN EN EL
+    /// LABORATORIO" es un título fijo del formato, no un dato con contenido propio.
+    /// </summary>
+    private static void Titulo(TableDescriptor tabla, string etiqueta)
     {
-        tabla.Cell().ColumnSpan(2).PaddingVertical(0.45f).AlignLeft().Text(texto =>
-        {
-            texto.Span($"{etiqueta}: ").Bold().FontSize(7.2f);
-            texto.Span(ValorInforme(valor)).FontSize(7.2f);
-        });
+        tabla.Cell().ColumnSpan(2).PaddingVertical(0.45f).AlignLeft()
+            .Text(etiqueta).Bold().FontSize(7.2f);
     }
 
     private static IReadOnlyList<InformeDatoOrganoleptico> FilasOrganolepticas(
@@ -410,7 +470,8 @@ public sealed class GeneradorPdfInformeResultadosQuest : IGeneradorPdfInformeRes
     private static bool ContieneAvisoMuestra(InformeResultadosDatos datos) =>
         new[] { datos.Equivalencias, datos.Notas, datos.NotaDescargo, datos.Comentarios }
             .Any(texto => !string.IsNullOrWhiteSpace(texto)
-                && texto.Contains(AvisoMuestraAnalizada, StringComparison.OrdinalIgnoreCase));
+                && (texto.Contains(AvisoMuestraAnalizada, StringComparison.OrdinalIgnoreCase)
+                    || texto.Contains("Los resultados se refieren", StringComparison.OrdinalIgnoreCase)));
 
     private static IContainer Celda(IContainer contenedor) =>
         contenedor.Border(0.45f).BorderColor(Colors.Grey.Darken3).Padding(3);

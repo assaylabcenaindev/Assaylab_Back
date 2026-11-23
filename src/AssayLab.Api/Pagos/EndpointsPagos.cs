@@ -5,6 +5,7 @@ using AssayLab.Api.Notificaciones;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Domain.Cotizaciones;
 using AssayLab.Domain.Documentos;
+using AssayLab.Domain.Formulas;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Domain.Pagos;
 using AssayLab.Domain.Solicitudes;
@@ -86,6 +87,19 @@ public static class EndpointsPagos
                 if (cotizacion is null || cotizacion.Lineas.Count == 0 || muestras.Count == 0)
                     return Results.Conflict(new { title = "No existe una cotización aprobada con muestras y análisis para crear la orden de trabajo." });
 
+                var idsAnalisis = cotizacion.Lineas.Select(x => x.AnalisisId).Distinct().ToArray();
+                var nombresFormula = await db.FormulasVersion.AsNoTracking()
+                    .Where(x => idsAnalisis.Contains(x.AnalisisId)
+                        && x.Estado == EstadoFormula.Activa
+                        && x.Nombre != null)
+                    .OrderByDescending(x => x.VigenteDesde)
+                    .ThenByDescending(x => x.NumeroVersion)
+                    .Select(x => new { x.AnalisisId, x.Nombre })
+                    .ToListAsync(ct);
+                var descripcionesFormula = nombresFormula
+                    .GroupBy(x => x.AnalisisId)
+                    .ToDictionary(g => g.Key, g => g.First().Nombre!);
+
                 ordenTrabajo = new OrdenTrabajo(
                     solicitud.Id,
                     cotizacion.Id,
@@ -95,7 +109,8 @@ public static class EndpointsPagos
                     where solicitud.AnalisisSolicitados.Any(x => x.AnalisisId == linea.AnalisisId
                         && (x.MuestraId == null || x.MuestraId == muestra.Id))
                     select new AnalisisOrdenTrabajoEntrada(
-                        muestra.Id, muestra.Nombre, linea.AnalisisId, linea.Codigo, linea.Descripcion,
+                        muestra.Id, muestra.Nombre, linea.AnalisisId, linea.Codigo,
+                        descripcionesFormula.GetValueOrDefault(linea.AnalisisId, linea.Descripcion),
                         linea.MetodoNorma, linea.Unidad));
                 db.OrdenesTrabajo.Add(ordenTrabajo);
                 ordenCreada = true;

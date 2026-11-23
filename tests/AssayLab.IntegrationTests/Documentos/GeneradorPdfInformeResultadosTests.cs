@@ -94,7 +94,25 @@ public sealed class GeneradorPdfInformeResultadosTests
                     new InformeAnexoDato("Carbohidratos totales", "96.28", "g/100 g"),
                     new InformeAnexoDato("Sodio", "< 20", "mg/100 g"),
                 ],
-                "Los valores corresponden a la muestra analizada.")],
+                "Los valores corresponden a la muestra analizada."),
+                new InformeAnexo(
+                    "Información nutricional",
+                    "Panela molida CANAPÉ\nPresentación 450 g",
+                    [],
+                    null,
+                    new InformeAnexoNutricional(
+                        "5 g", "90", "Calorías", "84", "20", "Calorías", "0", "0",
+                        [
+                            new InformeAnexoNutricionalFila("Grasa Total", "0", "g", "0"),
+                            new InformeAnexoNutricionalFila("Ácidos Grasos Saturados", "0", "g", "0"),
+                            new InformeAnexoNutricionalFila("Colesterol", "0", "mg", "0"),
+                            new InformeAnexoNutricionalFila("Sodio", "0", "mg", "0"),
+                            new InformeAnexoNutricionalFila("Carbohidratos Totales", "5", "g", "2"),
+                            new InformeAnexoNutricionalFila("Fibra", "0", "g", "0"),
+                            new InformeAnexoNutricionalFila("Azucares", "5", "g", "0"),
+                            new InformeAnexoNutricionalFila("Proteina", "0", "g", "0"),
+                        ],
+                        "Los porcentajes de los valores diarios están basados en una dieta de 8380kJ (2.000 calorías). Sus valores diarios pueden ser más altos o más bajos dependiendo de sus necesidades calóricas."))],
             TituloComplementario: "Certificado de control de calidad");
         var generador = new GeneradorPdfInformeResultadosQuest();
 

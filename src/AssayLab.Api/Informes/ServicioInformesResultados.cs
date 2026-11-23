@@ -431,7 +431,7 @@ public sealed class ServicioInformesResultados(
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
         var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
             ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
-        datos = datos with { FechaEmision = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime) };
+        datos = datos with { FechaEmision = FechaEmisionDelInforme(datos.FechaEmision) };
         byte[]? firmaBytes = null;
         byte[]? selloBytes = null;
         if (informe.FirmaUsuarioId is Guid firmaId && informe.SelloUsuarioId is Guid selloId)
@@ -547,7 +547,7 @@ public sealed class ServicioInformesResultados(
         var ahora = reloj.GetUtcNow().UtcDateTime;
         datos = datos with
         {
-            FechaEmision = DateOnly.FromDateTime(ahora),
+            FechaEmision = FechaEmisionDelInforme(datos.FechaEmision),
             Organolepticos = organolepticosSolicitud.Count > 0
                 ? organolepticosSolicitud
                 : datos.Organolepticos,
@@ -672,6 +672,62 @@ public sealed class ServicioInformesResultados(
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Reabre un informe emitido para completar datos o anexos. El PDF final y su
+    /// código de verificación se descartan porque dejan de representar la versión
+    /// vigente; el informe debe emitirse de nuevo.
+    /// </summary>
+    public async Task<InformeResultados> ReabrirAsync(
+        Guid informeId, string? motivo, Guid usuarioId, CancellationToken ct)
+    {
+        if (usuarioId == Guid.Empty) throw new ArgumentException("El usuario es obligatorio.", nameof(usuarioId));
+        var razon = string.IsNullOrWhiteSpace(motivo)
+            ? "Informe reabierto para completar datos y anexos."
+            : $"Informe reabierto para corrección: {motivo.Trim()}";
+        if (razon.Length > 1000) throw new ArgumentException("El motivo admite hasta 1000 caracteres.", nameof(motivo));
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var informe = await db.InformesResultados.SingleOrDefaultAsync(x => x.Id == informeId, ct)
+            ?? throw new KeyNotFoundException("El informe no existe.");
+        var vigenteId = await db.InformesResultados
+            .Where(x => x.OrdenTrabajoId == informe.OrdenTrabajoId)
+            .OrderByDescending(x => x.NumeroVersion)
+            .Select(x => x.Id)
+            .FirstAsync(ct);
+        if (vigenteId != informe.Id)
+            throw new InvalidOperationException("Solo la versión vigente puede reabrirse.");
+        if (informe.Estado != EstadoInformeResultados.Emitido)
+            throw new InvalidOperationException("Solo un informe emitido puede reabrirse para corrección.");
+
+        var documentoFinalId = informe.DocumentoFinalId;
+        var archivo = documentoFinalId is null ? null
+            : await db.ArchivosDocumento.SingleOrDefaultAsync(x => x.Id == documentoFinalId.Value, ct);
+
+        var anterior = informe.Estado;
+        informe.Reabrir();
+        db.RevisionesInforme.Add(new RevisionInforme(
+            informe.Id, anterior, informe.Estado, informe.DatosSnapshotJson, usuarioId, razon));
+
+        var solicitud = await (from solicitudDb in db.Solicitudes
+                               join orden in db.OrdenesTrabajo on solicitudDb.Id equals orden.SolicitudId
+                               where orden.Id == informe.OrdenTrabajoId
+                               select solicitudDb).SingleAsync(ct);
+        solicitud.ReabrirParaInforme();
+
+        // Se persiste la liberación del documento final. El registro de archivo se
+        // conserva (no se elimina) porque los documentos emitidos son inmutables;
+        // solo se borra el archivo físico del disco.
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+
+        if (archivo is not null)
+        {
+            try { await almacenamiento.EliminarSiExisteAsync(archivo.RutaRelativa, ct); }
+            catch { /* El archivo físico ya no existe; no bloquea la corrección. */ }
+        }
+        return informe;
+    }
+
     public async Task<FirmaUsuario> RegistrarFirmaAsync(
         Guid usuarioId,
         string nombreArchivo,
@@ -785,7 +841,7 @@ public sealed class ServicioInformesResultados(
         {
             datos = JsonSerializer.Deserialize<InformeResultadosDatos>(vigente.DatosSnapshotJson, Json)
                 ?? throw new InvalidOperationException("No se pudieron leer los datos del informe.");
-            datos = datos with { FechaEmision = fecha };
+            datos = datos with { FechaEmision = FechaEmisionDelInforme(datos.FechaEmision) };
         }
         byte[]? firma = null;
         byte[]? sello = null;
@@ -795,17 +851,33 @@ public sealed class ServicioInformesResultados(
             {
                 if (vigente.FirmaUsuarioId is Guid firmaId && vigente.SelloUsuarioId is Guid selloId)
                 {
-                    firma = await LeerFirmaVerificadaAsync(await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == firmaId, ct), ct);
-                    sello = await LeerSelloVerificadoAsync(await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == selloId, ct), ct);
+                    try
+                    {
+                        firma = await LeerFirmaVerificadaAsync(await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == firmaId, ct), ct);
+                    }
+                    catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException)
+                    {
+                        firma = null;
+                    }
+                    try
+                    {
+                        sello = await LeerSelloVerificadoAsync(await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == selloId, ct), ct);
+                    }
+                    catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException)
+                    {
+                        sello = null;
+                    }
                 }
             }
             else
             {
-                firma = (await LeerFirmaActivaAsync(ct))?.Contenido;
-                sello = (await LeerSelloActivoAsync(ct))?.Contenido;
+                try { firma = (await LeerFirmaActivaAsync(ct))?.Contenido; }
+                catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException) { firma = null; }
+                try { sello = (await LeerSelloActivoAsync(ct))?.Contenido; }
+                catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException) { sello = null; }
             }
             if (firma is null || sello is null)
-                throw new InvalidOperationException("Carga la firma y el sello institucionales antes de previsualizar este formato.");
+                throw new InvalidOperationException("La firma o el sello institucional activo no están disponibles o no superaron su verificación. Corrígelos y vuelve a intentar.");
         }
         return generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
             VistaPrevia: true, FirmaImagen: firma, SelloImagen: sello, QrImagen: GenerarQr("vista-previa"),
@@ -907,8 +979,11 @@ public sealed class ServicioInformesResultados(
                 var grupo = secciones.GetValueOrDefault((x.MuestraId, x.AnalisisId))?.Seccion;
                 var metodo = x.Resultado.Metodo ?? x.MetodoNorma ?? string.Empty;
                 var referencia = x.Resultado.Referencia ?? item?.Referencia ?? string.Empty;
-                if (x.Resultado.FormulaVersionId is { } formulaId
-                    && formulas.TryGetValue(formulaId, out var formula)
+                var formula = x.Resultado.FormulaVersionId is { } formulaId
+                    && formulas.TryGetValue(formulaId, out var encontrada)
+                    ? encontrada
+                    : null;
+                if (formula is not null
                     && formula.EsResultadoDirecto()
                     && formula.Variables.Count > 1)
                 {
@@ -925,11 +1000,14 @@ public sealed class ServicioInformesResultados(
                             x.Resultado.Observacion,
                             x.Resultado.Origen.ToString()));
                 }
+                var parametro = string.IsNullOrWhiteSpace(formula?.Nombre)
+                    ? x.DescripcionAnalisis
+                    : formula!.Nombre!.Trim();
                 return
                 [
                     new InformeResultadoFila(
                         x.MuestraNombre,
-                        x.DescripcionAnalisis,
+                        parametro,
                         x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
                         Resultado(x.Resultado),
                         metodo,
@@ -1050,6 +1128,13 @@ public sealed class ServicioInformesResultados(
             _ => false,
         };
 
+    /// <summary>
+    /// El informe conserva la fecha de emisión que trae su snapshot; solo se usa la fecha
+    /// actual cuando el informe aún no tiene una definida.
+    /// </summary>
+    private DateOnly FechaEmisionDelInforme(DateOnly delSnapshot) =>
+        delSnapshot == default ? DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime) : delSnapshot;
+
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
     private static string Resultado(ResultadoAnalisis resultado)
@@ -1087,24 +1172,87 @@ public sealed class ServicioInformesResultados(
         {
             if (string.IsNullOrWhiteSpace(anexo.Titulo) || anexo.Titulo.Length > 150)
                 throw new ArgumentException("Cada anexo requiere un título breve.");
-            if (anexo.Datos is null || anexo.Datos.Count == 0 || anexo.Datos.Count > 80)
-                throw new ArgumentException("Cada anexo debe contener entre uno y ochenta datos.");
-            var datos = anexo.Datos.Select(dato =>
+            var nutricional = ValidarAnexoNutricional(anexo.Nutricional);
+            var datos = anexo.Datos ?? [];
+            if (nutricional is null)
             {
-                if (string.IsNullOrWhiteSpace(dato.Etiqueta) || dato.Etiqueta.Length > 150
-                    || string.IsNullOrWhiteSpace(dato.Valor) || dato.Valor.Length > 250)
-                    throw new ArgumentException("Los datos del anexo deben tener etiqueta y valor breves.");
-                return new InformeAnexoDato(
-                    dato.Etiqueta.Trim(),
-                    dato.Valor.Trim(),
-                    Opcional(dato.Unidad, 50));
-            }).ToArray();
+                if (datos.Count == 0 || datos.Count > 80)
+                    throw new ArgumentException("Cada anexo debe contener entre uno y ochenta datos.");
+                datos = datos.Select(dato =>
+                {
+                    if (string.IsNullOrWhiteSpace(dato.Etiqueta) || dato.Etiqueta.Length > 150
+                        || string.IsNullOrWhiteSpace(dato.Valor) || dato.Valor.Length > 250)
+                        throw new ArgumentException("Los datos del anexo deben tener etiqueta y valor breves.");
+                    return new InformeAnexoDato(
+                        dato.Etiqueta.Trim(),
+                        dato.Valor.Trim(),
+                        Opcional(dato.Unidad, 50));
+                }).ToArray();
+            }
+            else
+            {
+                datos = datos.Take(80).Select(dato => new InformeAnexoDato(
+                    dato.Etiqueta.Trim(), dato.Valor.Trim(), Opcional(dato.Unidad, 50))).ToArray();
+            }
             return new InformeAnexo(
                 anexo.Titulo.Trim(),
                 Opcional(anexo.Subtitulo, 300),
                 datos,
-                Opcional(anexo.Notas, 2000));
+                Opcional(anexo.Notas, 2000),
+                nutricional);
         }).ToArray();
+    }
+
+    private static InformeAnexoNutricional? ValidarAnexoNutricional(InformeAnexoNutricional? entrada)
+    {
+        if (entrada is null) return null;
+        static string RequeridoNutricional(string? valor, string campo, int maximo)
+        {
+            var limpio = valor?.Trim();
+            if (string.IsNullOrWhiteSpace(limpio))
+                throw new ArgumentException($"El anexo nutricional requiere {campo}.");
+            if (limpio.Length > maximo)
+                throw new ArgumentException($"El campo {campo} admite hasta {maximo} caracteres.");
+            return limpio;
+        }
+        var unidadEnergia = NormalizarUnidadEnergia(entrada.EnergiaUnidad);
+        var unidadEnergiaGrasa = NormalizarUnidadEnergia(entrada.EnergiaGrasaUnidad);
+        var filas = entrada.Filas ?? [];
+        if (filas.Count > 11)
+            throw new ArgumentException("El anexo nutricional admite hasta once nutrientes.");
+        var filasValidadas = filas.Select(fila =>
+        {
+            if (string.IsNullOrWhiteSpace(fila.Etiqueta) || fila.Etiqueta.Length > 150)
+                throw new ArgumentException("Cada nutriente requiere una etiqueta breve.");
+            if (string.IsNullOrWhiteSpace(fila.Valor) || fila.Valor.Length > 50)
+                throw new ArgumentException("Cada nutriente requiere un valor breve.");
+            return new InformeAnexoNutricionalFila(
+                fila.Etiqueta.Trim(),
+                fila.Valor.Trim(),
+                Opcional(fila.Unidad, 20),
+                Opcional(fila.Porcentaje, 20));
+        }).ToArray();
+        return new InformeAnexoNutricional(
+            RequeridoNutricional(entrada.TamanioPorcion, "el tamaño por porción", 60),
+            RequeridoNutricional(entrada.PorcionesPorEnvase, "las porciones por envase", 40),
+            unidadEnergia,
+            RequeridoNutricional(entrada.EnergiaKj, "la energía en kJ", 40),
+            RequeridoNutricional(entrada.EnergiaValor, "la energía en calorías", 40),
+            unidadEnergiaGrasa,
+            RequeridoNutricional(entrada.EnergiaGrasaKj, "la energía de la grasa en kJ", 40),
+            RequeridoNutricional(entrada.EnergiaGrasaValor, "la energía de la grasa en calorías", 40),
+            filasValidadas,
+            Opcional(entrada.Comentarios, 2000));
+    }
+
+    private static string NormalizarUnidadEnergia(string? valor)
+    {
+        var limpio = valor?.Trim() ?? string.Empty;
+        if (limpio.StartsWith("kilo", StringComparison.OrdinalIgnoreCase))
+            return "Kilocalorías";
+        if (limpio.StartsWith("cal", StringComparison.OrdinalIgnoreCase))
+            return "Calorías";
+        throw new ArgumentException("La unidad de energía debe ser Calorías o Kilocalorías.");
     }
 
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd-MM-yyyy");

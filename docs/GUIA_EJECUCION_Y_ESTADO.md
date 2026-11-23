@@ -109,7 +109,7 @@ npm ci
 npm start
 ```
 
-Abrir `http://127.0.0.1:460/login`. El proxy de Angular usa la API en `http://localhost:5087`.
+Abrir `http://127.0.0.1:460/login`. El proxy de Angular usa la API en `http://localhost:5587`.
 
 Si `npm ci` falla con `EPERM` sobre `esbuild.exe`, detener primero cualquier `ng serve` de esa carpeta y volver a ejecutar la instalación; no usar `npm audit fix --force`.
 
