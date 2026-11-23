@@ -41,6 +41,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         await AutenticarAsync(cliente, administrador.Email!);
         var v1 = await CrearFormulaAsync(cliente, analisisId, "(masa_inicial-masa_final)/masa_inicial*100");
         Assert.Equal(1, v1.NumeroVersion);
+        Assert.Equal("Fórmula sintética", v1.Nombre);
         Assert.Equal("Masa inicial", Assert.Single(v1.Variables, x => x.Nombre == "masa_inicial").Etiqueta);
 
         var prueba = await cliente.PostAsJsonAsync($"/api/v1/formulas/{v1.Id}/probar", new
@@ -135,6 +136,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         var respuesta = await cliente.PostAsJsonAsync("/api/v1/formulas", new
         {
             analisisId,
+            nombre = "Resultado directo sintético",
             tipoConfiguracion = "resultadoDirecto",
             expresion = "",
             unidadResultado = "mg/100 g",
@@ -144,6 +146,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
 
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
         var formula = (await respuesta.Content.ReadFromJsonAsync<FormulaDto>())!;
+        Assert.Equal("Resultado directo sintético", formula.Nombre);
         Assert.Equal("activa", formula.Estado);
         Assert.Equal("resultadoDirecto", formula.TipoConfiguracion);
         Assert.Null(formula.ValorConstante);
@@ -174,6 +177,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         var mezcla = await cliente.PostAsJsonAsync("/api/v1/formulas", new
         {
             analisisId,
+            nombre = "Variante sintética",
             varianteId = calculada.VarianteId,
             tipoConfiguracion = "resultadoDirecto",
             expresion = "",
@@ -189,6 +193,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         var nueva = await cliente.PostAsJsonAsync("/api/v1/formulas", new
         {
             analisisId,
+            nombre = "Resultado directo sintético",
             tipoConfiguracion = "resultadoDirecto",
             expresion = "",
             unidadResultado = "g",
@@ -202,6 +207,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
         var versionNueva = await cliente.PostAsJsonAsync("/api/v1/formulas", new
         {
             analisisId,
+            nombre = "Resultado directo sintético v2",
             varianteId = directo.VarianteId,
             tipoConfiguracion = "resultadoDirecto",
             expresion = "",
@@ -234,6 +240,7 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
     private static object Definicion(Guid analisisId, string expresion) => new
     {
         analisisId,
+        nombre = "Fórmula sintética",
         expresion,
         unidadResultado = "%",
         escalaResultado = 2,
@@ -279,8 +286,8 @@ public sealed class FormulasHttpTests(PostgreSqlFixture fixture) : IClassFixture
 
     private const string Clave = "ClaveLocalPrueba!2026";
     private sealed record FormulaDto(
-        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string Expresion, string UnidadResultado,
-        int EscalaResultado, string Estado, bool Activa, DateTime? VigenteDesde, DateTime? VigenteHasta,
-        VariableDto[] Variables, string TipoConfiguracion, string? ValorConstante);
+        Guid Id, Guid AnalisisId, Guid VarianteId, int NumeroVersion, string? Nombre, string Expresion,
+        string UnidadResultado, int EscalaResultado, string Estado, bool Activa, DateTime? VigenteDesde,
+        DateTime? VigenteHasta, VariableDto[] Variables, string TipoConfiguracion, string? ValorConstante);
     private sealed record VariableDto(string Nombre, string Etiqueta, string Unidad, string Tipo);
 }

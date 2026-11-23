@@ -1018,6 +1018,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var crearFormula = await direccion.PostAsJsonAsync("/api/v1/formulas", new
         {
             analisisId = analisisFormula.Id,
+            nombre = "Humedad de referencia",
             expresion = "(masa_inicial-masa_final)/masa_inicial*100",
             unidadResultado = "%",
             escalaResultado = 2,

@@ -6427,6 +6427,64 @@
         ]
       }
     },
+    "/api/v1/informes/{informeId}/reabrir": {
+      "post": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "operationId": "ReabrirInformeResultados",
+        "parameters": [
+          {
+            "name": "informeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReabrirInformeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformeRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/informes/{informeId}/documento": {
       "get": {
         "tags": [
@@ -9049,6 +9107,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nombre": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9758,6 +9822,7 @@
           "analisisId",
           "varianteId",
           "numeroVersion",
+          "nombre",
           "expresion",
           "unidadResultado",
           "escalaResultado",
@@ -9797,6 +9862,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "nombre": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "expresion": {
             "type": "string"
@@ -10204,6 +10275,16 @@
               "null",
               "string"
             ]
+          },
+          "nutricional": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InformeAnexoNutricional"
+              }
+            ]
           }
         }
       },
@@ -10221,6 +10302,85 @@
             "type": "string"
           },
           "unidad": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InformeAnexoNutricional": {
+        "required": [
+          "tamanioPorcion",
+          "porcionesPorEnvase",
+          "energiaUnidad",
+          "energiaKj",
+          "energiaValor",
+          "energiaGrasaUnidad",
+          "energiaGrasaKj",
+          "energiaGrasaValor",
+          "filas"
+        ],
+        "type": "object",
+        "properties": {
+          "tamanioPorcion": {
+            "type": "string"
+          },
+          "porcionesPorEnvase": {
+            "type": "string"
+          },
+          "energiaUnidad": {
+            "type": "string"
+          },
+          "energiaKj": {
+            "type": "string"
+          },
+          "energiaValor": {
+            "type": "string"
+          },
+          "energiaGrasaUnidad": {
+            "type": "string"
+          },
+          "energiaGrasaKj": {
+            "type": "string"
+          },
+          "energiaGrasaValor": {
+            "type": "string"
+          },
+          "filas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InformeAnexoNutricionalFila"
+            }
+          },
+          "comentarios": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InformeAnexoNutricionalFila": {
+        "required": [
+          "etiqueta",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "etiqueta": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "porcentaje": {
             "type": [
               "null",
               "string"
@@ -13022,6 +13182,20 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ReabrirInformeRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
