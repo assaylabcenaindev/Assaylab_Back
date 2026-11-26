@@ -347,7 +347,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-051 | GS-42, GS-43 | IMPLEMENTADA / PENDIENTE_MIGRACION_CORREO_CORPORATIVO | SMTP/TLS, adjuntos, allowlist y outbox implementados; T-056 completa cuenta, dominio y prueba de staging definitivos. |
 | T-052 | GS-44, GS-45 | COMPLETADA_TECNICAMENTE | Portal aislado lista y descarga informes emitidos con verificación de hash; QR redirige al proceso con autenticación. Migración Supabase y recorrido integrado confirmados. |
 | T-053 | GS-46 | PENDIENTE | R5 |
-| T-054 | GS-48, GS-49 | PENDIENTE | T-053 |
+| T-054 | GS-48, GS-49 | EN_CURSO | Guías, alcance y evidencias publicados; faltan manuales definitivos, secciones Capstone y revisión final tras T-053. Jira conciliado el 2026-11-26. |
 | T-055a | GS-66 (sub. de GS-50) | PENDIENTE | T-053 |
 | T-055b | GS-67 (sub. de GS-50) | PENDIENTE | T-055a |
 | T-055c | GS-68 (sub. de GS-50) | BLOQUEADA | D-21, D-22 |
@@ -366,6 +366,17 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | R5 | — | — | — | — | — |
 
 ## 5. Sincronización de documentación
+
+Conciliación Jira y correo (2026-11-26): **76 incidencias, 58 finalizadas,
+8 en curso y 10 pendientes (76,3 %)**. Firma GS-41 y descarga GS-44/GS-45
+cerradas con evidencia; épicas GS-32/GS-47 y documentación GS-48/GS-49 en curso.
+GS-39/GS-40 conservan la prueba móvil; GS-42/GS-43, el correo corporativo en
+staging. Quedan nueve informes, regresión/UAT final, GS-74, documentación
+definitiva y configuración/migración a VPS. Dos destinatarios solicitados
+habilitados en la allowlist SMTP local sin eliminar los anteriores ni publicar
+datos personales. Panel `461` actualizado desde Jira y API reiniciada.
+[Evidencia](../evidencias/T-006/correo-jira-panel-20261126.md).
+Estado remoto: `PENDIENTE_DESPLIEGUE`.
 
 Corrección de unidades del 4474 (2026-11-26): el informe en revisión `2026-00001`,
 sus resultados, OT y doce variantes activas usan las unidades literales de las fotos:

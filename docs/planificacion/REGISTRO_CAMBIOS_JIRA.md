@@ -1,5 +1,21 @@
 # Registro de cambios de Jira
 
+## Actualización 2026-11-26 — conciliación autorizada con entregas publicadas
+
+- GS-41 (firma institucional), GS-44 (descarga del cliente) y GS-45 (endpoint
+  protegido) pasan a `Finalizada`, con comentarios de evidencia por componente.
+- GS-32, GS-47, GS-48 y GS-49 pasan de `Tareas por hacer` a `En curso`:
+  hay trabajo real publicado, pero no se afirma cierre de las épicas o manuales.
+- Se leyeron las incidencias y su historial antes de escribir. Se verificaron
+  estado final y preservación de campos personalizados, sprints, fechas,
+  estimaciones, responsables, resúmenes, descripciones y etiquetas.
+- GS-39/GS-40 siguen abiertos por verificación móvil; GS-42/GS-43 y GS-65 por
+  configuración/entrega definitiva del correo en staging. No se cerraron pruebas
+  finales, GS-74, documentación definitiva ni tareas de VPS/migración.
+- Nueva exportación de las 76 claves: **58 finalizadas, 8 en curso, 10 pendientes
+  (76,3 %)**. JSON y HTML offline permanecen fuera de Git por privacidad.
+- Referencias y límites: [evidencia](../evidencias/T-006/correo-jira-panel-20261126.md).
+
 > **Lectura actual, 2026-11-12:** este archivo conserva el historial de decisiones y escrituras de Jira, incluidas referencias antiguas a Amazon SES. La decisión vigente es Brevo SMTP para envío y Zoho Mail para el buzón corporativo; el dominio confirmado por el usuario es `assaylabcenain.com.ec`. El total original de 50 y la conciliación de 71 son instantáneas históricas, no el conteo actual. Ver [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md).
 
 ## Actualización 2026-11-12 — responsables y sprints completos

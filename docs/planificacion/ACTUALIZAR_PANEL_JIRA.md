@@ -1,6 +1,10 @@
 # Panel de avance de Jira: consulta, descarga y actualización
 
-Estado comprobado el **12 de noviembre de 2026**: la exportación completa del proyecto GS contiene **76 incidencias**, de las cuales **55** están finalizadas, **6** en curso y **15** pendientes. El avance por número de incidencias es **72,4 %**. No es una medición de horas ni una declaración de aceptación del producto.
+Estado comprobado el **26 de noviembre de 2026**: la exportación completa del proyecto GS contiene **76 incidencias**, de las cuales **58** están finalizadas, **8** en curso y **10** pendientes. El avance por número de incidencias es **76,3 %**. No es una medición de horas ni una declaración de aceptación del producto.
+
+Se cerraron GS-41, GS-44 y GS-45 por firma y descarga segura implementadas y probadas. GS-32, GS-47, GS-48 y GS-49 pasaron a `En curso` por trabajo publicado, sin dar por terminada la entrega. GS-39/GS-40 conservan la verificación desde un móvil; GS-42/GS-43 y GS-65, el correo corporativo definitivo en staging. Las pruebas finales con los diez casos, los nueve informes pendientes, GS-74, los manuales definitivos y la infraestructura siguen abiertos. Fechas, estimaciones y sprints se conservaron. [Conciliación y evidencia](../evidencias/T-006/correo-jira-panel-20261126.md).
+
+El panel incluye un resumen operativo fechado que separa software implementado de infraestructura, datos y aceptación pendientes. Sus contadores siguen calculándose exclusivamente con los estados exportados desde Jira. El párrafo del 12 de noviembre que sigue es una instantánea histórica.
 
 Actualización del **12 de noviembre de 2026, 19:39 (Ecuador)**: las 76 incidencias tienen exactamente un sprint entre Sprint 1 y Sprint 5, y un responsable de los dos integrantes. Distribución: Sprint 1, 22; Sprint 2, 15; Sprint 3, 10; Sprint 4, 9; Sprint 5, 20. Responsables: Cristian Justin Gomezcoello Londoño, 54; Jhoel Suárez, 22. El HTML y la copia offline se regeneraron desde Jira después de comprobar los cambios. El total y los estados siguen siendo 76/55/6/15.
 

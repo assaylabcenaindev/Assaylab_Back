@@ -2,6 +2,19 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-26 - T-006 / T-051 - Correo permitido y avance real de Jira
+
+Habilitados los dos destinatarios indicados por el usuario en User Secrets de
+SMTP, conservando la lista anterior; uno ya estaba permitido. No se publican
+direcciones ni credenciales ni se envían correos de prueba. API reiniciada y
+readiness de API/proxy saludable. Panel local de `461` y datos HTTP 200:
+76 incidencias, 58 finalizadas, 8 en curso y 10 pendientes (76,3 %).
+GS-41/GS-44/GS-45 cerradas; GS-32/GS-47/GS-48/GS-49 en curso, con evidencia y
+campos protegidos preservados. Panel y copia offline distinguen software,
+infraestructura, nueve informes, pruebas finales y documentación pendientes.
+[Evidencia](../evidencias/T-006/correo-jira-panel-20261126.md).
+Despliegue remoto `PENDIENTE_DESPLIEGUE`.
+
 ## 2026-11-26 - T-033 / T-050 - Unidades literales del formato 4474
 
 Corregidas las doce unidades de las variantes activas y del informe en revisión

@@ -1,5 +1,22 @@
 # Control del backlog y transición a la VPS
 
+## Corte vigente — 2026-11-26
+
+Consulta completa y conciliación autorizada: **76 incidencias, 58 finalizadas, 8
+en curso y 10 pendientes; 76,3 % por conteo**. GS-41, GS-44 y GS-45 cerradas con
+evidencia técnica; GS-32, GS-47, GS-48 y GS-49 en curso por trabajo ya publicado.
+No se alteraron fechas, estimaciones, sprints ni responsables. Los estados
+históricos y propuestas de abajo no sustituyen este corte.
+
+Ya existen commits, pushes, artefactos y CI aprobados en ambos repositorios.
+El bloqueo anterior de no publicar dejó de estar vigente por autorización del
+usuario. No hay despliegue remoto autorizado: `PENDIENTE_DESPLIEGUE`.
+
+Además de VPS, DNS/TLS, migración y correo corporativo, quedan los nueve informes
+con sus Excel, regresión/UAT final, escaneo móvil del QR, aislamiento de pruebas
+respecto de User Secrets (GS-74) y documentación definitiva/Capstone.
+[Detalle de la conciliación](../evidencias/T-006/correo-jira-panel-20261126.md).
+
 Estado de este documento: **consulta actual de Jira y preparación local, 2026-11-12**. Se usó un token nuevo introducido ocultamente y cifrado en el perfil de Windows; no se utilizó el token expuesto en el chat. El commit, el push y el despliegue siguen pendientes por instrucción del usuario. Esta consulta no modificó incidencias en Jira.
 
 ## Qué mide cada vista de Jira

@@ -749,8 +749,8 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `QA` + `SEGURIDAD_DATOS` (sesiones distintas de las implementadoras).
 - **Criterios de aceptación:** sin defectos críticos ni altos abiertos; métricas RNF reportadas con evidencia.
 
-### T-054 — Documentación técnica, manuales y documento Capstone
-- **Jira:** GS-48 (US 5.4) + GS-49 (Tarea 5.4.1) · Sprint 5 · **Estado:** PENDIENTE · Complejidad: L
+### T-054 - Documentación técnica, manuales y documento Capstone
+- **Jira:** GS-48 (US 5.4) + GS-49 (Tarea 5.4.1) · Sprint 5 · **Estado:** EN_CURSO · Complejidad: L
 - **Resultado:** manual de usuario por rol, manual del cliente v2, manual técnico (instalación, configuración, respaldo, restauración), C4 N2/N3/N4 y modelo ER actualizados, secciones 6.x del documento Capstone (diseño, desarrollo, pruebas, resultados) con evidencias reales.
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 

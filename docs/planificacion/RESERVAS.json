@@ -5,7 +5,7 @@
     {
       "tarea": "T-006, T-050, T-051, T-052",
       "jira": "GS-39, GS-42, GS-44, GS-72",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261126-correo-jira-panel",
@@ -14,9 +14,10 @@
       "repos": ["BE", "FE"],
       "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CONFIG:correo", "JIRA"],
       "rama": "developer",
-      "creada_utc": "2026-11-26T19:00:00Z",
-      "ultima_actividad_utc": "2026-11-26T19:00:00Z",
-      "nota": "No autoriza envio de correos de prueba, despliegue ni cambios de fechas, estimaciones o sprints."
+      "creada_utc": "2026-11-26T18:56:25Z",
+      "ultima_actividad_utc": "2026-11-26T19:02:35Z",
+      "cerrada_utc": "2026-11-26T19:02:35Z",
+      "nota": "Dos destinatarios SMTP habilitados en User Secrets sin exponer direcciones. GS-41/44/45 finalizadas y GS-32/47/48/49 en curso con campos protegidos intactos. Panel 76/58/8/10, HTTP 200, pruebas de reglas y planificacion aprobadas. Sin envios de prueba; PENDIENTE_DESPLIEGUE."
     },
     {
       "tarea": "T-033, T-050",
