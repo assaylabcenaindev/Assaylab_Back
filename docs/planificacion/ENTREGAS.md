@@ -2,6 +2,15 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-11-26 - T-033 / T-050 - Unidades literales del formato 4474
+
+Corregidas las doce unidades de las variantes activas y del informe en revisión
+`2026-00001` según las fotos: `g/100g`, `mg/100g` y `mg/kg`. Se conservan
+valores, operadores, expresiones y versiones retiradas. SQL transaccional con
+validación de alcance y auditoría; PDF autenticado HTTP 200 y doce parejas
+parámetro/unidad verificadas por extracción. [Evidencia](../evidencias/T-050/2026-11-26-unidades-4474.md).
+No cambia código de API/SPA. Aplicación remota `PENDIENTE_DESPLIEGUE`.
+
 ## 2026-11-23 - T-000 / T-033 / T-050 - Nombre de fórmula y vista previa 4474
 
 El catálogo y las pantallas de creación de análisis usan **Nombre**; toda variante nueva o versionsada exige **Nombre de la fórmula**. El nombre viaja a la orden de trabajo y a la columna **PARÁMETROS** del informe, con respaldo de la descripción del análisis para versiones históricas. La migración `20261123011421_AgregarNombreFormulaVersion` quedó aplicada y el backfill de doce variantes fue verificado. Se corrigió el `500` de **Vista previa del formato**: el snapshot de `2026-00001` tenía acentos convertidos en caracteres de dibujo y QuestPDF rechazaba esos glifos; tras la corrección UTF-8 el endpoint autenticado devuelve `200` y el PDF de tres páginas conserva anexos al final, firma y sello una sola vez. Validación: 98 unitarias y 133 integraciones PostgreSQL en el CI backend [45113428462](https://github.com/JOURT1/Assaylab_Back/actions/runs/45113428462), 225 pruebas frontend, compilaciones y controles de seguridad correctos; gobierno backend [45113428505](https://github.com/JOURT1/Assaylab_Back/actions/runs/45113428505) y calidad frontend [45113470044](https://github.com/JOURT1/Assaylab_Front/actions/runs/45113470044) aprobados. [Evidencia](../evidencias/T-050/2026-11-23-nombres-formula-vista-previa.md). `PENDIENTE_DESPLIEGUE` por ausencia de VPS o staging autorizado; la aceptación visual del formato y la carga de los nueve informes y nueve archivos siguen a cargo del laboratorio.

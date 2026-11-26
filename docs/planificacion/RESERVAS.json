@@ -5,7 +5,7 @@
     {
       "tarea": "T-033, T-050",
       "jira": "GS-39, GS-64",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261126-unidades-4474",
@@ -15,8 +15,9 @@
       "recursos": ["REPO:BE", "DATOS:4474", "CONTRATO:informes"],
       "rama": "developer",
       "creada_utc": "2026-11-26T18:00:00Z",
-      "ultima_actividad_utc": "2026-11-26T18:00:00Z",
-      "nota": "Reserva de correccion de unidades solicitada por el usuario; no autoriza emision ni cambios de resultados."
+      "ultima_actividad_utc": "2026-11-26T18:09:40Z",
+      "cerrada_utc": "2026-11-26T18:09:40Z",
+      "nota": "Unidades corregidas en doce variantes activas, OT, resultados y snapshot EnRevision; 40 eventos de auditoria. PDF HTTP 200 y doce parejas parametro/unidad comprobadas. Valores y versiones retiradas intactos. PENDIENTE_DESPLIEGUE de aplicacion remoto."
     },
     {
       "tarea": "T-050",
