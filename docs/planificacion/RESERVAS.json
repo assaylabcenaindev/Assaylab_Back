@@ -3,6 +3,22 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-033, T-050",
+      "jira": "GS-39, GS-64",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261126-unidades-4474",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Cotejar y corregir las unidades de las doce formulas y del informe en revision 2026-00001 segun fotos del formato 4474, sin modificar resultados",
+      "repos": ["BE"],
+      "recursos": ["REPO:BE", "DATOS:4474", "CONTRATO:informes"],
+      "rama": "developer",
+      "creada_utc": "2026-11-26T18:00:00Z",
+      "ultima_actividad_utc": "2026-11-26T18:00:00Z",
+      "nota": "Reserva de correccion de unidades solicitada por el usuario; no autoriza emision ni cambios de resultados."
+    },
+    {
       "tarea": "T-050",
       "jira": "GS-39, GS-40, GS-41",
       "estado": "COMPLETADA",
