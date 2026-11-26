@@ -3,6 +3,22 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-006, T-050, T-051, T-052",
+      "jira": "GS-39, GS-42, GS-44, GS-72",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261126-correo-jira-panel",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Ampliar destinatarios SMTP locales sin exponer datos personales, conciliar tareas verificadas con Jira y actualizar panel local y copia de planificacion",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CONFIG:correo", "JIRA"],
+      "rama": "developer",
+      "creada_utc": "2026-11-26T19:00:00Z",
+      "ultima_actividad_utc": "2026-11-26T19:00:00Z",
+      "nota": "No autoriza envio de correos de prueba, despliegue ni cambios de fechas, estimaciones o sprints."
+    },
+    {
       "tarea": "T-033, T-050",
       "jira": "GS-39, GS-64",
       "estado": "COMPLETADA",
