@@ -85,10 +85,15 @@ if (string.IsNullOrWhiteSpace(directorioDocumentos))
 builder.Services.AddSingleton<IAlmacenamientoArchivos>(new AlmacenamientoArchivosLocal(directorioDocumentos));
 builder.Services.AddScoped<ServicioArchivosDocumento>();
 builder.Services.AddScoped<ServicioDocumentosCotizacion>();
+builder.Services.AddScoped<ServicioDocumentosSolicitud>();
+builder.Services.AddSingleton<IGeneradorPdfSolicitud, GeneradorPdfSolicitudQuest>();
+builder.Services.AddScoped<ServicioPreparacionCotizacionesOficiales>();
 builder.Services.AddScoped<ServicioDocumentosOrdenTrabajo>();
 builder.Services.AddScoped<ServicioInformesResultados>();
 builder.Services.AddScoped<ServicioReconstruccionInformesHistoricos>();
+builder.Services.AddScoped<ServicioCargaOperativaHistorica>();
 builder.Services.AddScoped<ServicioPortalCliente>();
+builder.Services.AddScoped<ServicioPerfil>();
 builder.Services.AddScoped<ServicioNotificaciones>();
 builder.Services.AddSingleton<EvaluadorFormulaDecimal>();
 if (builder.Configuration.GetValue("Correo:Worker:Habilitado", true)
@@ -154,6 +159,7 @@ app.UseStatusCodePages();
 app.UseCors("Spa");
 if (app.Environment.IsDevelopment()) MedicionLecturas.Configurar(app);
 app.UseAuthentication();
+app.UseMiddleware<VigenciaSesionMiddleware>();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

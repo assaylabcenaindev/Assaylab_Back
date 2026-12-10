@@ -40,7 +40,8 @@ public sealed class ServicioPortalCliente(
 {
     public async Task PrepararEmisionAsync(Cotizacion cotizacion, Guid clienteId, CancellationToken ct)
     {
-        var email = cotizacion.ClienteEmail?.Trim().ToLowerInvariant();
+        var contacto = await ContactoVigenteCliente.ObtenerAsync(db, clienteId, ct);
+        var email = (contacto?.Email ?? cotizacion.ClienteEmail)?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(email))
         {
             auditoria.Registrar(new EventoAuditoriaNegocio(
@@ -51,7 +52,7 @@ public sealed class ServicioPortalCliente(
 
         var (cuenta, cuentaNueva) = await AsegurarCuentaAsync(
             email,
-            cotizacion.ClienteRazonSocial,
+            contacto?.Nombre ?? cotizacion.ClienteRazonSocial,
             clienteId,
             "Cotizacion",
             cotizacion.Id,
@@ -63,7 +64,7 @@ public sealed class ServicioPortalCliente(
         {
             ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
             ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
-            ["clienteNombre"] = cotizacion.ClienteRazonSocial,
+            ["clienteNombre"] = contacto?.Nombre ?? cotizacion.ClienteRazonSocial,
             ["numeroOrden"] = cotizacion.NumeroOrden,
             ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -86,7 +87,8 @@ public sealed class ServicioPortalCliente(
         Solicitud solicitud,
         CancellationToken ct)
     {
-        var email = (solicitud.FacturacionEmail ?? solicitud.Cliente.Email)?.Trim().ToLowerInvariant();
+        var contacto = await ContactoVigenteCliente.ObtenerAsync(db, solicitud.ClienteId, ct);
+        var email = (contacto?.Email ?? solicitud.FacturacionEmail ?? solicitud.Cliente.Email)?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(email))
         {
             auditoria.Registrar(new EventoAuditoriaNegocio(
@@ -95,7 +97,7 @@ public sealed class ServicioPortalCliente(
             throw new ConflictoCuentaPortalException("La solicitud debe incluir un correo de cliente para enviarse a revisión.");
         }
 
-        var clienteNombre = solicitud.FacturacionRazonSocial ?? solicitud.Cliente.RazonSocial;
+        var clienteNombre = contacto?.Nombre ?? solicitud.FacturacionRazonSocial ?? solicitud.Cliente.RazonSocial;
         ValidarDestinatarioRevision(email);
         var (cuenta, cuentaNueva) = await AsegurarCuentaAsync(
             email,
@@ -154,12 +156,11 @@ public sealed class ServicioPortalCliente(
 
         var usuario = await usuarios.FindByIdAsync(revision.CuentaPortal.UsuarioId.ToString());
         var email = usuario?.Email;
-        if (usuario is null || string.IsNullOrWhiteSpace(email) || (anterior is not null
-            && !string.Equals(anterior.Destinatario, email, StringComparison.OrdinalIgnoreCase)))
+        if (usuario is null || string.IsNullOrWhiteSpace(email))
             throw new ConflictoCuentaPortalException("Verifica el correo de la cuenta vinculada a esta revisión.");
         ValidarDestinatarioRevision(email);
         var correo = await EncolarCorreoRevisionAsync(solicitud, revision, revision.CuentaPortal,
-            revision.CuentaPortal.ActivadaEn is null, email, solicitud.FacturacionRazonSocial ?? usuario.Nombre,
+            revision.CuentaPortal.ActivadaEn is null, email, usuario.Nombre,
             $"{ClaveCorreoRevision(revision.Id)}:{Guid.CreateVersion7():N}", ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Solicitud", solicitud.Id.ToString(),
             "SOLICITUD_REENVIO_SOLICITADO", "OK",
@@ -217,7 +218,9 @@ public sealed class ServicioPortalCliente(
     {
         if (cotizacion.Estado != EstadoCotizacion.Emitida)
             throw new ConflictoCuentaPortalException("Solo la cotización emitida vigente puede reenviarse.");
-        var email = cotizacion.ClienteEmail?.Trim().ToLowerInvariant();
+        var clienteId = await db.Solicitudes.Where(x => x.Id == cotizacion.SolicitudId).Select(x => x.ClienteId).SingleAsync(ct);
+        var contacto = await ContactoVigenteCliente.ObtenerAsync(db, clienteId, ct);
+        var email = (contacto?.Email ?? cotizacion.ClienteEmail)?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(email))
             throw new ConflictoCuentaPortalException("La cotización no contiene un correo de cliente.");
         ArgumentException.ThrowIfNullOrWhiteSpace(claveIdempotencia);
@@ -233,7 +236,7 @@ public sealed class ServicioPortalCliente(
             {
                 ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(cotizacion.NumeroOrden)}",
                 ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
-                ["clienteNombre"] = cotizacion.ClienteRazonSocial,
+                ["clienteNombre"] = contacto?.Nombre ?? cotizacion.ClienteRazonSocial,
                 ["numeroOrden"] = cotizacion.NumeroOrden,
                 ["version"] = cotizacion.NumeroVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
@@ -255,6 +258,11 @@ public sealed class ServicioPortalCliente(
             return ResultadoActivacionPortal.TokenNoValido();
 
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var titular = await (from activacion in db.TokensActivacionPortal.AsNoTracking()
+                             join cuentaActual in db.CuentasPortal.AsNoTracking() on activacion.CuentaPortalId equals cuentaActual.Id
+                             where activacion.Hash == Hash(token)
+                             select (Guid?)cuentaActual.UsuarioId).SingleOrDefaultAsync(ct);
+        if (titular is { } usuarioId) await sesiones.BloquearUsuarioAsync(usuarioId, ct);
         var tokenPersistido = await db.TokensActivacionPortal
             .FromSqlInterpolated($"SELECT * FROM assaylab.token_activacion_portal WHERE hash = {Hash(token)} FOR UPDATE")
             .SingleOrDefaultAsync(ct);
@@ -321,7 +329,13 @@ public sealed class ServicioPortalCliente(
         Guid entidadId,
         CancellationToken ct)
     {
-        var usuario = await usuarios.FindByEmailAsync(email);
+        // Primero se resuelve el vínculo estable. Un documento con correo antiguo nunca crea otra cuenta.
+        var usuarioVinculado = await (from enlace in db.CuentasPortalClientes
+                                      join cuentaEnlazada in db.CuentasPortal on enlace.CuentaPortalId equals cuentaEnlazada.Id
+                                      where enlace.ClienteId == clienteId
+                                      select (Guid?)cuentaEnlazada.UsuarioId).SingleOrDefaultAsync(ct);
+        var usuario = usuarioVinculado is { } vinculado
+            ? await usuarios.FindByIdAsync(vinculado.ToString()) : await usuarios.FindByEmailAsync(email);
         CuentaPortal cuenta;
         var cuentaNueva = false;
         if (usuario is null)
@@ -388,6 +402,9 @@ public sealed class ServicioPortalCliente(
         CancellationToken ct)
     {
         if (!enviarActivacion) return;
+        var titular = await sesiones.BloquearUsuarioAsync(cuenta.UsuarioId, ct);
+        if (titular is null || !string.Equals(titular.Email, email, StringComparison.OrdinalIgnoreCase))
+            throw new ConflictoCuentaPortalException("El correo de la cuenta cambió. Vuelve a solicitar el envío con sus datos vigentes.");
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var ahora = reloj.GetUtcNow().UtcDateTime;
         var tokenPersistido = new TokenActivacionPortal(cuenta.Id, Hash(token), ahora.AddHours(horasVigencia));

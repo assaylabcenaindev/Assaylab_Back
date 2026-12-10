@@ -182,7 +182,8 @@ public sealed class OrdenTrabajoAnalisis : Entidad
     {
         OrdenTrabajoId = ordenTrabajoId;
         MuestraId = entrada.MuestraId;
-        MuestraNombre = Requerido(entrada.MuestraNombre, nameof(entrada.MuestraNombre));
+        // Puede identificarse al recibir/completar la OT; no inventar una descripción.
+        MuestraNombre = entrada.MuestraNombre?.Trim() ?? "";
         AnalisisId = entrada.AnalisisId;
         CodigoAnalisis = Requerido(entrada.CodigoAnalisis, nameof(entrada.CodigoAnalisis));
         DescripcionAnalisis = Requerido(entrada.DescripcionAnalisis, nameof(entrada.DescripcionAnalisis));

@@ -164,7 +164,7 @@ public sealed class ListaPrecio : Entidad
 public sealed class PrecioAnalisis : Entidad
 {
     private PrecioAnalisis() { }
-    public PrecioAnalisis(Guid listaPrecioId, Guid analisisId, decimal precio) { if (listaPrecioId == Guid.Empty || analisisId == Guid.Empty) throw new ArgumentException("Las referencias son obligatorias."); if (precio <= 0) throw new ArgumentOutOfRangeException(nameof(precio)); ListaPrecioId = listaPrecioId; AnalisisId = analisisId; Precio = precio; }
+    public PrecioAnalisis(Guid listaPrecioId, Guid analisisId, decimal precio) { if (listaPrecioId == Guid.Empty || analisisId == Guid.Empty) throw new ArgumentException("Las referencias son obligatorias."); if (precio < 0) throw new ArgumentOutOfRangeException(nameof(precio)); ListaPrecioId = listaPrecioId; AnalisisId = analisisId; Precio = precio; }
     public Guid ListaPrecioId { get; private set; }
     public Guid AnalisisId { get; private set; }
     public decimal Precio { get; private set; }

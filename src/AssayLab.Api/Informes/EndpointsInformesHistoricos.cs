@@ -32,6 +32,18 @@ public static class EndpointsInformesHistoricos
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
         internos.MapPost("/reconstruir-procesos", ReconstruirProcesos)
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar);
+        internos.MapPost("/preparar-carga-operativa", PrepararCargaOperativa)
+            .RequireAuthorization(Permisos.SolicitudRegistrar, Permisos.CotizacionEmitir)
+            .WithName("PrepararCargaOperativaHistorica")
+            .WithSummary("Registra aceptación previa declarada y prepara una orden histórica pendiente, sin simular decisiones del cliente ni enviar correos.")
+            .Produces<CargaOperativaHistoricaRespuesta>().Produces(404).Produces(409).Produces(422);
+        internos.MapGet("/fuentes-carga", async (AssayLabDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.InformesHistoricos.AsNoTracking().OrderBy(i => i.NumeroOriginal)
+                .Select(i => new { i.Id, i.NumeroOriginal, i.PdfSha256, i.FechaEmisionOriginal })
+                .ToListAsync(ct)))
+            .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
+            .WithName("ConsultarFuentesCargaHistorica")
+            .WithSummary("Identifica las fuentes originales para carga operativa manual; no reconstruye ni modifica expedientes.");
         app.MapPost("/api/v1/clientes-historicos", CrearClienteHistorico)
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
             .WithTags("Informes históricos");
@@ -50,6 +62,18 @@ public static class EndpointsInformesHistoricos
         portal.MapGet("", ListarPortal);
         portal.MapGet("/{id:guid}/documento", DescargarPortal);
         return app;
+    }
+
+    private static async Task<IResult> PrepararCargaOperativa(
+        CargaOperativaHistoricaEntrada entrada, ClaimsPrincipal principal,
+        ServicioCargaOperativaHistorica servicio, CancellationToken ct)
+    {
+        var identificador = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(identificador, out var usuarioId)) return Results.Unauthorized();
+        try { return Results.Ok(await servicio.PrepararAsync(entrada, usuarioId, ct)); }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (ArgumentException ex) { return Results.UnprocessableEntity(new { title = ex.Message }); }
+        catch (InvalidOperationException ex) { return Results.Conflict(new { title = ex.Message }); }
     }
 
     private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)

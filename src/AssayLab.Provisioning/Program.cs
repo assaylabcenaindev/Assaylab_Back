@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using AssayLab.Api.Catalogo;
 using AssayLab.Application.Abstractions.Auditoria;
 using AssayLab.Application.Abstractions.Documentos;
@@ -113,11 +114,103 @@ if (accion == "informes-reservar-manual")
 if (accion == "catalogo-oficial-aplicar")
 {
     var ruta = Argumentos.Valor(args, "--archivo");
-    var contenido = await File.ReadAllBytesAsync(ruta);
+    var contenido = await LeerExcelCompartidoAsync(ruta);
     var vista = LectorListaAnalisisXlsx.Leer(contenido);
     var auditoria = alcance.ServiceProvider.GetRequiredService<IAuditoria>();
     var resultado = await EndpointsImportacionLista.AplicarAsync(vista, db, auditoria, CancellationToken.None);
     Console.WriteLine($"Catálogo oficial aplicado: {resultado.Filas} filas, {resultado.PreciosCargados} precios activos y {resultado.SinPrecio} pendientes.");
+    return;
+}
+if (accion is "catalogo-cotizaciones-corregir" or "catalogo-cotizaciones-previsualizar")
+{
+    var auditoria = alcance.ServiceProvider.GetRequiredService<IAuditoria>();
+    var aplicar = accion == "catalogo-cotizaciones-corregir";
+    var resultado = await CorreccionCotizacionesLista.AplicarAsync(db, auditoria, aplicar, CancellationToken.None);
+    Console.WriteLine($"Cotizaciones correctivas {(aplicar ? "aplicadas" : "previstas")}: {resultado.BorradoresNuevos} borradores nuevos y {resultado.BorradoresActualizados} borradores actualizados. Sin emisión ni envío.");
+    return;
+}
+if (accion == "catalogo-oficial-previsualizar")
+{
+    var contenido = await LeerExcelCompartidoAsync(Argumentos.Valor(args, "--archivo"));
+    var vista = LectorListaAnalisisXlsx.Leer(contenido);
+    var repetidos = vista.Filas.GroupBy(x => x.Codigo.Trim(), StringComparer.OrdinalIgnoreCase)
+        .Where(x => x.Count() > 1).Select(x => x.Key).ToArray();
+    var existentes = await db.Analisis.AsNoTracking().Select(x => new { x.Codigo, x.Nombre, x.Activo }).ToArrayAsync();
+    var porCodigo = existentes.ToDictionary(x => x.Codigo.Trim(), StringComparer.OrdinalIgnoreCase);
+    var conflictos = vista.Filas.Where(x => porCodigo.TryGetValue(x.Codigo.Trim(), out var anterior)
+        && LectorListaAnalisisXlsx.Normalizar(anterior.Nombre) != LectorListaAnalisisXlsx.Normalizar(x.Nombre))
+        .Select(x => x.Codigo).Distinct().ToArray();
+    Console.WriteLine($"Entradas: {vista.Total}; positivas: {vista.ConPrecioPositivo}; cero: {vista.PrecioCero}; códigos repetidos: {string.Join(", ", repetidos)}.");
+    Console.WriteLine($"Catálogo actual: {existentes.Length}; activos: {existentes.Count(x => x.Activo)}; conflictos de nombre por código: {string.Join(", ", conflictos)}.");
+    Console.WriteLine($"Cotizaciones: {await db.Cotizaciones.CountAsync()}; líneas: {await db.CotizacionesLineas.CountAsync()}; variantes: {await db.FormulasVersion.CountAsync()}.");
+    var codigosFuente = vista.Filas.Select(x => x.Codigo).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var referencias = await db.CotizacionesLineas.AsNoTracking().Select(x => x.Codigo).Distinct().ToArrayAsync();
+    Console.WriteLine($"Códigos ya existentes en la lista: {existentes.Count(x => codigosFuente.Contains(x.Codigo))}; activos fuera de la lista: {existentes.Count(x => x.Activo && !codigosFuente.Contains(x.Codigo))}.");
+    Console.WriteLine($"Códigos de cotizaciones fuera de la lista: {string.Join(", ", referencias.Where(x => !codigosFuente.Contains(x)).OrderBy(x => x))}.");
+    var variantes = await db.FormulasVersion.AsNoTracking().Join(db.Analisis.AsNoTracking(), f => f.AnalisisId, a => a.Id,
+        (f, a) => new { a.Codigo, f.Nombre, f.MetodoNorma, f.LimiteCuantificacion, f.Estado }).ToArrayAsync();
+    Console.WriteLine($"Variantes de productos en la lista: {variantes.Count(x => codigosFuente.Contains(x.Codigo))}; fuera: {variantes.Count(x => !codigosFuente.Contains(x.Codigo))}.");
+    foreach (var codigo in new[] { "Cebase", "Prot", "Hum", "TN", "Col(Bib)", "AzT", "Grasa Tot", "AGBib", "Sodio", "FiC", "CaNoFi", "ArCuant", "PlCuan", "PorCeni", "PROTEINA", "HUMEDAD", "AZUCARES-TOTALES", "GRASA-TOTAL" })
+        Console.WriteLine($"{codigo}: {variantes.Count(x => x.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase))} variantes; {string.Join(" | ", variantes.Where(x => x.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase)).Take(3).Select(x => x.Nombre))}.");
+    var codigosOrigen = new[] { "PorCeni", "PROTEINA", "HUMEDAD", "AZUCARES-TOTALES", "GRASA-TOTAL" };
+    var detalles = await db.FormulasVersion.AsNoTracking().Include(x => x.CasosPrueba).Include(x => x.Dependencias)
+        .Include(x => x.Variables).Include(x => x.Constantes).Include(x => x.CalculosDerivados)
+        .Join(db.Analisis.AsNoTracking(), f => f.AnalisisId, a => a.Id, (f, a) => new { a.Codigo, Formula = f })
+        .Where(x => codigosOrigen.Contains(x.Codigo)).ToArrayAsync();
+    foreach (var codigo in codigosOrigen)
+        Console.WriteLine($"{codigo}: activas={detalles.Count(x => x.Codigo == codigo && x.Formula.Estado == AssayLab.Domain.Formulas.EstadoFormula.Activa)}, sinCasoFormula={detalles.Count(x => x.Codigo == codigo && x.Formula.Estado == AssayLab.Domain.Formulas.EstadoFormula.Activa && x.Formula.CasosPrueba.Count == 0 && !x.Formula.EsResultadoDirecto())}, sinMétodo={detalles.Count(x => x.Codigo == codigo && x.Formula.Estado == AssayLab.Domain.Formulas.EstadoFormula.Activa && string.IsNullOrWhiteSpace(x.Formula.MetodoNorma))}, conDependencia={detalles.Count(x => x.Codigo == codigo && x.Formula.Estado == AssayLab.Domain.Formulas.EstadoFormula.Activa && x.Formula.Dependencias.Count > 0)}.");
+    var dependencias = detalles.SelectMany(x => x.Formula.Dependencias).Select(x => x.AnalisisId).Distinct().ToHashSet();
+    Console.WriteLine($"Dependencias de fórmulas alias: {string.Join(", ", await db.Analisis.AsNoTracking().Where(x => dependencias.Contains(x.Id)).Select(x => x.Codigo).ToArrayAsync())}.");
+    var codigos4474 = new[] { "Cebase", "Prot", "Hum", "TN", "Col(Bib)", "AzT", "Grasa Tot", "AGBib", "Sodio", "FiC", "CaNoFi", "ArCuant", "PlCuan" };
+    var preciosVigentes = await db.PreciosAnalisis.AsNoTracking().Where(x => x.ListaPrecio.Activa)
+        .Join(db.Analisis.AsNoTracking(), p => p.AnalisisId, a => a.Id, (p, a) => new { a.Codigo, p.Precio })
+        .Where(x => codigos4474.Contains(x.Codigo)).ToArrayAsync();
+    Console.WriteLine($"Precios 4474 vigentes: {string.Join(", ", codigos4474.Select(c => $"{c}={preciosVigentes.SingleOrDefault(p => p.Codigo == c)?.Precio}"))}.");
+    Console.WriteLine($"Cebase variantes: {string.Join(" | ", variantes.Where(x => x.Codigo == "Cebase").Select(x => $"{x.Nombre}: {x.MetodoNorma}; LC={x.LimiteCuantificacion ?? "N/A"}"))}.");
+    Console.WriteLine($"Informes históricos={await db.InformesHistoricos.CountAsync()}, informes de resultados={await db.InformesResultados.CountAsync()}, órdenes con informe={await db.InformesResultados.Select(x => x.OrdenTrabajoId).Distinct().CountAsync()}.");
+    var informesActuales = await db.InformesResultados.AsNoTracking()
+        .Select(x => new { x.OrdenTrabajoId, x.NumeroVersion, x.DatosSnapshotJson }).ToArrayAsync();
+    var numerosInformes = informesActuales.GroupBy(x => x.OrdenTrabajoId)
+        .Select(x => JsonDocument.Parse(x.MaxBy(i => i.NumeroVersion)!.DatosSnapshotJson).RootElement
+            .GetProperty("numeroInforme").GetString()).OrderBy(x => x).ToArray();
+    Console.WriteLine($"Informes en flujo: {string.Join(", ", numerosInformes)}.");
+    var aliasPrecios = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["PorCeni"] = "Cebase",
+        ["PROTEINA"] = "Prot",
+        ["HUMEDAD"] = "Hum",
+        ["AZUCARES-TOTALES"] = "AzT",
+        ["GRASA-TOTAL"] = "Grasa Tot",
+        ["CoCuant Instr"] = "Col(Bib)",
+    };
+    var todosPrecios = await db.PreciosAnalisis.AsNoTracking().Where(x => x.ListaPrecio.Activa)
+        .Join(db.Analisis.AsNoTracking(), p => p.AnalisisId, a => a.Id,
+            (p, a) => new { a.Codigo, p.Precio }).ToDictionaryAsync(x => x.Codigo, x => x.Precio);
+    var cotizaciones = await db.Cotizaciones.AsNoTracking().Include(x => x.Lineas).ToArrayAsync();
+    Console.WriteLine($"Cotizaciones V2 emitidas conservadas: {cotizaciones.Count(x => x.NumeroVersion == 2 && x.Estado == AssayLab.Domain.Cotizaciones.EstadoCotizacion.Emitida && x.DocumentoId is not null)}; V3 borradores sin documento: {cotizaciones.Count(x => x.NumeroVersion == 3 && x.Estado == AssayLab.Domain.Cotizaciones.EstadoCotizacion.Borrador && x.DocumentoId is null)}.");
+    var formularios = await db.FormulasVersion.AsNoTracking().ToDictionaryAsync(x => x.Id);
+    var analisisIds = await db.Analisis.AsNoTracking().ToDictionaryAsync(x => x.Codigo, x => x.Id);
+    foreach (var cotizacion in cotizaciones.GroupBy(x => x.SolicitudId)
+        .Select(x => x.MaxBy(c => c.NumeroVersion)!).OrderBy(x => x.NumeroDocumento ?? x.NumeroOrden))
+    {
+        var diferentes = cotizacion.Lineas.Where(linea =>
+        {
+            var codigo = aliasPrecios.GetValueOrDefault(linea.Codigo, linea.Codigo);
+            return todosPrecios.TryGetValue(codigo, out var precio) && linea.PrecioUnitario != precio;
+        }).Select(x => x.Codigo).ToArray();
+        var sinCatalogo = cotizacion.Lineas.Where(linea =>
+            !todosPrecios.ContainsKey(aliasPrecios.GetValueOrDefault(linea.Codigo, linea.Codigo)))
+            .Select(x => x.Codigo).ToArray();
+        var sinVariante = cotizacion.Lineas.Where(linea =>
+        {
+            if (!aliasPrecios.TryGetValue(linea.Codigo, out var destino) || linea.Codigo == "CoCuant Instr") return false;
+            if (linea.FormulaVersionId is not Guid fid || !formularios.TryGetValue(fid, out var fuente)) return true;
+            var hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"lista-laboratorio:{analisisIds[destino]:N}:{fuente.VarianteId:N}"));
+            var varianteId = new Guid(hash.AsSpan(0, 16));
+            return !formularios.Values.Any(x => x.AnalisisId == analisisIds[destino] && x.VarianteId == varianteId);
+        }).Select(x => x.Codigo).ToArray();
+        Console.WriteLine($"Cotización {cotizacion.NumeroDocumento ?? cotizacion.NumeroOrden} V{cotizacion.NumeroVersion} {cotizacion.Estado}: subtotal={cotizacion.Subtotal}, total={cotizacion.Total}, pendientes={cotizacion.DatosDocumento?.PreciosPendientes?.Count ?? 0}; precios distintos={string.Join(",", diferentes)}; sin catálogo={string.Join(",", sinCatalogo)}; sin variante equivalente={string.Join(",", sinVariante)}.");
+    }
     return;
 }
 if (accion == "credenciales-informe-aplicar")
@@ -174,7 +267,15 @@ if (accion == "credenciales-informe-aplicar")
     return;
 }
 if (accion is not "admin-crear")
-    throw new InvalidOperationException("Uso: admin-crear | clientes-demo-crear | catalogo-oficial-aplicar | credenciales-informe-aplicar | estado-operativo | usuario-deshabilitar | informes-reservar-manual");
+    throw new InvalidOperationException("Uso: admin-crear | clientes-demo-crear | catalogo-oficial-previsualizar | catalogo-oficial-aplicar | catalogo-cotizaciones-previsualizar | catalogo-cotizaciones-corregir | credenciales-informe-aplicar | estado-operativo | usuario-deshabilitar | informes-reservar-manual");
+
+static async Task<byte[]> LeerExcelCompartidoAsync(string ruta)
+{
+    await using var archivo = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    using var memoria = new MemoryStream();
+    await archivo.CopyToAsync(memoria);
+    return memoria.ToArray();
+}
 
 var parametros = Argumentos.Parsear(args);
 var clave = Environment.GetEnvironmentVariable("ASSAYLAB_ADMIN_PASSWORD");

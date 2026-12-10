@@ -47,13 +47,18 @@ public sealed record ComplementosInforme(
     string? Comentarios,
     IReadOnlyList<InformeAnexo>? Anexos = null,
     string? TituloComplementario = null,
-    DatosDescriptivosInforme? DatosDescriptivos = null);
+    DatosDescriptivosInforme? DatosDescriptivos = null,
+    string? NumeroInforme = null,
+    bool SincronizarOrigen = false,
+    string? OrigenSha256 = null);
 
 public sealed record DatosDescriptivosInforme(string Cliente, string? DireccionCliente, string Muestra,
     string? Descripcion, string? Lote, string? FechaElaboracion, string? FechaVencimiento,
     string? FechaRecepcion, string? ContenidoDeclarado, string? TipoEnvase);
 
-public sealed record DatosInformeEditable(InformeResultadosDatos Datos, string SnapshotSha256);
+public sealed record OrigenInformeEditable(Guid SolicitudId, string Sha256, int CantidadMuestras, bool PuedeSincronizar);
+public sealed record DatosInformeEditable(InformeResultadosDatos Datos, string SnapshotSha256,
+    OrigenInformeEditable? Origen = null, Guid? InformeId = null, bool OrigenActualizado = false);
 
 public sealed class ServicioInformesResultados(
     AssayLabDbContext db,
@@ -64,7 +69,7 @@ public sealed class ServicioInformesResultados(
     TimeProvider reloj,
     IConfiguration configuracion)
 {
-    public const string VersionFormatoPdfActual = "4474-2026-11-16-organolepticos-v5";
+    public const string VersionFormatoPdfActual = "4474-2026-11-30-flujo-continuo-v7";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal const string PrefijoObservacionCliente = "Observación del cliente: ";
 
@@ -83,7 +88,7 @@ public sealed class ServicioInformesResultados(
         var organolepticosRegistrados = FiltrarOrganolepticos(datos.Organolepticos);
         if (organolepticosRegistrados.Count > 0)
             datos = datos with { Organolepticos = organolepticosRegistrados };
-        else
+        else if (informe.Estado is EstadoInformeResultados.EnRevision or EstadoInformeResultados.CorreccionSolicitada)
         {
             var contexto = await CargarContextoAsync(informe.OrdenTrabajoId, ct);
             var principal = contexto.Solicitud.Muestras.OrderBy(x => x.CreadoEn).First();
@@ -91,7 +96,13 @@ public sealed class ServicioInformesResultados(
             if (organolepticosSolicitud.Count > 0)
                 datos = datos with { Organolepticos = organolepticosSolicitud };
         }
-        return new DatosInformeEditable(datos, Huella(informe.DatosSnapshotJson));
+        var origen = await CargarOrigenAsync(informe.OrdenTrabajoId, ct);
+        var origenActualizado = informe.Estado == EstadoInformeResultados.EnRevision && origen.Muestras.Count == 1
+            && (origen.ActualizadoEn > informe.CreadoEn || origen.Muestras.Single().ActualizadoEn > informe.CreadoEn)
+            && !await db.InformesResultados.AnyAsync(x => x.OrdenTrabajoId == informe.OrdenTrabajoId
+                && x.NumeroVersion > informe.NumeroVersion, ct);
+        if (origenActualizado) datos = AplicarOrigenActual(datos, origen);
+        return new DatosInformeEditable(datos, Huella(informe.DatosSnapshotJson), IdentificarOrigen(origen), informe.Id, origenActualizado);
     }
 
     public async Task<DatosInformeEditable> GuardarComplementosAsync(
@@ -113,6 +124,9 @@ public sealed class ServicioInformesResultados(
         var anterior = informe.DatosSnapshotJson;
         var datosAnteriores = JsonSerializer.Deserialize<InformeResultadosDatos>(anterior, Json)
             ?? throw new InvalidOperationException("Los datos del informe no son válidos.");
+        var origenActual = await CargarOrigenAsync(informe.OrdenTrabajoId, ct);
+        if (entrada.NumeroInforme is not null && ValidarNumeroInforme(entrada.NumeroInforme) != origenActual.NumeroOrden)
+            throw new ArgumentException("El número del informe debe coincidir con el número de la solicitud y la orden de trabajo.");
         var datos = datosAnteriores;
         if (entrada.DatosDescriptivos is { } campos)
         {
@@ -122,7 +136,7 @@ public sealed class ServicioInformesResultados(
                 DireccionCliente = Opcional(campos.DireccionCliente, 500),
                 Muestra = Opcional(campos.Muestra, 250) ?? throw new ArgumentException("La identificación de la muestra es obligatoria."),
                 Descripcion = Opcional(campos.Descripcion, 500),
-                Lote = Opcional(campos.Lote, 200),
+                Lote = Opcional(campos.Lote, 100),
                 FechaElaboracion = Opcional(campos.FechaElaboracion, 100),
                 FechaVencimiento = Opcional(campos.FechaVencimiento, 100),
                 FechaRecepcion = Opcional(campos.FechaRecepcion, 100),
@@ -135,9 +149,12 @@ public sealed class ServicioInformesResultados(
             string.IsNullOrWhiteSpace(x.Parametro) || string.IsNullOrWhiteSpace(x.Resultado)
             || x.Parametro.Length > 100 || x.Resultado.Length > 200))
             throw new ArgumentException("Las características organolépticas deben estar completas y ser breves.");
+        if (organolepticos.Select(x => x.Parametro.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != organolepticos.Count)
+            throw new ArgumentException("No se pueden repetir parámetros organolépticos.");
         var anexos = ValidarAnexos(entrada.Anexos);
         datos = datos with
         {
+            NumeroInforme = origenActual.NumeroOrden,
             FechaHoraTomaMuestra = Opcional(entrada.FechaHoraTomaMuestra, 100),
             LugarTomaMuestra = Opcional(entrada.LugarTomaMuestra, 250),
             ResponsableToma = Opcional(entrada.ResponsableToma, 200),
@@ -153,37 +170,68 @@ public sealed class ServicioInformesResultados(
             Comentarios = Opcional(entrada.Comentarios, 2000),
             Anexos = anexos,
             TituloComplementario = Opcional(entrada.TituloComplementario, 150),
+            Resultados = datos.Resultados.Select(fila => fila with
+            {
+                Muestra = origenActual.Muestras.Count == 1 ? datos.Descripcion ?? datos.Muestra : fila.Muestra,
+                Observacion = ObservacionesInforme.ParaDocumento(fila.Observacion),
+            }).ToArray(),
             VersionFormato = VersionFormatoPdfActual,
         };
         var snapshot = JsonSerializer.Serialize(datos, Json);
+        Solicitud? origen = null;
+        var origenCambiado = false;
+        var puedeSincronizar = IdentificarOrigen(origenActual).PuedeSincronizar;
+        if (puedeSincronizar || entrada.SincronizarOrigen)
+        {
+            origen = origenActual;
+            if (!puedeSincronizar)
+                throw new InvalidOperationException("El origen no admite sincronización automática. Revisa las muestras y la etapa del expediente.");
+            if (!string.Equals(entrada.OrigenSha256, IdentificarOrigen(origen).Sha256, StringComparison.Ordinal))
+                throw new InvalidOperationException("Los datos de origen cambiaron en Solicitud, Cotización u OT. Reabre el editor para no sobrescribir cambios de otra sesión.");
+            var estadoOrden = await db.OrdenesTrabajo.Where(x => x.Id == informe.OrdenTrabajoId).Select(x => x.Estado).SingleAsync(ct);
+            if (estadoOrden != EstadoOrdenTrabajo.EnviadaAInforme)
+                throw new InvalidOperationException("La orden debe estar cerrada y enviada a informe para sincronizar sus datos.");
+            origen.VerificarDatosDesdeInforme(datos.Cliente, datos.DireccionCliente, CrearDatosMuestraVerificados(datos),
+                revisarProcesoFinalizado: true);
+            db.ChangeTracker.DetectChanges();
+            origenCambiado = db.ChangeTracker.Entries().Any(x => x.State == EntityState.Modified);
+            if (origenCambiado) db.Entry(origen).Property(x => x.ActualizadoEn).IsModified = true;
+        }
+        else if (DatosCompartidosInforme(datos) != DatosCompartidosInforme(datosAnteriores))
+            throw new InvalidOperationException("No se pueden corregir datos compartidos de un informe agrupado sin identificar su muestra de origen.");
         if (snapshot == JsonSerializer.Serialize(datosAnteriores with
-        { Organolepticos = datosAnteriores.Organolepticos ?? [], Anexos = datosAnteriores.Anexos ?? [] }, Json))
+        { Organolepticos = datosAnteriores.Organolepticos ?? [], Anexos = datosAnteriores.Anexos ?? [] }, Json) && !origenCambiado)
         {
             if (aplicarObservacion)
                 throw new InvalidOperationException("Modifica los datos señalados antes de aplicar la corrección.");
             await transaccion.CommitAsync(ct);
-            return new DatosInformeEditable(datosAnteriores, Huella(anterior));
+            return new DatosInformeEditable(datosAnteriores, Huella(anterior),
+                origen is null ? null : IdentificarOrigen(origen), informe.Id);
         }
         var destino = new InformeResultados(informe.OrdenTrabajoId, informe.PlantillaDocumentoId,
             informe.NumeroVersion + 1, snapshot, usuarioId);
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == destino.PlantillaDocumentoId, ct);
-        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
+        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true);
+        var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(CategoriaDocumento.VistaPreviaInforme, destino.Id, usuarioId, plantilla.Id,
             $"vista-previa-informe-{datos.NumeroInforme}-v{destino.NumeroVersion}.pdf",
-            $"informes/{destino.OrdenTrabajoId:N}/{destino.Id:N}/vista-previa-{Guid.NewGuid():N}.pdf", contenido);
-        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            $"informes/{destino.OrdenTrabajoId:N}/{destino.Id:N}/vista-previa-{Guid.NewGuid():N}.pdf", contenido, OrigenDocumentoGenerado.Capturar(datos, plantilla, opcionesPdf));
+
         try
         {
             db.RevisionesInforme.Add(new RevisionInforme(informe.Id, informe.Estado, informe.Estado,
                 anterior, usuarioId, aplicarObservacion
                     ? $"Observación atendida en los datos del informe. Nueva versión: {destino.NumeroVersion}."
-                    : $"Complementos del informe actualizados. Nueva versión: {destino.NumeroVersion}."));
+                    : datos.NumeroInforme != datosAnteriores.NumeroInforme
+                        ? $"Identificación del informe cambiada de {datosAnteriores.NumeroInforme} a {datos.NumeroInforme}. Nueva versión: {destino.NumeroVersion}."
+                        : $"Complementos del informe actualizados. Nueva versión: {destino.NumeroVersion}."));
             db.ArchivosDocumento.Add(archivo);
             db.InformesResultados.Add(destino);
             destino.AsociarVistaPrevia(archivo.Id);
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
-            return new DatosInformeEditable(datos, Huella(snapshot));
+            return new DatosInformeEditable(datos, Huella(snapshot),
+                origen is null ? null : IdentificarOrigen(origen), destino.Id);
         }
         catch
         {
@@ -193,6 +241,80 @@ public sealed class ServicioInformesResultados(
     }
 
     private static string Huella(string valor) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor)));
+
+    private static string DatosCompartidosInforme(InformeResultadosDatos datos) =>
+        JsonSerializer.Serialize(new { datos.Cliente, datos.DireccionCliente, Muestra = CrearDatosMuestraVerificados(datos) }, Json);
+
+    private async Task<Solicitud> CargarOrigenAsync(Guid ordenId, CancellationToken ct)
+    {
+        var solicitudId = await db.OrdenesTrabajo.Where(x => x.Id == ordenId).Select(x => x.SolicitudId).SingleAsync(ct);
+        return await db.Solicitudes.Include(x => x.Muestras).SingleAsync(x => x.Id == solicitudId, ct);
+    }
+
+    private static OrigenInformeEditable IdentificarOrigen(Solicitud solicitud) => new(solicitud.Id,
+        Huella(JsonSerializer.Serialize(new
+        {
+            solicitud.Id,
+            solicitud.Version,
+            Muestras = solicitud.Muestras.OrderBy(x => x.Id).Select(x => new { x.Id, x.Version }),
+        }, Json)), solicitud.Muestras.Count, (solicitud.Estado is EstadoSolicitud.EnInforme or EstadoSolicitud.Finalizada)
+            && solicitud.Muestras.Count == 1);
+
+    private static InformeResultadosDatos AplicarOrigenActual(InformeResultadosDatos datos, Solicitud solicitud)
+    {
+        var m = solicitud.Muestras.Single();
+        var organolepticos = Organolepticos(m);
+        return datos with
+        {
+            Cliente = solicitud.InformeRazonSocial ?? datos.Cliente,
+            DireccionCliente = solicitud.InformeDireccion,
+            Muestra = m.Matriz ?? m.Nombre,
+            Descripcion = m.Descripcion ?? m.Nombre,
+            Lote = m.Lote,
+            FechaElaboracion = m.DatosDocumentales.FechaElaboracion ?? Fecha(m.FechaElaboracion) ?? datos.FechaElaboracion,
+            FechaVencimiento = m.DatosDocumentales.FechaVencimiento ?? Fecha(m.FechaVencimiento) ?? datos.FechaVencimiento,
+            FechaRecepcion = m.DatosDocumentales.FechaRecepcion ?? Fecha(m.FechaRecepcion) ?? datos.FechaRecepcion,
+            FechaHoraTomaMuestra = m.DatosDocumentales.FechaHoraToma ?? FechaHora(m.FechaHoraToma) ?? datos.FechaHoraTomaMuestra,
+            PeriodoEnsayo = m.DatosDocumentales.PeriodoEnsayo ?? Periodo(m.PeriodoEnsayoInicio, m.PeriodoEnsayoFin) ?? datos.PeriodoEnsayo,
+            ResponsableToma = m.DatosDocumentales.ResponsableToma ?? datos.ResponsableToma,
+            LugarTomaMuestra = m.LugarToma,
+            MuestraTomadaPor = m.MuestraTomadaPor,
+            TipoEnvase = m.TipoEnvase,
+            ContenidoDeclarado = m.ContenidoDeclarado,
+            ContenidoEncontrado = m.ContenidoEncontrado,
+            CondicionRecepcion = m.CondicionesRecepcion,
+            TemperaturaRecepcion = m.TemperaturaRecepcion,
+            Organolepticos = organolepticos.Count > 0 || m.OtrosOrganolepticosJson is not null ? organolepticos : datos.Organolepticos,
+            Resultados = datos.Resultados.Select(fila => fila with { Muestra = m.Descripcion ?? m.Nombre }).ToArray(),
+        };
+    }
+
+    private static DatosMuestraVerificados CrearDatosMuestraVerificados(InformeResultadosDatos datos)
+    {
+        var organolepticos = (datos.Organolepticos ?? []).ToDictionary(x => x.Parametro.Trim(), x => x.Resultado.Trim(),
+            StringComparer.OrdinalIgnoreCase);
+        var conocidos = new[] { "Color", "Olor", "Sabor", "Textura", "Aspecto", "Estado", "Apariencia" };
+        return new(datos.Muestra, datos.Descripcion, datos.Lote, datos.TipoEnvase, datos.ContenidoDeclarado,
+            datos.ContenidoEncontrado, datos.LugarTomaMuestra, datos.MuestraTomadaPor, datos.TemperaturaRecepcion,
+            datos.CondicionRecepcion, new(datos.FechaElaboracion ?? "", datos.FechaVencimiento ?? "",
+                datos.FechaRecepcion ?? "", datos.FechaHoraTomaMuestra ?? "", datos.PeriodoEnsayo ?? "", datos.ResponsableToma ?? ""),
+            new(organolepticos.GetValueOrDefault("Color", ""), organolepticos.GetValueOrDefault("Olor", ""),
+                organolepticos.GetValueOrDefault("Sabor", ""), organolepticos.GetValueOrDefault("Textura", ""),
+                organolepticos.GetValueOrDefault("Aspecto", ""), organolepticos.GetValueOrDefault("Estado", ""),
+                organolepticos.GetValueOrDefault("Apariencia", ""),
+                organolepticos.Where(x => !conocidos.Contains(x.Key, StringComparer.OrdinalIgnoreCase))
+                    .Select(x => new OrganolepticoAdicional(x.Key, x.Value)).ToArray()));
+    }
+
+    private static string ValidarNumeroInforme(string valor)
+    {
+        var numero = valor.Trim();
+        if (numero.Length is < 1 or > 100
+            || numero.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.'))
+            || !char.IsAsciiLetterOrDigit(numero[0]))
+            throw new ArgumentException("La identificación del informe debe tener entre 1 y 100 caracteres alfanuméricos, guiones, puntos o guiones bajos.");
+        return numero;
+    }
 
     private static string? Opcional(string? valor, int maximo)
     {
@@ -205,7 +327,8 @@ public sealed class ServicioInformesResultados(
     public async Task<VistaPreviaInformeGenerada> CrearVistaPreviaAsync(
         Guid ordenId,
         Guid creadoPor,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool actualizarResultados = false)
     {
         if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -213,7 +336,7 @@ public sealed class ServicioInformesResultados(
             .Where(x => x.OrdenTrabajoId == ordenId)
             .OrderByDescending(x => x.NumeroVersion)
             .FirstOrDefaultAsync(ct);
-        if (ultima is not null && ultima.Estado is not (EstadoInformeResultados.CorreccionSolicitada or EstadoInformeResultados.Anulado))
+        if (!actualizarResultados && ultima is not null && ultima.Estado is not (EstadoInformeResultados.CorreccionSolicitada or EstadoInformeResultados.Anulado))
         {
             if (ultima.VistaPreviaDocumentoId is null)
                 throw new InvalidOperationException("La versión vigente no tiene una vista previa íntegra asociada.");
@@ -223,7 +346,7 @@ public sealed class ServicioInformesResultados(
             return new VistaPreviaInformeGenerada(ultima, existente.Archivo, existente.Contenido);
         }
 
-        if (ultima?.Estado == EstadoInformeResultados.CorreccionSolicitada)
+        if (!actualizarResultados && ultima?.Estado == EstadoInformeResultados.CorreccionSolicitada)
         {
             var estadoOrden = await db.OrdenesTrabajo.Where(x => x.Id == ordenId)
                 .Select(x => new { x.Estado, x.EnviadaAInformeEn }).SingleAsync(ct);
@@ -240,13 +363,14 @@ public sealed class ServicioInformesResultados(
             contexto.Analisis,
             contexto.Formulas,
             plantilla,
-            DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime));
+            DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5)));
         if (ultima is not null)
         {
             var complementosPrevios = JsonSerializer.Deserialize<InformeResultadosDatos>(ultima.DatosSnapshotJson, Json)
                 ?? throw new InvalidOperationException("Los datos de la versión anterior no son válidos.");
             datos = datos with
             {
+                NumeroInforme = contexto.Orden.NumeroOrden,
                 Cliente = complementosPrevios.Cliente,
                 DireccionCliente = complementosPrevios.DireccionCliente,
                 Muestra = complementosPrevios.Muestra,
@@ -276,7 +400,8 @@ public sealed class ServicioInformesResultados(
         }
         var snapshot = JsonSerializer.Serialize(datos, Json);
         var informe = new InformeResultados(ordenId, plantilla.Id, (ultima?.NumeroVersion ?? 0) + 1, snapshot, creadoPor);
-        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: true));
+        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true);
+        var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(
             CategoriaDocumento.VistaPreviaInforme,
             informe.Id,
@@ -284,8 +409,8 @@ public sealed class ServicioInformesResultados(
             plantilla.Id,
             $"vista-previa-informe-{contexto.Orden.NumeroOrden}-v{informe.NumeroVersion}.pdf",
             $"informes/{ordenId:N}/{informe.Id:N}/vista-previa.pdf",
-            contenido);
-        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            contenido, OrigenDocumentoGenerado.Capturar(datos, plantilla, opcionesPdf));
+
         try
         {
             db.InformesResultados.Add(informe);
@@ -350,6 +475,16 @@ public sealed class ServicioInformesResultados(
             && !VolvioDeAnalisis(orden.Estado, orden.EnviadaAInformeEn, ultima.CreadoEn);
     }
 
+    private static void ValidarDatosFinales(InformeResultados informe)
+    {
+        var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
+            ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
+        var faltantes = RevisionDatosInforme.Faltantes(datos);
+        if (faltantes.Count > 0)
+            throw new InvalidOperationException("Completa los datos del informe antes de autorizar o emitir: "
+                + string.Join(", ", faltantes) + ". Puedes guardar datos incompletos mientras está en revisión.");
+    }
+
     public async Task AutorizarAsync(Guid informeId, Guid? firmaId, Guid? selloId, Guid usuarioId, CancellationToken ct)
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -357,6 +492,7 @@ public sealed class ServicioInformesResultados(
             ?? throw new KeyNotFoundException("El informe no existe.");
         if (await db.InformesResultados.AnyAsync(x => x.OrdenTrabajoId == informe.OrdenTrabajoId && x.NumeroVersion > informe.NumeroVersion, ct))
             throw new InvalidOperationException("Solo se puede autorizar la versión vigente del informe.");
+        ValidarDatosFinales(informe);
         await AutorizarConCredencialesAsync(informe, firmaId, selloId, usuarioId, ct);
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
@@ -409,6 +545,7 @@ public sealed class ServicioInformesResultados(
             .FirstAsync(ct);
         if (vigenteId != informe.Id)
             throw new InvalidOperationException("Solo la versión más reciente del informe puede emitirse.");
+        ValidarDatosFinales(informe);
         var ordenCerrada = await db.OrdenesTrabajo.AnyAsync(x => x.Id == informe.OrdenTrabajoId
             && x.Estado == EstadoOrdenTrabajo.EnviadaAInforme, ct);
         if (!ordenCerrada) throw new InvalidOperationException("La orden debe estar enviada a informes.");
@@ -431,7 +568,12 @@ public sealed class ServicioInformesResultados(
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
         var datos = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)
             ?? throw new InvalidOperationException("El snapshot del informe no es válido.");
-        datos = datos with { FechaEmision = FechaEmisionDelInforme(datos.FechaEmision) };
+        var origenEmision = await CargarOrigenAsync(informe.OrdenTrabajoId, ct);
+        if (origenEmision.Muestras.Count == 1
+            && DatosCompartidosInforme(datos) != DatosCompartidosInforme(AplicarOrigenActual(datos, origenEmision)))
+            throw new InvalidOperationException("Los datos compartidos cambiaron. Reabre y guarda la revisión antes de emitir.");
+        var ahoraEmision = reloj.GetUtcNow().UtcDateTime;
+        datos = datos with { FechaEmision = DateOnly.FromDateTime(ahoraEmision.AddHours(-5)) };
         byte[]? firmaBytes = null;
         byte[]? selloBytes = null;
         if (informe.FirmaUsuarioId is Guid firmaId && informe.SelloUsuarioId is Guid selloId)
@@ -444,13 +586,14 @@ public sealed class ServicioInformesResultados(
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var tokenHash = HashToken(token);
         var qrBytes = GenerarQr(token);
-        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+        var opcionesPdf = new OpcionesPdfInformeResultados(
             VistaPrevia: false,
             FirmaImagen: firmaBytes,
             SelloImagen: selloBytes,
             QrImagen: qrBytes,
             CodigoVerificacion: tokenHash[..12],
-            MostrarLogo: firmaBytes is not null));
+            MostrarLogo: firmaBytes is not null);
+        var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(
             CategoriaDocumento.InformeResultados,
             informe.Id,
@@ -458,13 +601,14 @@ public sealed class ServicioInformesResultados(
             plantilla.Id,
             $"informe-resultados-{datos.NumeroInforme}-v{informe.NumeroVersion}.pdf",
             $"informes/{informe.OrdenTrabajoId:N}/{informe.Id:N}/final-{Guid.NewGuid():N}.pdf",
-            contenido);
-        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            contenido, OrigenDocumentoGenerado.Capturar(datos, plantilla, opcionesPdf));
+
         try
         {
             db.ArchivosDocumento.Add(archivo);
             var anterior = informe.Estado;
-            informe.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, reloj.GetUtcNow().UtcDateTime);
+            informe.Emitir(archivo.Id, tokenHash, claveIdempotencia, emitidoPor, ahoraEmision,
+                JsonSerializer.Serialize(datos, Json));
             var solicitudProceso = await (from solicitud in db.Solicitudes
                                           join orden in db.OrdenesTrabajo on solicitud.Id equals orden.SolicitudId
                                           where orden.Id == informe.OrdenTrabajoId
@@ -547,7 +691,7 @@ public sealed class ServicioInformesResultados(
         var ahora = reloj.GetUtcNow().UtcDateTime;
         datos = datos with
         {
-            FechaEmision = FechaEmisionDelInforme(datos.FechaEmision),
+            FechaEmision = DateOnly.FromDateTime(ahora.AddHours(-5)),
             Organolepticos = organolepticosSolicitud.Count > 0
                 ? organolepticosSolicitud
                 : datos.Organolepticos,
@@ -574,13 +718,14 @@ public sealed class ServicioInformesResultados(
         nuevo.Autorizar(fuente.FirmaUsuarioId, fuente.SelloUsuarioId, emitidoPor, ahora);
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var tokenHash = HashToken(token);
-        var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(
+        var opcionesPdf = new OpcionesPdfInformeResultados(
             VistaPrevia: false,
             FirmaImagen: firmaBytes,
             SelloImagen: selloBytes,
             QrImagen: GenerarQr(token),
             CodigoVerificacion: tokenHash[..12],
-            MostrarLogo: firmaBytes is not null));
+            MostrarLogo: firmaBytes is not null);
+        var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(
             CategoriaDocumento.InformeResultados,
             nuevo.Id,
@@ -588,9 +733,9 @@ public sealed class ServicioInformesResultados(
             plantilla.Id,
             $"informe-resultados-{datos.NumeroInforme}-v{nuevo.NumeroVersion}.pdf",
             $"informes/{nuevo.OrdenTrabajoId:N}/{nuevo.Id:N}/final-{Guid.NewGuid():N}.pdf",
-            contenido);
+            contenido, OrigenDocumentoGenerado.Capturar(datos, plantilla, opcionesPdf));
 
-        await almacenamiento.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+
         try
         {
             db.InformesResultados.Add(nuevo);
@@ -792,11 +937,17 @@ public sealed class ServicioInformesResultados(
         }
     }
 
-    private IQueryable<Guid> ResponsablesCredenciales() =>
-        from usuarioRol in db.UserRoles
-        join rol in db.Roles on usuarioRol.RoleId equals rol.Id
-        where rol.Name == "ADMIN" || rol.Name == "DIRECCION_TECNICA"
-        select usuarioRol.UserId;
+    private IQueryable<Guid> ResponsablesCredenciales()
+    {
+        var institucionales = Permisos.Roles.Where(x => x.Value.Contains(Permisos.InformeFirmar)).Select(x => x.Key).ToArray();
+        var todosInstitucionales = Permisos.Roles.Keys.ToArray();
+        return from usuarioRol in db.UserRoles
+               join rol in db.Roles on usuarioRol.RoleId equals rol.Id
+               where rol.Name != null && (institucionales.Contains(rol.Name)
+                   || !todosInstitucionales.Contains(rol.Name) && db.RoleClaims.Any(c => c.RoleId == rol.Id
+                       && c.ClaimType == "permiso" && c.ClaimValue == Permisos.InformeFirmar))
+               select usuarioRol.UserId;
+    }
 
     private IQueryable<FirmaUsuario> FirmasInstitucionales() =>
         db.FirmasUsuario.Where(x => ResponsablesCredenciales().Contains(x.UsuarioId));
@@ -831,7 +982,7 @@ public sealed class ServicioInformesResultados(
         var plantilla = vigente is null ? await PlantillaActivaAsync(ct)
             : await db.PlantillasDocumento.SingleAsync(x => x.Id == vigente.PlantillaDocumentoId, ct);
         InformeResultadosDatos datos;
-        var fecha = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
+        var fecha = DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5));
         if (vigente is null)
         {
             var contexto = await CargarContextoAsync(ordenId, ct);
@@ -990,14 +1141,14 @@ public sealed class ServicioInformesResultados(
                     var campos = x.Resultado.Campos.ToDictionary(c => c.Clave, StringComparer.Ordinal);
                     return formula.Variables.OrderBy(v => v.Orden).Select(variable =>
                         new InformeResultadoFila(
-                            x.MuestraNombre,
+                            muestras.Single(m => m.Id == x.MuestraId).Descripcion ?? muestras.Single(m => m.Id == x.MuestraId).Nombre,
                             variable.Etiqueta,
                             variable.Unidad,
                             Resultado(x.Resultado, campos.GetValueOrDefault(variable.Nombre)?.Valor),
                             metodo,
                             referencia,
                             grupo,
-                            x.Resultado.Observacion,
+                            ObservacionesInforme.ParaDocumento(x.Resultado.Observacion),
                             x.Resultado.Origen.ToString()));
                 }
                 var parametro = string.IsNullOrWhiteSpace(formula?.Nombre)
@@ -1006,14 +1157,14 @@ public sealed class ServicioInformesResultados(
                 return
                 [
                     new InformeResultadoFila(
-                        x.MuestraNombre,
+                        muestras.Single(m => m.Id == x.MuestraId).Descripcion ?? muestras.Single(m => m.Id == x.MuestraId).Nombre,
                         parametro,
                         x.Resultado.UnidadResultado ?? x.Unidad ?? "-",
                         Resultado(x.Resultado),
                         metodo,
                         referencia,
                         grupo,
-                        x.Resultado.Observacion,
+                        ObservacionesInforme.ParaDocumento(x.Resultado.Observacion),
                         x.Resultado.Origen.ToString()),
                 ];
             })
@@ -1026,23 +1177,23 @@ public sealed class ServicioInformesResultados(
             Unir(muestras.Select(x => x.Matriz ?? x.Nombre)),
             Unir(muestras.Select(x => x.Descripcion ?? x.Nombre)),
             principal.Lote,
-            Fecha(principal.FechaElaboracion),
-            Fecha(principal.FechaVencimiento),
-            Fecha(principal.FechaRecepcion),
+            principal.DatosDocumentales.FechaElaboracion ?? Fecha(principal.FechaElaboracion),
+            principal.DatosDocumentales.FechaVencimiento ?? Fecha(principal.FechaVencimiento),
+            principal.DatosDocumentales.FechaRecepcion ?? Fecha(principal.FechaRecepcion),
             principal.CondicionesRecepcion,
-            principal.ContenidoDeclarado ?? principal.Cantidad,
+            principal.ContenidoDeclarado,
             principal.ContenidoEncontrado,
-            principal.TipoEnvase ?? principal.TipoEmpaque,
+            principal.TipoEnvase,
             filas,
             null,
             null,
             config.Responsable,
             config.CargoResponsable,
-            FechaHora(principal.FechaHoraToma),
+            principal.DatosDocumentales.FechaHoraToma ?? FechaHora(principal.FechaHoraToma),
             principal.LugarToma ?? "No consta",
-            string.Equals(principal.MuestraTomadaPor, "Cliente", StringComparison.OrdinalIgnoreCase) ? "N/A" : null,
+            principal.DatosDocumentales.ResponsableToma ?? (string.Equals(principal.MuestraTomadaPor, "Cliente", StringComparison.OrdinalIgnoreCase) ? "N/A" : null),
             principal.MuestraTomadaPor,
-            Periodo(principal.PeriodoEnsayoInicio, principal.PeriodoEnsayoFin),
+            principal.DatosDocumentales.PeriodoEnsayo ?? Periodo(principal.PeriodoEnsayoInicio, principal.PeriodoEnsayoFin),
             principal.TemperaturaRecepcion,
             Organolepticos(principal),
             Equivalencias(filas),
@@ -1050,16 +1201,23 @@ public sealed class ServicioInformesResultados(
             VersionFormato: VersionFormatoPdfActual);
     }
 
-    private async Task<DatosCorreoInforme> ObtenerDatosCorreoAsync(Guid ordenId, CancellationToken ct) =>
-        await (from orden in db.OrdenesTrabajo.AsNoTracking()
-               join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
-               join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
-               where orden.Id == ordenId
-               select new DatosCorreoInforme(
-                   solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email,
-                   solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
-                   orden.NumeroOrden))
-            .SingleAsync(ct);
+    private async Task<DatosCorreoInforme> ObtenerDatosCorreoAsync(Guid ordenId, CancellationToken ct)
+    {
+        var origen = await (from orden in db.OrdenesTrabajo.AsNoTracking()
+                            join solicitud in db.Solicitudes.AsNoTracking() on orden.SolicitudId equals solicitud.Id
+                            join cliente in db.Clientes.AsNoTracking() on solicitud.ClienteId equals cliente.Id
+                            where orden.Id == ordenId
+                            select new
+                            {
+                                cliente.Id,
+                                Email = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email,
+                                Nombre = solicitud.InformeRazonSocial ?? solicitud.FacturacionRazonSocial ?? cliente.RazonSocial,
+                                orden.NumeroOrden
+                            })
+             .SingleAsync(ct);
+        var actual = await AssayLab.Api.Portal.ContactoVigenteCliente.ObtenerAsync(db, origen.Id, ct);
+        return new DatosCorreoInforme(actual?.Email ?? origen.Email, actual?.Nombre ?? origen.Nombre, origen.NumeroOrden);
+    }
 
     private Dictionary<string, string> VariablesCorreo(DatosCorreoInforme datos, string archivoNombre)
     {
@@ -1101,7 +1259,7 @@ public sealed class ServicioInformesResultados(
         Guid plantillaId,
         string nombre,
         string ruta,
-        byte[] contenido) => new(
+        byte[] contenido, string origenGeneracionJson) => new(
             categoria,
             nameof(InformeResultados),
             informeId,
@@ -1111,7 +1269,7 @@ public sealed class ServicioInformesResultados(
             "application/pdf",
             ruta,
             Convert.ToHexStringLower(SHA256.HashData(contenido)),
-            contenido.LongLength);
+            contenido.LongLength, origenGeneracionJson);
 
     private static AdjuntoCorreoProtegido Adjunto(ArchivoDocumento archivo) => new(
         archivo.Nombre,
@@ -1133,7 +1291,7 @@ public sealed class ServicioInformesResultados(
     /// actual cuando el informe aún no tiene una definida.
     /// </summary>
     private DateOnly FechaEmisionDelInforme(DateOnly delSnapshot) =>
-        delSnapshot == default ? DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime) : delSnapshot;
+        delSnapshot == default ? DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime.AddHours(-5)) : delSnapshot;
 
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
@@ -1281,7 +1439,8 @@ public sealed class ServicioInformesResultados(
             ("Estado", muestra.EstadoOrganoleptico), ("Apariencia", muestra.Apariencia),
         };
         return valores.Where(x => !string.IsNullOrWhiteSpace(x.Valor))
-            .Select(x => new InformeDatoOrganoleptico(x.Etiqueta, x.Valor!.Trim())).ToArray();
+            .Select(x => new InformeDatoOrganoleptico(x.Etiqueta, x.Valor!.Trim()))
+            .Concat(muestra.OtrosOrganolepticos.Select(x => new InformeDatoOrganoleptico(x.Parametro, x.Resultado))).ToArray();
     }
 
     private static IReadOnlyList<InformeDatoOrganoleptico> FiltrarOrganolepticos(

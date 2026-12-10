@@ -69,7 +69,7 @@ public sealed class SolicitudTests
         [Guid.NewGuid()]);
 
         Assert.False(solicitud.Validar());
-        Assert.Contains(solicitud.Faltantes(), x => x.EndsWith("informacionSanitariaNutricional.tipoEmpaque", StringComparison.Ordinal));
+        Assert.DoesNotContain(solicitud.Faltantes(), x => x.Contains("informacionSanitariaNutricional", StringComparison.Ordinal));
         Assert.Contains(solicitud.Faltantes(), x => x.EndsWith("superficie.tipo", StringComparison.Ordinal));
         Assert.Contains(solicitud.Faltantes(), x => x.EndsWith("validacionDesinfectante.tiemposAccion", StringComparison.Ordinal));
     }
@@ -224,6 +224,38 @@ public sealed class SolicitudTests
         ContenidoDeclarado: "1 unidad",
         TipoEnvase: "Funda plástica",
         AnalisisIds: analisisIds);
+
+    [Fact]
+    public void Solicitud_MinimosNoExigenDatosQueSoloSeConocenEnRecepcionOInforme()
+    {
+        var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
+        Completar(solicitud, [new MuestraEntrada("Producto sintético", "Alimento", "1 unidad",
+            Conservacion: ConservacionMuestra.Ambiente,
+            InformacionSanitariaNutricional: new(true))], [Guid.NewGuid()]);
+        Assert.True(solicitud.Validar());
+        Assert.Null(Assert.Single(solicitud.Muestras).FechaRecepcion);
+        Assert.Null(Assert.Single(solicitud.Muestras).ContenidoDeclarado);
+    }
+
+    [Fact]
+    public void Trazabilidad_CompletaDescriptivosSinCambiarAnalisisNiIdentificacionInicial()
+    {
+        var solicitud = new Solicitud(new Cliente("0991234567001", "Cliente sintético"));
+        var analisis = Guid.NewGuid();
+        Completar(solicitud, [MuestraCompleta("Producto")], [analisis]);
+        solicitud.Validar();
+        solicitud.EnviarARevisionCliente();
+        solicitud.RegistrarDecisionSolicitud(DecisionSolicitudCliente.Aprobar);
+        var muestra = Assert.Single(solicitud.Muestras);
+        solicitud.ActualizarTrazabilidad([new(muestra.Id, Descripcion: "Descripción verificada",
+            Lote: "001", ContenidoDeclarado: "No consta")]);
+        Assert.Equal("Descripción verificada", muestra.Descripcion);
+        Assert.Equal("001", muestra.Lote);
+        Assert.Equal("Producto", muestra.Nombre);
+        Assert.Equal(analisis, Assert.Single(solicitud.AnalisisSolicitados).AnalisisId);
+        Assert.Throws<ArgumentException>(() => solicitud.ActualizarTrazabilidad([
+            new(muestra.Id, FechaElaboracion: new(2027, 1, 1), FechaVencimiento: new(2026, 1, 1))]));
+    }
 
     private static void Completar(
         Solicitud solicitud,

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 using AssayLab.Domain.Common;
 
 namespace AssayLab.Domain.Cotizaciones;
@@ -24,7 +26,11 @@ public sealed record LineaCotizacionEntrada(
     string? MetodoNorma,
     string? Unidad,
     decimal Cantidad,
-    decimal PrecioUnitario);
+    decimal PrecioUnitario,
+    Guid? FormulaVersionId = null,
+    string? LimiteCuantificacion = null,
+    bool SoloCotizacion = false,
+    string? Grupo = null);
 
 [Auditable]
 public sealed class Cotizacion : Entidad
@@ -82,7 +88,26 @@ public sealed class Cotizacion : Entidad
     public string? MotivoVersion { get; private set; }
     public string? ClaveIdempotenciaNuevaVersion { get; private set; }
     public Guid? DocumentoId { get; private set; }
+    public string? DatosDocumentoJson { get; private set; }
+    public string? NumeroDocumento { get; private set; }
+    public DateTime? DatosModificadosEn { get; private set; }
+    [NotMapped]
+    public DatosDocumentoCotizacion? DatosDocumento => DatosDocumentoJson is null
+        ? null : JsonSerializer.Deserialize<DatosDocumentoCotizacion>(DatosDocumentoJson);
     public ICollection<CotizacionLinea> Lineas { get; } = [];
+
+    public void CompletarDatos(DatosDocumentoCotizacion datos, string numeroDocumento, DateTime ahoraUtc)
+    {
+        if (Estado != EstadoCotizacion.Borrador)
+            throw new InvalidOperationException("Los datos de una cotización emitida son inmutables.");
+        if (ahoraUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("La fecha debe usar UTC.");
+        var numero = Requerido(numeroDocumento, nameof(numeroDocumento));
+        if (numero.Length > 60 || numero.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.')))
+            throw new ArgumentException("El número documental no es válido.");
+        DatosDocumentoJson = JsonSerializer.Serialize(datos.Normalizar());
+        NumeroDocumento = numero;
+        DatosModificadosEn = ahoraUtc;
+    }
 
     public static Cotizacion CrearNuevaVersion(
         Cotizacion origen,
@@ -119,7 +144,7 @@ public sealed class Cotizacion : Entidad
                 x.MetodoNorma,
                 x.Unidad,
                 x.Cantidad,
-                x.PrecioUnitario)),
+                x.PrecioUnitario, x.FormulaVersionId, x.LimiteCuantificacion, x.SoloCotizacion, x.Grupo)),
             origen.Descuento,
             origen.PorcentajeImpuesto,
             origen.VigenteHasta,
@@ -128,6 +153,9 @@ public sealed class Cotizacion : Entidad
             CotizacionOrigenId = origen.Id,
             MotivoVersion = motivo,
             ClaveIdempotenciaNuevaVersion = claveIdempotencia,
+            DatosDocumentoJson = origen.DatosDocumentoJson,
+            NumeroDocumento = origen.NumeroDocumento,
+            DatosModificadosEn = origen.DatosModificadosEn,
         };
 
         return nueva;
@@ -166,7 +194,8 @@ public sealed class Cotizacion : Entidad
                 entrada.Unidad,
                 calculada.Cantidad,
                 calculada.PrecioUnitario,
-                calculada.Subtotal));
+                calculada.Subtotal, entrada.FormulaVersionId, entrada.LimiteCuantificacion,
+                entrada.SoloCotizacion, entrada.Grupo, i));
         }
 
         Subtotal = calculo.Subtotal;
@@ -176,6 +205,29 @@ public sealed class Cotizacion : Entidad
         Total = calculo.Total;
         VigenteHasta = vigenteHasta;
         Observaciones = Limpiar(observaciones);
+        DatosModificadosEn = DateTime.UtcNow;
+    }
+
+    public bool SustituirServicioComercial(Guid analisisOrigenId, LineaCotizacionEntrada reemplazo)
+    {
+        if (Estado != EstadoCotizacion.Borrador)
+            throw new InvalidOperationException("Solo se sustituyen servicios en borradores; las versiones emitidas se conservan.");
+        var anterior = Lineas.SingleOrDefault(l => l.AnalisisId == analisisOrigenId);
+        if (anterior is null) return false;
+        if (!anterior.SoloCotizacion || !reemplazo.SoloCotizacion || reemplazo.FormulaVersionId is null)
+            throw new ArgumentException("La sustitución requiere dos servicios comerciales y una fórmula documentada.");
+        if (reemplazo.Cantidad != anterior.Cantidad || reemplazo.PrecioUnitario != anterior.PrecioUnitario)
+            throw new ArgumentException("La sustitución comercial no cambia cantidades ni importes.");
+        if (Lineas.Any(l => l.AnalisisId == reemplazo.AnalisisId && l.Id != anterior.Id))
+            throw new InvalidOperationException("El producto de destino ya está agregado; revisa sus cantidades antes de consolidar.");
+        var nueva = new CotizacionLinea(Id, reemplazo.AnalisisId, reemplazo.Codigo,
+            reemplazo.Descripcion, reemplazo.MetodoNorma, reemplazo.Unidad,
+            anterior.Cantidad, anterior.PrecioUnitario, anterior.Subtotal, reemplazo.FormulaVersionId,
+            reemplazo.LimiteCuantificacion, true, anterior.Grupo, anterior.Orden);
+        Lineas.Remove(anterior);
+        Lineas.Add(nueva);
+        DatosModificadosEn = DateTime.UtcNow;
+        return true;
     }
 
     public bool Emitir(string claveIdempotencia, Guid emitidaPor, DateTime emitidaEnUtc)
@@ -247,7 +299,12 @@ public sealed class CotizacionLinea : Entidad
         string? unidad,
         decimal cantidad,
         decimal precioUnitario,
-        decimal subtotal)
+        decimal subtotal,
+        Guid? formulaVersionId = null,
+        string? limiteCuantificacion = null,
+        bool soloCotizacion = false,
+        string? grupo = null,
+        int orden = 0)
     {
         if (cotizacionId == Guid.Empty || analisisId == Guid.Empty)
             throw new ArgumentException("La cotización y el análisis son obligatorios.");
@@ -260,6 +317,11 @@ public sealed class CotizacionLinea : Entidad
         Cantidad = cantidad;
         PrecioUnitario = precioUnitario;
         Subtotal = subtotal;
+        FormulaVersionId = formulaVersionId;
+        LimiteCuantificacion = Limpiar(limiteCuantificacion);
+        SoloCotizacion = soloCotizacion;
+        Grupo = Limpiar(grupo);
+        Orden = orden;
     }
 
     public Guid CotizacionId { get; private set; }
@@ -271,6 +333,11 @@ public sealed class CotizacionLinea : Entidad
     public decimal Cantidad { get; private set; }
     public decimal PrecioUnitario { get; private set; }
     public decimal Subtotal { get; private set; }
+    public Guid? FormulaVersionId { get; private set; }
+    public string? LimiteCuantificacion { get; private set; }
+    public bool SoloCotizacion { get; private set; }
+    public string? Grupo { get; private set; }
+    public int Orden { get; private set; }
     public Cotizacion Cotizacion { get; private set; } = null!;
 
     private static string Requerido(string? valor, string nombre) =>

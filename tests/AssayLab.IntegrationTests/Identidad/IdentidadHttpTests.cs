@@ -82,6 +82,8 @@ public sealed class IdentidadHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         var refreshAnterior = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
         refreshAnterior.Headers.Add("Cookie", cookieInicial);
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.SendAsync(refreshAnterior)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/v1/auth/me")).StatusCode);
+        cliente.DefaultRequestHeaders.Authorization = null;
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = Clave })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email = usuario.Email, clave = NuevaClave })).StatusCode);
     }

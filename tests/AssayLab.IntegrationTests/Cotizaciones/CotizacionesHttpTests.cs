@@ -36,6 +36,8 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var cotizacion = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await cliente.SendAsync(CrearEmision(cotizacion.Id, cotizacion.Version, "sin-datos"))).StatusCode);
+        cotizacion = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, fabrica.Services, cotizacion.Id);
         Assert.Equal("borrador", cotizacion.Estado);
         Assert.Equal(solicitud.NumeroOrden, cotizacion.NumeroOrden);
         Assert.Equal("Cliente cotización sintético", cotizacion.Cliente.RazonSocial);
@@ -133,6 +135,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var crearV1 = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { descuento = 1m, porcentajeImpuesto = 15m });
         Assert.Equal(HttpStatusCode.Created, crearV1.StatusCode);
         var borradorV1 = (await crearV1.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        borradorV1 = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, fabrica.Services, borradorV1.Id);
         var emitirV1 = await cliente.SendAsync(CrearEmision(borradorV1.Id, borradorV1.Version, "emitir-rec-v1"));
         Assert.Equal(HttpStatusCode.OK, emitirV1.StatusCode);
         var v1 = (await emitirV1.Content.ReadFromJsonAsync<JsonCotizacion>())!;
@@ -161,6 +164,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var otraSolicitud = await CrearSolicitudAsync(cliente, fabrica.Services, completa: true);
         var crearOtraV1 = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{otraSolicitud.Id}/cotizaciones", new { });
         var otroBorradorV1 = (await crearOtraV1.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        otroBorradorV1 = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, fabrica.Services, otroBorradorV1.Id);
         var emitirOtraV1 = await cliente.SendAsync(CrearEmision(otroBorradorV1.Id, otroBorradorV1.Version, "emitir-otro-origen-v1"));
         var otraV1 = (await emitirOtraV1.Content.ReadFromJsonAsync<JsonCotizacion>())!;
         var mismaClaveOtroOrigen = await cliente.SendAsync(CrearNuevaVersion(otraV1.Id, otraV1.Version, claveVersion, "Ajuste independiente"));
@@ -219,6 +223,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var solicitud = await CrearSolicitudAsync(cliente, fabrica.Services, completa: true);
         var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
         var borrador = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        borrador = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, fabrica.Services, borrador.Id);
         var emitir = await cliente.SendAsync(CrearEmision(borrador.Id, borrador.Version, "emitir-concurrente-v1"));
         var emitida = (await emitir.Content.ReadFromJsonAsync<JsonCotizacion>())!;
 
@@ -333,7 +338,14 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         }
 
         var rutaFisica = Path.Combine(directorio, archivoInicial.RutaRelativa.Replace('/', Path.DirectorySeparatorChar));
+        Assert.False(File.Exists(rutaFisica));
+        Assert.NotNull(archivoInicial.OrigenGeneracionJson);
+        Directory.CreateDirectory(Path.GetDirectoryName(rutaFisica)!);
         await File.WriteAllBytesAsync(rutaFisica, "archivo alterado"u8.ToArray());
+        Assert.Equal(pdfInicial, await cliente.GetByteArrayAsync($"/api/v1/cotizaciones/{primera.Id}/documento"));
+        // La integridad ahora protege la fuente congelada; un archivo externo no sustituye el PDF generado.
+        await using (var db = fixture.CrearContexto())
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE assaylab.archivo_documento SET origen_generacion_json = {"{}"} WHERE id = {archivoInicial.Id}");
         var alterado = await cliente.GetAsync($"/api/v1/cotizaciones/{primera.Id}/documento");
         Assert.Equal(HttpStatusCode.Conflict, alterado.StatusCode);
         await using var comprobacion = fixture.CrearContexto();
@@ -341,7 +353,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
     }
 
     [Fact]
-    public async Task Procesos_BuscaPorCamposYReenviaSinNuevaActivacion()
+    public async Task Procesos_BuscaPorCamposYExigeNuevaVersionParaReenviarFormatoOficial()
     {
         await PrepararBaseAsync();
         using var fabrica = new FabricaApi(fixture.Conexion, "Development");
@@ -366,15 +378,17 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
 
         var reenvio = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/cotizaciones/{emitida.Id}/reenviar");
         reenvio.Headers.TryAddWithoutValidation("Idempotency-Key", "reenvio-t024-001");
-        Assert.Equal(HttpStatusCode.Accepted, (await cliente.SendAsync(reenvio)).StatusCode);
+        var reenvioRespuesta = await cliente.SendAsync(reenvio);
+        Assert.Equal(HttpStatusCode.Conflict, reenvioRespuesta.StatusCode);
+        Assert.Contains("nueva revisión comercial", await reenvioRespuesta.Content.ReadAsStringAsync());
         var repetido = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/cotizaciones/{emitida.Id}/reenviar");
         repetido.Headers.TryAddWithoutValidation("Idempotency-Key", "reenvio-t024-001");
-        Assert.Equal(HttpStatusCode.Accepted, (await cliente.SendAsync(repetido)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await cliente.SendAsync(repetido)).StatusCode);
 
         await using var db = fixture.CrearContexto();
         Assert.Equal(activacionesAntes, await db.CorreosSalida.CountAsync(x => x.ClaveIdempotencia.StartsWith("portal-activacion:")));
-        Assert.Equal(1, await db.CorreosSalida.CountAsync(x => x.ClaveIdempotencia == $"reenvio:{emitida.Id:N}:reenvio-t024-001"));
-        Assert.True(await db.AuditoriaEventos.AnyAsync(x => x.EntidadId == emitida.Id.ToString() && x.Accion == "COTIZACION_REENVIO_SOLICITADO"));
+        Assert.Equal(0, await db.CorreosSalida.CountAsync(x => x.ClaveIdempotencia == $"reenvio:{emitida.Id:N}:reenvio-t024-001"));
+        Assert.False(await db.AuditoriaEventos.AnyAsync(x => x.EntidadId == emitida.Id.ToString() && x.Accion == "COTIZACION_REENVIO_SOLICITADO"));
     }
 
     private static async Task<JsonCotizacion> CrearYEmitirCotizacionAsync(HttpClient cliente, IServiceProvider servicios, string clave)
@@ -383,6 +397,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
         var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var borrador = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        borrador = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, servicios, borrador.Id);
         var emitir = await cliente.SendAsync(CrearEmision(borrador.Id, borrador.Version, clave));
         Assert.Equal(HttpStatusCode.OK, emitir.StatusCode);
         return (await emitir.Content.ReadFromJsonAsync<JsonCotizacion>())!;
@@ -435,7 +450,7 @@ public sealed class CotizacionesHttpTests(PostgreSqlFixture fixture) : IClassFix
             datosInforme = completa ? new { razonSocial = "Cliente cotización sintético", direccion = "Dirección sintética", destinatario = "Calidad", identificacion = "0999999999001", email = "informe@prueba.local" } : null,
             tipoServicio = completa ? "FISICOQUIMICO" : null,
             casoEstudioId = completa ? casoEstudioId : (Guid?)null,
-            muestras = completa ? new[] { new { nombre = "Muestra para cotización", matriz = "Agua", cantidad = "1 L", conservacion = "ambiente", descripcion = "Muestra sintética", muestraTomadaPor = "Cliente", contenidoDeclarado = "1 L", tipoEnvase = "Botella" } } : Array.Empty<object>(),
+            muestras = completa ? new[] { new { nombre = "Muestra para cotización", matriz = "Agua", cantidad = "1 L", conservacion = "ambiente", descripcion = "Muestra sintética", muestraTomadaPor = "Cliente" } } : Array.Empty<object>(),
             analisisIds = completa ? new[] { analisisId } : Array.Empty<Guid>(),
             entrega = completa ? new { formaInforme = "digital" } : null,
         });

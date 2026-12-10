@@ -5,6 +5,23 @@ namespace AssayLab.UnitTests.Formulas;
 public sealed class FormulaVersionTests
 {
     [Fact]
+    public void ResultadoDirecto_ConservaCamposCualitativosYPerfilSinFijarResultados()
+    {
+        var formula = FormulaVersion.CrearResultadoDirecto(Guid.NewGuid(), 1, "g/100g", DateTime.UtcNow,
+            nombre: "Perfil sintético", campos:
+            [
+                new("saturados", "Total Ácidos Grasos Saturados", "g/100g", TipoVariableFormula.Decimal),
+                new("deteccion", "Detección cualitativa", "Ausencia o presencia/25g", TipoVariableFormula.Texto),
+            ]);
+        Assert.True(formula.EsResultadoDirecto());
+        Assert.Equal(EstadoFormula.Activa, formula.Estado);
+        Assert.Equal("resultado", formula.Expresion);
+        Assert.Equal(["saturados", "deteccion"], formula.Variables.OrderBy(v => v.Orden).Select(v => v.Nombre));
+        Assert.Equal(TipoVariableFormula.Texto, formula.Variables.Single(v => v.Nombre == "deteccion").Tipo);
+        Assert.Empty(formula.Constantes);
+    }
+
+    [Fact]
     public void Crear_ConservaDefinicionYOrdenDeVariables()
     {
         var formula = Crear();
@@ -47,6 +64,41 @@ public sealed class FormulaVersionTests
         formula.Retirar(retiro);
         Assert.Equal(EstadoFormula.Retirada, formula.Estado);
         Assert.Equal(retiro, formula.VigenteHasta);
+        formula.Activar(retiro.AddMinutes(1));
+        Assert.Equal(EstadoFormula.Activa, formula.Estado);
+        Assert.Null(formula.VigenteHasta);
+        Assert.Equal(1, formula.NumeroVersion);
+    }
+
+    [Fact]
+    public void IdentidadDocumental_DistingueMayusculasYNumeroVarianteEstable()
+    {
+        var formula = Crear();
+        formula.Documentar("Kjeldahl (Interno PEE/LC/06; Norma INEN 519)", null);
+        Assert.True(formula.TieneMismaIdentidadDocumental(formula.Nombre!, "Kjeldahl (Interno PEE/LC/06; Norma INEN 519)"));
+        Assert.False(formula.TieneMismaIdentidadDocumental(formula.Nombre!, "KJELDAHL (Interno PEE/LC/06; Norma INEN 519)"));
+        formula.AsignarNumeroVariante(3);
+        formula.AsignarNumeroVariante(3);
+        Assert.Throws<InvalidOperationException>(() => formula.AsignarNumeroVariante(1));
+    }
+
+    [Fact]
+    public void NuevaVersionExplicita_ConservaVarianteAunqueCambieLaDocumentacion()
+    {
+        var formula = Crear(); formula.Documentar("Método original", null);
+        Assert.Equal(formula.VarianteId, formula.ResolverVarianteDestino("Nuevo nombre", "Nuevo método", true));
+        Assert.Null(formula.ResolverVarianteDestino("Nuevo nombre", "Nuevo método", false));
+        Assert.Equal(formula.VarianteId, formula.ResolverVarianteDestino(formula.Nombre, "Método original", false));
+    }
+
+    [Fact]
+    public void Crear_AdmiteVariosResultadosQueSeMapearanEnLaOrden()
+    {
+        var analisis = Guid.CreateVersion7();
+        var formula = new FormulaVersion(analisis, 1, "otra1 + otra2", "%", 2, [],
+            dependencias: [new(analisis, "otra1", "Valor de otra fórmula N1", ""),
+                new(analisis, "otra2", "Valor de otra fórmula N2", "")]);
+        Assert.Equal(2, formula.Dependencias.Count);
     }
 
     [Fact]

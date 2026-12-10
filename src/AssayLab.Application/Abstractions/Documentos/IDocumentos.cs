@@ -6,14 +6,16 @@ namespace AssayLab.Application.Abstractions.Documentos;
 
 public interface IGeneradorPdfCotizacion
 {
+    byte[] Generar(CotizacionPdfDatos datos, PlantillaDocumento plantilla, bool vistaPrevia = false);
     void ValidarConfiguracion(string configuracionJson);
-    byte[] Generar(Cotizacion cotizacion, PlantillaDocumento plantilla);
+    byte[] Generar(Cotizacion cotizacion, PlantillaDocumento plantilla, bool vistaPrevia = false);
 }
 
 public interface IGeneradorPdfOrdenTrabajo
 {
     void ValidarConfiguracion(string configuracionJson);
     byte[] Generar(OrdenTrabajo ordenTrabajo, PlantillaDocumento plantilla);
+    byte[] Generar(OrdenTrabajoPdfDatos datos, PlantillaDocumento plantilla);
 }
 
 public sealed record InformeResultadoFila(

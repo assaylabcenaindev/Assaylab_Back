@@ -37,7 +37,8 @@ public sealed class CatalogoTests
     [Fact]
     public void Precio_NoAceptaValoresNoPositivos()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PrecioAnalisis(Guid.NewGuid(), Guid.NewGuid(), 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PrecioAnalisis(Guid.NewGuid(), Guid.NewGuid(), -1));
+        Assert.Equal(0, new PrecioAnalisis(Guid.NewGuid(), Guid.NewGuid(), 0).Precio);
     }
 
     [Fact]

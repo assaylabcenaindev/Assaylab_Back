@@ -18,7 +18,7 @@ public static class EndpointsProcesos
             .RequireAuthorization(Permisos.ProcesosConsultar)
             .WithName("ListarProcesosInternos")
             .WithSummary("Busca procesos comerciales por cliente, identificación o número de orden.")
-            .Produces<PaginaProcesosRespuesta>();
+            .Produces<PaginaProcesosRespuesta>().ProducesValidationProblem(422);
 
         app.MapPost("/api/v1/cotizaciones/{id:guid}/reenviar", Reenviar)
             .RequireAuthorization(Permisos.CotizacionReenviar)
@@ -37,6 +37,7 @@ public static class EndpointsProcesos
         string? identificacion,
         string? numeroOrden,
         string? estado,
+        string? bandeja,
         int? page,
         int? pageSize,
         AssayLabDbContext db,
@@ -44,8 +45,20 @@ public static class EndpointsProcesos
     {
         var pagina = Math.Max(page ?? 1, 1);
         var tamanoPagina = Math.Clamp(pageSize ?? 20, 1, 50);
+        var bandejaNormalizada = bandeja?.Trim().ToLowerInvariant() ?? "todas";
+        if (bandejaNormalizada is not ("todas" or "seguimiento" or "finalizadas"))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            { ["bandeja"] = ["Use seguimiento, finalizadas o todas."] }, statusCode: 422);
+        var finalizadas = ConsultaFinalizadas(db).Select(s => s.Id);
         var consulta = db.Solicitudes.AsNoTracking()
-            .Where(s => db.Cotizaciones.Any(c => c.SolicitudId == s.Id && c.Estado != EstadoCotizacion.Borrador));
+            .Where(s => db.Cotizaciones.Any(c => c.SolicitudId == s.Id && c.Estado != EstadoCotizacion.Borrador)
+                || finalizadas.Contains(s.Id));
+        consulta = bandejaNormalizada switch
+        {
+            "seguimiento" => consulta.Where(s => !finalizadas.Contains(s.Id)),
+            "finalizadas" => consulta.Where(s => finalizadas.Contains(s.Id)),
+            _ => consulta,
+        };
 
         if (!string.IsNullOrWhiteSpace(nombre))
         {
@@ -60,7 +73,11 @@ public static class EndpointsProcesos
         if (!string.IsNullOrWhiteSpace(numeroOrden))
         {
             var exacto = numeroOrden.Trim();
-            consulta = consulta.Where(s => s.NumeroOrden == exacto);
+            var numeroJson = System.Text.Json.JsonSerializer.Serialize(new { numeroInforme = exacto });
+            consulta = consulta.Where(s => s.NumeroOrden == exacto
+                || db.Cotizaciones.Any(c => c.SolicitudId == s.Id && c.NumeroDocumento == exacto)
+                || db.InformesResultados.Any(i => db.OrdenesTrabajo.Any(o => o.Id == i.OrdenTrabajoId && o.SolicitudId == s.Id)
+                    && EF.Functions.JsonContains(i.DatosSnapshotJson, numeroJson)));
         }
         var estadoNormalizado = estado?.Trim().ToUpperInvariant();
         if (!string.IsNullOrWhiteSpace(estadoNormalizado) && estadoNormalizado != "TODOS")
@@ -83,7 +100,7 @@ public static class EndpointsProcesos
                             && db.RespuestasCotizacionCliente.Any(r => r.Decision == DecisionCotizacionCliente.Recotizar
                                 && db.Cotizaciones.Any(c => c.Id == r.CotizacionId && c.SolicitudId == s.Id))))),
                 "EN_ESPERA_PAGO" => consulta.Where(s => s.Estado == EstadoSolicitud.Aprobada),
-                "PAGADO" => consulta.Where(s => s.Estado == EstadoSolicitud.Pagada),
+                "PAGADO" => consulta.Where(s => finalizadas.Contains(s.Id)),
                 "RECHAZADO" => consulta.Where(s => s.Estado == EstadoSolicitud.CerradaRechazada),
                 _ => consulta.Where(_ => false),
             };
@@ -119,9 +136,26 @@ public static class EndpointsProcesos
                 c.Total,
                 c.EmitidaEn,
                 c.Version,
+                c.NumeroDocumento,
+                c.DocumentoId,
+                c.DatosDocumentoJson,
             })
             .ToListAsync(ct);
         var actuales = cotizaciones.GroupBy(c => c.SolicitudId).ToDictionary(g => g.Key, g => g.First());
+        var preciosPendientes = cotizaciones.ToDictionary(c => c.Id, c => c.DatosDocumentoJson is not null
+            && System.Text.Json.JsonSerializer.Deserialize<DatosDocumentoCotizacion>(c.DatosDocumentoJson)?.PreciosPendientes is { Count: > 0 });
+        var ordenes = await db.OrdenesTrabajo.AsNoTracking().Where(o => ids.Contains(o.SolicitudId))
+            .Select(o => new { o.SolicitudId, o.CotizacionId }).ToDictionaryAsync(o => o.SolicitudId, ct);
+        var snapshots = await (from i in db.InformesResultados.AsNoTracking()
+                               join o in db.OrdenesTrabajo on i.OrdenTrabajoId equals o.Id
+                               where ids.Contains(o.SolicitudId)
+                               orderby i.NumeroVersion descending
+                               select new { o.SolicitudId, i.DatosSnapshotJson }).ToListAsync(ct);
+        var numerosDocumentales = snapshots.GroupBy(i => i.SolicitudId).ToDictionary(g => g.Key, g =>
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(g.First().DatosSnapshotJson);
+            return json.RootElement.TryGetProperty("numeroInforme", out var n) ? n.GetString() : null;
+        });
         var pagos = await db.RegistrosPago.AsNoTracking()
             .Where(p => ids.Contains(p.SolicitudId))
             .ToDictionaryAsync(p => p.SolicitudId, ct);
@@ -134,6 +168,19 @@ public static class EndpointsProcesos
         {
             actuales.TryGetValue(s.Id, out var cotizacion);
             pagos.TryGetValue(s.Id, out var pago);
+            ordenes.TryGetValue(s.Id, out var orden);
+            var finalizada = EsFinalizada(s.Estado, pago?.Pagado, orden is not null);
+            if (finalizada)
+            {
+                var candidatas = cotizaciones.Where(c => c.SolicitudId == s.Id).ToArray();
+                var idDocumental = ElegirVersionDocumental(candidatas.Select(c =>
+                    new VersionDocumental(c.Id, c.NumeroVersion, c.EmitidaEn.HasValue, c.DocumentoId.HasValue)), orden?.CotizacionId);
+                cotizacion = candidatas.FirstOrDefault(c => c.Id == idDocumental);
+                // Un precio sin confirmar nunca se presenta como un total de cero.
+                // Su borrador solo habilita una vista previa, no un PDF final.
+                var pendiente = candidatas.FirstOrDefault(c => c.Estado == EstadoCotizacion.Borrador && preciosPendientes[c.Id]);
+                if (cotizacion?.DocumentoId is null && pendiente is not null) cotizacion = pendiente;
+            }
             RespuestaCotizacionCliente? respuesta = null;
             if (cotizacion is not null)
             {
@@ -156,30 +203,53 @@ public static class EndpointsProcesos
                 cotizacion?.Id,
                 cotizacion?.NumeroVersion,
                 cotizacion?.Estado.ToString(),
-                cotizacion?.Total,
+                cotizacion is not null && !preciosPendientes[cotizacion.Id] ? cotizacion.Total : null,
                 cotizacion?.EmitidaEn,
                 cotizacion?.Version,
-                EstadoSeguimiento(s.Estado, cotizacion?.Estado, respuesta?.Decision, pago?.Pagado),
+                EstadoSeguimiento(s.Estado, cotizacion?.Estado, respuesta?.Decision, finalizada),
                 respuesta?.Decision.ToString().ToUpperInvariant(),
                 respuesta?.Comentario,
                 respuesta?.RespondidaEn,
-                pago?.Pagado,
+                finalizada || pago?.Pagado == true,
                 pago?.Fecha,
                 pago?.Referencia,
-                pago?.Observacion);
+                pago?.Observacion,
+                cotizacion?.NumeroDocumento ?? numerosDocumentales.GetValueOrDefault(s.Id) ?? s.NumeroOrden,
+                cotizacion?.DocumentoId,
+                cotizacion is not null && preciosPendientes[cotizacion.Id]);
         }).ToArray();
         return Results.Ok(new PaginaProcesosRespuesta(items, pagina, tamanoPagina, total));
     }
 
-    private static string EstadoSeguimiento(
+    internal static IQueryable<Solicitud> ConsultaFinalizadas(AssayLabDbContext db) =>
+        db.Solicitudes.Where(s => db.RegistrosPago.Any(p => p.SolicitudId == s.Id && p.Pagado)
+            || s.Estado == EstadoSolicitud.Pagada || s.Estado == EstadoSolicitud.EnAnalisis
+            || s.Estado == EstadoSolicitud.EnInforme || s.Estado == EstadoSolicitud.Finalizada
+            || db.OrdenesTrabajo.Any(o => o.SolicitudId == s.Id));
+
+    internal sealed record VersionDocumental(Guid Id, int Version, bool Emitida, bool TienePdf);
+    internal static Guid? ElegirVersionDocumental(IEnumerable<VersionDocumental> versiones, Guid? vinculadaOt)
+    {
+        var ordenadas = versiones.OrderByDescending(c => c.Version).ToArray();
+        // Una actualización documental confirmada prevalece; un borrador jamás
+        // sustituye el archivo anterior. El vínculo de OT sigue inalterado.
+        return ordenadas.FirstOrDefault(c => c.Emitida && c.TienePdf)?.Id
+            ?? ordenadas.FirstOrDefault(c => c.Id == vinculadaOt)?.Id
+            ?? ordenadas.FirstOrDefault(c => c.Emitida)?.Id;
+    }
+
+    internal static bool EsFinalizada(EstadoSolicitud estado, bool? pagado, bool tieneOrden) =>
+        pagado == true || tieneOrden || estado is EstadoSolicitud.Pagada or EstadoSolicitud.EnAnalisis
+            or EstadoSolicitud.EnInforme or EstadoSolicitud.Finalizada;
+
+    internal static string EstadoSeguimiento(
         EstadoSolicitud estado,
         EstadoCotizacion? estadoCotizacion,
         DecisionCotizacionCliente? decision,
         bool? pagado) =>
-        estado switch
+        pagado == true ? "PAGADO" : estado switch
         {
             EstadoSolicitud.CerradaRechazada => "RECHAZADO",
-            EstadoSolicitud.Pagada when pagado == true => "PAGADO",
             EstadoSolicitud.Aprobada => "EN_ESPERA_PAGO",
             EstadoSolicitud.Cotizada when decision == DecisionCotizacionCliente.Recotizar
                 && estadoCotizacion is EstadoCotizacion.Emitida or EstadoCotizacion.Borrador => "CORRECCION_SOLICITADA",
@@ -205,6 +275,8 @@ public static class EndpointsProcesos
         if (cotizacion is null) return Results.NotFound();
         if (cotizacion.Estado != EstadoCotizacion.Emitida)
             return Results.Conflict(new { title = "Solo la cotización emitida vigente puede reenviarse." });
+        if (cotizacion.DatosDocumentoJson is not null)
+            return Results.Conflict(new { title = "El formato oficial requiere una nueva revisión comercial para reenviar. Crea la nueva versión, verifica sus datos y confirma su emisión." });
 
         try
         {
@@ -248,6 +320,9 @@ public static class EndpointsProcesos
         bool? Pagado,
         DateOnly? FechaPago,
         string? ReferenciaPago,
-        string? ObservacionPago);
+        string? ObservacionPago,
+        string? NumeroDocumento = null,
+        Guid? DocumentoId = null,
+        bool PreciosPendientes = false);
     public sealed record ReenvioCotizacionRespuesta(Guid CorreoId, Guid CotizacionId);
 }

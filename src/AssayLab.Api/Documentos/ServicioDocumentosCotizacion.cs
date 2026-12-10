@@ -18,7 +18,7 @@ public sealed class ServicioDocumentosCotizacion(
             ?? throw new InvalidOperationException("No existe una plantilla activa para la cotización.");
         var contenido = generador.Generar(cotizacion, plantilla);
         var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(contenido));
-        var nombre = $"cotizacion-{cotizacion.NumeroOrden}-v{cotizacion.NumeroVersion}.pdf";
+        var nombre = $"cotizacion-{cotizacion.NumeroDocumento ?? cotizacion.NumeroOrden}-v{cotizacion.NumeroVersion}.pdf";
         var identificadorFisico = Guid.CreateVersion7().ToString("N");
         var creadoPor = cotizacion.EmitidaPor
             ?? throw new InvalidOperationException("La cotización emitida no registra el usuario creador.");
@@ -32,8 +32,8 @@ public sealed class ServicioDocumentosCotizacion(
             "application/pdf",
             $"cotizaciones/{cotizacion.Id:N}/v{cotizacion.NumeroVersion}-{identificadorFisico}.pdf",
             hash,
-            contenido.LongLength);
-        await archivos.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            contenido.LongLength, OrigenDocumentoGenerado.Capturar(CotizacionPdfDatos.Capturar(cotizacion), plantilla));
+
         try
         {
             db.ArchivosDocumento.Add(archivo);

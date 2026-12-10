@@ -22,12 +22,15 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         string? familia = null)
     {
         var roles = await usuarios.GetRolesAsync(usuario);
+        respuesta.HttpContext.Items["AuditoriaUsuarioAutenticado"] = usuario.Id;
+        respuesta.HttpContext.Items["AuditoriaRolesVigentes"] = roles.Order(StringComparer.Ordinal).ToArray();
         var permisos = await ObtenerPermisosAsync(roles);
         var minutos = configuracion.GetValue("Identidad:Jwt:MinutosAcceso", 15);
         var expira = reloj.GetUtcNow().AddMinutes(minutos);
         var clave = configuracion["Identidad:Jwt:Clave"] ?? throw new InvalidOperationException("La clave JWT no está configurada.");
         if (clave.Length < 32) throw new InvalidOperationException("La clave JWT debe tener al menos 32 caracteres.");
         var claims = new List<Claim> { new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()), new(ClaimTypes.NameIdentifier, usuario.Id.ToString()), new(JwtRegisteredClaimNames.Email, usuario.Email!), new(ClaimTypes.Name, usuario.Nombre) };
+        claims.Add(new Claim("sv", HuellaSesion(usuario.SecurityStamp ?? throw new InvalidOperationException("La cuenta no tiene vigencia de sesión."))));
         claims.AddRange(roles.Select(rol => new Claim(ClaimTypes.Role, rol)));
         claims.AddRange(permisos.Select(permiso => new Claim("permiso", permiso)));
         var token = new JwtSecurityToken(claims: claims, expires: expira.UtcDateTime, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave)), SecurityAlgorithms.HmacSha256));
@@ -49,6 +52,10 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
         }
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var hash = Hash(token);
+        var titular = await db.TokensActualizacion.AsNoTracking().Where(x => x.Hash == hash)
+            .Select(x => (Guid?)x.UsuarioId).SingleOrDefaultAsync(ct);
+        // Mismo orden de bloqueo que la edición de credenciales: usuario antes de tokens.
+        if (titular is { } usuarioId) await BloquearUsuarioAsync(usuarioId, ct);
         // El bloqueo de fila mantiene juntas la invalidación del token recibido y
         // la emisión de su descendiente. Así, dos solicitudes concurrentes no
         // pueden observar el mismo refresh como activo.
@@ -122,7 +129,29 @@ public sealed class ServicioSesion(UserManager<UsuarioAssayLab> usuarios, AssayL
     }
 
     public async Task<IReadOnlyCollection<string>> ObtenerPermisosAsync(IEnumerable<string> roles)
-        => roles.SelectMany(rol => Permisos.Roles.TryGetValue(rol, out var permisos) ? permisos : []).Distinct(StringComparer.Ordinal).Order().ToArray();
+        => await PermisosRoles.ObtenerAsync(db, roles);
+
+    public async Task InvalidarCredencialesAsync(UsuarioAssayLab usuario, CancellationToken ct)
+    {
+        var resultado = await usuarios.UpdateSecurityStampAsync(usuario);
+        if (!resultado.Succeeded) throw new InvalidOperationException("No fue posible invalidar las sesiones anteriores.");
+        await RevocarUsuarioAsync(usuario.Id, ct);
+    }
+
+    public async Task<UsuarioAssayLab?> BloquearUsuarioAsync(Guid id, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("El bloqueo de la cuenta requiere una transacción.");
+        var usuario = await db.Users.FromSqlInterpolated($"SELECT * FROM assaylab.usuario WHERE id = {id} FOR UPDATE")
+            .SingleOrDefaultAsync(ct);
+        if (usuario is not null) await db.Entry(usuario).ReloadAsync(ct);
+        return usuario;
+    }
+
+    public static string HuellaSesion(string sello) => Hash("assaylab-sesion:" + sello);
+    public static bool HuellaVigente(string? recibida, string? sello) =>
+        !string.IsNullOrEmpty(recibida) && !string.IsNullOrEmpty(sello)
+        && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(recibida), Encoding.UTF8.GetBytes(HuellaSesion(sello)));
 
     private bool EsDesarrollo() => string.Equals(configuracion["ASPNETCORE_ENVIRONMENT"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase);
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

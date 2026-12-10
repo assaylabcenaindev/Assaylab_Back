@@ -10,6 +10,7 @@ using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Formulas;
 using AssayLab.Domain.Informes;
 using AssayLab.Domain.Portal;
+using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Correo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
@@ -219,9 +220,29 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var ordenGeneral = Assert.Single(generalInicial, x => x.Id == ordenTrabajoId);
         Assert.Equal(0, ordenGeneral.AvancePorcentaje);
         Assert.Empty(ordenGeneral.AnalistasAsignados);
+        var paginaGeneral = await analista.GetFromJsonAsync<JsonPaginaOrdenes>("/api/v1/ot/bandeja?vista=general&pagina=1");
+        Assert.Empty(Assert.Single(paginaGeneral!.Items, x => x.Id == ordenTrabajoId).AnalistasAsignados);
         var generalSerializada = await (await analista.GetAsync("/api/v1/ot/bandeja-general")).Content.ReadAsStringAsync();
         Assert.DoesNotContain("precio", generalSerializada, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("subtotal", generalSerializada, StringComparison.OrdinalIgnoreCase);
+
+        var rutaMuestras = $"/api/v1/ot/{ordenTrabajoId}/muestras";
+        var fichaInicial = (await analista.GetFromJsonAsync<AssayLab.Api.OrdenesTrabajo.EndpointsOrdenesTrabajo.DatosMuestraOrdenRespuesta>(rutaMuestras))!;
+        var muestraCompartida = Assert.Single(fichaInicial.Muestras);
+        Assert.False(fichaInicial.PuedeEditar);
+        Assert.NotNull(muestraCompartida.FechaRecepcion);
+        Assert.Null(muestraCompartida.PeriodoEnsayoInicio);
+        var fichaJson = await analista.GetStringAsync(rutaMuestras);
+        Assert.DoesNotContain("facturacion", fichaJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("precio", fichaJson, StringComparison.OrdinalIgnoreCase);
+        using (var prohibido = new HttpRequestMessage(HttpMethod.Put, rutaMuestras + "/identificacion")
+        {
+            Content = JsonContent.Create(new { muestras = new[] { new MuestraTrazabilidadEntrada(muestraCompartida.Id, Lote: "001") } }),
+        })
+        {
+            prohibido.Headers.TryAddWithoutValidation("If-Match", $"\"{fichaInicial.Version}\"");
+            Assert.Equal(HttpStatusCode.Forbidden, (await analista.SendAsync(prohibido)).StatusCode);
+        }
 
         var tomasConcurrentes = await Task.WhenAll(
             analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null),
@@ -232,6 +253,64 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(usuarioAnalista.Id, asignacionUno.UsuarioId);
         Assert.Equal(HttpStatusCode.OK, (await analista.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await analistaDos.PostAsync($"/api/v1/ot/{ordenTrabajoId}/tomar", null)).StatusCode);
+
+        var fichaTomada = (await analista.GetFromJsonAsync<AssayLab.Api.OrdenesTrabajo.EndpointsOrdenesTrabajo.DatosMuestraOrdenRespuesta>(rutaMuestras))!;
+        Assert.True(fichaTomada.PuedeResultados);
+        Assert.NotNull(Assert.Single(fichaTomada.Muestras).PeriodoEnsayoInicio);
+        using (var guardarIdentificacion = new HttpRequestMessage(HttpMethod.Put, rutaMuestras + "/identificacion")
+        {
+            Content = JsonContent.Create(new
+            {
+                muestras = new[] { new MuestraTrazabilidadEntrada(muestraCompartida.Id,
+                Descripcion: "Descripción corregida desde OT", DatosDocumentales: new(FechaElaboracion: "2026-09")) }
+            }),
+        })
+        {
+            guardarIdentificacion.Headers.TryAddWithoutValidation("If-Match", $"\"{fichaTomada.Version}\"");
+            Assert.Equal(HttpStatusCode.OK, (await analista.SendAsync(guardarIdentificacion)).StatusCode);
+        }
+        using (var obsoleta = new HttpRequestMessage(HttpMethod.Put, rutaMuestras + "/recepcion")
+        {
+            Content = JsonContent.Create(new { muestras = new[] { new MuestraTrazabilidadEntrada(muestraCompartida.Id, TipoEnvase: "Botella") } }),
+        })
+        {
+            obsoleta.Headers.TryAddWithoutValidation("If-Match", $"\"{fichaTomada.Version}\"");
+            Assert.Equal(HttpStatusCode.PreconditionFailed, (await analista.SendAsync(obsoleta)).StatusCode);
+        }
+        var fichaVigente = (await analista.GetFromJsonAsync<AssayLab.Api.OrdenesTrabajo.EndpointsOrdenesTrabajo.DatosMuestraOrdenRespuesta>(rutaMuestras))!;
+        using (var mezclada = new HttpRequestMessage(HttpMethod.Put, rutaMuestras + "/recepcion")
+        {
+            Content = JsonContent.Create(new
+            {
+                muestras = new[] { new MuestraTrazabilidadEntrada(muestraCompartida.Id,
+                Lote: "No permitido", TipoEnvase: "Botella") }
+            }),
+        })
+        {
+            mezclada.Headers.TryAddWithoutValidation("If-Match", $"\"{fichaVigente.Version}\"");
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await analista.SendAsync(mezclada)).StatusCode);
+        }
+        using (var recepcion = new HttpRequestMessage(HttpMethod.Put, rutaMuestras + "/recepcion")
+        {
+            Content = JsonContent.Create(new
+            {
+                muestras = new[] { new MuestraTrazabilidadEntrada(muestraCompartida.Id,
+                TemperaturaRecepcion: "Ambiente", ContenidoDeclarado: "1 L", ContenidoEncontrado: "1 L", TipoEnvase: "Botella") }
+            }),
+        })
+        {
+            recepcion.Headers.TryAddWithoutValidation("If-Match", $"\"{fichaVigente.Version}\"");
+            Assert.Equal(HttpStatusCode.OK, (await interno.SendAsync(recepcion)).StatusCode);
+        }
+        await using (var origenDb = fixture.CrearContexto())
+        {
+            var canonica = await origenDb.Muestras.AsNoTracking().SingleAsync(x => x.Id == muestraCompartida.Id);
+            Assert.Equal("Descripción corregida desde OT", canonica.Descripcion);
+            Assert.Equal("2026-09", canonica.DatosDocumentales.FechaElaboracion);
+            Assert.Null(canonica.FechaElaboracion);
+        }
+        var consultaOtVigente = (await analista.GetFromJsonAsync<JsonOrdenTrabajo>($"/api/v1/ot/{ordenTrabajoId}"))!;
+        Assert.All(consultaOtVigente.Analisis, a => Assert.Equal("Descripción corregida desde OT", a.MuestraNombre));
 
         var personalUno = (await analista.GetFromJsonAsync<IReadOnlyList<JsonOrdenBandeja>>("/api/v1/ot/bandeja-personal?estado=editables"))!;
         Assert.Contains(personalUno, x => x.Id == ordenTrabajoId);
@@ -244,6 +323,8 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(2, ordenColaborativa.AnalistasAsignados.Count);
         Assert.Contains(ordenColaborativa.AnalistasAsignados, x => x.UsuarioId == usuarioAnalista.Id);
         Assert.Contains(ordenColaborativa.AnalistasAsignados, x => x.UsuarioId == usuarioAnalistaDos.Id);
+        var paginaEditable = await analista.GetFromJsonAsync<JsonPaginaOrdenes>("/api/v1/ot/bandeja?vista=editables&pagina=1");
+        Assert.Equal(2, Assert.Single(paginaEditable!.Items, x => x.Id == ordenTrabajoId).AnalistasAsignados.Count);
         await using (var db = fixture.CrearContexto())
         {
             Assert.Equal(2, await db.AsignacionesOrdenTrabajo.CountAsync(x => x.OrdenTrabajoId == ordenTrabajoId));
@@ -543,13 +624,40 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var datosIniciales = (await direccion.GetFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>(
             $"/api/v1/informes/{informe.Id}/datos"))!;
         var iniciales = datosIniciales.Datos;
-        using var guardarBorrador = await direccion.PutAsJsonAsync($"/api/v1/informes/{informe.Id}/complementos",
-            new AssayLab.Api.Informes.ComplementosInforme(datosIniciales.SnapshotSha256,
+        using var intentoIncompleto = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/informes/{informe.Id}/emitir-final")
+        { Content = JsonContent.Create(new { conFirmaYSello = false }) };
+        intentoIncompleto.Headers.TryAddWithoutValidation("Idempotency-Key", "informe-incompleto-no-emite");
+        var rechazoIncompleto = await direccion.SendAsync(intentoIncompleto);
+        Assert.Equal(HttpStatusCode.Conflict, rechazoIncompleto.StatusCode);
+        Assert.Contains("Reabre y guarda la revisión antes de emitir", await rechazoIncompleto.Content.ReadAsStringAsync());
+        var entradaBorrador = new AssayLab.Api.Informes.ComplementosInforme(datosIniciales.SnapshotSha256,
                 iniciales.FechaHoraTomaMuestra, iniciales.LugarTomaMuestra, iniciales.ResponsableToma, iniciales.MuestraTomadaPor,
                 iniciales.PeriodoEnsayo, iniciales.TemperaturaRecepcion, iniciales.CondicionRecepcion, iniciales.ContenidoEncontrado,
                 iniciales.Organolepticos, iniciales.Equivalencias, "Nota del borrador actualizada", iniciales.NotaDescargo, iniciales.Comentarios,
-                iniciales.Anexos, iniciales.TituloComplementario));
+                iniciales.Anexos, iniciales.TituloComplementario, NumeroInforme: $" {iniciales.NumeroInforme} ",
+                SincronizarOrigen: true, OrigenSha256: datosIniciales.Origen!.Sha256);
+        using var numeroDistinto = await direccion.PutAsJsonAsync($"/api/v1/informes/{informe.Id}/complementos",
+            entradaBorrador with { NumeroInforme = "SINTETICO-DIFERENTE" });
+        Assert.Equal(HttpStatusCode.BadRequest, numeroDistinto.StatusCode);
+        Assert.Contains("debe coincidir", await numeroDistinto.Content.ReadAsStringAsync());
+        using var origenObsoleto = await direccion.PutAsJsonAsync($"/api/v1/informes/{informe.Id}/complementos",
+            entradaBorrador with { OrigenSha256 = "obsoleto" });
+        Assert.Equal(HttpStatusCode.Conflict, origenObsoleto.StatusCode);
+        using var guardarBorrador = await direccion.PutAsJsonAsync($"/api/v1/informes/{informe.Id}/complementos", entradaBorrador);
         Assert.Equal(HttpStatusCode.OK, guardarBorrador.StatusCode);
+        await using (var db = fixture.CrearContexto())
+        {
+            var origen = await db.Solicitudes.Include(x => x.Muestras)
+                .SingleAsync(x => x.Id == datosIniciales.Origen.SolicitudId);
+            Assert.Equal(iniciales.Cliente, origen.InformeRazonSocial);
+            Assert.Equal(iniciales.FechaElaboracion ?? "", Assert.Single(origen.Muestras).DatosDocumentales.FechaElaboracion);
+        }
+        var identificados = (await guardarBorrador.Content.ReadFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>())!;
+        Assert.Equal(iniciales.NumeroInforme, identificados.Datos.NumeroInforme);
+        Assert.Equal(iniciales.Resultados, identificados.Datos.Resultados);
+        var originales = (await direccion.GetFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>(
+            $"/api/v1/informes/{informe.Id}/datos"))!;
+        Assert.Equal(iniciales.NumeroInforme, originales.Datos.NumeroInforme);
         var borradorActualizado = await direccion.PostAsync($"/api/v1/ot/{ordenTrabajoId}/informes/vista-previa", null);
         var siguiente = (await borradorActualizado.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
         Assert.Equal(informe.NumeroVersion + 1, siguiente.NumeroVersion);
@@ -577,6 +685,9 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.OK, nuevaPrevia.StatusCode);
         var vigente = (await nuevaPrevia.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
         Assert.Equal(informe.NumeroVersion + 1, vigente.NumeroVersion);
+        var datosTrasCorreccion = (await direccion.GetFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>(
+            $"/api/v1/informes/{vigente.Id}/datos"))!;
+        Assert.Equal(iniciales.NumeroInforme, datosTrasCorreccion.Datos.NumeroInforme);
 
         Assert.Equal(HttpStatusCode.Accepted, (await direccion.PostAsync(
             $"/api/v1/informes/{vigente.Id}/enviar-vista-previa", null)).StatusCode);
@@ -587,16 +698,18 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var datos = editable.Datos;
         var complementos = new AssayLab.Api.Informes.ComplementosInforme(editable.SnapshotSha256,
             datos.FechaHoraTomaMuestra, datos.LugarTomaMuestra, datos.ResponsableToma, datos.MuestraTomadaPor,
-            datos.PeriodoEnsayo, datos.TemperaturaRecepcion, datos.CondicionRecepcion, datos.ContenidoEncontrado,
+            "20-11-2026 — 21-11-2026", "Ambiente", datos.CondicionRecepcion, "1 L (dato sintético)",
             datos.Organolepticos, datos.Equivalencias, datos.Notas, datos.NotaDescargo, datos.Comentarios,
             datos.Anexos, datos.TituloComplementario, new(datos.Cliente, datos.DireccionCliente, datos.Muestra,
                 "Descripción verificada", datos.Lote, datos.FechaElaboracion, datos.FechaVencimiento,
-                datos.FechaRecepcion, datos.ContenidoDeclarado, datos.TipoEnvase));
+                 "20-11-2026", datos.ContenidoDeclarado, datos.TipoEnvase),
+             SincronizarOrigen: true, OrigenSha256: editable.Origen!.Sha256);
         using var ajuste = await direccion.PutAsJsonAsync($"/api/v1/informes/{vigente.Id}/complementos", complementos);
         Assert.Equal(HttpStatusCode.OK, ajuste.StatusCode);
         var ajustados = (await ajuste.Content.ReadFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>())!.Datos;
+        Assert.Equal(iniciales.NumeroInforme, ajustados.NumeroInforme);
         Assert.Equal("Descripción verificada", ajustados.Descripcion);
-        Assert.Equal(datos.Resultados, ajustados.Resultados);
+        Assert.Equal(datos.Resultados.Select(f => f with { Muestra = "Descripción verificada" }), ajustados.Resultados);
         var ordenConAjuste = (await analista.GetFromJsonAsync<JsonOrdenTrabajo>($"/api/v1/ot/{ordenTrabajoId}"))!;
         Assert.Equal("EnviadaAInforme", ordenConAjuste.Estado);
         Guid ajustadoId;
@@ -679,6 +792,34 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
 
         var rectificar = await interno.SendAsync(CrearPago(procesoA.NumeroOrden, "pago-rectificacion-posterior-ot", false));
         Assert.Equal(HttpStatusCode.Conflict, rectificar.StatusCode);
+
+        // Un borrador posterior no devuelve el proceso pagado a seguimiento
+        // ni reemplaza el archivo que dio origen a la OT.
+        Guid cotizacionPagadaId;
+        Guid? documentoPagadoId;
+        await using (var db = fixture.CrearContexto())
+        {
+            cotizacionPagadaId = await db.OrdenesTrabajo.Where(o => o.Id == ordenTrabajoId).Select(o => o.CotizacionId).SingleAsync();
+            var cotizacionPagada = await db.Cotizaciones.Include(c => c.Lineas).SingleAsync(c => c.Id == cotizacionPagadaId);
+            documentoPagadoId = cotizacionPagada.DocumentoId;
+            var siguienteVersion = await db.Cotizaciones.Where(c => c.SolicitudId == cotizacionPagada.SolicitudId)
+                .MaxAsync(c => c.NumeroVersion) + 1;
+            db.Cotizaciones.Add(Domain.Cotizaciones.Cotizacion.CrearNuevaVersion(cotizacionPagada,
+                siguienteVersion, "Borrador correctivo sintético posterior al pago", "historial-pagado-borrador"));
+            await db.SaveChangesAsync();
+        }
+        var pendientesFinal = await interno.GetFromJsonAsync<Api.Procesos.EndpointsProcesos.PaginaProcesosRespuesta>(
+            $"/api/v1/procesos?bandeja=seguimiento&numeroOrden={procesoA.NumeroOrden}");
+        Assert.Empty(pendientesFinal!.Items);
+        var historialPagado = await interno.GetFromJsonAsync<Api.Procesos.EndpointsProcesos.PaginaProcesosRespuesta>(
+            $"/api/v1/procesos?bandeja=finalizadas&numeroOrden={procesoA.NumeroOrden}");
+        var finalizada = Assert.Single(historialPagado!.Items);
+        Assert.Equal("PAGADO", finalizada.EstadoSeguimiento);
+        Assert.True(finalizada.Pagado);
+        Assert.Equal(cotizacionPagadaId, finalizada.CotizacionId);
+        Assert.Equal(documentoPagadoId, finalizada.DocumentoId);
+        Assert.NotEqual("Borrador", finalizada.EstadoCotizacion);
+        Assert.Equal(HttpStatusCode.OK, (await interno.GetAsync($"/api/v1/cotizaciones/{cotizacionPagadaId}/documento")).StatusCode);
     }
 
     private static HttpRequestMessage CrearPago(string numeroOrden, string clave, bool pagado, string? referencia = null, string? observacion = null)
@@ -841,6 +982,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         var crear = await cliente.PostAsJsonAsync($"/api/v1/solicitudes/{solicitud.Id}/cotizaciones", new { });
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var borrador = (await crear.Content.ReadFromJsonAsync<JsonCotizacion>())!;
+        borrador = await CotizacionDocumentadaPrueba.PrepararAsync<JsonCotizacion>(cliente, servicios, borrador.Id);
         var emitir = await cliente.SendAsync(CrearEmision(borrador.Id, borrador.Version, $"emitir-{prefijo}"));
         Assert.Equal(HttpStatusCode.OK, emitir.StatusCode);
         var emitida = (await emitir.Content.ReadFromJsonAsync<JsonCotizacion>())!;
@@ -920,8 +1062,6 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
                     conservacion = "ambiente",
                     descripcion = "Muestra sintética para pruebas del portal",
                     muestraTomadaPor = "Cliente",
-                    tipoEnvase = "Botella",
-                    contenidoDeclarado = "1 L",
                     analisisIds,
                 },
             },
@@ -933,7 +1073,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/validar", null)).StatusCode);
         if (!enviarRevision) return solicitud;
         var revision = await cliente.PostAsync($"/api/v1/solicitudes/{solicitud.Id}/enviar-revision", null);
-        Assert.Equal(HttpStatusCode.Accepted, revision.StatusCode);
+        Assert.True(revision.StatusCode == HttpStatusCode.Accepted, await revision.Content.ReadAsStringAsync());
         await AprobarSolicitudAsync(servicios, solicitud.Id);
         return solicitud;
     }
@@ -1019,6 +1159,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         {
             analisisId = analisisFormula.Id,
             nombre = "Humedad de referencia",
+            metodoNorma = "Método sintético de humedad",
             expresion = "(masa_inicial-masa_final)/masa_inicial*100",
             unidadResultado = "%",
             escalaResultado = 2,
@@ -1141,6 +1282,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         IReadOnlyList<JsonOrdenTrabajoAnalisis> Analisis);
     private sealed record JsonOrdenTrabajoAnalisis(
         Guid MuestraId,
+        string MuestraNombre,
         Guid AnalisisId,
         string Estado,
         string TipoCaptura,

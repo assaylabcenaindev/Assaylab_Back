@@ -20,7 +20,13 @@ public static class EndpointsSolicitudes
         {
             if (identificacion is not null && (identificacion.Trim().Replace("-", "", StringComparison.Ordinal).Length is < 10 or > 13 || !identificacion.Trim().Replace("-", "", StringComparison.Ordinal).All(char.IsDigit))) return Results.UnprocessableEntity(new { title = "La identificación debe contener entre 10 y 13 dígitos." });
             var normalizada = identificacion is null ? null : Cliente.Normalizar(identificacion);
-            return Results.Ok(await db.Clientes.AsNoTracking().Where(x => normalizada == null || x.Identificacion == normalizada).Select(x => new ClienteRespuesta(x.Id, x.Identificacion, x.RazonSocial, x.Email, x.Telefono, x.Direccion, x.Celular)).ToListAsync(ct));
+            return Results.Ok(await (from cliente in db.Clientes.AsNoTracking()
+                                     where normalizada == null || cliente.Identificacion == normalizada
+                                     join contacto in ContactoVigenteCliente.Consultar(db) on cliente.Id equals contacto.ClienteId into actuales
+                                     from actual in actuales.DefaultIfEmpty()
+                                     select new ClienteRespuesta(cliente.Id, cliente.Identificacion,
+                                         actual!.Nombre ?? cliente.RazonSocial,
+                                         actual.Email ?? cliente.Email, cliente.Telefono, cliente.Direccion, cliente.Celular)).ToListAsync(ct));
         }).WithName("ListarClientes")
             .WithSummary("Consulta clientes por identificación.")
             .Produces<IReadOnlyList<ClienteRespuesta>>(StatusCodes.Status200OK)
@@ -85,19 +91,23 @@ public static class EndpointsSolicitudes
         Solicitud solicitud;
         try
         {
+            foreach (var muestra in req.Muestras ?? []) CamposMuestraPorEtapa.ValidarCapturaInicial(muestra);
             var identificacion = Cliente.Normalizar(req.Cliente.Identificacion);
             cliente = await db.Clientes.FirstOrDefaultAsync(x => x.Identificacion == identificacion, ct)
                 ?? new Cliente(identificacion, req.Cliente.RazonSocial ?? "", req.Cliente.Email, req.Cliente.Telefono, req.Cliente.Direccion, req.Cliente.Celular);
-            if (db.Entry(cliente).State != EntityState.Detached)
+            var contacto = await ContactoVigenteCliente.ObtenerAsync(db, cliente.Id, ct);
+            if (db.Entry(cliente).State != EntityState.Detached && contacto is null)
                 cliente.Actualizar(req.Cliente.RazonSocial ?? cliente.RazonSocial, req.Cliente.Email ?? cliente.Email, req.Cliente.Telefono ?? cliente.Telefono, req.Cliente.Direccion ?? cliente.Direccion, req.Cliente.Celular ?? cliente.Celular);
-            else db.Clientes.Add(cliente);
+            else if (db.Entry(cliente).State == EntityState.Detached) db.Clientes.Add(cliente);
+            var datosCliente = contacto is null ? req.Cliente
+                : req.Cliente with { RazonSocial = contacto.Nombre, Email = contacto.Email };
             solicitud = new Solicitud(cliente, req.TipoServicio, req.CasoEstudioId);
             solicitud.Actualizar(
                 req.TipoServicio,
                 req.CasoEstudioId,
                 req.Muestras ?? [],
                 req.AnalisisIds ?? [],
-                Facturacion(req.Cliente, cliente),
+                Facturacion(datosCliente, cliente),
                 req.DatosInforme,
                 req.Entrega,
                 req.NumeroOfertaServicios);
@@ -120,7 +130,7 @@ public static class EndpointsSolicitudes
         return Results.Created($"/api/v1/solicitudes/{solicitud.Id}", Respuesta(solicitud));
     }
 
-    private static async Task<int> SiguienteNumeroAsync(AssayLabDbContext db, int anio, CancellationToken ct)
+    internal static async Task<int> SiguienteNumeroAsync(AssayLabDbContext db, int anio, CancellationToken ct)
     {
         await using var comando = db.Database.GetDbConnection().CreateCommand();
         comando.Transaction = db.Database.CurrentTransaction?.GetDbTransaction()
@@ -155,13 +165,13 @@ public static class EndpointsSolicitudes
         {
             var termino = filtro.Trim();
             consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, $"%{termino}%")
-                || EF.Functions.ILike(x.Cliente.RazonSocial, $"%{termino}%")
+                || EF.Functions.ILike(x.FacturacionRazonSocial ?? x.Cliente.RazonSocial, $"%{termino}%")
                 || EF.Functions.ILike(x.Cliente.Identificacion, $"%{termino}%"));
         }
         if (!string.IsNullOrWhiteSpace(cliente))
         {
             var nombre = cliente.Trim();
-            consulta = consulta.Where(x => EF.Functions.ILike(x.Cliente.RazonSocial, $"%{nombre}%"));
+            consulta = consulta.Where(x => EF.Functions.ILike(x.FacturacionRazonSocial ?? x.Cliente.RazonSocial, $"%{nombre}%"));
         }
         if (!string.IsNullOrWhiteSpace(identificacion))
         {
@@ -276,6 +286,8 @@ public static class EndpointsSolicitudes
         if (!await CasoYAnalisisValidosAsync(casoEstudioId, analisisSolicitados, db, ct)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["analisis"] = ["Selecciona análisis activos que tengan una variante publicada."] }, statusCode: 422);
         try
         {
+            foreach (var muestra in req.Muestras ?? [])
+                CamposMuestraPorEtapa.ValidarCapturaInicial(muestra, x.Muestras.SingleOrDefault(m => m.Id == muestra.Id));
             DatosFacturacionEntrada? facturacion = null;
             if (req.Cliente is not null)
             {
@@ -386,12 +398,25 @@ public static class EndpointsSolicitudes
             : x).ToArray();
         try
         {
+            foreach (var entrada in entradas)
+            {
+                CamposMuestraPorEtapa.Validar(entrada, "preanalitica");
+                var actual = solicitud.Muestras.SingleOrDefault(x => x.Id == entrada.MuestraId)
+                    ?? throw new ArgumentException("La muestra no pertenece a la solicitud.");
+                CamposMuestraPorEtapa.ValidarSoloParametros(entrada.Organolepticos, actual);
+            }
             solicitud.ActualizarTrazabilidad(entradas);
+            // El ETag protege el agregado, también cuando solo cambian sus muestras.
+            db.Entry(solicitud).Property(x => x.ActualizadoEn).IsModified = true;
             await db.SaveChangesAsync(ct);
         }
         catch (ArgumentException ex)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["muestras"] = [ex.Message] }, statusCode: 422);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.StatusCode(StatusCodes.Status412PreconditionFailed);
         }
         catch (InvalidOperationException ex)
         {
@@ -469,13 +494,14 @@ public static class EndpointsSolicitudes
             m.Descripcion, m.FechaHoraToma, m.LugarToma, m.MuestraTomadaPor, m.FechaRecepcion,
             m.PeriodoEnsayoInicio, m.PeriodoEnsayoFin, m.CondicionesRecepcion, m.TemperaturaRecepcion,
             m.ContenidoDeclarado, m.ContenidoEncontrado, m.TipoEnvase,
-            new OrganolepticosRespuesta(m.Color, m.Olor, m.Sabor, m.Textura, m.Aspecto, m.EstadoOrganoleptico, m.Apariencia),
+            new OrganolepticosRespuesta(m.Color, m.Olor, m.Sabor, m.Textura, m.Aspecto, m.EstadoOrganoleptico, m.Apariencia, m.OtrosOrganolepticos),
             x.AnalisisSolicitados.Where(a => a.MuestraId is null || a.MuestraId == m.Id)
                 .Select(a => a.AnalisisId).Distinct().ToList(),
             x.AnalisisSolicitados.Where(a => a.MuestraId == m.Id && a.Seccion != null)
                 .GroupBy(a => new { a.OrdenSeccion, a.Seccion })
                 .OrderBy(g => g.Key.OrdenSeccion)
-                .Select(g => new SeccionAnalisisRespuesta(g.Key.Seccion!, g.Select(a => a.AnalisisId).ToList())).ToList())).ToList(),
+                .Select(g => new SeccionAnalisisRespuesta(g.Key.Seccion!, g.Select(a => a.AnalisisId).ToList())).ToList(),
+            m.DatosDocumentales)).ToList(),
         x.AnalisisSolicitados.Select(a => a.AnalisisId).ToList(),
         x.Version,
         revision is null
@@ -498,8 +524,8 @@ public static class EndpointsSolicitudes
     public sealed record InformacionSanitariaNutricionalRespuesta(bool Aplica, string? TipoEmpaque, string? TamanosPresentacion, string? TiempoVidaUtil, string? TamanoPorcion);
     public sealed record SuperficieRespuesta(bool Aplica, string? Descripcion, TipoSuperficie? Tipo, string? DimensionAreaMuestreada, string? Diluciones);
     public sealed record ValidacionDesinfectanteRespuesta(bool Aplica, string? TiemposAccion);
-    public sealed record OrganolepticosRespuesta(string? Color, string? Olor, string? Sabor, string? Textura, string? Aspecto, string? Estado, string? Apariencia);
-    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante, string? Descripcion, DateTime? FechaHoraToma, string? LugarToma, string? MuestraTomadaPor, DateOnly? FechaRecepcion, DateOnly? PeriodoEnsayoInicio, DateOnly? PeriodoEnsayoFin, string? CondicionesRecepcion, string? TemperaturaRecepcion, string? ContenidoDeclarado, string? ContenidoEncontrado, string? TipoEnvase, OrganolepticosRespuesta Organolepticos, IReadOnlyList<Guid> AnalisisIds, IReadOnlyList<SeccionAnalisisRespuesta> SeccionesAnalisis);
+    public sealed record OrganolepticosRespuesta(string? Color, string? Olor, string? Sabor, string? Textura, string? Aspecto, string? Estado, string? Apariencia, IReadOnlyList<OrganolepticoAdicional>? Otros = null);
+    public sealed record MuestraRespuesta(Guid Id, string Nombre, string? Matriz, string? Cantidad, string? Observaciones, string? Marca, string? Lote, DateOnly? FechaElaboracion, DateOnly? FechaVencimiento, ConservacionMuestra? Conservacion, InformacionSanitariaNutricionalRespuesta InformacionSanitariaNutricional, SuperficieRespuesta Superficie, ValidacionDesinfectanteRespuesta ValidacionDesinfectante, string? Descripcion, DateTime? FechaHoraToma, string? LugarToma, string? MuestraTomadaPor, DateOnly? FechaRecepcion, DateOnly? PeriodoEnsayoInicio, DateOnly? PeriodoEnsayoFin, string? CondicionesRecepcion, string? TemperaturaRecepcion, string? ContenidoDeclarado, string? ContenidoEncontrado, string? TipoEnvase, OrganolepticosRespuesta Organolepticos, IReadOnlyList<Guid> AnalisisIds, IReadOnlyList<SeccionAnalisisRespuesta> SeccionesAnalisis, DatosDocumentalesMuestra? DatosDocumentales = null);
     public sealed record SeccionAnalisisRespuesta(string Nombre, IReadOnlyList<Guid> AnalisisIds);
     public sealed record SolicitudRespuesta(Guid Id, string NumeroOrden, string Estado, Guid ClienteId, ClienteRespuesta Cliente, DatosInformeRespuesta DatosInforme, EntregaSolicitudRespuesta Entrega, string? NumeroOfertaServicios, string? TipoServicio, Guid? CasoEstudioId, IReadOnlyList<MuestraRespuesta> Muestras, IReadOnlyList<Guid> AnalisisIds, uint Version, SolicitudRevisionRespuesta? RevisionCliente);
     public sealed record SolicitudRevisionRespuesta(Guid Id, int NumeroRevision, string Estado, string? Comentario, DateTime EnviadaEn, DateTime? RespondidaEn);

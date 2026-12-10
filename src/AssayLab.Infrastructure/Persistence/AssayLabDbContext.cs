@@ -77,14 +77,34 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        AsignarNumerosVariantes();
         ProtegerDocumentosInmutables();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        AsignarNumerosVariantes();
         ProtegerDocumentosInmutables();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void AsignarNumerosVariantes()
+    {
+        var nuevas = ChangeTracker.Entries<FormulaVersion>().Where(e => e.State == EntityState.Added && e.Entity.NumeroVariante == 0)
+            .Select(e => e.Entity).GroupBy(f => f.AnalisisId).ToArray();
+        foreach (var grupo in nuevas)
+        {
+            var existentes = FormulasVersion.AsNoTracking().Where(f => f.AnalisisId == grupo.Key)
+                .Select(f => new { f.VarianteId, f.NumeroVariante }).ToArray()
+                .GroupBy(f => f.VarianteId).ToDictionary(g => g.Key, g => g.Max(f => f.NumeroVariante));
+            var ultimo = existentes.Values.DefaultIfEmpty(0).Max();
+            foreach (var formula in grupo)
+            {
+                if (!existentes.TryGetValue(formula.VarianteId, out var numero)) existentes[formula.VarianteId] = numero = ++ultimo;
+                formula.AsignarNumeroVariante(numero);
+            }
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -92,6 +112,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         modelBuilder.HasDefaultSchema("assaylab");
         base.OnModelCreating(modelBuilder);
         modelBuilder.Ignore<IdentityPasskeyData>();
+        modelBuilder.Ignore<OrganolepticoAdicional>();
+        modelBuilder.Ignore<DatosDocumentalesMuestra>();
         modelBuilder.Entity<UsuarioAssayLab>(entidad =>
         {
             entidad.ToTable("usuario");
@@ -162,11 +184,14 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.ToTable("formula_version");
             e.Property(x => x.Nombre).HasMaxLength(200);
             e.Property(x => x.Expresion).HasMaxLength(2000);
+            e.Property(x => x.MetodoNorma).HasMaxLength(500);
+            e.Property(x => x.LimiteCuantificacion).HasMaxLength(200);
             e.Property(x => x.UnidadResultado).HasMaxLength(50);
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);
-            e.HasIndex(x => new { x.AnalisisId, x.NumeroVersion }).IsUnique();
+
             e.HasIndex(x => new { x.AnalisisId, x.Estado });
             e.HasIndex(x => new { x.AnalisisId, x.VarianteId, x.NumeroVersion }).IsUnique();
+            e.HasIndex(x => new { x.AnalisisId, x.NumeroVariante, x.NumeroVersion }).IsUnique();
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Variables).WithOne(x => x.FormulaVersion)
                 .HasForeignKey(x => x.FormulaVersionId).OnDelete(DeleteBehavior.Restrict);
@@ -207,7 +232,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Unidad).HasMaxLength(50);
             e.HasIndex(x => new { x.FormulaVersionId, x.Nombre }).IsUnique();
             e.HasIndex(x => new { x.FormulaVersionId, x.Orden }).IsUnique();
-            e.HasIndex(x => new { x.FormulaVersionId, x.AnalisisId }).IsUnique();
+            e.HasIndex(x => new { x.FormulaVersionId, x.AnalisisId });
             e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<FormulaCalculoDerivado>(e =>
@@ -228,6 +253,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.ValoresJson).HasColumnType("jsonb");
             e.Property(x => x.ResultadoEsperado).HasPrecision(28, 12);
             e.Property(x => x.Tolerancia).HasPrecision(28, 12);
+            e.Property(x => x.ResultadoCalculado).HasPrecision(28, 12);
             e.HasIndex(x => new { x.FormulaVersionId, x.Nombre }).IsUnique();
         });
         modelBuilder.Entity<Cliente>(e =>
@@ -287,6 +313,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.DimensionAreaMuestreada).HasMaxLength(200);
             e.Property(x => x.Diluciones).HasMaxLength(500);
             e.Property(x => x.TiemposAccion).HasMaxLength(500);
+            e.Property(x => x.OtrosOrganolepticosJson).HasColumnType("jsonb");
+            e.Ignore(x => x.OtrosOrganolepticos);
+            e.Property(x => x.DatosDocumentalesJson).HasColumnType("jsonb");
+            e.Ignore(x => x.DatosDocumentales);
             e.HasOne(x => x.Solicitud).WithMany(x => x.Muestras).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SolicitudAnalisis>(e => { e.ToTable("solicitud_analisis"); e.Property(x => x.Seccion).HasMaxLength(120); e.HasIndex(x => new { x.SolicitudId, x.MuestraId, x.AnalisisId }).IsUnique(); e.HasOne(x => x.Solicitud).WithMany(x => x.AnalisisSolicitados).HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Cascade); e.HasOne<Analisis>().WithMany().HasForeignKey(x => x.AnalisisId).OnDelete(DeleteBehavior.Restrict); e.HasOne<Muestra>().WithMany().HasForeignKey(x => x.MuestraId).OnDelete(DeleteBehavior.Restrict); });
@@ -308,6 +338,8 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Impuesto).HasPrecision(18, 2);
             e.Property(x => x.Total).HasPrecision(18, 2);
             e.Property(x => x.Observaciones).HasMaxLength(2000);
+            e.Property(x => x.DatosDocumentoJson).HasColumnType("jsonb");
+            e.Property(x => x.NumeroDocumento).HasMaxLength(60);
             e.Property(x => x.ClaveIdempotenciaEmision).HasMaxLength(128);
             e.Property(x => x.MotivoVersion).HasMaxLength(1000);
             e.Property(x => x.ClaveIdempotenciaNuevaVersion).HasMaxLength(128);
@@ -329,7 +361,10 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.ToTable("cotizacion_linea");
             e.Property(x => x.Codigo).HasMaxLength(50);
             e.Property(x => x.Descripcion).HasMaxLength(250);
-            e.Property(x => x.MetodoNorma).HasMaxLength(200);
+            e.Property(x => x.MetodoNorma).HasMaxLength(500);
+            e.Property(x => x.LimiteCuantificacion).HasMaxLength(200);
+            e.Property(x => x.Grupo).HasMaxLength(120);
+            e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaVersionId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Unidad).HasMaxLength(50);
             e.Property(x => x.Cantidad).HasPrecision(18, 4);
             e.Property(x => x.PrecioUnitario).HasPrecision(18, 4);
@@ -384,9 +419,12 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.TipoContenido).HasMaxLength(100);
             e.Property(x => x.RutaRelativa).HasMaxLength(500);
             e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.OrigenGeneracionJson).HasColumnType("text");
+            e.Property(x => x.HuellaOrigen).HasMaxLength(64);
             e.HasIndex(x => x.RutaRelativa).IsUnique();
             e.HasIndex(x => x.Sha256);
-            e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria }).IsUnique();
+            e.Property(x => x.RevisionDocumento).HasDefaultValue(1);
+            e.HasIndex(x => new { x.EntidadTipo, x.EntidadId, x.Categoria, x.RevisionDocumento }).IsUnique();
             e.HasOne(x => x.Plantilla).WithMany().HasForeignKey(x => x.PlantillaDocumentoId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<DocumentoReferencia>(e =>
@@ -426,12 +464,14 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         });
         modelBuilder.Entity<RespuestaCotizacionCliente>(e =>
         {
+            e.HasQueryFilter(x => x.AnuladaEn == null);
+            e.Property(x => x.MotivoAnulacion).HasMaxLength(500);
             e.ToTable("respuesta_cotizacion_cliente");
             e.Property(x => x.Decision).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Comentario).HasMaxLength(2000);
             e.Property(x => x.ClaveIdempotencia).HasMaxLength(128);
-            e.HasIndex(x => x.CotizacionId).IsUnique();
-            e.HasIndex(x => x.ClaveIdempotencia).IsUnique();
+            e.HasIndex(x => x.CotizacionId).IsUnique().HasFilter("anulada_en IS NULL");
+            e.HasIndex(x => x.ClaveIdempotencia).IsUnique().HasFilter("anulada_en IS NULL");
             e.HasOne(x => x.CuentaPortal).WithMany().HasForeignKey(x => x.CuentaPortalId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Cotizacion>().WithMany().HasForeignKey(x => x.CotizacionId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -506,7 +546,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.MuestraNombre).HasMaxLength(250);
             e.Property(x => x.CodigoAnalisis).HasMaxLength(50);
             e.Property(x => x.DescripcionAnalisis).HasMaxLength(250);
-            e.Property(x => x.MetodoNorma).HasMaxLength(200);
+            e.Property(x => x.MetodoNorma).HasMaxLength(500);
             e.Property(x => x.Unidad).HasMaxLength(50);
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
             e.HasIndex(x => new { x.OrdenTrabajoId, x.MuestraId, x.AnalisisId }).IsUnique();
@@ -533,7 +573,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Incertidumbre).HasMaxLength(100);
             e.Property(x => x.Simbolo).HasMaxLength(50);
             e.Property(x => x.Observacion).HasMaxLength(1000);
-            e.Property(x => x.Metodo).HasMaxLength(250);
+            e.Property(x => x.Metodo).HasMaxLength(500);
             e.Property(x => x.Referencia).HasMaxLength(500);
             e.HasIndex(x => x.OrdenTrabajoAnalisisId).IsUnique();
             e.HasOne(x => x.OrdenTrabajoAnalisis).WithOne(x => x.Resultado)

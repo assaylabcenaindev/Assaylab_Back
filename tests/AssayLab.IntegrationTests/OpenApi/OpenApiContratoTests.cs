@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AssayLab.IntegrationTests.Persistencia;
@@ -8,6 +9,94 @@ namespace AssayLab.IntegrationTests.OpenApi;
 [Trait("Categoria", "HTTP")]
 public sealed class OpenApiContratoTests
 {
+    [Fact]
+    public async Task Procesos_PublicaBandejasSeparadasYReferenciaAlDocumentoConservado()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var http = fabrica.CreateClient();
+        using var json = JsonDocument.Parse(await http.GetStringAsync("/openapi/v1.json"));
+        var listar = json.RootElement.GetProperty("paths").GetProperty("/api/v1/procesos").GetProperty("get");
+        Assert.Contains(listar.GetProperty("parameters").EnumerateArray(), p => p.GetProperty("name").GetString() == "bandeja");
+        var propiedades = json.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("ProcesoInternoRespuesta").GetProperty("properties");
+        Assert.True(propiedades.TryGetProperty("documentoId", out _));
+    }
+
+    [Fact]
+    public async Task MuestraOrden_PublicaSeccionesProtegidasSinFacturacion()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var http = fabrica.CreateClient();
+        var ruta = $"/api/v1/ot/{Guid.NewGuid()}/muestras";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync(ruta)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.PutAsJsonAsync(ruta + "/recepcion", new { muestras = Array.Empty<object>() })).StatusCode);
+        using var json = JsonDocument.Parse(await http.GetStringAsync("/openapi/v1.json"));
+        var paths = json.RootElement.GetProperty("paths");
+        Assert.True(paths.GetProperty("/api/v1/ot/{id}/muestras").TryGetProperty("get", out _));
+        var editar = paths.GetProperty("/api/v1/ot/{id}/muestras/{seccion}").GetProperty("put");
+        Assert.True(editar.GetProperty("responses").TryGetProperty("412", out _));
+        var propiedades = json.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("DatosMuestraOrdenRespuesta").GetProperty("properties");
+        Assert.True(propiedades.TryGetProperty("puedeResultados", out _));
+        Assert.True(propiedades.TryGetProperty("version", out _));
+        Assert.False(propiedades.TryGetProperty("cliente", out _));
+    }
+
+    [Fact]
+    public async Task CotizacionOficial_PublicaEditorConcurrenciaYVistaPreviaProtegida()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var http = fabrica.CreateClient();
+        var id = Guid.NewGuid();
+        foreach (var ruta in new[] { $"/api/v1/cotizaciones/{id}/vista-previa",
+            $"/api/v1/cotizaciones/{id}/datos-documento", $"/api/v1/cotizaciones/formulas/{id}",
+            "/api/v1/plantillas-documento/modelo-cotizacion-oficial" })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync(ruta)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsJsonAsync("/api/v1/cotizaciones/servicios/tabla-nutricional", new { })).StatusCode);
+        using var json = JsonDocument.Parse(await http.GetStringAsync("/openapi/v1.json"));
+        var rutas = json.RootElement.GetProperty("paths");
+        var editar = rutas.GetProperty("/api/v1/cotizaciones/{id}/datos-documento").GetProperty("put");
+        Assert.Contains(editar.GetProperty("parameters").EnumerateArray(),
+            p => p.GetProperty("name").GetString() == "If-Match" && p.GetProperty("required").GetBoolean());
+        var esquemas = json.RootElement.GetProperty("components").GetProperty("schemas");
+        Assert.True(esquemas.GetProperty("CrearFormulaRequest").GetProperty("properties").TryGetProperty("metodoNorma", out _));
+        Assert.True(esquemas.GetProperty("CrearFormulaRequest").GetProperty("properties").TryGetProperty("limiteCuantificacion", out _));
+    }
+    [Fact]
+    public async Task DatosCompartidos_PublicanParametrosLibresFechasDocumentalesYControlDeOrigen()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var http = fabrica.CreateClient();
+        using var json = JsonDocument.Parse(await http.GetStringAsync("/openapi/v1.json"));
+        var esquemas = json.RootElement.GetProperty("components").GetProperty("schemas");
+        Assert.True(esquemas.GetProperty("OrganolepticosEntrada").GetProperty("properties").TryGetProperty("otros", out _));
+        Assert.True(esquemas.GetProperty("MuestraEntrada").GetProperty("properties").TryGetProperty("datosDocumentales", out _));
+        var complementos = esquemas.GetProperty("ComplementosInforme").GetProperty("properties");
+        Assert.True(complementos.TryGetProperty("sincronizarOrigen", out _));
+        Assert.True(complementos.TryGetProperty("origenSha256", out _));
+    }
+
+    [Fact]
+    public async Task CargaHistoricaYUsos_ExigenSesionYPublicanCamposDeProcedencia()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await cliente.GetAsync("/api/v1/informes-historicos/fuentes-carga")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await cliente.GetAsync($"/api/v1/formulas/variantes/{Guid.NewGuid()}/usos")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await cliente.PostAsJsonAsync("/api/v1/informes-historicos/preparar-carga-operativa", new { })).StatusCode);
+        using var json = JsonDocument.Parse(await cliente.GetStringAsync("/openapi/v1.json"));
+        var paths = json.RootElement.GetProperty("paths");
+        Assert.True(paths.TryGetProperty("/api/v1/formulas/variantes/{varianteId}/usos", out _));
+        var propiedades = json.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("CargaOperativaHistoricaEntrada").GetProperty("properties");
+        Assert.True(propiedades.TryGetProperty("fuenteSha256", out _));
+        Assert.True(propiedades.TryGetProperty("aceptacionPreviaConfirmada", out _));
+        Assert.True(propiedades.TryGetProperty("motivo", out _));
+    }
+
     [Fact]
     public async Task GuiaClientePublica_DistribuyeElPdfActualSinSesion()
     {
@@ -81,6 +170,11 @@ public sealed class OpenApiContratoTests
         Assert.False(qr.TryGetProperty("security", out _));
         var portal = rutas.GetProperty("/api/v1/portal/informes").GetProperty("get");
         Assert.True(portal.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        var complementos = documento.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("ComplementosInforme");
+        Assert.True(complementos.GetProperty("properties").TryGetProperty("numeroInforme", out _));
+        Assert.DoesNotContain(complementos.GetProperty("required").EnumerateArray(),
+            campo => campo.GetString() == "numeroInforme");
     }
 
     [Fact]
@@ -293,6 +387,46 @@ public sealed class OpenApiContratoTests
             foreach (var estado in new[] { "200", "401", "403", "404", "409", "412" })
                 Assert.True(asignacion.GetProperty("responses").TryGetProperty(estado, out _));
         }
+    }
+
+    [Fact]
+    public async Task RolesPersonalizadosYAuditoriaGranularDeclaranPermisosFiltrosYComparacion()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        using var documento = JsonDocument.Parse(await cliente.GetStringAsync("/openapi/v1.json"));
+        var rutas = documento.RootElement.GetProperty("paths");
+        var alta = rutas.GetProperty("/api/v1/usuarios/roles").GetProperty("post");
+        foreach (var estado in new[] { "201", "400", "401", "403", "409" })
+            Assert.True(alta.GetProperty("responses").TryGetProperty(estado, out _));
+        Assert.True(alta.GetProperty("security")[0].TryGetProperty("bearerAuth", out _));
+        Assert.True(rutas.GetProperty("/api/v1/usuarios/permisos").TryGetProperty("get", out _));
+        var parametros = rutas.GetProperty("/api/v1/auditoria/eventos").GetProperty("get").GetProperty("parameters")
+            .EnumerateArray().Select(x => x.GetProperty("name").GetString()?.ToLowerInvariant()).ToArray();
+        foreach (var campo in new[] { "usuario", "modulo", "operacion", "tipoRegistro", "rol", "desfaseMinutos", "desde", "hasta" })
+            Assert.Contains(campo.ToLowerInvariant(), parametros);
+        var esquemas = documento.RootElement.GetProperty("components").GetProperty("schemas");
+        var detalle = esquemas.GetProperty("EventoAuditoriaRespuesta").GetProperty("properties");
+        foreach (var campo in new[] { "moduloEtiqueta", "accionEtiqueta", "tipoRegistroEtiqueta", "cambios", "advertencias", "motivo" })
+            Assert.True(detalle.TryGetProperty(campo, out _));
+        Assert.True(esquemas.GetProperty("PermisoSeleccionable").GetProperty("properties").TryGetProperty("asignable", out _));
+    }
+
+    [Fact]
+    public async Task PerfilPropioDeclaraReautenticacionYReingresoSinCambiarLaIdentidad()
+    {
+        using var fabrica = new FabricaApi(null, "Development");
+        using var cliente = fabrica.CreateClient();
+        using var documento = JsonDocument.Parse(await cliente.GetStringAsync("/openapi/v1.json"));
+        var operacion = documento.RootElement.GetProperty("paths").GetProperty("/api/v1/auth/perfil").GetProperty("put");
+        foreach (var estado in new[] { "200", "400", "401", "409" })
+            Assert.True(operacion.GetProperty("responses").TryGetProperty(estado, out _));
+        Assert.True(operacion.TryGetProperty("security", out _));
+        var esquemas = documento.RootElement.GetProperty("components").GetProperty("schemas");
+        var entrada = esquemas.GetProperty("ActualizarPerfilEntrada").GetProperty("properties");
+        foreach (var campo in new[] { "nombre", "email", "claveActual", "nuevaClave" })
+            Assert.True(entrada.TryGetProperty(campo, out _));
+        Assert.True(esquemas.GetProperty("PerfilActualizadoRespuesta").GetProperty("properties").TryGetProperty("requiereReingreso", out _));
     }
 
     [Fact]

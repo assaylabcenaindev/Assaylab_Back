@@ -105,6 +105,11 @@ public sealed class CorreoOutboxPostgreSqlTests(PostgreSqlFixture fixture) : ICl
         servicios.AddScoped<ServicioBandejaCorreo>();
         servicios.AddScoped<ServicioNotificaciones>();
         servicios.AddScoped<ProcesadorCorreo>();
+        servicios.AddScoped<AssayLab.Api.Documentos.ServicioArchivosDocumento>();
+        servicios.AddSingleton<IGeneradorPdfCotizacion, AssayLab.Infrastructure.Documentos.GeneradorPdfCotizacionQuest>();
+        servicios.AddSingleton<IGeneradorPdfOrdenTrabajo, AssayLab.Infrastructure.Documentos.GeneradorPdfOrdenTrabajoQuest>();
+        servicios.AddSingleton<IGeneradorPdfInformeResultados, AssayLab.Infrastructure.Documentos.GeneradorPdfInformeResultadosQuest>();
+        servicios.AddSingleton<IGeneradorPdfSolicitud, AssayLab.Infrastructure.Documentos.GeneradorPdfSolicitudQuest>();
         servicios.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoArchivosPrueba>();
         servicios.AddSingleton<ProveedorCorreoPrueba>();
         servicios.AddSingleton<IProveedorCorreo>(sp => sp.GetRequiredService<ProveedorCorreoPrueba>());

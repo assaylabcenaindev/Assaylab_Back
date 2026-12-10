@@ -15,6 +15,7 @@ public sealed class ProcesadorCorreo(
     ServicioBandejaCorreo bandeja,
     IProveedorCorreo proveedor,
     IAlmacenamientoArchivos almacenamiento,
+    AssayLab.Api.Documentos.ServicioArchivosDocumento documentos,
     IAuditoria auditoria,
     ServicioNotificaciones notificaciones,
     TimeProvider reloj,
@@ -51,6 +52,17 @@ public sealed class ProcesadorCorreo(
                 var adjuntos = new List<AdjuntoCorreoPreparado>();
                 foreach (var adjunto in contenido.Adjuntos ?? [])
                 {
+                    var registro = await db.ArchivosDocumento.AsNoTracking().SingleOrDefaultAsync(
+                        x => x.RutaRelativa == adjunto.RutaRelativa, ct);
+                    if (registro?.OrigenGeneracionJson is not null)
+                    {
+                        if (registro.Sha256 != adjunto.Sha256 || registro.TamanoBytes != adjunto.TamanoBytes)
+                            throw new InvalidDataException("La referencia del adjunto no coincide con el documento registrado.");
+                        var generado = await documentos.LeerVerificadoAsync(registro.Id, ct)
+                            ?? throw new InvalidDataException("No existe el documento adjunto.");
+                        adjuntos.Add(new AdjuntoCorreoPreparado(adjunto.Nombre, adjunto.TipoContenido, generado.Contenido));
+                        continue;
+                    }
                     var bytes = await almacenamiento.LeerAsync(adjunto.RutaRelativa, ct);
                     var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
                     if (bytes.LongLength != adjunto.TamanoBytes || !CryptographicOperations.FixedTimeEquals(

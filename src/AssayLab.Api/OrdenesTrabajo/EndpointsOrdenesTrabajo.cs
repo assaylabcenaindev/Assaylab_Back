@@ -14,7 +14,7 @@ using Npgsql;
 
 namespace AssayLab.Api.OrdenesTrabajo;
 
-public static class EndpointsOrdenesTrabajo
+public static partial class EndpointsOrdenesTrabajo
 {
     public static IEndpointRouteBuilder MapearOrdenesTrabajo(this IEndpointRouteBuilder app)
     {
@@ -105,6 +105,7 @@ public static class EndpointsOrdenesTrabajo
             .WithSummary("Libera un análisis en curso para que pueda tomarlo otro analista.")
             .Produces<OrdenTrabajoRespuesta>()
             .Produces(401).Produces(403).Produces(404).ProducesProblem(409).ProducesProblem(412);
+        MapearDatosMuestra(app);
         return app;
     }
 
@@ -161,18 +162,32 @@ public static class EndpointsOrdenesTrabajo
                     x.Estado,
                     x.Prioridad,
                     x.CreadoEn,
+                    x.SolicitudId,
                     Total = x.Analisis.Count,
                     Completados = x.Analisis.Count(a => a.Estado == EstadoOrdenTrabajoAnalisis.Completado),
-                    Muestras = x.Analisis.Select(a => a.MuestraNombre).Distinct().ToArray(),
-                    Asignaciones = x.Asignaciones.OrderBy(a => a.CreadoEn)
-                        .Select(a => new { a.UsuarioId, a.CreadoEn }).ToArray(),
-                }).AsSplitQuery().ToListAsync(token);
+                }).ToListAsync(token);
             var visibles = filas.Take(TamanoPagina).ToArray();
-            var nombres = await ObtenerNombresAnalistasAsync(visibles.SelectMany(x => x.Asignaciones).Select(a => a.UsuarioId), db, token);
+            var idsOrdenes = visibles.Select(x => x.Id).ToArray();
+            var idsSolicitudes = visibles.Select(x => x.SolicitudId).Distinct().ToArray();
+            var muestras = await db.Muestras.AsNoTracking()
+                .Where(m => idsSolicitudes.Contains(m.SolicitudId))
+                .Select(m => new { m.SolicitudId, Nombre = m.Descripcion ?? m.Nombre })
+                .ToArrayAsync(token);
+            var muestrasPorSolicitud = muestras.GroupBy(m => m.SolicitudId)
+                .ToDictionary(g => g.Key, g => g.Select(m => m.Nombre).Distinct().Order().ToArray());
+            var asignaciones = await db.AsignacionesOrdenTrabajo.AsNoTracking()
+                .Where(a => idsOrdenes.Contains(a.OrdenTrabajoId))
+                .OrderBy(a => a.CreadoEn)
+                .Select(a => new { a.OrdenTrabajoId, a.UsuarioId, a.CreadoEn })
+                .ToArrayAsync(token);
+            var asignacionesPorOrden = asignaciones.GroupBy(a => a.OrdenTrabajoId)
+                .ToDictionary(g => g.Key, g => g.ToArray());
+            var nombres = await ObtenerNombresAnalistasAsync(asignaciones.Select(a => a.UsuarioId), db, token);
             var items = visibles.Select(x => new OrdenTrabajoBandejaRespuesta(
                 x.Id, x.NumeroOrden, x.Estado.ToString(), x.Prioridad.ToString(), x.CreadoEn,
-                CalcularAvance(x.Total, x.Completados), x.Total, x.Completados, x.Muestras.Order().ToArray(),
-                x.Asignaciones.Select(a => new AnalistaAsignadoRespuesta(a.UsuarioId,
+                CalcularAvance(x.Total, x.Completados), x.Total, x.Completados,
+                muestrasPorSolicitud.GetValueOrDefault(x.SolicitudId) ?? [],
+                (asignacionesPorOrden.GetValueOrDefault(x.Id) ?? []).Select(a => new AnalistaAsignadoRespuesta(a.UsuarioId,
                     nombres.GetValueOrDefault(a.UsuarioId, "Analista"), a.CreadoEn)).ToArray())).ToArray();
             return Results.Ok(new { items, pagina, haySiguiente = filas.Count > TamanoPagina });
         }, ct);
@@ -195,7 +210,8 @@ public static class EndpointsOrdenesTrabajo
         {
             var patron = PatronBusqueda(filtros.Buscar);
             consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, patron)
-                || x.Analisis.Any(a => EF.Functions.ILike(a.MuestraNombre, patron)));
+                || db.Muestras.Any(m => m.SolicitudId == x.SolicitudId
+                    && EF.Functions.ILike(m.Descripcion ?? m.Nombre, patron)));
         }
         if (!string.IsNullOrWhiteSpace(filtros.Analista))
         {
@@ -237,7 +253,10 @@ public static class EndpointsOrdenesTrabajo
                 }).SingleOrDefaultAsync(token);
             if (totales is null) return Results.NotFound();
             var ids = await db.OrdenesTrabajoAnalisis.AsNoTracking().Where(x => x.OrdenTrabajoId == id)
-                .OrderBy(x => x.MuestraNombre).ThenBy(x => x.CodigoAnalisis.ToUpper() == "HUMEDAD" || x.CodigoAnalisis.ToUpper() == "HUM" ? 0
+                .OrderBy(x => x.MuestraNombre)
+                .ThenBy(x => db.FormulasDependencias.Any(d => d.FormulaVersionId == (x.Resultado.FormulaVersionId
+                    ?? db.CotizacionesLineas.Where(l => l.CotizacionId == x.OrdenTrabajo.CotizacionId && l.AnalisisId == x.AnalisisId).Select(l => l.FormulaVersionId).FirstOrDefault())))
+                .ThenBy(x => x.CodigoAnalisis.ToUpper() == "HUMEDAD" || x.CodigoAnalisis.ToUpper() == "HUM" ? 0
                     : new[] { "PORCENI", "CENIZAS", "CEN" }.Contains(x.CodigoAnalisis.ToUpper()) ? 1
                     : new[] { "PROTEINA", "PROT" }.Contains(x.CodigoAnalisis.ToUpper()) ? 2
                     : new[] { "GRASA-TOTAL", "GRA" }.Contains(x.CodigoAnalisis.ToUpper()) ? 3
@@ -330,6 +349,7 @@ public static class EndpointsOrdenesTrabajo
         ClaimsPrincipal principal,
         AssayLabDbContext db,
         IAuditoria auditoria,
+        TimeProvider reloj,
         CancellationToken ct)
     {
         if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
@@ -343,6 +363,9 @@ public static class EndpointsOrdenesTrabajo
             return Results.Ok(await MapearAsignacionAsync(existente, db, ct));
 
         orden.AsignarAnalista(usuarioId);
+        var origen = await db.Solicitudes.Include(x => x.Muestras).SingleAsync(x => x.Id == orden.SolicitudId, ct);
+        foreach (var muestra in origen.Muestras) muestra.RegistrarInicioEnsayo(reloj.GetUtcNow().UtcDateTime);
+        db.Entry(origen).Property(x => x.ActualizadoEn).IsModified = true;
         var asignacion = orden.Asignaciones.Single(x => x.UsuarioId == usuarioId);
         auditoria.Registrar(new EventoAuditoriaNegocio(
             "OrdenTrabajo",
@@ -353,6 +376,14 @@ public static class EndpointsOrdenesTrabajo
         try
         {
             await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            var concurrente = await db.AsignacionesOrdenTrabajo.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.OrdenTrabajoId == id && x.UsuarioId == usuarioId, ct);
+            if (concurrente is not null) return Results.Ok(await MapearAsignacionAsync(concurrente, db, ct));
+            return Results.Problem(statusCode: 412, title: "La orden o sus datos cambiaron. Actualiza antes de tomarla.");
         }
         catch (DbUpdateException)
         {
@@ -462,6 +493,11 @@ public static class EndpointsOrdenesTrabajo
         if (detalle.Estado == EstadoOrdenTrabajoAnalisis.Completado
             || detalle.Resultado.Estado == EstadoResultadoAnalisis.Completado)
             return Results.Conflict(new { title = "La variante solo puede elegirse antes de completar el análisis." });
+        var formulaCotizada = await db.CotizacionesLineas.AsNoTracking()
+            .Where(l => l.CotizacionId == orden.CotizacionId && l.AnalisisId == detalle.AnalisisId)
+            .Select(l => l.FormulaVersionId).SingleOrDefaultAsync(ct);
+        if (formulaCotizada is Guid cotizadaId && solicitud.FormulaVersionId != cotizadaId)
+            return Results.Conflict(new { title = "Este análisis conserva la fórmula seleccionada en cotización. Una modificación técnica requiere revisión del proceso." });
 
         var formula = await db.FormulasVersion.AsNoTracking()
             .Include(x => x.Variables)
@@ -471,7 +507,8 @@ public static class EndpointsOrdenesTrabajo
             .Include(x => x.CasosPrueba)
             .SingleOrDefaultAsync(x => x.Id == solicitud.FormulaVersionId
                 && x.AnalisisId == detalle.AnalisisId
-                && x.Estado == EstadoFormula.Activa, ct);
+                && (x.Estado == EstadoFormula.Activa || x.Id == formulaCotizada)
+                && !x.SoloCotizacion, ct);
         if (formula is null)
             return Results.Conflict(new { title = "La variante seleccionada ya no está activa para este análisis." });
         if (!string.IsNullOrWhiteSpace(formula.Nombre))
@@ -565,10 +602,26 @@ public static class EndpointsOrdenesTrabajo
 
         try
         {
+            var formulaId = detalle.Resultado.FormulaVersionId ?? await db.CotizacionesLineas
+                .Where(l => l.CotizacionId == orden.CotizacionId && l.AnalisisId == detalle.AnalisisId)
+                .Select(l => l.FormulaVersionId).FirstOrDefaultAsync(ct);
+            var requeridos = await db.FormulasDependencias.CountAsync(d => d.FormulaVersionId == formulaId && d.AnalisisId == detalle.AnalisisId, ct);
+            if (requeridos > 0)
+            {
+                var disponibles = await db.OrdenesTrabajoAnalisis.CountAsync(a => a.OrdenTrabajoId == orden.Id
+                    && a.MuestraId == detalle.MuestraId && a.Id != detalle.Id
+                    && a.Estado == EstadoOrdenTrabajoAnalisis.Completado
+                    && System.Text.RegularExpressions.Regex.IsMatch(a.Resultado.ValorCalculado ?? "", @"^-?\d+([.,]\d+)?$"), ct);
+                if (disponibles < requeridos)
+                    return Results.Conflict(new { title = $"Esta fórmula requiere {requeridos} resultados de otros análisis. Hay {disponibles} completados; faltan {requeridos - disponibles}. Completa primero los análisis que deseas usar." });
+            }
             var ahora = reloj.GetUtcNow().UtcDateTime;
             var cambio = detalle.Tomar(usuarioId, ahora);
             if (cambio)
             {
+                var origen = await db.Solicitudes.Include(x => x.Muestras).SingleAsync(x => x.Id == orden.SolicitudId, ct);
+                origen.Muestras.Single(x => x.Id == detalle.MuestraId).RegistrarInicioEnsayo(ahora);
+                db.Entry(origen).Property(x => x.ActualizadoEn).IsModified = true;
                 auditoria.Registrar(new EventoAuditoriaNegocio(
                     "OrdenTrabajoAnalisis",
                     detalle.Id.ToString(),
@@ -677,8 +730,12 @@ public static class EndpointsOrdenesTrabajo
         try
         {
             var ahora = reloj.GetUtcNow().UtcDateTime;
+            var solicitud = await db.Solicitudes.Include(x => x.Muestras).SingleAsync(x => x.Id == orden.SolicitudId, ct);
+            if (solicitud.Muestras.Any(x => x.OtrosOrganolepticos.Any(f => string.IsNullOrWhiteSpace(f.Resultado))))
+                throw new InvalidOperationException("Completa los resultados de los parámetros organolépticos seleccionados antes de enviar a informe.");
             orden.EnviarAInforme(usuarioId, ahora);
-            var solicitud = await db.Solicitudes.SingleAsync(x => x.Id == orden.SolicitudId, ct);
+            foreach (var muestra in solicitud.Muestras) muestra.RegistrarFinEnsayo(ahora);
+            db.Entry(solicitud).Property(x => x.ActualizadoEn).IsModified = true;
             solicitud.EnviarAInforme();
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "OrdenTrabajo",
@@ -723,6 +780,8 @@ public static class EndpointsOrdenesTrabajo
         var usuariosAnalistas = orden.Asignaciones.Select(x => x.UsuarioId)
             .Concat(orden.Analisis.Where(x => x.AnalistaAsignadoId is not null).Select(x => x.AnalistaAsignadoId!.Value))
             .Distinct().ToArray();
+        var muestrasActuales = await db.Muestras.AsNoTracking().Where(x => x.SolicitudId == orden.SolicitudId)
+            .ToDictionaryAsync(x => x.Id, x => x.Descripcion ?? x.Nombre, ct);
         var (nombres, roles) = await ObtenerIdentidadAnalistasAsync(usuariosAnalistas, db, ct);
         var tiposCaptura = await db.Analisis.AsNoTracking()
             .Where(x => orden.Analisis.Select(a => a.AnalisisId).Contains(x.Id))
@@ -736,7 +795,7 @@ public static class EndpointsOrdenesTrabajo
             .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null && idsAnalisis.Contains(x.AnalisisId))
             .ToDictionaryAsync(x => new { x.MuestraId, x.AnalisisId }, x => x.Seccion, ct);
         var formulasDisponibles = await db.FormulasVersion.AsNoTracking()
-            .Where(x => (idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa)
+            .Where(x => (idsAnalisis.Contains(x.AnalisisId) && x.Estado == EstadoFormula.Activa && !x.SoloCotizacion)
                 || formulasCongeladas.Contains(x.Id))
             .OrderBy(x => x.NumeroVersion)
             .Select(x => new
@@ -747,6 +806,8 @@ public static class EndpointsOrdenesTrabajo
                 x.Estado,
                 x.Expresion,
                 x.UnidadResultado,
+                x.Nombre,
+                x.EscalaResultado,
                 EsDirecta = x.Expresion == "resultado" && x.Variables.Any()
                     && !x.Constantes.Any() && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
                 SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
@@ -774,7 +835,10 @@ public static class EndpointsOrdenesTrabajo
                             : esConstante
                                 ? $"Constante histórica: {formula.Expresion} {formula.UnidadResultado}".Trim()
                                 : $"Fórmula V{formula.NumeroVersion}",
-                        formula.UnidadResultado);
+                        formula.UnidadResultado,
+                        formula.Nombre,
+                        formula.Expresion,
+                        formula.EscalaResultado);
                 }).ToArray());
         return new OrdenTrabajoRespuesta(
             orden.Id,
@@ -799,7 +863,7 @@ public static class EndpointsOrdenesTrabajo
                         ? x.Resultado.ValorCalculado
                         : x.Resultado.Campos.SingleOrDefault(c => c.Clave == "valor")?.Valor;
                     return new OrdenTrabajoAnalisisRespuesta(
-                        x.Id, x.MuestraId, x.MuestraNombre, x.AnalisisId, x.CodigoAnalisis,
+                        x.Id, x.MuestraId, muestrasActuales.GetValueOrDefault(x.MuestraId, x.MuestraNombre), x.AnalisisId, x.CodigoAnalisis,
                         x.DescripcionAnalisis, x.MetodoNorma, x.Unidad, x.Estado.ToString(),
                         esFormula ? "formula" : "directa",
                         x.Resultado.FormulaVersionId,
@@ -843,6 +907,9 @@ public static class EndpointsOrdenesTrabajo
     {
         var usuariosAnalistas = ordenes.SelectMany(x => x.Asignaciones).Select(x => x.UsuarioId).Distinct().ToArray();
         var (nombres, roles) = await ObtenerIdentidadAnalistasAsync(usuariosAnalistas, db, ct);
+        var solicitudes = ordenes.Select(x => x.SolicitudId).Distinct().ToArray();
+        var muestras = await db.Muestras.AsNoTracking().Where(x => solicitudes.Contains(x.SolicitudId))
+            .Select(x => new { x.SolicitudId, Nombre = x.Descripcion ?? x.Nombre }).ToListAsync(ct);
         return ordenes.Select(orden => new OrdenTrabajoBandejaRespuesta(
             orden.Id,
             orden.NumeroOrden,
@@ -852,7 +919,7 @@ public static class EndpointsOrdenesTrabajo
             CalcularAvance(orden),
             orden.Analisis.Count,
             orden.Analisis.Count(x => x.Estado == EstadoOrdenTrabajoAnalisis.Completado),
-            orden.Analisis.Select(x => x.MuestraNombre).Distinct().Order().ToArray(),
+            muestras.Where(x => x.SolicitudId == orden.SolicitudId).Select(x => x.Nombre).Distinct().Order().ToArray(),
             orden.Asignaciones.OrderBy(x => x.CreadoEn)
                 .Select(x => new AnalistaAsignadoRespuesta(x.UsuarioId, nombres.GetValueOrDefault(x.UsuarioId, "Analista"), x.CreadoEn, roles.GetValueOrDefault(x.UsuarioId)))
                 .ToArray())).ToArray();
@@ -939,7 +1006,8 @@ public static class EndpointsOrdenesTrabajo
         DateTime? AnalistaAsignadoEn = null, string? AnalistaAsignadoRol = null);
 
     public sealed record VarianteFormulaRespuesta(
-        Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado);
+        Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado,
+        string? Nombre = null, string? Expresion = null, int? EscalaResultado = null);
 
     public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId, bool ReiniciarMediciones = false);
 

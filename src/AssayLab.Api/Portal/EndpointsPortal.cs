@@ -131,7 +131,7 @@ public static class EndpointsPortal
             var patron = $"%{filtro.Trim()}%";
             consulta = consulta.Where(x => EF.Functions.ILike(x.NumeroOrden, patron)
                 || (x.TipoServicio != null && EF.Functions.ILike(x.TipoServicio, patron))
-                || x.Muestras.Any(m => EF.Functions.ILike(m.Nombre, patron)));
+                || x.Muestras.Any(m => EF.Functions.ILike(m.Descripcion ?? m.Nombre, patron)));
         }
         var ultimoInforme = from orden in db.OrdenesTrabajo
                             from informe in db.InformesResultados.Where(i => i.OrdenTrabajoId == orden.Id)
@@ -167,7 +167,7 @@ public static class EndpointsPortal
                 x.CreadoEn,
                 x.ActualizadoEn,
                 x.TipoServicio,
-                Muestras = x.Muestras.OrderBy(m => m.CreadoEn).Select(m => m.Nombre).ToArray()
+                Muestras = x.Muestras.OrderBy(m => m.CreadoEn).Select(m => m.Descripcion ?? m.Nombre).ToArray()
             })
             .ToListAsync(ct);
         var ids = solicitudes.Select(x => x.Id).ToArray();
@@ -260,7 +260,7 @@ public static class EndpointsPortal
                 solicitud.InformeDestinatario),
             solicitud.Muestras.OrderBy(x => x.CreadoEn)
                 .Select(muestra => new PortalMuestraSolicitud(
-                    muestra.Nombre,
+                     muestra.Descripcion ?? muestra.Nombre,
                     muestra.Matriz,
                     muestra.Cantidad,
                     muestra.Observaciones,

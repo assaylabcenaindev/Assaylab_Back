@@ -50,7 +50,11 @@ public sealed class UsuarioVigenteHandler(IServiceScopeFactory scopes, IHttpCont
                     .ToArrayAsync(limite.Token);
                 if (accesos.Length == 0 || accesos[0].LockoutEnabled && accesos[0].LockoutEnd > reloj.GetUtcNow())
                     return false;
-                return Permite(accesos.Select(x => x.Rol), requirement);
+                var rolesVigentes = accesos.Where(x => x.Rol != null).Select(x => x.Rol!).Distinct().ToArray();
+                if (http.HttpContext is { } solicitud)
+                    solicitud.Items["AuditoriaRolesVigentes"] = rolesVigentes;
+                var permisos = await PermisosRoles.ObtenerAsync(db, rolesVigentes, limite.Token);
+                return PermitePermisos(permisos, requirement);
             }, limite.Token);
         }
         catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested && limite.IsCancellationRequested)
@@ -71,6 +75,12 @@ public sealed class UsuarioVigenteHandler(IServiceScopeFactory scopes, IHttpCont
     {
         var permisos = roles.SelectMany(rol => rol is not null && Permisos.Roles.TryGetValue(rol, out var asignados) ? asignados : [])
             .ToHashSet(StringComparer.Ordinal);
+        return PermitePermisos(permisos, requirement);
+    }
+
+    internal static bool PermitePermisos(IEnumerable<string> asignados, UsuarioVigenteRequirement requirement)
+    {
+        var permisos = asignados.ToHashSet(StringComparer.Ordinal);
         return (requirement.Permiso is null || permisos.Contains(requirement.Permiso))
             && (requirement.PermisosAlternativos.Count == 0 || requirement.PermisosAlternativos.Any(permisos.Contains));
     }

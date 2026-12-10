@@ -5,6 +5,7 @@ using AssayLab.Domain.Informes;
 using AssayLab.Domain.OrdenesTrabajo;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace AssayLab.Api.Informes;
@@ -242,6 +243,7 @@ public static class EndpointsInformes
 
     private static async Task<IResult> CrearVistaPrevia(
         Guid ordenId,
+        bool? actualizarResultados,
         ClaimsPrincipal principal,
         ServicioInformesResultados servicio,
         IAuditoria auditoria,
@@ -251,7 +253,7 @@ public static class EndpointsInformes
         if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
         try
         {
-            var resultado = await servicio.CrearVistaPreviaAsync(ordenId, usuarioId, ct);
+            var resultado = await servicio.CrearVistaPreviaAsync(ordenId, usuarioId, ct, actualizarResultados == true);
             auditoria.Registrar(new EventoAuditoriaNegocio(
                 "InformeResultados", resultado.Informe.Id.ToString(), "VISTA_PREVIA_INFORME_GENERADA", "OK"));
             await db.SaveChangesAsync(ct);
@@ -284,14 +286,18 @@ public static class EndpointsInformes
 
     private static async Task<IResult> GuardarComplementos(
         Guid informeId, ComplementosInforme entrada, ClaimsPrincipal principal,
-        ServicioInformesResultados servicio, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct)
+        ServicioInformesResultados servicio, IAuditoria auditoria, IAuthorizationService autorizacion,
+        AssayLabDbContext db, CancellationToken ct)
     {
         if (!TryUsuario(principal, out var usuarioId)) return Results.Unauthorized();
+        if (!(await autorizacion.AuthorizeAsync(principal, "MUESTRA_TRAZABILIDAD_EDITAR")).Succeeded)
+            return Results.Forbid();
         try
         {
             var resultado = await servicio.GuardarComplementosAsync(informeId, entrada, usuarioId, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio(
-                "InformeResultados", informeId.ToString(), "COMPLEMENTOS_INFORME_ACTUALIZADOS", "OK"));
+                "InformeResultados", informeId.ToString(), resultado.Origen is not null
+                    ? "DATOS_INFORME_Y_ORIGEN_ACTUALIZADOS" : "COMPLEMENTOS_INFORME_ACTUALIZADOS", "OK"));
             await db.SaveChangesAsync(ct);
             return Results.Ok(resultado);
         }

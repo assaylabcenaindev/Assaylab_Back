@@ -22,6 +22,83 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
     private const string Clave = "ClaveLocalPrueba!2026";
 
     [Fact]
+    public async Task OtrosOrganolepticosYFechasMensuales_SeGuardanYReabrenSinInventarDia()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var http = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "organolepticos-otros", "SECRETARIA");
+        await AutenticarAsync(http, usuario.Email!);
+        using var crear = await http.PostAsJsonAsync("/api/v1/solicitudes", new
+        {
+            cliente = new { identificacion = $"09{Random.Shared.Next(10000000, 99999999)}", razonSocial = "Cliente sintético" },
+            muestras = new[] { new MuestraEntrada("Producto sintético",
+                Organolepticos: new(Otros: [new("Consistencia", "")]),
+                DatosDocumentales: new("09/2026", "09/2028")) },
+            analisisIds = Array.Empty<Guid>(),
+        });
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+        var respuesta = JsonNode.Parse(await crear.Content.ReadAsStringAsync())!;
+        var id = respuesta["id"]!.GetValue<Guid>();
+        var consulta = JsonNode.Parse(await http.GetStringAsync($"/api/v1/solicitudes/{id}"))!;
+        var muestra = consulta["muestras"]![0]!;
+        Assert.Null(muestra["fechaElaboracion"]);
+        Assert.Equal("09/2026", muestra["datosDocumentales"]!["fechaElaboracion"]!.GetValue<string>());
+        Assert.Equal("Consistencia", muestra["organolepticos"]!["otros"]![0]!["parametro"]!.GetValue<string>());
+        var muestraId = muestra["id"]!.GetValue<Guid>();
+        await using var db = fixture.CrearContexto();
+        var persistida = await db.Muestras.AsNoTracking().SingleAsync(x => x.Id == muestraId);
+        Assert.Equal(new OrganolepticoAdicional("Consistencia", ""), Assert.Single(persistida.OtrosOrganolepticos));
+    }
+
+    [Fact]
+    public async Task Trazabilidad_ProtegeVersionDelAgregadoYNoCambiaAnalisis()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        using var http = fabrica.CreateClient();
+        var usuario = await CrearUsuarioAsync(fabrica.Services, "muestra-etapas", "SECRETARIA");
+        await AutenticarAsync(http, usuario.Email!);
+        Guid id;
+        Guid muestraId;
+        await using (var db = fixture.CrearContexto())
+        {
+            var solicitud = new Solicitud(new Cliente($"09{Random.Shared.Next(10000000, 99999999)}", "Cliente sintético"));
+            solicitud.AsignarNumero(2099, 99999, $"SINT-{Guid.NewGuid():N}"[..32]);
+            solicitud.Actualizar("ENSAYO", null, [new MuestraEntrada("Producto", "Alimento", "1 unidad")], []);
+            db.Solicitudes.Add(solicitud);
+            // Fixture de etapa: no reemplaza las pruebas de aprobación del cliente.
+            db.Entry(solicitud).Property(x => x.Estado).CurrentValue = EstadoSolicitud.Cotizada;
+            await db.SaveChangesAsync();
+            id = solicitud.Id;
+            muestraId = Assert.Single(solicitud.Muestras).Id;
+        }
+        var consulta = await http.GetAsync($"/api/v1/solicitudes/{id}");
+        var etag = consulta.Headers.ETag!.Tag;
+        HttpRequestMessage Peticion() => new(HttpMethod.Put, $"/api/v1/solicitudes/{id}/muestras/trazabilidad")
+        {
+            Content = JsonContent.Create(new
+            {
+                muestras = new[] { new { muestraId, descripcion = "Descripción verificada", lote = "001" } },
+            }),
+        };
+        using var editar = Peticion();
+        editar.Headers.TryAddWithoutValidation("If-Match", etag);
+        var actualizado = await http.SendAsync(editar);
+        Assert.Equal(HttpStatusCode.OK, actualizado.StatusCode);
+        Assert.NotEqual(etag, actualizado.Headers.ETag!.Tag);
+        using var obsoleto = Peticion();
+        obsoleto.Headers.TryAddWithoutValidation("If-Match", etag);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await http.SendAsync(obsoleto)).StatusCode);
+        await using var verificar = fixture.CrearContexto();
+        var muestra = await verificar.Muestras.SingleAsync(x => x.Id == muestraId);
+        Assert.Equal("Descripción verificada", muestra.Descripcion);
+        Assert.Equal("Producto", muestra.Nombre);
+        Assert.Equal("1 unidad", muestra.Cantidad);
+        Assert.Empty(await verificar.Solicitudes.Where(x => x.Id == id).SelectMany(x => x.AnalisisSolicitados).ToListAsync());
+    }
+
+    [Fact]
     public async Task Solicitud_ExponeEtag_AceptaWeakIfMatchYRechazaVersionObsoleta()
     {
         await PrepararBaseAsync();
@@ -263,8 +340,6 @@ public sealed class SolicitudesHttpTests(PostgreSqlFixture fixture) : IClassFixt
                     cantidad = "250 g",
                     descripcion = "Muestra sintética para ensayo",
                     muestraTomadaPor = "Cliente",
-                    contenidoDeclarado = "250 g",
-                    tipoEnvase = "Frasco",
                     observaciones = "Dato sintético",
                     marca = "Marca sintética",
                     lote = "LOTE-001",

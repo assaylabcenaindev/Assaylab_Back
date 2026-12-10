@@ -151,6 +151,11 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Reversión:** commits nuevos y migraciones hacia delante; nunca downgrade destructivo automático.
 
 ### T-008 — Saneamiento UX y lenguaje de producto
+- **Ajuste local 2026-12-07:** estándar de títulos, etiquetas y encabezados
+  verdes y texto de campos negro mediante reglas globales; mensajes semánticos
+  y contraste de acciones conservados. 355 pruebas frontend, build y seguridad
+  aprobados. Sin cambios de datos o lógica.
+  [Evidencia](../evidencias/T-008/2026-12-07-estandar-colores-interfaz.md).
 - **Jira:** GS-76 (subtarea de GS-4, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`.
 - **Resultado:** paneles por rol con contenido operativo; sin permisos, conteos de roles, comentarios técnicos, textos de prototipo ni notificaciones ficticias; Angular 20 se mantiene.
 - **Alcance:** layout, dashboard, navegación, estados de carga/vacío/error y textos. **Exclusiones:** implementar módulos de Sprint 2 todavía pendientes y rediseño total de identidad visual.
@@ -223,6 +228,8 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-002 — Identidad, roles, permisos y gestión de usuarios (API)
+- **Perfil local 2026-11-30:** nombre/correo administrables y perfil propio reautenticado; misma identidad/portal, revocación de JWT/refresh y tokens al cambiar credenciales. Contacto vigente para nuevas solicitudes/comunicaciones sin reescribir snapshots. Sin migración; 110 unitarias, 94 backend seleccionadas y PostgreSQL con rollback para seis roles aprobados. HTTP aislado pendiente de Docker; sin commit/push. [Evidencia](../evidencias/T-002-perfil-cuenta-20261130.md).
+- **Ampliación local 2026-11-30:** creación de roles protegida por `USUARIOS_GESTIONAR`, catálogo de permisos/requisitos y claims persistidos sin migración. Autorización y sesión resuelven permisos vigentes; creación/asignación/administración impiden delegación superior. PostgreSQL con rollback y suites de lógica/contrato aprobados; regresiones HTTP compiladas, pendientes de Docker. Sin commit/push ni cambio de Jira. [Evidencia](../evidencias/T-041/2026-11-30-roles-personalizados-auditoria-granular.md).
 - **Jira:** GS-2 (US 1.1) + parte de GS-3 · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-15; pruebas API y recorrido por cinco roles) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`
 - **Resultado:** Identity con roles de §1 de requisitos y permisos de ARQUITECTURA §7 sembrados; endpoints: login, refresh (cookie HttpOnly), logout, `me`, cambio de clave, activación/recuperación con token de un uso. Antes de T-022, el proveedor local escribe archivos `.eml` privados fuera de Git con permisos restringidos; nunca imprime enlaces, contraseñas ni tokens en logs. Incluye CRUD de usuarios (crear, editar, deshabilitar; sin eliminar), asignación de roles, bloqueo por intentos, políticas por permiso y CORS por configuración.
 - **Requisitos:** REQ-ACC-01…06, REQ-ADM-01, REQ-OPS-04; D-08, D-17.
@@ -260,6 +267,9 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-003 — Login real, guardas y menú por rol (FE) + UI de usuarios
+- **UI/UX local 2026-12-01:** perfil sin desbordamiento, menú móvil en diálogo nativo con foco/cierre y navegación accesible; layout, portal, tablas y formularios responsive. 299 frontend, build, seguridad y audit de producción (0 vulnerabilidades) aprobados; cinco anchos DOM/CSS sintéticos, no aceptación visual. Frontend 460/API 5800 disponibles con proxy temporal y correo/semillas seguros. Sin commit/push. [Evidencia](../evidencias/T-041/2026-12-01-ui-responsive-transversal.md).
+- **Perfil local 2026-11-30:** Mi perfil para todos los roles, incluido portal; edición administrativa de correo, contraseña actual para cambios propios, reingreso con aviso al renovar credenciales y protección ante refresh tardío. 285 frontend aprobadas, build/control preventivo correctos; aceptación visual pendiente. [Evidencia](../evidencias/T-002-perfil-cuenta-20261130.md).
+- **Ampliación local 2026-11-30:** pestaña Crear rol con nombre, responsabilidad, casillas por módulo, requisitos automáticos y bloqueos de delegación; conserva el formulario de usuario y ofrece el perfil sin asignarlo automáticamente. Navegación del auditor personalizado y corrección por permisos efectivos. 276 frontend aprobadas, incluidas comprobaciones DOM; aceptación visual pendiente. Solo local. [Evidencia](../evidencias/T-041/2026-11-30-roles-personalizados-auditoria-granular.md).
 - **Jira:** GS-4 (Tarea 1.1.2) + UI de GS-2 · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (2026-10-15; guardas, menús y URL directa por rol) · Complejidad: L · Riesgo: alto · Recursos: `SHARED-FE`
 - **Resultado:** login contra la API real; eliminación de `admin/admin` (DEF-01); token de acceso en memoria y refresh por cookie; interceptor de refresh; guardas por permiso en cada ruta (DEF-07); menú y dashboard inicial por rol; pantalla de cambio obligatorio de clave; pantallas de administración de usuarios (listar, crear, editar, deshabilitar, asignar roles).
 - **Requisitos:** REQ-ACC-01, 02, 05, 06; REQ-ADM-01.
@@ -318,6 +328,23 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-012 — Solicitud de análisis: interfaz según formato real
+- **Cambio local posterior 2026-12-08:** se retira Servicio y oferta por petición
+  expresa. Quedan cuatro pasos; backend ya no exige tipo de servicio y conserva
+  los metadatos antiguos. Se amplía Cotización con historial de pagadas y PDF
+  emitido conservado. No modifica estados de Jira ni sustituye integración HTTP.
+  [Evidencia T-012/T-014/T-020/T-024](../evidencias/T-014/2026-12-08-solicitud-sin-servicio-historial-cotizaciones.md).
+- **Ampliación local 2026-12-08 (matriz respondida):** identificación compartida
+  hasta OT, recepción exclusiva de OT, parámetros organolépticos sin resultados
+  comerciales y fechas automáticas por evento. Sincronización final con huella
+  de origen y versiones conservadas. 162 unitarias BE, 364 FE, 34 documentos y
+  17 OpenAPI aprobadas; HTTP PostgreSQL pendiente por Docker no disponible.
+  No modifica estados históricos de Jira ni equivale a despliegue.
+  [Matriz y evidencia transversal T-011/T-012/T-014/T-030/T-031/T-050](../evidencias/T-050/2026-12-08-matriz-validada-flujo-compartido.md).
+- **Ajuste local 2026-12-07 (fechas):** selectores compartidos sin escritura,
+  confirmación explícita, tres precisiones sin «Dato documental». Presentación
+  `DD-MM-YYYY`, `MM-YYYY` o `DD-MM-YYYY / hh:mm am/pm`, también en informes PDF
+  nuevos. 345 pruebas FE, 150 unitarias BE y 11 de generación aprobadas.
+  [Evidencia](../evidencias/T-012/2026-12-07-selector-fechas-sin-escritura.md).
 - **Jira:** GS-7 (Tarea 1.2.1) · Sprint 1 · **Estado:** COMPLETADA TÉCNICAMENTE (recorrido S09 persistente y capturas; aceptación institucional queda en T-000) · Complejidad: L · Riesgo: medio
 - **Resultado:** formulario por secciones que replica el formato S09 (rev. 01, 16/01/2024), con bloques condicionales, selector de caso de estudio y marcado de análisis, guardado como borrador, validación con faltantes resaltados, listado de solicitudes con filtros y edición.
 - **Requisitos:** REQ-SOL-01…04; DEF-03, DEF-04; C-09.
@@ -334,6 +361,28 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Documentación:** manual de usuario (insumo para T-054).
 - **Conflictos:** ninguno exclusivo.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
+- **Ajuste 2026-12-07:** el paso 5 muestra solo `Código — Nombre` en catálogo y
+  seleccionados, sin método ni unidad; búsqueda, paginación, secciones y
+  metadatos internos se conservan. 325 pruebas frontend aprobadas.
+  [Evidencia](../evidencias/T-012/2026-12-07-paso5-solo-codigo-nombre.md).
+- **Ajuste 2026-12-07:** se retiró el paso 6 de entrega; el asistente termina en
+  Análisis con «Generar solicitud de análisis», que valida, guarda y envía al
+  cliente. Entrega digital por defecto sin pedirla; correo de revisión visible
+  al editar. 327 pruebas frontend aprobadas.
+  [Evidencia](../evidencias/T-012/2026-12-07-solicitud-sin-paso-entrega.md).
+- **Ajuste 2026-12-07:** el paso 4 pasa a llamarse **Muestra** y admite una sola
+  ficha, sin agregar ni quitar. Se retiraron la guía «Así se corresponden tus
+  datos con el informe», marca, cantidad prevista, conservación prevista,
+  observaciones, tipo de envase, contenido declarado, información sanitaria,
+  muestreo de superficie, validación de desinfectante y los campos de recepción
+  y ejecución. La ficha queda en una columna con el orden muestra, descripción,
+  lote/identificación, fechas de elaboración y vencimiento, fecha/hora de toma,
+  lugar de toma, responsable, muestra tomada por y fecha de recepción; ningún
+  campo es obligatorio. **Características organolépticas** solo pide el
+  parámetro en modo muestra. `Faltantes()` deja de exigir cantidad y
+  conservación. Además, todas las fechas de la SPA se muestran e ingresan como
+  **DD-MM-AAAA** con formato global, pipe `fechaApp` y `app-fecha-input`.
+  [Evidencia](../evidencias/T-012/2026-12-07-paso4-muestra-unica.md).
 
 ### T-015 — Motor de cálculo de la cotización
 - **Jira:** GS-9 (Tarea 1.3.1) · Sprint 1 · **Estado:** COMPLETADA · Complejidad: S · Riesgo: medio
@@ -439,6 +488,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-023 — Motor documental: plantillas versionadas, PDF y archivos (cotización)
+- **Ajuste local 2026-12-07 (informe/SAE):** logo SAE opcional a la derecha de
+  la cabecera, repetido en anexos; sin imagen se conserva el diseño anterior.
+  Editor de carga/eliminación y distribución; recurso solicitado cargado en
+  plantilla activa de informe V4, sin reescribir históricos. 347 pruebas FE,
+  150 unitarias BE y 21 de documentos/plantillas aprobadas.
+  [Evidencia](../evidencias/T-023/2026-12-07-logo-sae-opcional.md).
 - **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (formato real de T-000 pendiente) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** ADR del motor PDF (D-23) con prueba de concepto; `plantilla_documento` versionada; `archivo` con almacenamiento en volumen y SHA-256; renderizado del PDF de cotización al emitir (asociado a `cotizacion.documento_id`); descarga autenticada; UI de administración para cargar y activar versiones de plantilla (`PLANTILLAS_GESTIONAR`).
 - **Requisitos:** REQ-COT-05, REQ-ADM-02, REQ-INF-06; D-13, D-23.
@@ -453,6 +508,41 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Evidencias:** ADR, reporte, PDF de ejemplo con datos ficticios.
 - **Riesgos:** motor pesado en contenedor → evaluar en el ADR el impacto en T-055a.
 - **Documentación:** `docs/adr/0001-motor-pdf-cotizaciones.md`; `docs/evidencias/T-023/cierre-tecnico-20261015.md`; ARQUITECTURA §8.
+- **Ampliación local 2026-12-07, sin publicar:** plantilla aportada implementada,
+  editor/vista previa, módulo institucional versionado y diez borradores V2
+  preparados tras dos migraciones autorizadas. 4474 total USD 213,90; DetSA de
+  4722 Por confirmar, emisión bloqueada. 121 unitarias, 80 backend seleccionadas
+  y 309 frontend aprobadas; diez PDF cotejados por texto/geometría. Históricos
+  intactos, sin emisión/correo. Pendientes adecuación/regresión HTTP Docker,
+  aceptación humana y despliegue. No cambia el estado histórico de Jira.
+  [Evidencia](../evidencias/T-023/2026-12-06-cotizacion-oficial.md).
+- **Corrección posterior solicitada:** identidad fija Oferta de servicios/Informe
+  de resultados, cinco/dos textos editables y subsecciones separadas de logo y
+  firma/sello para ambos. TAB-NUT fuera de Plantillas y visible como Ya agregado
+  en el buscador comercial. Recursos institucionales de fuentes oficiales cargados
+  en dos versiones nuevas sin reescribir históricos. 121/86/316 pruebas aprobadas,
+  20 PDF privados cotejados. Sin emisión/correo ni commit/push.
+  [Detalle y pendientes](../evidencias/T-023/2026-12-07-ajuste-plantillas-y-tabla-nutricional.md).
+- **Ajuste del pie del informe:** texto completo confirmado por el usuario en
+  nueva plantilla V3, sin cambiar logos ni credenciales. Diez PDF privados,
+  24 páginas con el pie íntegro; históricos intactos. Solo configuración,
+  sin nueva migración ni emisión/correo.
+- **Código comercial vigente:** por corrección posterior del usuario se usa
+  **TN**, no TAB-NUT. Fórmula directa/comercial TN V1, una línea sustituida en
+  4474 y duplicado/fórmula retirados del uso activo, con históricos y TNFDA
+  intactos. OT excluye TN por código y marca; no agregarlo a otros expedientes
+  automáticamente. [Evidencia](../evidencias/T-023/2026-12-07-unificacion-tabla-nutricional-tn.md).
+- **Ficha de variantes al cotizar:** selector y comparador con nombre/versión,
+  tipo, expresión final, método y límite; consulta histórica por ID sin
+  modificar snapshots. 130/93/324 pruebas aprobadas; sin guardar/emitir al
+  consultar ni cambiar precios. [Evidencia](../evidencias/T-023/2026-12-07-ficha-formulas-cotizacion.md).
+- **Contacto del 4474 y PDF vigentes (2026-12-08):** el documento 4474 usa el
+  correo y teléfono indicados por el usuario y conserva los importes de la
+  referencia (total USD 213,90). Nueve expedientes reemitidos como V2 con la
+  plantilla V5; los PDF V1 quedan reemplazados e intactos. 4722 sigue bloqueado
+  por el precio DetSA. Se amplió la columna «Método». 164 unitarias, 61
+  seleccionadas BE y 370 FE aprobadas; OpenAPI regenerado. Sin correos ni
+  commit/push. [Evidencia](../evidencias/T-023/2026-12-08-contacto-4474-y-pdf-vigentes.md).
 - **Conflictos:** `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
@@ -615,6 +705,13 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Evidencias:** reporte con los casos de referencia (anonimizados).
 - **Riesgos:** fórmulas reales complejas (curvas, diluciones) → registrar casos no soportados como decisión.
 - **Documentación:** ADR 0002 y `docs/evidencias/T-033/README.md`.
+- **Ampliación documental local 2026-12-07:** método obligatorio y límite opcional
+  por versión; 81 revisiones documentales nuevas para cotizar, sin sustituir las
+  fórmulas de los resultados conservados. TAB-NUT exclusivamente comercial,
+  USD 5 sin IVA y unidad vacía; método del analista solo lectura. Preparación
+  idempotente y controles de integridad aprobados; aceptación institucional y
+  suite HTTP completa pendientes. Sin commit/push ni cambio de Jira.
+  [Evidencia compartida](../evidencias/T-023/2026-12-06-cotizacion-oficial.md).
 - **Conflictos:** `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
@@ -658,6 +755,8 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** evidencia y capturas sanitizadas en `docs/evidencias/T-040/`; QA automática aprobada en backend `39686310893` y frontend `39687611854`.
 
 ### T-041 — Consulta de auditoría
+- **UI/UX local 2026-12-01:** detalle en capa modal nativa sobre cabecera, cuerpo desplazable, cierre/pie visibles y tarjetas móviles de eventos/cambios. 299 frontend aprobadas; DOM/CSS sintético de cinco anchos y tres tamaños de diálogo. Integridad: 859 filas, 40 archivos y versiones intactos, sin nuevos correos. Sin navegación automatizada ni commit/push; aceptación visual y despliegue pendientes. [Evidencia](../evidencias/T-041/2026-12-01-ui-responsive-transversal.md).
+- **Ampliación local 2026-11-30:** filtros AND por persona, módulo granular, operación, tipo de registro, rol individual y fechas Ecuador; búsqueda JSONB/número de informe; comparación por campos y detalle técnico cerrado/protegido. Usuarios incorpora roles personalizados con permisos efectivos y delegación limitada. Debug/Release/formato, 110 unitarias, 84 backend seleccionadas, 276 frontend, PostgreSQL con rollback y consultas API reales aprobados. Sin commit/push; Docker aislado y aceptación institucional pendientes. [Evidencia](../evidencias/T-041/2026-11-30-roles-personalizados-auditoria-granular.md).
 - **Jira:** GS-33 (US 4.2) + GS-34 (Tarea 4.2.1) · Sprint 4 · **Estado:** COMPLETADA_TECNICAMENTE / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: M · Riesgo: medio
 - **Resultado:** pantalla de auditoría con filtros combinables (texto, usuario, acción, entidad, identificador, número de orden, rol, tema, resultado, correlación y rango de fechas), resumen, paginación de 20, detalle antes/después y exportación CSV; acceso `AUDITORIA_CONSULTAR` para ADMIN, DIRECCION_TECNICA y AUDITOR; el auditor solo lectura. Usuarios muestra la guía efectiva de los seis roles. Dirección Técnica conserva la responsabilidad exclusiva de autorizar, firmar y sellar; ADMIN administra y audita, pero no sustituye esa responsabilidad.
 - **Requisitos:** REQ-AUD-02; D-28.

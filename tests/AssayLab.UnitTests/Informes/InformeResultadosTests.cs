@@ -5,6 +5,21 @@ namespace AssayLab.UnitTests.Informes;
 public sealed class InformeResultadosTests
 {
     [Fact]
+    public void EmisionConservaElSnapshotFinalYNoPermiteCambiarloDespues()
+    {
+        var usuario = Guid.NewGuid();
+        var informe = new InformeResultados(Guid.NewGuid(), Guid.NewGuid(), 1,
+            "{\"fechaEmision\":\"2026-12-01\"}", usuario);
+        informe.Autorizar(null, null, usuario, DateTime.UtcNow);
+        const string final = "{\"fechaEmision\":\"2026-12-08\"}";
+        informe.Emitir(Guid.NewGuid(), new string('a', 64), "emision-fecha-real", usuario, DateTime.UtcNow, final);
+        Assert.Equal(final, informe.DatosSnapshotJson);
+        Assert.Throws<InvalidOperationException>(() => informe.Emitir(Guid.NewGuid(),
+            new string('a', 64), "otra", usuario, DateTime.UtcNow, "{}"));
+        Assert.Equal(final, informe.DatosSnapshotJson);
+    }
+
+    [Fact]
     public void FlujoCompletoExigeRevisionAutorizacionEmisionYMotivoDeAnulacion()
     {
         var usuario = Guid.CreateVersion7();

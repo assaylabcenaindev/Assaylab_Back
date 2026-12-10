@@ -32,6 +32,10 @@ public static class EndpointsFormulas
 
         grupo.MapGet("/catalogo", CatalogoPaginado).WithName("CatalogoPaginadoFormulas");
         grupo.MapGet("/analisis/{analisisId:guid}/variantes", Variantes).WithName("VariantesResumenFormulas");
+        grupo.MapGet("/variantes/{varianteId:guid}/usos", UsosVariante)
+            .WithName("ConsultarUsosVarianteFormula")
+            .WithSummary("Consulta órdenes e informes vinculados a todas las versiones de una variante, sin modificar el histórico.")
+            .Produces(200).Produces(400).Produces(401).Produces(403).Produces(404);
         grupo.MapGet("/analisis/{analisisId:guid}/historial", Historial).WithName("HistorialPaginadoFormulas");
         grupo.MapGet("/{id:guid}", ObtenerVersion).WithName("ObtenerVersionFormula");
 
@@ -112,15 +116,15 @@ public static class EndpointsFormulas
                 x.Nombre,
                 x.Unidad,
                 x.Activo,
-                x.TieneFormula,
+                TieneFormula = x.TieneFormula || db.FormulasVersion.Any(v => v.AnalisisId == x.Id),
                 PrecioVigente = x.Precios.Where(p => p.ListaPrecio.Activa).Select(p => (decimal?)p.Precio).FirstOrDefault(),
-                Variantes = vigentes.Where(v => v.AnalisisId == x.Id).Select(v => v.VarianteId).Distinct().Count(),
+                Variantes = db.FormulasVersion.Where(v => v.AnalisisId == x.Id).Select(v => v.VarianteId).Distinct().Count(),
                 Versiones = db.FormulasVersion.Count(v => v.AnalisisId == x.Id),
                 Activa = vigentes.Any(v => v.AnalisisId == x.Id && v.Estado == EstadoFormula.Activa),
-                Estado = vigentes.Where(v => v.AnalisisId == x.Id).OrderByDescending(v => v.NumeroVersion)
+                Estado = db.FormulasVersion.Where(v => v.AnalisisId == x.Id).OrderByDescending(v => v.Estado == EstadoFormula.Activa).ThenByDescending(v => v.NumeroVersion)
                     .Select(v => (EstadoFormula?)v.Estado).FirstOrDefault(),
             });
-        if (configuradas == true) consulta = consulta.Where(x => x.Variantes > 0 && x.TieneFormula);
+        if (configuradas == true) consulta = consulta.Where(x => x.Variantes > 0);
         if (!string.IsNullOrWhiteSpace(filtro))
         {
             var patron = $"%{filtro.Trim()}%";
@@ -135,30 +139,121 @@ public static class EndpointsFormulas
 
     private static async Task<IResult> Variantes(Guid analisisId, AssayLabDbContext db, CancellationToken ct)
     {
-        var versiones = db.FormulasVersion.AsNoTracking().Where(x => x.AnalisisId == analisisId);
-        var items = await versiones.GroupBy(x => x.VarianteId)
-            .Where(g => g.Any(x => x.Estado != EstadoFormula.Retirada))
+        var versiones = await db.FormulasVersion.AsNoTracking().Where(x => x.AnalisisId == analisisId)
+            .Include(x => x.Variables).Include(x => x.Constantes).Include(x => x.Dependencias).Include(x => x.CalculosDerivados)
+            .Include(x => x.CasosPrueba).AsSplitQuery().ToArrayAsync(ct);
+        var items = versiones.GroupBy(x => x.VarianteId)
+
             .Select(g => new
             {
                 Id = g.Key,
                 Cantidad = g.Count(),
-                Primera = g.Min(x => x.NumeroVersion),
+                NumeroVariante = g.Min(x => x.NumeroVariante),
                 Activa = g.Any(x => x.Estado == EstadoFormula.Activa),
                 Actual = g.OrderByDescending(x => x.NumeroVersion).Select(x => new
                 {
                     x.Id,
                     x.NumeroVersion,
                     x.Nombre,
+                    x.MetodoNorma,
+                    x.LimiteCuantificacion,
                     x.Estado,
-                    x.Expresion,
+                    Expresion = ExpresionVisible(x),
                     x.UnidadResultado,
+                    x.EscalaResultado,
+                    CamposEntrada = x.Variables.Count,
+                    CantidadConstantes = x.Constantes.Count,
+                    CantidadDependencias = x.Dependencias.Count,
                     EsDirecta = x.Expresion == "resultado" && x.Variables.Any() && !x.Constantes.Any()
                         && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
                     SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
                         && !x.CalculosDerivados.Any() && !x.CasosPrueba.Any(),
                 }).First(),
-            }).OrderBy(x => x.Primera).ToListAsync(ct);
+            }).OrderBy(x => x.NumeroVariante).ThenBy(x => x.Id).ToArray();
         return Results.Ok(items);
+    }
+
+    private static string ExpresionVisible(FormulaVersion formula)
+    {
+        var etiquetas = formula.Variables.Select(v => (v.Nombre, v.Etiqueta))
+            .Concat(formula.Constantes.Select(v => (v.Nombre, v.Etiqueta)))
+            .Concat(formula.Dependencias.Select(v => (v.Nombre, v.Etiqueta)))
+            .Concat(formula.CalculosDerivados.Select(v => (v.Nombre, v.Etiqueta)))
+            .ToDictionary(v => v.Nombre, v => v.Etiqueta);
+        return System.Text.RegularExpressions.Regex.Replace(formula.Expresion, @"[A-Za-z_][A-Za-z0-9_]*", m => etiquetas.GetValueOrDefault(m.Value, m.Value));
+    }
+
+    private static async Task<IResult> UsosVariante(
+        Guid varianteId, int? pagina, AssayLabDbContext db, CancellationToken ct)
+    {
+        var numeroPagina = pagina ?? 1;
+        if (numeroPagina is < 1 or > 1_000_000) return Results.BadRequest();
+        var versiones = db.FormulasVersion.AsNoTracking().Where(f => f.VarianteId == varianteId);
+        if (!await versiones.AnyAsync(ct)) return Results.NotFound();
+        var versionesIds = versiones.Select(f => f.Id);
+        var ordenesIds = db.ResultadosAnalisis.AsNoTracking()
+            .Where(r => r.FormulaVersionId.HasValue && versionesIds.Contains(r.FormulaVersionId.Value))
+            .Select(r => r.OrdenTrabajoAnalisis.OrdenTrabajoId).Distinct();
+        var consulta = from informe in db.InformesResultados.AsNoTracking()
+                       join orden in db.OrdenesTrabajo.AsNoTracking() on informe.OrdenTrabajoId equals orden.Id
+                       where ordenesIds.Contains(orden.Id)
+                       select new
+                       {
+                           InformeId = informe.Id,
+                           OrdenTrabajoId = orden.Id,
+                           orden.NumeroOrden,
+                           informe.NumeroVersion,
+                           informe.Estado,
+                           informe.CreadoEn,
+                           Vigente = !db.InformesResultados.Any(n =>
+                               n.OrdenTrabajoId == orden.Id && n.NumeroVersion > informe.NumeroVersion),
+                       };
+        var totalInformes = await consulta.CountAsync(ct);
+        var totalOrdenes = await ordenesIds.CountAsync(ct);
+        var filas = await consulta.OrderByDescending(i => i.CreadoEn).ThenBy(i => i.InformeId)
+            .Skip((numeroPagina - 1) * 20).Take(20).ToListAsync(ct);
+        var paginaOrdenes = await db.OrdenesTrabajo.AsNoTracking().Where(o => ordenesIds.Contains(o.Id))
+            .OrderByDescending(o => o.CreadoEn).ThenBy(o => o.Id)
+            .Skip((numeroPagina - 1) * 20).Take(20)
+            .Select(o => new { OrdenTrabajoId = o.Id, o.NumeroOrden, o.Estado }).ToListAsync(ct);
+        var idsPagina = filas.Select(i => i.OrdenTrabajoId)
+            .Concat(paginaOrdenes.Select(o => o.OrdenTrabajoId)).Distinct().ToArray();
+        var utilizadas = await (from resultado in db.ResultadosAnalisis.AsNoTracking()
+                                join formula in versiones on resultado.FormulaVersionId equals (Guid?)formula.Id
+                                where idsPagina.Contains(resultado.OrdenTrabajoAnalisis.OrdenTrabajoId)
+                                select new
+                                {
+                                    resultado.OrdenTrabajoAnalisis.OrdenTrabajoId,
+                                    formula.NumeroVersion,
+                                }).Distinct().ToListAsync(ct);
+        return Results.Ok(new
+        {
+            VarianteId = varianteId,
+            TotalInformes = totalInformes,
+            TotalOrdenes = totalOrdenes,
+            Pagina = numeroPagina,
+            HaySiguiente = numeroPagina * 20 < Math.Max(totalInformes, totalOrdenes),
+            Ordenes = paginaOrdenes.Select(o => new
+            {
+                o.OrdenTrabajoId,
+                o.NumeroOrden,
+                Estado = o.Estado.ToString(),
+                VersionesFormula = utilizadas.Where(v => v.OrdenTrabajoId == o.OrdenTrabajoId)
+                    .Select(v => v.NumeroVersion).Order().ToArray(),
+            }),
+            Items = filas.Select(i => new
+            {
+                i.InformeId,
+                i.OrdenTrabajoId,
+                i.NumeroOrden,
+                i.NumeroVersion,
+                Estado = i.Estado.ToString(),
+                i.CreadoEn,
+                i.Vigente,
+                VersionesFormula = utilizadas.Where(v => v.OrdenTrabajoId == i.OrdenTrabajoId)
+                    .Select(v => v.NumeroVersion).Order().ToArray(),
+            }),
+        });
     }
 
     private static async Task<IResult> Historial(Guid analisisId, Guid? varianteId, int pagina, AssayLabDbContext db, CancellationToken ct)
@@ -224,11 +319,35 @@ public static class EndpointsFormulas
             return Invalida("nombre", "El nombre de la fórmula es obligatorio.");
         if (solicitud.Nombre.Trim().Length > 200)
             return Invalida("nombre", "El nombre de la fórmula admite hasta 200 caracteres.");
+        if (string.IsNullOrWhiteSpace(solicitud.MetodoNorma) || solicitud.MetodoNorma.Length > 500)
+            return Invalida("metodoNorma", "El método es obligatorio y admite hasta 500 caracteres.");
+        if (solicitud.LimiteCuantificacion?.Length > 200)
+            return Invalida("limiteCuantificacion", "El límite admite hasta 200 caracteres.");
+        if (solicitud.SoloCotizacion && solicitud.TipoConfiguracion != TipoConfiguracionFormula.ResultadoDirecto)
+            return Invalida("soloCotizacion", "Un servicio solo comercial debe usar resultado directo.");
+
+        if (solicitud.MantenerVariante && (solicitud.VarianteId is null || solicitud.VarianteId == Guid.Empty))
+            return Invalida("varianteId", "Selecciona la variante de la que crearás una nueva versión.");
+        if (solicitud.VarianteId is Guid varianteOrigen)
+        {
+            var origen = await db.FormulasVersion.AsNoTracking().Where(f => f.AnalisisId == solicitud.AnalisisId && f.VarianteId == varianteOrigen)
+                .OrderByDescending(f => f.NumeroVersion).FirstOrDefaultAsync(ct);
+            if (origen is not null)
+                solicitud = solicitud with { VarianteId = origen.ResolverVarianteDestino(solicitud.Nombre, solicitud.MetodoNorma, solicitud.MantenerVariante) };
+        }
+        if (solicitud.VarianteId is null && await db.FormulasVersion.AnyAsync(f => f.AnalisisId == solicitud.AnalisisId
+            && f.Nombre == solicitud.Nombre.Trim() && f.MetodoNorma == solicitud.MetodoNorma.Trim()
+            && f.UnidadResultado == solicitud.UnidadResultado
+            && ((f.Expresion == "resultado") == (solicitud.TipoConfiguracion == TipoConfiguracionFormula.ResultadoDirecto)), ct))
+            return Invalida("varianteId", "Ya existe una variante con ese nombre, método, unidad y tipo. Abre esa variante para crear otra versión.");
 
         var analisis = await db.Analisis.SingleOrDefaultAsync(x => x.Id == solicitud.AnalisisId, ct);
         if (analisis is null) return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_INEXISTENTE", "El análisis indicado no existe."));
         if (!analisis.Activo)
             return Results.UnprocessableEntity(new ErrorFormula("FORMULA_ANALISIS_NO_HABILITADO", "El análisis debe estar activo."));
+        if (AssayLab.Domain.Catalogo.ProductoTablaNutricional.EsCodigo(analisis.Codigo)
+            && (solicitud.TipoConfiguracion != TipoConfiguracionFormula.ResultadoDirecto || !solicitud.SoloCotizacion))
+            return Invalida("soloCotizacion", "TN es exclusivamente comercial: usa resultado directo y la opción Solo cotización. No genera OT ni resultado.");
 
         if (solicitud.TipoConfiguracion == TipoConfiguracionFormula.ResultadoDirecto)
             return await CrearResultadoDirecto(solicitud, analisis, db, reloj, ct);
@@ -236,8 +355,9 @@ public static class EndpointsFormulas
             return Results.UnprocessableEntity(new ErrorFormula(
                 "FORMULA_VALOR_CONSTANTE_DESHABILITADO",
                 "Los valores se registran por cada orden de trabajo. Crea una variante de resultado directo indicando únicamente la unidad."));
-        if (solicitud.Variables is null || solicitud.Variables.Count == 0)
-            return Invalida("variables", "La fórmula debe declarar al menos un campo para el analista.");
+        if (solicitud.Variables is null
+            || (solicitud.Variables.Count == 0 && solicitud.Dependencias is not { Count: > 0 }))
+            return Invalida("variables", "La fórmula debe declarar al menos un campo o una dependencia.");
 
         var constantes = solicitud.Constantes ?? [];
         var dependencias = solicitud.Dependencias ?? [];
@@ -276,8 +396,10 @@ public static class EndpointsFormulas
         if (errorVariante is not null)
             return Results.UnprocessableEntity(errorVariante);
         var numeroVersion = (await db.FormulasVersion
-            .Where(x => x.AnalisisId == solicitud.AnalisisId)
+            .Where(x => x.AnalisisId == solicitud.AnalisisId && x.VarianteId == solicitud.VarianteId)
             .MaxAsync(x => (int?)x.NumeroVersion, ct) ?? 0) + 1;
+        if (solicitud.NumeroVersionEsperado is { } esperada && esperada != numeroVersion)
+            return Results.Conflict(new { title = "La variante tiene nuevas versiones. Recarga el historial antes de crear la siguiente." });
         FormulaVersion formula;
         try
         {
@@ -295,15 +417,17 @@ public static class EndpointsFormulas
                     x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado)),
                 solicitud.VarianteId,
                 solicitud.Nombre);
+            formula.Documentar(solicitud.MetodoNorma!, solicitud.LimiteCuantificacion);
             foreach (var caso in casosPrueba)
             {
-                _ = ParsearValoresPrueba(caso.Valores, formula, incluirConstantes: false);
-                formula.CasosPrueba.Add(new CasoPruebaFormula(
+                var valoresCaso = ParsearValoresPrueba(caso.Valores, formula, incluirConstantes: true);
+                var resultadoCalculado = EvaluarFormula(evaluador, formula, valoresCaso);
+                formula.CasosPrueba.Add(CasoPruebaFormula.DesdeSimulacion(
                     formula.Id,
                     caso.Nombre,
                     JsonSerializer.Serialize(NormalizarValoresPrueba(caso.Valores, formula)),
                     caso.ResultadoEsperado,
-                    caso.Tolerancia));
+                    resultadoCalculado, caso.AceptarDiferencia));
             }
         }
         catch (ArgumentException ex)
@@ -339,7 +463,7 @@ public static class EndpointsFormulas
         TimeProvider reloj,
         CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(solicitud.UnidadResultado))
+        if (!solicitud.SoloCotizacion && string.IsNullOrWhiteSpace(solicitud.UnidadResultado))
             return Invalida("unidadResultado", "La unidad de medición es obligatoria.");
 
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -348,18 +472,25 @@ public static class EndpointsFormulas
         if (errorVariante is not null)
             return Results.UnprocessableEntity(errorVariante);
         var numeroVersion = (await db.FormulasVersion
-            .Where(x => x.AnalisisId == solicitud.AnalisisId)
+            .Where(x => x.AnalisisId == solicitud.AnalisisId && x.VarianteId == solicitud.VarianteId)
             .MaxAsync(x => (int?)x.NumeroVersion, ct) ?? 0) + 1;
+        if (solicitud.NumeroVersionEsperado is { } esperada && esperada != numeroVersion)
+            return Results.Conflict(new { title = "La variante tiene nuevas versiones. Recarga el historial antes de crear la siguiente." });
         FormulaVersion formula;
         try
         {
             formula = FormulaVersion.CrearResultadoDirecto(
                 solicitud.AnalisisId,
                 numeroVersion,
-                solicitud.UnidadResultado,
+                solicitud.SoloCotizacion ? "N/A" : solicitud.UnidadResultado,
                 reloj.GetUtcNow().UtcDateTime,
                 solicitud.VarianteId,
-                nombre: solicitud.Nombre);
+                tipoResultado: solicitud.TipoResultadoDirecto,
+                nombre: solicitud.Nombre,
+                campos: solicitud.Variables is { Count: > 0 }
+                    ? solicitud.Variables.Select(v => new VariableFormulaEntrada(v.Nombre, v.Etiqueta, v.Unidad, v.Tipo))
+                    : null);
+            formula.Documentar(solicitud.MetodoNorma!, solicitud.LimiteCuantificacion, solicitud.SoloCotizacion);
         }
         catch (ArgumentException ex)
         {
@@ -486,7 +617,8 @@ public static class EndpointsFormulas
             return Results.Ok(new SimulacionBorradorRespuesta(
                 resultado.ToString(CultureInfo.InvariantCulture),
                 formula.UnidadResultado,
-                formula.EscalaResultado));
+                formula.EscalaResultado,
+                solicitud.ResultadoEsperado is { } esperado ? Math.Abs(resultado - esperado).ToString(CultureInfo.InvariantCulture) : null));
         }
         catch (ArgumentException ex)
         {
@@ -574,11 +706,6 @@ public static class EndpointsFormulas
                     origen.Id, dependencia.Nombre, dependencia.Etiqueta, dependencia.Unidad));
             }
             if (dependenciasPlantilla.Count != (plantilla.Dependencias?.Length ?? 0)) continue;
-            if (!siguienteVersionPorAnalisis.TryGetValue(analisis.Id, out var numeroVersion))
-                numeroVersion = versionesExistentes.Count == 0
-                    ? 1
-                    : versionesExistentes.Max(x => x.NumeroVersion) + 1;
-            siguienteVersionPorAnalisis[analisis.Id] = numeroVersion + 1;
             var versionAnterior = versionesExistentes.FirstOrDefault(x =>
                 x.Estado == EstadoFormula.Activa
                 && x.Constantes.OrderBy(c => c.Nombre).Select(c => (c.Nombre, c.Valor))
@@ -591,6 +718,8 @@ public static class EndpointsFormulas
                     && (x.Variables.Any(v => v.Nombre is "peso_caja" or "peso_crisol" or "meq_blanco" or "peso_balon" or "cloruro_sodio")
                         || plantilla.Nombre == "Proteína" && x.Expresion == "proteinaPromedio"
                             && x.Constantes.Any(c => c.Nombre == "factorProteina" && c.Valor == 6.25m)));
+            var numeroVersion = versionAnterior is null ? 1
+                : versionesExistentes.Where(v => v.VarianteId == versionAnterior.VarianteId).Max(v => v.NumeroVersion) + 1;
             var formula = new FormulaVersion(
                 analisis.Id, numeroVersion, plantilla.Expresion, plantilla.Unidad, plantilla.Decimales,
                 plantilla.Variables.Select(x => new VariableFormulaEntrada(x.Nombre, x.Etiqueta, x.Unidad, x.Tipo)),
@@ -870,7 +999,7 @@ public static class EndpointsFormulas
                 var valores = ParsearValoresPrueba(textos, formula, incluirConstantes: true);
                 var resultado = EvaluarFormula(evaluador, formula, valores);
                 var diferencia = Math.Abs(resultado - caso.ResultadoEsperado);
-                var aprobado = diferencia <= caso.Tolerancia;
+                var aprobado = caso.Verificar(resultado);
                 detalles.Add(new CasoPruebaFormulaRespuesta(
                     caso.Id,
                     caso.Nombre,
@@ -921,11 +1050,13 @@ public static class EndpointsFormulas
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var formula = await CargarFormulaAsync(db, id, seguimiento: true, ct);
         if (formula is null) return Results.NotFound();
-        if (formula.Estado != EstadoFormula.Aprobada)
+        if (formula.Estado == EstadoFormula.Activa) return Results.NoContent();
+        if (formula.Estado is not (EstadoFormula.Aprobada or EstadoFormula.Retirada))
             return Results.Conflict(new { title = "La versión debe estar aprobada antes de publicarla." });
         try
         {
-            ValidarDefinicion(evaluador, formula.Expresion, NombresEntradaFormula(formula),
+            if (!formula.EsResultadoDirecto() && !formula.EsValorConstante())
+                ValidarDefinicion(evaluador, formula.Expresion, NombresEntradaFormula(formula),
                 formula.CalculosDerivados.OrderBy(x => x.Orden)
                     .Select(x => new CalculoDerivadoFormulaRequest(x.Nombre, x.Etiqueta, x.Unidad, x.Expresion)));
         }
@@ -1002,7 +1133,8 @@ public static class EndpointsFormulas
                 x.Id, x.Nombre, JsonSerializer.Deserialize<Dictionary<string, string>>(x.ValoresJson)
                     ?? new Dictionary<string, string>(StringComparer.Ordinal),
                 x.ResultadoEsperado.ToString(CultureInfo.InvariantCulture),
-                x.Tolerancia.ToString(CultureInfo.InvariantCulture))).ToArray());
+                x.Tolerancia.ToString(CultureInfo.InvariantCulture), x.ResultadoCalculado?.ToString(CultureInfo.InvariantCulture), x.DiferenciaAceptada)).ToArray(),
+        formula.MetodoNorma, formula.LimiteCuantificacion, formula.SoloCotizacion, formula.NumeroVariante);
 
     private static string[] NombresEntradaFormula(FormulaVersion formula) => formula.Variables
         .Where(x => x.Tipo != TipoVariableFormula.Texto).Select(x => x.Nombre)
@@ -1114,7 +1246,13 @@ public static class EndpointsFormulas
         TipoConfiguracionFormula TipoConfiguracion = TipoConfiguracionFormula.Formula,
         decimal? ValorConstante = null,
         Guid? VarianteId = null,
-        string? Nombre = null);
+        string? Nombre = null,
+        TipoVariableFormula TipoResultadoDirecto = TipoVariableFormula.Decimal,
+        string? MetodoNorma = null,
+        string? LimiteCuantificacion = null,
+        bool SoloCotizacion = false,
+        bool MantenerVariante = false,
+        int? NumeroVersionEsperado = null);
     public sealed record VariableFormulaRequest(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRequest(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRequest(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
@@ -1123,10 +1261,11 @@ public static class EndpointsFormulas
         string Nombre,
         IReadOnlyDictionary<string, string> Valores,
         decimal ResultadoEsperado,
-        decimal Tolerancia);
+        decimal Tolerancia = 0,
+        bool AceptarDiferencia = false);
     public sealed record ProbarFormulaRequest(IReadOnlyDictionary<string, string> Valores);
-    public sealed record SimularFormulaRequest(CrearFormulaRequest Formula, IReadOnlyDictionary<string, string> Valores);
-    public sealed record SimulacionBorradorRespuesta(string Resultado, string Unidad, int Escala);
+    public sealed record SimularFormulaRequest(CrearFormulaRequest Formula, IReadOnlyDictionary<string, string> Valores, decimal? ResultadoEsperado = null);
+    public sealed record SimulacionBorradorRespuesta(string Resultado, string Unidad, int Escala, string? Diferencia = null);
     public sealed record CargaFormatosRespuesta(IReadOnlyList<string> Creadas, IReadOnlyList<string> Omitidas, IReadOnlyList<string> Faltantes);
     private sealed record CampoPlantilla(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     private sealed record ConstantePlantilla(string Nombre, string Etiqueta, string Unidad, decimal Valor);
@@ -1157,13 +1296,15 @@ public static class EndpointsFormulas
         IReadOnlyList<ConstanteFormulaRespuesta> Constantes,
         IReadOnlyList<DependenciaFormulaRespuesta> Dependencias,
         IReadOnlyList<CalculoDerivadoFormulaRespuesta> CalculosDerivados,
-        IReadOnlyList<CasoPruebaFormulaDefinicionRespuesta> CasosPrueba);
+        IReadOnlyList<CasoPruebaFormulaDefinicionRespuesta> CasosPrueba,
+        string? MetodoNorma = null, string? LimiteCuantificacion = null, bool SoloCotizacion = false, int NumeroVariante = 0);
     public sealed record VariableFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, TipoVariableFormula Tipo);
     public sealed record ConstanteFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, decimal Valor);
     public sealed record DependenciaFormulaRespuesta(Guid AnalisisId, string Nombre, string Etiqueta, string Unidad);
     public sealed record CalculoDerivadoFormulaRespuesta(string Nombre, string Etiqueta, string Unidad, string Expresion, bool EsResultado);
     public sealed record CasoPruebaFormulaDefinicionRespuesta(
-        Guid Id, string Nombre, IReadOnlyDictionary<string, string> Valores, string ResultadoEsperado, string Tolerancia);
+        Guid Id, string Nombre, IReadOnlyDictionary<string, string> Valores, string ResultadoEsperado, string Tolerancia,
+        string? ResultadoCalculado = null, bool DiferenciaAceptada = false);
     public sealed record PruebaFormulaRespuesta(Guid FormulaVersionId, string Resultado, string Unidad, int Escala);
     public sealed record CasoPruebaFormulaRespuesta(
         Guid Id, string Nombre, string Resultado, string Esperado, string Tolerancia, bool Aprobado);

@@ -63,6 +63,7 @@ public static partial class EndpointsResultados
             .Produces<PrevisualizacionCorreccionRespuesta>()
             .Produces(401).Produces(403).Produces(404).ProducesProblem(409)
             .ProducesProblem(412).ProducesValidationProblem(422);
+        MapearSeleccionDependencias(app);
         return app;
     }
 
@@ -188,9 +189,7 @@ public static partial class EndpointsResultados
                     ValidarValoresFormula(solicitud.Valores, formula);
                     var combinados = CombinarValores(contexto.Resultado, solicitud.Valores);
                     var dependenciasPendientes = formula.Dependencias.Where(dependencia =>
-                        contexto.Orden.Analisis.SingleOrDefault(x =>
-                            x.MuestraId == contexto.AnalisisOt.MuestraId
-                            && x.AnalisisId == dependencia.AnalisisId)?.Resultado.Estado
+                        OrigenDependencia(contexto, formula, dependencia)?.Resultado.Estado
                             != EstadoResultadoAnalisis.Completado).ToArray();
                     if (dependenciasPendientes.Length == 0)
                     {
@@ -250,7 +249,7 @@ public static partial class EndpointsResultados
             var solicitudProceso = await db.Solicitudes.SingleAsync(x => x.Id == contexto.Orden.SolicitudId, ct);
             solicitudProceso.IniciarAnalisis();
             var muestra = await db.Muestras.SingleAsync(x => x.Id == contexto.AnalisisOt.MuestraId, ct);
-            if (muestra.PeriodoEnsayoInicio is null)
+            if (muestra.PeriodoEnsayoInicio is null && string.IsNullOrWhiteSpace(muestra.DatosDocumentales.PeriodoEnsayo))
                 muestra.ActualizarTrazabilidad(new MuestraTrazabilidadEntrada(
                     muestra.Id, PeriodoEnsayoInicio: DateOnly.FromDateTime(ahora)));
             await db.SaveChangesAsync(ct);
@@ -303,9 +302,7 @@ public static partial class EndpointsResultados
                 && resultadoCalculado == 0m
                 && EsFibraConResiduoNulo(formula, valores);
             var pendientes = formula.Dependencias.Where(dependencia =>
-                contexto.Orden.Analisis.SingleOrDefault(x =>
-                    x.MuestraId == contexto.AnalisisOt.MuestraId
-                    && x.AnalisisId == dependencia.AnalisisId)?.Resultado.Estado
+                OrigenDependencia(contexto, formula, dependencia)?.Resultado.Estado
                     != EstadoResultadoAnalisis.Completado).ToArray();
             if (pendientes.Length > 0 && !ceroPorResiduoNulo)
                 return Results.Conflict(new { title = $"El resultado preliminar no se puede completar hasta registrar {string.Join(" y ", pendientes.Select(x => x.Etiqueta))}." });
@@ -323,8 +320,10 @@ public static partial class EndpointsResultados
                 var muestraIds = contexto.Orden.Analisis.Select(x => x.MuestraId).Distinct().ToArray();
                 var muestras = await db.Muestras.Where(x => muestraIds.Contains(x.Id)).ToListAsync(ct);
                 foreach (var muestra in muestras)
-                    muestra.ActualizarTrazabilidad(new MuestraTrazabilidadEntrada(
-                        muestra.Id, PeriodoEnsayoFin: DateOnly.FromDateTime(ahora)));
+                    if (muestra.PeriodoEnsayoFin is null && (string.IsNullOrWhiteSpace(muestra.DatosDocumentales.PeriodoEnsayo)
+                        || muestra.PeriodoEnsayoInicio is not null && muestra.DatosDocumentales.PeriodoEnsayo?.StartsWith("Desde ", StringComparison.Ordinal) == true))
+                        muestra.ActualizarTrazabilidad(new MuestraTrazabilidadEntrada(
+                            muestra.Id, PeriodoEnsayoFin: DateOnly.FromDateTime(ahora)));
             }
             await db.SaveChangesAsync(ct);
             contexto.NombreEditor = await ObtenerNombreUsuarioAsync(usuarioId, db, ct);
@@ -479,13 +478,16 @@ public static partial class EndpointsResultados
         if (resultado is null) return null;
         var analisisOt = resultado.OrdenTrabajoAnalisis;
         var analisisCatalogo = await db.Analisis.AsNoTracking().SingleAsync(x => x.Id == analisisOt.AnalisisId, ct);
+        var formulaCotizada = await db.CotizacionesLineas.AsNoTracking()
+            .Where(l => l.CotizacionId == analisisOt.OrdenTrabajo.CotizacionId && l.AnalisisId == analisisOt.AnalisisId)
+            .Select(l => l.FormulaVersionId).SingleOrDefaultAsync(ct);
         FormulaVersion? formula = null;
         if (analisisCatalogo.TieneFormula)
         {
-            if (resultado.FormulaVersionId is not null)
+            if (resultado.FormulaVersionId is not null || formulaCotizada is not null)
             {
                 formula = await ConsultaFormulaCompleta(db)
-                    .SingleOrDefaultAsync(x => x.Id == resultado.FormulaVersionId, ct);
+                    .SingleOrDefaultAsync(x => x.Id == (resultado.FormulaVersionId ?? formulaCotizada), ct);
             }
             else
             {
@@ -512,9 +514,11 @@ public static partial class EndpointsResultados
         var nombreResponsable = analisisOt.AnalistaAsignadoId is Guid responsableId
             ? await ObtenerNombreUsuarioAsync(responsableId, db, ct)
             : null;
+        var nombreMuestra = await db.Muestras.AsNoTracking().Where(x => x.Id == analisisOt.MuestraId)
+            .Select(x => x.Descripcion ?? x.Nombre).SingleAsync(ct);
         return new ContextoResultado(
             resultado, analisisOt, analisisOt.OrdenTrabajo, analisisCatalogo, formula, nombreEditor,
-            nombreResponsable, nombresCorrectores);
+            nombreResponsable, nombresCorrectores, nombreMuestra);
     }
 
     private static Task<string?> ObtenerNombreUsuarioAsync(
@@ -537,13 +541,17 @@ public static partial class EndpointsResultados
             if (solicitada != contexto.Resultado.FormulaVersionId) return null;
             return contexto.Formula;
         }
-        if (solicitada is null || contexto.Formula?.Id != solicitada || contexto.Formula.Estado != EstadoFormula.Activa)
+        if (solicitada is null || contexto.Formula?.Id != solicitada || contexto.Formula.SoloCotizacion)
             return null;
+        var congelada = await db.CotizacionesLineas.AsNoTracking().AnyAsync(l =>
+            l.CotizacionId == contexto.AnalisisOt.OrdenTrabajo.CotizacionId
+            && l.AnalisisId == contexto.AnalisisOt.AnalisisId && l.FormulaVersionId == solicitada, ct);
+        if (!congelada && contexto.Formula.Estado != EstadoFormula.Activa) return null;
         return await db.FormulasVersion.AsNoTracking().Include(x => x.Variables)
             .Include(x => x.Constantes).Include(x => x.Dependencias)
             .Include(x => x.CalculosDerivados)
             .SingleOrDefaultAsync(x => x.Id == solicitada && x.AnalisisId == contexto.AnalisisOt.AnalisisId
-                && x.Estado == EstadoFormula.Activa, ct);
+                && (x.Estado == EstadoFormula.Activa || congelada) && !x.SoloCotizacion, ct);
     }
 
     private static FormularioResultadoRespuesta Mapear(ContextoResultado contexto, bool puedeCorregir = false)
@@ -586,10 +594,11 @@ public static partial class EndpointsResultados
                 formula.Constantes.OrderBy(x => x.Orden).Select(x => new ConstanteFormulaFormularioRespuesta(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Valor.ToString(CultureInfo.InvariantCulture))).ToArray(),
                 formula.Dependencias.OrderBy(x => x.Orden).Select(x => new DependenciaFormulaFormularioRespuesta(
-                    x.AnalisisId, x.Nombre, x.Etiqueta, x.Unidad,
-                    contexto.Orden.Analisis.FirstOrDefault(a => a.MuestraId == contexto.AnalisisOt.MuestraId
-                        && a.AnalisisId == x.AnalisisId && a.Resultado.Estado == EstadoResultadoAnalisis.Completado)
-                        ?.Resultado.ValorCalculado)).ToArray(),
+                    x.AnalisisId, x.Nombre,
+                    x.AnalisisId == formula.AnalisisId && OrigenDependencia(contexto, formula, x) is { } origen
+                        ? $"{x.Etiqueta} (Nombre Fórmula: {origen.DescripcionAnalisis} / Resultado: {origen.Resultado.ValorCalculado})" : x.Etiqueta,
+                    x.Unidad, OrigenDependencia(contexto, formula, x)?.Resultado.Estado == EstadoResultadoAnalisis.Completado
+                        ? OrigenDependencia(contexto, formula, x)?.Resultado.ValorCalculado : null)).ToArray(),
                 formula.CalculosDerivados.OrderBy(x => x.Orden).Select(x => new CalculoDerivadoFormularioRespuesta(
                     x.Nombre, x.Etiqueta, x.Unidad, x.Expresion, x.EsResultado,
                     pasosGuardados.TryGetValue(x.Nombre, out var valorPaso)
@@ -614,7 +623,7 @@ public static partial class EndpointsResultados
             contexto.Orden.Id,
             contexto.AnalisisOt.Id,
             contexto.Orden.NumeroOrden,
-            new MuestraFormularioRespuesta(contexto.AnalisisOt.MuestraId, contexto.AnalisisOt.MuestraNombre),
+            new MuestraFormularioRespuesta(contexto.AnalisisOt.MuestraId, contexto.NombreMuestra),
             new AnalisisFormularioRespuesta(
                 contexto.AnalisisOt.AnalisisId,
                 contexto.AnalisisOt.CodigoAnalisis,
@@ -642,7 +651,7 @@ public static partial class EndpointsResultados
                 contexto.Resultado.Incertidumbre,
                 contexto.Resultado.Simbolo,
                 contexto.Resultado.Observacion,
-                contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
+                contexto.Formula?.MetodoNorma ?? contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
                 contexto.Resultado.Referencia ?? contexto.AnalisisCatalogo.Referencia),
             contexto.Resultado.Correcciones.OrderByDescending(x => x.CorregidoEn)
                 .Select(x => MapearCorreccion(x, contexto.NombresCorrectores.GetValueOrDefault(
@@ -675,7 +684,7 @@ public static partial class EndpointsResultados
         solicitud?.Incertidumbre,
         solicitud?.Simbolo,
         solicitud?.Observacion,
-        solicitud?.Metodo ?? contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
+        contexto.Formula?.MetodoNorma ?? contexto.Resultado.Metodo ?? contexto.AnalisisOt.MetodoNorma ?? contexto.AnalisisCatalogo.MetodoNorma,
         solicitud?.Referencia ?? contexto.Resultado.Referencia ?? contexto.AnalisisCatalogo.Referencia);
 
     private static InstantaneaResultado LeerInstantanea(string json)
@@ -721,8 +730,7 @@ public static partial class EndpointsResultados
         var valores = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var dependencia in formula.Dependencias)
         {
-            var analisis = contexto.Orden.Analisis.SingleOrDefault(x =>
-                x.MuestraId == contexto.AnalisisOt.MuestraId && x.AnalisisId == dependencia.AnalisisId);
+            var analisis = OrigenDependencia(contexto, formula, dependencia);
             if (analisis?.Resultado.Estado != EstadoResultadoAnalisis.Completado)
                 throw new InvalidOperationException(
                     $"El resultado dependiente '{dependencia.Etiqueta}' debe completarse primero para calcular esta fórmula.");
@@ -742,7 +750,7 @@ public static partial class EndpointsResultados
                         var evaluado = EvaluadorFormulaVersion.EvaluarConPasos(
                             formulaOrigen, ValoresCalculo(formulaOrigen, valoresOrigen), evaluador);
                         var valorPreciso = evaluado.Pasos.TryGetValue(dependencia.Nombre, out var paso)
-                            ? paso : evaluado.Valor;
+                            ? paso : evaluado.ValorPrecisionTrabajo;
                         valor = valorPreciso.ToString(CultureInfo.InvariantCulture);
                     }
                 }
@@ -855,6 +863,7 @@ public static partial class EndpointsResultados
 
     private static string NormalizarDecimalParaCalculo(string texto)
     {
+        if (texto.Contains(',')) texto = texto.Replace(".", string.Empty);
         var compacto = Regex.Replace(texto.Trim(), "\\s+", string.Empty)
             .Replace('−', '-')
             .Replace(',', '.');
@@ -974,7 +983,7 @@ public static partial class EndpointsResultados
         FormulaVersion? formula,
         string? nombreEditor,
         string? nombreResponsable,
-        Dictionary<Guid, string> nombresCorrectores)
+        Dictionary<Guid, string> nombresCorrectores, string nombreMuestra)
     {
         public ResultadoAnalisis Resultado { get; } = resultado;
         public OrdenTrabajoAnalisis AnalisisOt { get; } = analisisOt;
@@ -984,6 +993,7 @@ public static partial class EndpointsResultados
         public string? NombreEditor { get; set; } = nombreEditor;
         public string? NombreResponsable { get; } = nombreResponsable;
         public Dictionary<Guid, string> NombresCorrectores { get; } = nombresCorrectores;
+        public string NombreMuestra { get; } = nombreMuestra;
     }
 
     public sealed record GuardarResultadoRequest(

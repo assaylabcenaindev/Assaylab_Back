@@ -10,7 +10,7 @@
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261126-muestras-etapas-navegacion",
       "rol": "IMPLEMENTACION",
-      "alcance": "Conservar todos los cambios locales previos y la matriz validada de datos compartidos. Ampliacion solicitada 2026-12-08: retirar todo Servicio y oferta, dejar cuatro pasos, conservar metadatos historicos; separar seguimiento de cotizaciones pagadas en Finalizadas / Historial con PDF emitido conservado, pago prioritario sobre respuesta pendiente o borradores y recotizacion con comentarios y envio explicito. Sin migraciones, emision/correo reales, navegador automatizado, commit/push ni cambios de Jira.",
+      "alcance": "Publicación autorizada de los cambios acumulados de catálogo, solicitud, cotización, fórmulas, resultados, perfiles, roles, auditoría e informes; Solicitud PDF con análisis por muestra sin códigos; actualización de Jira y panel. Validación local y CI, sin destino remoto autorizado.",
       "repos": [
         "BE",
         "FE"

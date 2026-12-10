@@ -1,5 +1,15 @@
 # T-041 — Consulta de trazabilidad de auditoría
 
+## Ampliación local del 2026-11-30
+
+La creación de roles personalizados y la auditoría granular se documentan en
+[esta evidencia](2026-11-30-roles-personalizados-auditoria-granular.md).
+Incluye permisos efectivos, 21 módulos, comparación por campo, detalle técnico
+protegido y pruebas actuales. Está sin publicar y `PENDIENTE_DESPLIEGUE`.
+Las secciones siguientes conservan la evidencia de la entrega publicada
+anterior; su matriz de responsabilidades y sus totales de pruebas no describen
+la ampliación local.
+
 ## Resultado implementado
 
 - Consulta paginada append-only para ADMIN, DIRECCION_TECNICA y AUDITOR.

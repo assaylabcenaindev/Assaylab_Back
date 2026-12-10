@@ -26,6 +26,9 @@ public sealed class GeneradorPdfOrdenTrabajoQuest : IGeneradorPdfOrdenTrabajo
     }
 
     public byte[] Generar(OrdenTrabajo ordenTrabajo, PlantillaDocumento plantilla)
+        => Generar(OrdenTrabajoPdfDatos.Capturar(ordenTrabajo), plantilla);
+
+    public byte[] Generar(OrdenTrabajoPdfDatos ordenTrabajo, PlantillaDocumento plantilla)
     {
         ArgumentNullException.ThrowIfNull(ordenTrabajo);
         ArgumentNullException.ThrowIfNull(plantilla);
@@ -117,7 +120,7 @@ public sealed class GeneradorPdfOrdenTrabajoQuest : IGeneradorPdfOrdenTrabajo
                 });
             });
         });
-        return documento.GeneratePdf();
+        return documento.WithMetadata(MetadatosPdf.Crear(ordenTrabajo.CreadoEn)).GeneratePdf();
     }
 
     public void ValidarConfiguracion(string configuracionJson) => ObtenerConfiguracion(configuracionJson);

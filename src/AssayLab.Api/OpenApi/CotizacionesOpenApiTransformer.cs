@@ -10,6 +10,16 @@ public sealed class CotizacionesOpenApiTransformer : IOpenApiOperationTransforme
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
+        if (string.Equals(operation.OperationId, "ActualizarDatosCompartidosMuestraOrdenTrabajo", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(operation, "If-Match", "Versión del agregado Solicitud recibida al consultar la muestra de la OT, no la versión de la orden.");
+        }
+        if (string.Equals(operation.OperationId, "CompletarDatosCotizacion", StringComparison.Ordinal))
+        {
+            operation.Parameters ??= new List<IOpenApiParameter>();
+            AgregarCabeceraObligatoria(operation, "If-Match", "Versión vigente de la cotización. La versión de la solicitud también se comprueba en el cuerpo.");
+        }
         if (!string.Equals(context.Description.HttpMethod, HttpMethods.Post, StringComparison.OrdinalIgnoreCase))
         {
             return Task.CompletedTask;

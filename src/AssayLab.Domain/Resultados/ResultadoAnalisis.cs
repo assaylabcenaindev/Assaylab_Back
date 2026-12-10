@@ -66,6 +66,14 @@ public sealed class ResultadoAnalisis : Entidad
     public ICollection<CorreccionResultado> Correcciones { get; } = [];
     public OrdenTrabajoAnalisis OrdenTrabajoAnalisis { get; private set; } = null!;
 
+    public string DependenciasSeleccionadasJson { get; private set; } = "{}";
+
+    public void MapearDependencias(IReadOnlyDictionary<string, Guid> seleccionadas)
+    {
+        if (Estado == EstadoResultadoAnalisis.Completado) throw new InvalidOperationException("El resultado completado no se puede mapear de nuevo.");
+        DependenciasSeleccionadasJson = JsonSerializer.Serialize(seleccionadas);
+    }
+
     public void ConfigurarFormula(
         Guid formulaVersionId,
         string unidadResultado,
@@ -260,7 +268,7 @@ public sealed class ResultadoAnalisis : Entidad
         Incertidumbre = Limpiar(presentacion.Incertidumbre, 100);
         Simbolo = Limpiar(presentacion.Simbolo, 50);
         Observacion = Limpiar(presentacion.Observacion, 1000);
-        Metodo = Limpiar(presentacion.Metodo, 250);
+        Metodo = Limpiar(presentacion.Metodo, 500);
         // Una cadena vacía es una elección explícita: no usar la referencia del catálogo.
         Referencia = presentacion.Referencia == string.Empty
             ? string.Empty

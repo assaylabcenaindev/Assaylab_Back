@@ -63,6 +63,9 @@ public sealed class ServicioRecuperacionClave(
             return false;
         }
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var titular = await db.TokensRecuperacionClave.AsNoTracking().Where(x => x.Hash == Hash(token))
+            .Select(x => (Guid?)x.UsuarioId).SingleOrDefaultAsync(ct);
+        if (titular is { } usuarioId) await sesiones.BloquearUsuarioAsync(usuarioId, ct);
         var solicitud = await db.TokensRecuperacionClave
             .FromSqlInterpolated($"SELECT * FROM assaylab.token_recuperacion_clave WHERE hash = {Hash(token)} FOR UPDATE")
             .SingleOrDefaultAsync(ct);
@@ -93,7 +96,7 @@ public sealed class ServicioRecuperacionClave(
         solicitud.Consumir(ahora);
         usuario.RequiereCambioClave = false;
         await usuarios.UpdateAsync(usuario);
-        await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
+        await sesiones.InvalidarCredencialesAsync(usuario, ct);
         auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "CLAVE_RESTABLECIDA", "OK"));
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);

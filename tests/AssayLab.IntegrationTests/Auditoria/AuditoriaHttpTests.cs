@@ -81,6 +81,53 @@ public sealed class AuditoriaHttpTests(PostgreSqlFixture fixture) : IClassFixtur
         await contexto.Database.MigrateAsync();
     }
 
+    [Fact]
+    public async Task CombinaPersonaModuloOperacionTipoYRolHistoricoConFechasDeEcuador()
+    {
+        await PrepararBaseAsync();
+        using var fabrica = new FabricaApi(fixture.Conexion, "Development");
+        var persona = await CrearUsuarioAsync(fabrica.Services, "combinacion-" + Guid.CreateVersion7().ToString("N"), "AUDITOR");
+        var otra = await CrearUsuarioAsync(fabrica.Services, "otra-combinacion", "AUDITOR");
+        var correlacion = "filtros-" + Guid.CreateVersion7().ToString("N");
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var db = alcance.ServiceProvider.GetRequiredService<AssayLabDbContext>();
+            var fecha = new DateTime(2026, 12, 1, 2, 30, 0, DateTimeKind.Utc);
+            foreach (var fila in new[]
+            {
+                ("Solicitud", "CREACION", persona.Id), ("Solicitud", "MODIFICACION", persona.Id),
+                ("Cotizacion", "CREACION", persona.Id), ("Solicitud", "SOLICITUD_CREADA", persona.Id),
+                ("Solicitud", "CREACION", otra.Id),
+            })
+                db.AuditoriaEventos.Add(AuditoriaEvento.Crear(fila.Item1, Guid.CreateVersion7().ToString(),
+                    fila.Item2, "OK", null, "{\"nombre\":\"Dato sintético\"}", fila.Item3,
+                    "SECRETARIA,ANALISTA", "127.0.0.1", correlacion, fecha));
+            await db.SaveChangesAsync();
+        }
+        using var cliente = fabrica.CreateClient();
+        await AutenticarAsync(cliente, persona.Email!);
+        var comunes = $"correlacion={correlacion}&usuario={Uri.EscapeDataString(persona.Nombre)}"
+            + "&desde=2026-11-30&hasta=2026-11-30&desfaseMinutos=-300";
+        var todos = await cliente.GetFromJsonAsync<PaginaEventosAuditoria>("/api/v1/auditoria/eventos?" + comunes);
+        Assert.Equal(4, todos!.Items.Count);
+        var filtros = comunes + "&modulo=solicitudes&operacion=creacion&rol=ANALISTA";
+        var dos = await cliente.GetFromJsonAsync<PaginaEventosAuditoria>("/api/v1/auditoria/eventos?" + filtros);
+        Assert.Equal(2, dos!.Items.Count);
+        Assert.All(dos.Items, x => Assert.Equal("SECRETARIA,ANALISTA", x.Rol));
+        var cambios = await cliente.GetFromJsonAsync<PaginaEventosAuditoria>("/api/v1/auditoria/eventos?" + filtros + "&tipoRegistro=cambio");
+        Assert.Equal("CREACION", Assert.Single(cambios!.Items).Accion);
+        var acciones = await cliente.GetFromJsonAsync<PaginaEventosAuditoria>("/api/v1/auditoria/eventos?" + filtros + "&tipoRegistro=accion");
+        Assert.Equal("SOLICITUD_CREADA", Assert.Single(acciones!.Items).Accion);
+        var opciones = await cliente.GetFromJsonAsync<OpcionesAuditoria>("/api/v1/auditoria/filtros");
+        Assert.Contains("ANALISTA", opciones!.Roles);
+        Assert.DoesNotContain(opciones.Roles, x => x.Contains(','));
+        var resumen = await cliente.GetFromJsonAsync<ResumenAuditoria>("/api/v1/auditoria/resumen?" + comunes);
+        Assert.Equal(4, resumen!.Total);
+        var sinResultados = await cliente.GetFromJsonAsync<PaginaEventosAuditoria>(
+            "/api/v1/auditoria/eventos?" + comunes + "&modulo=pagos&operacion=eliminacion");
+        Assert.Empty(sinResultados!.Items);
+    }
+
     private static async Task<UsuarioAssayLab> CrearUsuarioAsync(IServiceProvider servicios, string prefijo, string rol)
     {
         using var alcance = servicios.CreateScope();

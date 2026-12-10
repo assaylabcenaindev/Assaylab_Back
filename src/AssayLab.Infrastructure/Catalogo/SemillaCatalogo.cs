@@ -2,6 +2,7 @@ using System.Text.Json;
 using AssayLab.Domain.Catalogo;
 using AssayLab.Domain.Documentos;
 using AssayLab.Domain.Formulas;
+using AssayLab.Infrastructure.Documentos;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -127,6 +128,15 @@ public static class SemillaCatalogo
             acreditacionCabecera = "Información de acreditación según alcance oficial vigente",
         });
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Cotizacion, "Cotización institucional", configuracionCotizacion);
+        if (!await db.PlantillasDocumento.AnyAsync(p => p.Tipo == TipoPlantillaDocumento.Solicitud))
+        {
+            var cotizacionBase = JsonSerializer.Deserialize<ConfiguracionPlantillaCotizacion>(configuracionCotizacion,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            var solicitudBase = new ConfiguracionPlantillaSolicitud(cotizacionBase.Lema, cotizacionBase.PiePagina,
+                cotizacionBase.LogoBase64, cotizacionBase.FirmaBase64, cotizacionBase.SelloBase64);
+            await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Solicitud, "Solicitud de análisis",
+                JsonSerializer.Serialize(solicitudBase, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        }
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.OrdenTrabajo, "Orden de trabajo institucional", configuracionOrden);
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.InformeResultados, "Informe de resultados institucional", configuracionInforme);
         await db.SaveChangesAsync();

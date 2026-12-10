@@ -94,7 +94,8 @@ public sealed class InformeResultados : Entidad
         Estado = EstadoInformeResultados.Autorizado;
     }
 
-    public void Emitir(Guid documentoId, string qrTokenHash, string claveIdempotencia, Guid emitidoPorId, DateTime ahora)
+    public void Emitir(Guid documentoId, string qrTokenHash, string claveIdempotencia, Guid emitidoPorId, DateTime ahora,
+        string? snapshotFinal = null)
     {
         if (Estado != EstadoInformeResultados.Autorizado)
             throw new InvalidOperationException("El informe debe estar autorizado antes de emitirse.");
@@ -102,6 +103,8 @@ public sealed class InformeResultados : Entidad
         if (emitidoPorId == Guid.Empty) throw new ArgumentException("El usuario emisor es obligatorio.", nameof(emitidoPorId));
         ValidarHash(qrTokenHash, nameof(qrTokenHash));
         ValidarUtc(ahora, nameof(ahora));
+        // Fecha real y PDF final se fijan en una sola transición; no altera emitidos.
+        if (snapshotFinal is not null) DatosSnapshotJson = Requerido(snapshotFinal, nameof(snapshotFinal), 100_000);
         DocumentoFinalId = documentoId;
         QrTokenHash = qrTokenHash.ToLowerInvariant();
         ClaveIdempotenciaEmision = Requerido(claveIdempotencia, nameof(claveIdempotencia), 128);

@@ -118,6 +118,14 @@ public sealed class RespuestaCotizacionCliente : Entidad
         RespondidaEn = respondidaEn;
     }
 
+    public DateTime? AnuladaEn { get; private set; }
+    public string? MotivoAnulacion { get; private set; }
+    public void AnularPorCorreccion(DateTime ahoraUtc, string motivo)
+    {
+        if (ahoraUtc.Kind != DateTimeKind.Utc || string.IsNullOrWhiteSpace(motivo) || motivo.Length > 500)
+            throw new ArgumentException("Indica fecha UTC y motivo de corrección de hasta 500 caracteres.");
+        AnuladaEn ??= ahoraUtc; MotivoAnulacion ??= motivo.Trim();
+    }
     public Guid CuentaPortalId { get; private set; }
     public Guid CotizacionId { get; private set; }
     public DecisionCotizacionCliente Decision { get; private set; }

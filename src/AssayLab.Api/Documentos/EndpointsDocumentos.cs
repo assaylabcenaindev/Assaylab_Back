@@ -17,6 +17,23 @@ public static class EndpointsDocumentos
 {
     public static IEndpointRouteBuilder MapearDocumentos(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/solicitudes/{id:guid}/documento", async (Guid id, ClaimsPrincipal principal,
+            ServicioDocumentosSolicitud servicio, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        {
+            if (!ObtenerUsuarioId(principal, out var usuario)) return Results.Unauthorized();
+            try
+            {
+                var resultado = await servicio.ObtenerAsync(id, usuario, ct);
+                if (resultado is null) return Results.NotFound();
+                auditoria.Registrar(new EventoAuditoriaNegocio("Solicitud", id.ToString(), "DOCUMENTO_SOLICITUD_CONSULTADO", "OK"));
+                await db.SaveChangesAsync(ct);
+                return Results.File(resultado.Value.Contenido, "application/pdf", resultado.Value.Archivo.Nombre);
+            }
+            catch (InvalidOperationException ex) { return Results.Conflict(new { title = ex.Message }); }
+            catch (InvalidDataException) { return Results.Conflict(new { title = "El documento no superó la verificación de integridad." }); }
+        }).RequireAuthorization(Permisos.SolicitudConsultar).WithTags("Documentos").WithName("DescargarDocumentoSolicitud")
+          .Produces(StatusCodes.Status200OK, contentType: "application/pdf").Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
         app.MapGet("/api/v1/cotizaciones/{id:guid}/documento", DescargarCotizacion)
             .RequireAuthorization(Permisos.CotizacionEmitir)
             .WithTags("Documentos")
@@ -40,6 +57,9 @@ public static class EndpointsDocumentos
         plantillas.MapGet("", ListarPlantillas)
             .WithName("ListarPlantillasDocumento")
             .Produces<IReadOnlyList<PlantillaDocumentoRespuesta>>();
+        plantillas.MapGet("/modelo-cotizacion-oficial", () => Results.Ok(new { configuracionJson = ModeloCotizacionOficial.Json() }))
+            .WithName("ModeloCotizacionOficial")
+            .WithSummary("Carga los textos base del PDF aportado, sin guardar ni activar una plantilla.");
         plantillas.MapPost("", CrearPlantilla)
             .WithName("CrearPlantillaDocumento")
             .Accepts<CrearPlantillaDocumentoRequest>("application/json")
@@ -207,17 +227,27 @@ public static class EndpointsDocumentos
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["La configuración es obligatoria."] }, statusCode: 422);
         try
         {
-            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
+            var identidad = IdentidadPlantillaInstitucional.Normalizar(request.Tipo, request.Nombre, request.ConfiguracionJson);
+            ValidarConfiguracion(request.Tipo, identidad.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
             var plantilla = new PlantillaDocumento(
                 request.Tipo,
                 1,
-                string.IsNullOrWhiteSpace(request.Nombre) ? "Vista previa" : request.Nombre,
-                request.ConfiguracionJson);
+                string.IsNullOrWhiteSpace(identidad.Nombre) ? "Vista previa" : identidad.Nombre,
+                identidad.ConfiguracionJson);
 
             byte[] contenido;
             string nombre;
             switch (request.Tipo)
             {
+                case TipoPlantillaDocumento.Solicitud:
+                    {
+                        var solicitud = await db.Solicitudes.AsNoTracking().Include(s => s.Muestras).Include(s => s.AnalisisSolicitados)
+                            .AsSplitQuery().OrderByDescending(s => s.CreadoEn).FirstOrDefaultAsync(ct);
+                        if (solicitud is null) return Results.Conflict(new { title = "No existe una solicitud para generar la vista previa." });
+                        var datos = await ServicioDocumentosSolicitud.CapturarAsync(db, solicitud, 1, ct);
+                        contenido = new GeneradorPdfSolicitudQuest().Generar(datos, plantilla);
+                        nombre = $"vista-previa-solicitud-{solicitud.NumeroOrden}.pdf"; break;
+                    }
                 case TipoPlantillaDocumento.Cotizacion:
                     {
                         var cotizacion = await db.Cotizaciones.AsNoTracking()
@@ -318,7 +348,7 @@ public static class EndpointsDocumentos
     {
         var plantillas = await db.PlantillasDocumento.AsNoTracking()
             .OrderBy(x => x.Tipo).ThenByDescending(x => x.NumeroVersion)
-            .Select(x => new PlantillaDocumentoRespuesta(x.Id, x.Tipo, x.NumeroVersion, x.Nombre, x.Activa, x.Version))
+            .Select(x => new PlantillaDocumentoRespuesta(x.Id, x.Tipo, x.NumeroVersion, x.Nombre, x.Activa, x.Version, x.ConfiguracionJson))
             .ToListAsync(ct);
         return Results.Ok(plantillas);
     }
@@ -336,12 +366,13 @@ public static class EndpointsDocumentos
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plantilla"] = ["Nombre y configuración son obligatorios."] }, statusCode: 422);
         try
         {
-            ValidarConfiguracion(request.Tipo, request.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
+            var identidad = IdentidadPlantillaInstitucional.Normalizar(request.Tipo, request.Nombre, request.ConfiguracionJson);
+            ValidarConfiguracion(request.Tipo, identidad.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
             var ultimo = await db.PlantillasDocumento
                 .Where(x => x.Tipo == request.Tipo)
                 .Select(x => (int?)x.NumeroVersion)
                 .MaxAsync(ct) ?? 0;
-            var plantilla = new PlantillaDocumento(request.Tipo, ultimo + 1, request.Nombre, request.ConfiguracionJson);
+            var plantilla = new PlantillaDocumento(request.Tipo, ultimo + 1, identidad.Nombre, identidad.ConfiguracionJson);
             db.PlantillasDocumento.Add(plantilla);
             auditoria.Registrar(new EventoAuditoriaNegocio("PlantillaDocumento", plantilla.Id.ToString(), "PLANTILLA_DOCUMENTO_CREADA", "OK"));
             await db.SaveChangesAsync(ct);
@@ -400,7 +431,7 @@ public static class EndpointsDocumentos
     }
 
     private static PlantillaDocumentoRespuesta Respuesta(PlantillaDocumento x) =>
-        new(x.Id, x.Tipo, x.NumeroVersion, x.Nombre, x.Activa, x.Version);
+        new(x.Id, x.Tipo, x.NumeroVersion, x.Nombre, x.Activa, x.Version, x.ConfiguracionJson);
 
     private static void ValidarConfiguracion(
         TipoPlantillaDocumento tipo,
@@ -411,6 +442,9 @@ public static class EndpointsDocumentos
     {
         switch (tipo)
         {
+            case TipoPlantillaDocumento.Solicitud:
+                new GeneradorPdfSolicitudQuest().ValidarConfiguracion(configuracionJson);
+                break;
             case TipoPlantillaDocumento.Cotizacion:
                 generadorCotizacion.ValidarConfiguracion(configuracionJson);
                 break;
@@ -430,7 +464,7 @@ public sealed record CrearPlantillaDocumentoRequest(
     string Nombre,
     string ConfiguracionJson,
     TipoPlantillaDocumento Tipo = TipoPlantillaDocumento.Cotizacion);
-public sealed record PlantillaDocumentoRespuesta(Guid Id, TipoPlantillaDocumento Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version);
+public sealed record PlantillaDocumentoRespuesta(Guid Id, TipoPlantillaDocumento Tipo, int NumeroVersion, string Nombre, bool Activa, uint Version, string? ConfiguracionJson = null);
 public sealed record ActualizarDocumentoReferenciaRequest(string Titulo, TipoDocumentoReferencia Tipo, string? Observaciones, Guid? OrdenTrabajoId);
 public sealed record DocumentoReferenciaRespuesta(
     Guid Id,

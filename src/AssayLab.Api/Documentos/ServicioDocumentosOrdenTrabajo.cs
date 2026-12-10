@@ -36,8 +36,8 @@ public sealed class ServicioDocumentosOrdenTrabajo(
             "application/pdf",
             $"ordenes-trabajo/{ordenTrabajo.Id:N}/{identificadorFisico}.pdf",
             hash,
-            contenido.LongLength);
-        await archivos.GuardarAsync(archivo.RutaRelativa, contenido, ct);
+            contenido.LongLength, OrigenDocumentoGenerado.Capturar(OrdenTrabajoPdfDatos.Capturar(ordenTrabajo), plantilla));
+
         try
         {
             db.ArchivosDocumento.Add(archivo);

@@ -3,7 +3,8 @@ namespace AssayLab.Domain.Formulas;
 /// <summary>Evalúa una versión completa, incluidos sus cálculos intermedios en el orden publicado.</summary>
 public static class EvaluadorFormulaVersion
 {
-    public sealed record Resultado(decimal Valor, IReadOnlyDictionary<string, decimal> Pasos);
+    public sealed record Resultado(
+        decimal Valor, IReadOnlyDictionary<string, decimal> Pasos, decimal ValorPrecisionTrabajo);
 
     /// <summary>Reconoce un cero provisional de fibra cuando el residuo medido es nulo.</summary>
     public static bool FibraConResiduoNulo(
@@ -46,6 +47,7 @@ public static class EvaluadorFormulaVersion
 
         return new Resultado(
             evaluador.Evaluar(formula.Expresion, valores, formula.EscalaResultado, permitidos),
-            pasos);
+            pasos,
+            evaluador.Evaluar(formula.Expresion, valores, 12, permitidos));
     }
 }

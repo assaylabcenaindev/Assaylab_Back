@@ -5,6 +5,32 @@ namespace AssayLab.UnitTests.Formulas;
 public sealed class EvaluadorFormulaVersionTests
 {
     [Fact]
+    public void Dependencias4491_ConservanPrecisionDeTrabajoAunqueLaSalidaSeMuestreRedondeada()
+    {
+        var evaluador = new EvaluadorFormulaDecimal();
+        var humedad = new FormulaVersion(Guid.NewGuid(), 1, "lectura", "g/100g", 2,
+            [new("lectura", "Lectura sintética de regresión", "g/100g", TipoVariableFormula.Decimal)]);
+        var salida = EvaluadorFormulaVersion.EvaluarConPasos(humedad,
+            new Dictionary<string, decimal> { ["lectura"] = 99.723570412615m }, evaluador);
+        Assert.Equal(99.72m, salida.Valor);
+        Assert.Equal(99.723570412615m, salida.ValorPrecisionTrabajo);
+        var componentes = new Dictionary<string, decimal>
+        {
+            ["humedad"] = salida.ValorPrecisionTrabajo,
+            ["cenizas"] = 0.022356360384m,
+            ["proteina"] = 0.073598539749m,
+            ["grasa"] = 0.001651670538m,
+            ["fibra"] = 0m,
+        };
+        Assert.Equal(0.18m, evaluador.Evaluar("100-humedad-cenizas-proteina-grasa-fibra",
+            componentes, 2, componentes.Keys));
+        foreach (var clave in componentes.Keys.ToArray())
+            componentes[clave] = Math.Round(componentes[clave], 2, MidpointRounding.AwayFromZero);
+        Assert.Equal(0.19m, evaluador.Evaluar("100-humedad-cenizas-proteina-grasa-fibra",
+            componentes, 2, componentes.Keys));
+    }
+
+    [Fact]
     public void Fibra4474_UsaTresPesadasYResultadosPreviosDeLaMuestra()
     {
         var muestra = Guid.CreateVersion7();

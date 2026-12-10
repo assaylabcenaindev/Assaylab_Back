@@ -7,17 +7,19 @@ namespace AssayLab.IntegrationTests.Catalogo;
 public sealed class LectorListaAnalisisXlsxTests
 {
     [Fact]
-    public void LeePreciosYDejaCerosYVaciosPendientes()
+    public void LeePreciosYConvierteVaciosEnCeroCotizable()
     {
         var vista = LectorListaAnalisisXlsx.Leer(CrearLibro());
+        Assert.False(vista.EsListaAdjunta);
         Assert.Equal(3, vista.Total);
         Assert.Equal(1, vista.ConPrecioPositivo);
-        Assert.Equal(1, vista.PrecioCero);
-        Assert.Equal(1, vista.SinPrecio);
+        Assert.Equal(2, vista.PrecioCero);
+        Assert.Equal(0, vista.SinPrecio);
         Assert.Equal(12.5m, vista.Filas[0].PrecioSinIva);
-        Assert.Null(vista.Filas[1].PrecioSinIva);
-        Assert.Null(vista.Filas[2].PrecioSinIva);
-        Assert.Contains("Precio cero", vista.Filas[1].Observaciones[0]);
+        Assert.Equal(0, vista.Filas[1].PrecioSinIva);
+        Assert.Equal(0, vista.Filas[2].PrecioSinIva);
+        Assert.Empty(vista.Filas[1].Observaciones);
+        Assert.Contains("Valor vacío", vista.Filas[2].Observaciones[0]);
     }
 
     [Fact]
@@ -27,6 +29,38 @@ public sealed class LectorListaAnalisisXlsxTests
             LectorListaAnalisisXlsx.Leer(CrearLibro("PRECIO CON IVA")));
 
         Assert.Contains("plantilla oficial", error.Message);
+    }
+
+    [Fact]
+    public void ListaAdjuntaSeparaCodigosCorrigeDuplicadosYAplicaPreciosDe4474()
+    {
+        const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var hoja = $"""
+            <worksheet xmlns="{ns}"><sheetData>
+            <row r="2"><c r="B2" t="inlineStr"><is><t>CODIGO</t></is></c><c r="C2" t="inlineStr"><is><t>DESCRIPCIÓN</t></is></c><c r="D2" t="inlineStr"><is><t>V. UNITARIO</t></is></c></row>
+            <row r="3"><c r="B3" t="inlineStr"><is><t>SoCuant,SoCuant,S</t></is></c><c r="C3" t="inlineStr"><is><t>Sodio Cuantitativo</t></is></c><c r="D3"><v>25</v></c></row>
+            <row r="4"><c r="B4" t="inlineStr"><is><t>Cebase</t></is></c><c r="C4" t="inlineStr"><is><t>Ceniza en Base Seca</t></is></c><c r="D4"><v>2</v></c></row>
+            <row r="5"><c r="B5" t="inlineStr"><is><t>NiCuan</t></is></c><c r="C5" t="inlineStr"><is><t>Niquel Cuantitativo</t></is></c><c r="D5"><v>32</v></c></row>
+            <row r="6"><c r="B6" t="inlineStr"><is><t>Grasa Tot</t></is></c><c r="C6" t="inlineStr"><is><t>Grasa Total</t></is></c><c r="D6"><v>17</v></c></row>
+            <row r="7"><c r="B7" t="inlineStr"><is><t>Vac</t></is></c><c r="C7" t="inlineStr"><is><t>Vacío</t></is></c></row>
+            </sheetData></worksheet>
+            """;
+        using var memoria = new MemoryStream();
+        using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, true))
+        {
+            Escribir(zip, "xl/sharedStrings.xml", $"<sst xmlns=\"{ns}\" />");
+            Escribir(zip, "xl/workbook.xml", $"<workbook xmlns=\"{ns}\"><sheets><sheet name=\"Lista de Analisis LAb\" sheetId=\"1\" /></sheets></workbook>");
+            Escribir(zip, "xl/worksheets/sheet1.xml", hoja);
+        }
+        var vista = LectorListaAnalisisXlsx.Leer(memoria.ToArray());
+        Assert.True(vista.EsListaAdjunta);
+        Assert.Equal(6, vista.Total);
+        Assert.Equal(9m, vista.Filas.Single(x => x.Codigo == "Cebase").PrecioSinIva);
+        Assert.Equal(0m, vista.Filas.Single(x => x.Codigo == "Grasa Tot").PrecioSinIva);
+        Assert.Equal(0m, vista.Filas.Single(x => x.Codigo == "Vac").PrecioSinIva);
+        Assert.Contains(vista.Filas, x => x.Codigo == "NiqCuan");
+        Assert.Single(vista.Filas, x => x.Codigo == "SoCuant");
+        Assert.Contains(vista.Filas, x => x.Codigo == "S");
     }
 
     private static byte[] CrearLibro(string encabezadoPrecio = "Valor unitario sin IVA")

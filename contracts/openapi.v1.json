@@ -108,6 +108,54 @@
         ]
       }
     },
+    "/api/v1/solicitudes/{id}/documento": {
+      "get": {
+        "tags": [
+          "Documentos"
+        ],
+        "operationId": "DescargarDocumentoSolicitud",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/cotizaciones/{id}/documento": {
       "get": {
         "tags": [
@@ -708,6 +756,141 @@
         ]
       }
     },
+    "/api/v1/ot/{id}/muestras": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Consulta la muestra vigente sin exponer facturación ni precios.",
+        "operationId": "LeerDatosCompartidosMuestraOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosMuestraOrdenRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ot/{id}/muestras/{seccion}": {
+      "put": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "summary": "Completa identificación, recepción u organolépticos en el mismo registro de Solicitud.",
+        "operationId": "ActualizarDatosCompartidosMuestraOrdenTrabajo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "seccion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Versión del agregado Solicitud recibida al consultar la muestra de la OT, no la versión de la orden.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosMuestraOrdenEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosMuestraOrdenRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "412": {
+            "description": "Precondition Failed"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/cotizaciones/{id}/reenviar": {
       "post": {
         "tags": [
@@ -1237,6 +1420,86 @@
         ]
       }
     },
+    "/api/v1/resultados/{id}/dependencias": {
+      "get": {
+        "tags": [
+          "Resultados"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Resultados"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/ot/{ordenId}/informes/vista-previa": {
       "post": {
         "tags": [
@@ -1251,6 +1514,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "actualizarResultados",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -1413,6 +1683,68 @@
           },
           "401": {
             "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/perfil": {
+      "put": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Actualiza la misma cuenta sin alterar el historial; correo o contraseña requieren reingreso.",
+        "operationId": "ActualizarPerfilPropio",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarPerfilEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilActualizadoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "403": {
             "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
@@ -1657,11 +1989,121 @@
         "tags": [
           "Usuarios"
         ],
-        "summary": "Explica responsabilidades, límites y permisos efectivos de cada rol.",
+        "summary": "Consulta los perfiles institucionales y personalizados con sus permisos efectivos.",
         "operationId": "ObtenerGuiaRoles",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolPermisosRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Usuarios"
+        ],
+        "operationId": "CrearRolPersonalizado",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearRolEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolPermisosRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/usuarios/permisos": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "operationId": "ObtenerCatalogoPermisosRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModuloPermisosRespuesta"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -1847,6 +2289,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -3605,6 +4057,312 @@
         ]
       }
     },
+    "/api/v1/cotizaciones/preparacion-oficial": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "PlanPreparacionCotizacionesOficiales",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreparacionOficialEntrada"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "PrepararCotizacionesOficiales",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepararOficialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparacionOficialRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cotizaciones/servicios/tabla-nutricional": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Prepara de forma idempotente TN, USD 5 sin IVA y fórmula comercial sin ensayo.",
+        "operationId": "PrepararServicioTablaNutricional",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cotizaciones/formulas/{analisisId}": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "FormulasParaCotizacion",
+        "parameters": [
+          {
+            "name": "analisisId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "incluirVersionId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaCotizacionRespuesta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cotizaciones/{id}/datos-documento": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "DatosDocumentoCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosCotizacionRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "CompletarDatosCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Versión vigente de la cotización. La versión de la solicitud también se comprueba en el cuerpo.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardarDatosCotizacionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosCotizacionRespuesta"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cotizaciones/{id}/vista-previa": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "operationId": "VistaPreviaInternaCotizacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/cotizaciones/{id}": {
       "get": {
         "tags": [
@@ -4060,6 +4818,31 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/plantillas-documento/modelo-cotizacion-oficial": {
+      "get": {
+        "tags": [
+          "Documentos"
+        ],
+        "summary": "Carga los textos base del PDF aportado, sin guardar ni activar una plantilla.",
+        "operationId": "ModeloCotizacionOficial",
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -5187,6 +5970,13 @@
             }
           },
           {
+            "name": "bandeja",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -5218,6 +6008,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaginaProcesosRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -5446,6 +6246,60 @@
           },
           "403": {
             "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/formulas/variantes/{varianteId}/usos": {
+      "get": {
+        "tags": [
+          "Fórmulas"
+        ],
+        "summary": "Consulta órdenes e informes vinculados a todas las versiones de una variante, sin modificar el histórico.",
+        "operationId": "ConsultarUsosVarianteFormula",
+        "parameters": [
+          {
+            "name": "varianteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
           }
         },
         "security": [
@@ -6904,6 +7758,82 @@
         ]
       }
     },
+    "/api/v1/informes-historicos/preparar-carga-operativa": {
+      "post": {
+        "tags": [
+          "Informes históricos"
+        ],
+        "summary": "Registra aceptación previa declarada y prepara una orden histórica pendiente, sin simular decisiones del cliente ni enviar correos.",
+        "operationId": "PrepararCargaOperativaHistorica",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CargaOperativaHistoricaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaOperativaHistoricaRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes-historicos/fuentes-carga": {
+      "get": {
+        "tags": [
+          "Informes históricos"
+        ],
+        "summary": "Identifica las fuentes originales para carga operativa manual; no reconstruye ni modifica expedientes.",
+        "operationId": "ConsultarFuentesCargaHistorica",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/portal/informes-historicos": {
       "get": {
         "tags": [
@@ -7094,11 +8024,52 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "Modulo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Operacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "TipoRegistro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "DesfaseMinutos",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 0
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAuditoria"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7123,7 +8094,14 @@
         "operationId": "ObtenerOpcionesAuditoria",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesAuditoria"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7257,6 +8235,40 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "Modulo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Operacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "TipoRegistro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "DesfaseMinutos",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 0
             }
           }
         ],
@@ -7398,6 +8410,40 @@
             }
           },
           {
+            "name": "Modulo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Operacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "TipoRegistro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "DesfaseMinutos",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
             "name": "cursorFecha",
             "in": "query",
             "schema": {
@@ -7416,7 +8462,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaEventosAuditoria"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7451,7 +8504,17 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventoAuditoriaRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7585,11 +8648,52 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "Modulo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Operacion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "TipoRegistro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "DesfaseMinutos",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 0
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenAuditoria"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7613,7 +8717,14 @@
         "operationId": "ObtenerFiltrosAuditoria",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesAuditoria"
+                }
+              }
+            }
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7685,6 +8796,35 @@
             "format": "date"
           },
           "observaciones": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actualizarPrecios": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "ActualizarPerfilEntrada": {
+        "required": [
+          "nombre",
+          "email",
+          "claveActual"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "claveActual": {
+            "type": "string"
+          },
+          "nuevaClave": {
             "type": [
               "null",
               "string"
@@ -8104,6 +9244,47 @@
           }
         }
       },
+      "CambioCampoAuditoria": {
+        "required": [
+          "ruta",
+          "campo",
+          "tipo",
+          "antesRegistrado",
+          "despuesRegistrado",
+          "antes",
+          "despues"
+        ],
+        "type": "object",
+        "properties": {
+          "ruta": {
+            "type": "string"
+          },
+          "campo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "antesRegistrado": {
+            "type": "boolean"
+          },
+          "despuesRegistrado": {
+            "type": "boolean"
+          },
+          "antes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "despues": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CambioClave": {
         "required": [
           "claveActual",
@@ -8181,6 +9362,87 @@
           }
         }
       },
+      "CargaOperativaHistoricaEntrada": {
+        "required": [
+          "informeHistoricoId",
+          "numeroInforme",
+          "cliente",
+          "direccion",
+          "identificacionGenerada",
+          "correoGenerado",
+          "muestra",
+          "analisisIds",
+          "aceptacionPreviaConfirmada",
+          "motivo",
+          "fuenteSha256"
+        ],
+        "type": "object",
+        "properties": {
+          "informeHistoricoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroInforme": {
+            "type": "string"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "direccion": {
+            "type": "string"
+          },
+          "identificacionGenerada": {
+            "type": "string"
+          },
+          "correoGenerado": {
+            "type": "string"
+          },
+          "muestra": {
+            "$ref": "#/components/schemas/MuestraEntrada"
+          },
+          "analisisIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "aceptacionPreviaConfirmada": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "fuenteSha256": {
+            "type": "string"
+          }
+        }
+      },
+      "CargaOperativaHistoricaRespuesta": {
+        "required": [
+          "solicitudId",
+          "ordenTrabajoId",
+          "numeroOrden",
+          "yaExistia"
+        ],
+        "type": "object",
+        "properties": {
+          "solicitudId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordenTrabajoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroOrden": {
+            "type": "string"
+          },
+          "yaExistia": {
+            "type": "boolean"
+          }
+        }
+      },
       "CasoPruebaFormulaDefinicionRespuesta": {
         "required": [
           "id",
@@ -8209,6 +9471,16 @@
           },
           "tolerancia": {
             "type": "string"
+          },
+          "resultadoCalculado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "diferenciaAceptada": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8216,8 +9488,7 @@
         "required": [
           "nombre",
           "valores",
-          "resultadoEsperado",
-          "tolerancia"
+          "resultadoEsperado"
         ],
         "type": "object",
         "properties": {
@@ -8244,7 +9515,12 @@
               "number",
               "string"
             ],
-            "format": "double"
+            "format": "double",
+            "default": 0
+          },
+          "aceptarDiferencia": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8577,6 +9853,22 @@
               {
                 "$ref": "#/components/schemas/DatosDescriptivosInforme"
               }
+            ]
+          },
+          "numeroInforme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sincronizarOrigen": {
+            "type": "boolean",
+            "default": false
+          },
+          "origenSha256": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -8935,6 +10227,29 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "numeroDocumento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datosModificadosEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "preciosPendientes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -9113,6 +10428,38 @@
               "null",
               "string"
             ]
+          },
+          "tipoResultadoDirecto": {
+            "$ref": "#/components/schemas/TipoVariableFormula"
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "limiteCuantificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "soloCotizacion": {
+            "type": "boolean",
+            "default": false
+          },
+          "mantenerVariante": {
+            "type": "boolean",
+            "default": false
+          },
+          "numeroVersionEsperado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9154,6 +10501,30 @@
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoPlantillaDocumento"
+          }
+        }
+      },
+      "CrearRolEntrada": {
+        "required": [
+          "nombre",
+          "permisos"
+        ],
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "proposito": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9271,6 +10642,71 @@
           }
         }
       },
+      "CursorAuditoria": {
+        "required": [
+          "ocurridoEn",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "ocurridoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DatosCotizacionRespuesta": {
+        "required": [
+          "datos",
+          "numeroDocumento",
+          "version",
+          "versionSolicitud",
+          "editable",
+          "puedeSincronizarSolicitud"
+        ],
+        "type": "object",
+        "properties": {
+          "datos": {
+            "$ref": "#/components/schemas/DatosDocumentoCotizacion"
+          },
+          "numeroDocumento": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "versionSolicitud": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "puedeSincronizarSolicitud": {
+            "type": "boolean"
+          },
+          "datosModificadosEn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "DatosDescriptivosInforme": {
         "required": [
           "cliente",
@@ -9339,6 +10775,125 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DatosDocumentalesMuestra": {
+        "type": "object",
+        "properties": {
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaHoraToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodoEnsayo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsableToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DatosDocumentoCotizacion": {
+        "required": [
+          "titulo",
+          "destinatario",
+          "email",
+          "telefono"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "destinatario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telefono": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "introduccion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nota": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "formaPago": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validezOferta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "informacionMuestras": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tiempoEntrega": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preciosPendientes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -9440,6 +10995,60 @@
           }
         }
       },
+      "DatosMuestraOrdenEntrada": {
+        "required": [
+          "muestras"
+        ],
+        "type": "object",
+        "properties": {
+          "muestras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuestraTrazabilidadEntrada"
+            }
+          }
+        }
+      },
+      "DatosMuestraOrdenRespuesta": {
+        "required": [
+          "id",
+          "version",
+          "estado",
+          "puedeEditar",
+          "puedeResultados",
+          "muestras"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "puedeEditar": {
+            "type": "boolean"
+          },
+          "puedeResultados": {
+            "type": "boolean"
+          },
+          "muestras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuestraCompartidaRespuesta"
+            }
+          }
+        }
+      },
       "DependenciaFormulaFormularioRespuesta": {
         "required": [
           "analisisId",
@@ -9538,6 +11147,12 @@
           },
           "activo": {
             "type": "boolean"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9731,6 +11346,173 @@
           "completado"
         ]
       },
+      "EventoAuditoriaRespuesta": {
+        "required": [
+          "id",
+          "ocurridoEn",
+          "tema",
+          "temaEtiqueta",
+          "actorId",
+          "actorNombre",
+          "actorEmail",
+          "rol",
+          "accion",
+          "tipoEntidad",
+          "entidadId",
+          "resultado",
+          "direccionIp",
+          "idCorrelacion",
+          "antesJson",
+          "despuesJson"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ocurridoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tema": {
+            "type": "string"
+          },
+          "temaEtiqueta": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "actorNombre": {
+            "type": "string"
+          },
+          "actorEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accion": {
+            "type": "string"
+          },
+          "tipoEntidad": {
+            "type": "string"
+          },
+          "entidadId": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string"
+          },
+          "direccionIp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idCorrelacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "antesJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "despuesJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "moduloEtiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operacionEtiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoRegistro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoRegistroEtiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accionEtiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entidadEtiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cambios": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CambioCampoAuditoria"
+            }
+          },
+          "advertencias": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "FormaEntregaInforme": {
         "enum": [
           "fisico",
@@ -9738,6 +11520,82 @@
           "fisicoYDigital",
           null
         ]
+      },
+      "FormulaCotizacionRespuesta": {
+        "required": [
+          "id",
+          "analisisId",
+          "nombre",
+          "numeroVersion",
+          "metodoNorma",
+          "limiteCuantificacion",
+          "unidadResultado",
+          "soloCotizacion",
+          "tipoConfiguracion",
+          "expresion",
+          "activa"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "analisisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "numeroVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "limiteCuantificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidadResultado": {
+            "type": "string"
+          },
+          "soloCotizacion": {
+            "type": "boolean"
+          },
+          "tipoConfiguracion": {
+            "$ref": "#/components/schemas/TipoConfiguracionFormula"
+          },
+          "expresion": {
+            "type": "string"
+          },
+          "activa": {
+            "type": "boolean"
+          },
+          "numeroVariante": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          }
+        }
       },
       "FormulaFormularioRespuesta": {
         "required": [
@@ -9962,6 +11820,31 @@
             "items": {
               "$ref": "#/components/schemas/CasoPruebaFormulaDefinicionRespuesta"
             }
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "limiteCuantificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "soloCotizacion": {
+            "type": "boolean",
+            "default": false
+          },
+          "numeroVariante": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -10078,6 +11961,34 @@
             "items": {
               "$ref": "#/components/schemas/CorreccionResultadoRespuesta"
             }
+          }
+        }
+      },
+      "GuardarDatosCotizacionRequest": {
+        "required": [
+          "datos",
+          "versionSolicitud",
+          "sincronizarSolicitud",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "datos": {
+            "$ref": "#/components/schemas/DatosDocumentoCotizacion"
+          },
+          "versionSolicitud": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "sincronizarSolicitud": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string"
           }
         }
       },
@@ -10690,6 +12601,29 @@
               "string"
             ],
             "format": "double"
+          },
+          "formulaVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "limiteCuantificacion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "soloCotizacion": {
+            "type": "boolean",
+            "default": false
+          },
+          "grupo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10711,6 +12645,13 @@
               "string"
             ],
             "format": "double"
+          },
+          "formulaVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -10753,6 +12694,160 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ModuloPermisosRespuesta": {
+        "required": [
+          "codigo",
+          "nombre",
+          "permisos"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermisoSeleccionable"
+            }
+          }
+        }
+      },
+      "MuestraCompartidaRespuesta": {
+        "required": [
+          "id",
+          "nombre",
+          "matriz",
+          "descripcion",
+          "lote",
+          "fechaElaboracion",
+          "fechaVencimiento",
+          "fechaHoraToma",
+          "lugarToma",
+          "muestraTomadaPor",
+          "fechaRecepcion",
+          "periodoEnsayoInicio",
+          "periodoEnsayoFin",
+          "temperaturaRecepcion",
+          "contenidoDeclarado",
+          "contenidoEncontrado",
+          "tipoEnvase",
+          "datosDocumentales",
+          "organolepticos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "matriz": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "lote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaHoraToma": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lugarToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestraTomadaPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoInicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodoEnsayoFin": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "temperaturaRecepcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoDeclarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoEncontrado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoEnvase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datosDocumentales": {
+            "$ref": "#/components/schemas/DatosDocumentalesMuestra"
+          },
+          "organolepticos": {
+            "$ref": "#/components/schemas/OrganolepticosEntrada"
           }
         }
       },
@@ -10960,6 +13055,16 @@
             "items": {
               "$ref": "#/components/schemas/SeccionAnalisisEntrada"
             }
+          },
+          "datosDocumentales": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosDocumentalesMuestra"
+              }
+            ]
           }
         }
       },
@@ -11173,6 +13278,16 @@
             "items": {
               "$ref": "#/components/schemas/SeccionAnalisisRespuesta"
             }
+          },
+          "datosDocumentales": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosDocumentalesMuestra"
+              }
+            ]
           }
         }
       },
@@ -11244,6 +13359,73 @@
           "confirmarRecepcion": {
             "type": "boolean",
             "default": false
+          },
+          "descripcion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fechaElaboracion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaVencimiento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fechaHoraToma": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lugarToma": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "muestraTomadaPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contenidoDeclarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "datosDocumentales": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DatosDocumentalesMuestra"
+              }
+            ]
+          },
+          "matriz": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11305,6 +13487,101 @@
         "type": "object",
         "properties": {
           "motivo": {
+            "type": "string"
+          }
+        }
+      },
+      "OpcionesAuditoria": {
+        "required": [
+          "usuarios",
+          "acciones",
+          "entidades",
+          "roles",
+          "temas"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcionUsuarioAuditoria"
+            }
+          },
+          "acciones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "entidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "temas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcionTemaAuditoria"
+            }
+          },
+          "modulos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OpcionTemaAuditoria"
+            }
+          },
+          "operaciones": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OpcionTemaAuditoria"
+            }
+          }
+        }
+      },
+      "OpcionTemaAuditoria": {
+        "required": [
+          "codigo",
+          "nombre"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "OpcionUsuarioAuditoria": {
+        "required": [
+          "id",
+          "nombre",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "email": {
             "type": "string"
           }
         }
@@ -11600,6 +13877,21 @@
           }
         }
       },
+      "OrganolepticoAdicional": {
+        "required": [
+          "parametro",
+          "resultado"
+        ],
+        "type": "object",
+        "properties": {
+          "parametro": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string"
+          }
+        }
+      },
       "OrganolepticosEntrada": {
         "type": "object",
         "properties": {
@@ -11644,6 +13936,15 @@
               "null",
               "string"
             ]
+          },
+          "otros": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrganolepticoAdicional"
+            }
           }
         }
       },
@@ -11700,6 +14001,15 @@
               "null",
               "string"
             ]
+          },
+          "otros": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrganolepticoAdicional"
+            }
           }
         }
       },
@@ -11741,6 +14051,85 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PaginaAuditoria": {
+        "required": [
+          "items",
+          "total",
+          "pagina",
+          "porPagina",
+          "totalPaginas",
+          "resumen"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventoAuditoriaRespuesta"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "porPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalPaginas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resumen": {
+            "$ref": "#/components/schemas/ResumenAuditoria"
+          }
+        }
+      },
+      "PaginaEventosAuditoria": {
+        "required": [
+          "items",
+          "siguiente"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventoAuditoriaRespuesta"
+            }
+          },
+          "siguiente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CursorAuditoria"
+              }
+            ]
           }
         }
       },
@@ -11906,6 +14295,55 @@
           }
         }
       },
+      "PerfilActualizadoRespuesta": {
+        "required": [
+          "usuario",
+          "requiereReingreso"
+        ],
+        "type": "object",
+        "properties": {
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioRespuesta"
+          },
+          "requiereReingreso": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermisoSeleccionable": {
+        "required": [
+          "codigo",
+          "nombre",
+          "descripcion",
+          "sensible",
+          "requiere",
+          "asignable"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "sensible": {
+            "type": "boolean"
+          },
+          "requiere": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "asignable": {
+            "type": "boolean"
+          }
+        }
+      },
       "PlantillaDocumentoRespuesta": {
         "required": [
           "id",
@@ -11945,6 +14383,12 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "configuracionJson": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12820,6 +15264,69 @@
           }
         }
       },
+      "PreparacionOficialEntrada": {
+        "required": [
+          "cotizacionId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "cotizacionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
+      "PreparacionOficialRespuesta": {
+        "required": [
+          "cotizaciones",
+          "formulasNuevas"
+        ],
+        "type": "object",
+        "properties": {
+          "cotizaciones": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "formulasNuevas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PrepararOficialRequest": {
+        "required": [
+          "cotizaciones",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "cotizaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreparacionOficialEntrada"
+            }
+          },
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
       "PresentacionResultadoRequest": {
         "required": [
           "operador",
@@ -13153,6 +15660,23 @@
               "null",
               "string"
             ]
+          },
+          "numeroDocumento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "preciosPendientes": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -13410,6 +15934,101 @@
           }
         }
       },
+      "ResumenAuditoria": {
+        "required": [
+          "total",
+          "exitosos",
+          "rechazados",
+          "actores",
+          "ultimoEvento"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "exitosos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rechazados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "actores": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ultimoEvento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "RolPermisosRespuesta": {
+        "required": [
+          "codigo",
+          "nombre",
+          "proposito",
+          "puede",
+          "noPuede",
+          "permisos"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "proposito": {
+            "type": "string"
+          },
+          "puede": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "noPuede": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personalizado": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "SeccionAnalisisEntrada": {
         "required": [
           "nombre",
@@ -13509,6 +16128,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "diferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13527,6 +16152,15 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "resultadoEsperado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -13799,7 +16433,8 @@
         "enum": [
           "cotizacion",
           "ordenTrabajo",
-          "informeResultados"
+          "informeResultados",
+          "solicitud"
         ]
       },
       "TipoSuperficie": {
@@ -14066,6 +16701,27 @@
           },
           "unidadResultado": {
             "type": "string"
+          },
+          "nombre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expresion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "escalaResultado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

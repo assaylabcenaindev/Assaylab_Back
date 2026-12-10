@@ -15,11 +15,14 @@ public static class EndpointsIdentidad
     public static IEndpointRouteBuilder MapearIdentidad(this IEndpointRouteBuilder app)
     {
         var auth = app.MapGroup("/api/v1/auth").WithTags("Identidad");
+        EndpointsPerfil.MapearPerfil(auth);
         auth.MapPost("/login", async (CredencialesLogin entrada, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, HttpResponse respuesta, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             var usuario = await usuarios.FindByEmailAsync(entrada.Email.Trim());
-            if (usuario is null || await usuarios.IsLockedOutAsync(usuario) || !await usuarios.CheckPasswordAsync(usuario, entrada.Clave))
+            if (usuario is not null) usuario = await sesiones.BloquearUsuarioAsync(usuario.Id, ct);
+            if (usuario is null || !string.Equals(usuario.Email, entrada.Email.Trim(), StringComparison.OrdinalIgnoreCase)
+                || await usuarios.IsLockedOutAsync(usuario) || !await usuarios.CheckPasswordAsync(usuario, entrada.Clave))
             {
                 if (usuario is not null) await usuarios.AccessFailedAsync(usuario);
                 auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario?.Id.ToString() ?? "desconocido", "LOGIN_FALLIDO", "RECHAZADO", DespuesJson: JsonSerializer.Serialize(new { motivo = usuario is null ? "usuario_no_encontrado" : "credenciales_o_bloqueo" })));
@@ -60,10 +63,11 @@ public static class EndpointsIdentidad
                 return Results.Ok(new UsuarioRespuesta(usuario.Id, usuario.Nombre, usuario.Email!, roles.ToArray(), await sesiones.ObtenerPermisosAsync(roles), usuario.RequiereCambioClave, usuario.LockoutEnd is null));
             });
         }).RequireAuthorization().WithName("ObtenerUsuarioActual").Produces<UsuarioRespuesta>().Produces(StatusCodes.Status401Unauthorized);
-        auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, CancellationToken ct) =>
+        auth.MapPost("/cambiar-clave", async (CambioClave entrada, ClaimsPrincipal principal, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones, IAuditoria auditoria, AssayLabDbContext db, HttpResponse respuesta, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-            var id = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier); var usuario = id is null ? null : await usuarios.FindByIdAsync(id);
+            var id = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            var usuario = Guid.TryParse(id, out var cuentaId) ? await sesiones.BloquearUsuarioAsync(cuentaId, ct) : null;
             if (usuario is null)
             {
                 auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", id ?? "desconocido", "CAMBIO_CLAVE", "RECHAZADO", DespuesJson: "{\"motivo\":\"usuario_no_encontrado\"}"));
@@ -80,10 +84,11 @@ public static class EndpointsIdentidad
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["clave"] = resultado.Errors.Select(x => x.Description).ToArray() });
             }
             usuario.RequiereCambioClave = false; await usuarios.UpdateAsync(usuario);
-            await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
+            await sesiones.InvalidarCredencialesAsync(usuario, ct);
             auditoria.Registrar(new EventoAuditoriaNegocio("Identidad", usuario.Id.ToString(), "CAMBIO_CLAVE", "OK"));
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
+            respuesta.Cookies.Delete("assaylab_refresh", new CookieOptions { Path = "/api/v1/auth" });
             return Results.NoContent();
         }).RequireAuthorization().WithName("CambiarClave").Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status401Unauthorized);
@@ -101,13 +106,7 @@ public static class EndpointsIdentidad
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
         var gestion = app.MapGroup("/api/v1/usuarios").WithTags("Usuarios").RequireAuthorization(Permisos.AccederUsuarios);
-        gestion.MapGet("/roles", () => Results.Ok(Permisos.Roles.Select(par =>
-        {
-            var informacion = Permisos.InformacionRoles[par.Key];
-            return new RolPermisosRespuesta(par.Key, informacion.Nombre, informacion.Proposito,
-                informacion.Puede, informacion.NoPuede, par.Value);
-        }).ToArray())).WithName("ObtenerGuiaRoles")
-            .WithSummary("Explica responsabilidades, límites y permisos efectivos de cada rol.");
+        EndpointsRoles.MapearGestionRoles(gestion);
         gestion.MapGet("/", async (UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones) =>
         {
             var lista = usuarios.Users.OrderBy(x => x.Email).ToArray();
@@ -120,8 +119,8 @@ public static class EndpointsIdentidad
             IAuditoria auditoria, AssayLabDbContext db, HttpContext contexto, IAuthorizationService autorizacion, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-            if (entrada.Roles.Count == 0 || entrada.Roles.Any(rol => !Permisos.Roles.ContainsKey(rol))) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
-            if (!await PuedeAdministrarRoles(entrada.Roles, contexto, autorizacion)) return Results.Forbid();
+            if (!await RolesValidos(entrada.Roles, db, ct)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
+            if (!await PuedeAdministrarRoles(entrada.Roles, contexto, autorizacion, db, ct)) return Results.Forbid();
             var usuario = new UsuarioAssayLab { Id = Guid.CreateVersion7(), Nombre = entrada.Nombre.Trim(), Email = entrada.Email.Trim(), UserName = entrada.Email.Trim(), EmailConfirmed = true, RequiereCambioClave = true, LockoutEnabled = true };
             var resultado = await usuarios.CreateAsync(usuario, entrada.ClaveInicial);
             if (!resultado.Succeeded)
@@ -130,7 +129,8 @@ public static class EndpointsIdentidad
                 await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct);
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["usuario"] = resultado.Errors.Select(x => x.Description).ToArray() });
             }
-            await usuarios.AddToRolesAsync(usuario, entrada.Roles);
+            var asignacion = await usuarios.AddToRolesAsync(usuario, entrada.Roles.Distinct());
+            if (!asignacion.Succeeded) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = asignacion.Errors.Select(x => x.Description).ToArray() });
             auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_CREADO", "OK", DespuesJson: JsonSerializer.Serialize(new { usuario.Nombre, roles = entrada.Roles })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct);
             await recuperacion.SolicitarConfiguracionUsuarioAsync(usuario.Email!, ct);
@@ -138,29 +138,47 @@ public static class EndpointsIdentidad
         }).Produces<UsuarioCreadoRespuesta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
         gestion.MapPut("/{id:guid}", async (Guid id, EditarUsuario entrada, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones,
-            IAuditoria auditoria, AssayLabDbContext db, HttpContext contexto, IAuthorizationService autorizacion, CancellationToken ct) =>
+            IAuditoria auditoria, AssayLabDbContext db, HttpContext contexto, IAuthorizationService autorizacion, ServicioPerfil perfiles, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-            var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound();
-            if (entrada.Roles.Count == 0 || entrada.Roles.Any(rol => !Permisos.Roles.ContainsKey(rol))) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
-            var actuales = await usuarios.GetRolesAsync(usuario);
-            if (!await PuedeAdministrarRoles(actuales.Concat(entrada.Roles), contexto, autorizacion)) return Results.Forbid();
-            usuario.Nombre = entrada.Nombre.Trim(); usuario.LockoutEnd = entrada.Activo ? null : DateTimeOffset.MaxValue;
-            await usuarios.UpdateAsync(usuario); await usuarios.RemoveFromRolesAsync(usuario, actuales); await usuarios.AddToRolesAsync(usuario, entrada.Roles);
-            await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
-            auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_ACTUALIZADO", "OK", JsonSerializer.Serialize(new { roles = actuales }), JsonSerializer.Serialize(new { activo = entrada.Activo, roles = entrada.Roles })));
-            await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
+            try
+            {
+                var usuario = await sesiones.BloquearUsuarioAsync(id, ct); if (usuario is null) return Results.NotFound();
+                if (!await RolesValidos(entrada.Roles, db, ct)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = ["Se debe indicar al menos un rol válido."] });
+                var actuales = await usuarios.GetRolesAsync(usuario);
+                if (!await PuedeAdministrarRoles(actuales.Concat(entrada.Roles), contexto, autorizacion, db, ct)) return Results.Forbid();
+                var antes = JsonSerializer.Serialize(new { nombre = usuario.Nombre, activo = usuario.LockoutEnd is null, roles = actuales });
+                await perfiles.ActualizarAsync(usuario, entrada.Nombre, entrada.Email ?? usuario.Email!, null, false, ct);
+                usuario.LockoutEnd = entrada.Activo ? null : DateTimeOffset.MaxValue;
+                var actualizado = await usuarios.UpdateAsync(usuario);
+                if (!actualizado.Succeeded) return Results.ValidationProblem(new Dictionary<string, string[]> { ["usuario"] = actualizado.Errors.Select(x => x.Description).ToArray() });
+                var retirados = await usuarios.RemoveFromRolesAsync(usuario, actuales);
+                if (!retirados.Succeeded) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = retirados.Errors.Select(x => x.Description).ToArray() });
+                var agregados = await usuarios.AddToRolesAsync(usuario, entrada.Roles.Distinct());
+                if (!agregados.Succeeded) return Results.ValidationProblem(new Dictionary<string, string[]> { ["roles"] = agregados.Errors.Select(x => x.Description).ToArray() });
+                await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
+                auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_ACTUALIZADO", "OK",
+                    antes, JsonSerializer.Serialize(new { nombre = usuario.Nombre, activo = entrada.Activo, roles = entrada.Roles })));
+                await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
+            }
+            catch (PerfilInvalidoException ex) { return EndpointsPerfil.Error(ex); }
+            catch (DbUpdateException ex) when (EndpointsPerfil.EsDuplicado(ex))
+            { return Results.Conflict(new { title = "Ese correo ya está registrado. No se modificó la cuenta." }); }
         }).Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status404NotFound);
         gestion.MapPost("/{id:guid}/deshabilitar", async (Guid id, UserManager<UsuarioAssayLab> usuarios, ServicioSesion sesiones,
             IAuditoria auditoria, AssayLabDbContext db, HttpContext contexto, IAuthorizationService autorizacion, CancellationToken ct) =>
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(ct);
             var usuario = await usuarios.FindByIdAsync(id.ToString()); if (usuario is null) return Results.NotFound();
-            if (!await PuedeAdministrarRoles(await usuarios.GetRolesAsync(usuario), contexto, autorizacion)) return Results.Forbid();
+            var actuales = await usuarios.GetRolesAsync(usuario);
+            if (!await PuedeAdministrarRoles(actuales, contexto, autorizacion, db, ct)) return Results.Forbid();
+            var antes = JsonSerializer.Serialize(new { nombre = usuario.Nombre, activo = usuario.LockoutEnd is null, roles = actuales });
             usuario.LockoutEnd = DateTimeOffset.MaxValue; await usuarios.UpdateAsync(usuario); await sesiones.RevocarUsuarioAsync(usuario.Id, ct);
-            auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_DESHABILITADO", "OK", DespuesJson: "{\"activo\":false}"));
+            auditoria.Registrar(new EventoAuditoriaNegocio("Usuario", usuario.Id.ToString(), "USUARIO_DESHABILITADO", "OK",
+                antes, JsonSerializer.Serialize(new { nombre = usuario.Nombre, activo = false, roles = actuales })));
             await db.SaveChangesAsync(ct); await transaccion.CommitAsync(ct); return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
@@ -171,6 +189,8 @@ public static class EndpointsIdentidad
             ServicioSesion sesiones,
             IAuditoria auditoria,
             AssayLabDbContext db,
+            HttpContext contexto,
+            IAuthorizationService autorizacion,
             CancellationToken ct) =>
         {
             var actorTexto = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -186,6 +206,7 @@ public static class EndpointsIdentidad
             var usuario = await usuarios.FindByIdAsync(id.ToString());
             if (usuario is null) return Results.NotFound();
             var roles = await usuarios.GetRolesAsync(usuario);
+            if (!await PuedeAdministrarRoles(roles, contexto, autorizacion, db, ct)) return Results.Forbid();
             if (roles.Contains("ADMIN", StringComparer.Ordinal))
             {
                 var administradores = await usuarios.GetUsersInRoleAsync("ADMIN");
@@ -244,11 +265,28 @@ public static class EndpointsIdentidad
     }
 
     private static async Task<bool> PuedeAdministrarRoles(IEnumerable<string> roles, HttpContext contexto,
-        IAuthorizationService autorizacion)
+        IAuthorizationService autorizacion, AssayLabDbContext db, CancellationToken ct)
     {
         var asignados = roles.ToArray();
-        return (asignados.Length > 0 && asignados.All(rol => rol is "CLIENTE" or "ANALISTA"))
-            || (await autorizacion.AuthorizeAsync(contexto.User, contexto, Permisos.GestionarUsuarios)).Succeeded;
+        if ((await autorizacion.AuthorizeAsync(contexto.User, contexto, Permisos.GestionarUsuarios)).Succeeded)
+        {
+            var textoId = contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.User.FindFirstValue("sub");
+            if (!Guid.TryParse(textoId, out var id)) return false;
+            var propios = await PermisosRoles.DelUsuarioAsync(db, id, ct);
+            var delegados = await PermisosRoles.ObtenerAsync(db, asignados, ct);
+            return delegados.All(propios.Contains);
+        }
+        return asignados.Length > 0 && asignados.All(rol => rol is "CLIENTE" or "ANALISTA")
+            && (await autorizacion.AuthorizeAsync(contexto.User, contexto, Permisos.GestionarUsuariosOperativos)).Succeeded;
+    }
+
+    private static async Task<bool> RolesValidos(IReadOnlyCollection<string>? roles, AssayLabDbContext db, CancellationToken ct)
+    {
+        if (roles is not { Count: > 0 } || roles.Count > 50 || roles.Any(string.IsNullOrWhiteSpace)) return false;
+        var distintos = roles.Distinct(StringComparer.Ordinal).ToArray();
+        var existentes = await db.Roles.AsNoTracking().Where(x => x.Name != null && distintos.Contains(x.Name))
+            .Select(x => x.Name!).ToArrayAsync(ct);
+        return distintos.All(x => existentes.Contains(x, StringComparer.Ordinal));
     }
 
     private static async Task<IResult> ListarPaginaUsuarios(int pagina, string? filtro, string? rol,

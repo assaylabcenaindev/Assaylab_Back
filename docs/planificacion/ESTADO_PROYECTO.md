@@ -1,5 +1,472 @@
 # Estado del proyecto
 
+## Publicación autorizada — 2026-12-09
+
+Autorizados commit/push de cambios acumulados, actualización de Jira y panel local. Solicitud imprime análisis por muestra con nombres y sin códigos; diez expedientes comprobados por HTTP y reproducción histórica conservada. 171 unitarias BE y 411 FE aprobadas. CI pendiente de confirmar para el SHA de publicación. Las menciones anteriores «sin commit/push» son históricas. **PENDIENTE_DESPLIEGUE**.
+
+## Nueva versión: misma variante y elección de datos — 2026-12-09, local
+
+El editor identifica origen y destino (variante 1, versión 1 → variante 1,
+versión 2). Antes de editar permite copiar los cinco pasos o empezar vacío,
+con avance secuencial. La copia debe simularse nuevamente. El servidor conserva
+la variante seleccionada y verifica el número siguiente esperado. 59 pruebas
+FE, 29 de fórmulas BE y 18 OpenAPI aprobadas; verificación HTTP sin guardar
+versiones de prueba. Servicios locales iniciados; sin commit/push.
+**PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-033/2026-12-09-nueva-version-con-o-sin-datos.md).
+
+
+## PDF de Solicitud y expediente compartido — 2026-12-09, local
+
+Solicitud incorpora PDF desde datos y plantilla institucional propia, con lema,
+pie, logo, firma y sello copiados inicialmente de Cotización. Plantillas se ordena
+Solicitud / Cotización / Informe. El expediente 2026-00001 pasa a 4474-00-FQ1;
+10 solicitudes, 29 cotizaciones, 10 OT y 61 versiones de informe comparten su
+número. Una respuesta histórica se anuló sin borrarla: todas las cotizaciones
+cargadas quedan Sin respuesta. Tres perfiles conservados. 170 unitarias BE,
+29 seleccionadas de PDF/contratos y 39 FE aprobadas; 20 descargas de Solicitud
+correctas sin duplicar revisiones. Servicios locales iniciados. Sin commit/push.
+**PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-033/2026-12-09-solicitud-pdf-y-numero-compartido.md).
+
+
+## Numeración de variantes sin saltos — 2026-12-09, local
+
+Se repararon 18 números en Hum, Prot, Cebase, AzT y CaNoFi tras la depuración
+anterior. Los 32 productos y 70 variantes empiezan en 1 y son consecutivos,
+comprobados por PostgreSQL y API. Identificadores y vínculos conservados;
+86 nombres/métodos de informes coincidentes. Hum va de 1 a 7; Sodio 4474 sigue
+como variante 3. Sin commit/push. **PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-033/2026-12-09-numeracion-completa-variantes.md).
+
+
+## Paso 5 con datos guardados y servidor local vigente — 2026-12-09
+
+Se corrigió la tabla de Humedad que ocultaba entradas guardadas al buscar otro
+esquema de campos. Se actualizó el servidor Angular que entregaba una compilación
+antigua y se configuró sondeo de cambios. 30/30 fórmulas calculadas con datos
+completos y simulación HTTP correcta; 55 pruebas frontend aprobadas. Campos en
+lectura, resultado esperado visible y simulación disponible. Sin commit/push.
+**PENDIENTE_DESPLIEGUE**. [Evidencia](../evidencias/T-033/2026-12-09-paso5-datos-cargados-y-servidor-local.md).
+
+
+## Simulación, perfil y PDF desde datos — 2026-12-09, local
+
+Paso 5 sin nombre del caso ni tolerancia, comparación de todos los casos y
+aceptación explícita de diferencias; simulación disponible en lectura. Perfil
+CLIENTE comprobado contra la misma identidad de Usuarios. PDF generados desde
+orígenes y plantillas versionadas: 80 documentos migrados, cero PDF físicos
+activos de esos registros. Respaldo temporal conservado. 169 unitarias BE,
+40 seleccionadas de documentos/perfil/contratos y 29 FE aprobadas. Compilaciones
+BE Release/FE producción y comprobaciones HTTP correctas. Sin commit/push ni
+despliegue remoto. **PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-033/2026-12-09-simulacion-perfil-pdf-bajo-demanda.md).
+
+
+## Lista de laboratorio y cotizaciones — 2026-12-08, local
+
+Lista adjunta importada con 287 códigos únicos y precios vigentes, incluidos
+11 valores cero y las 13 preferencias de la cotización 4474. Treinta y tres
+variantes documentadas quedaron disponibles en los códigos nuevos. Nueve
+cotizaciones correctivas V3 están en borrador y el borrador 4722 se actualizó;
+`DetSA` permanece sin precio fuente. Las V2 emitidas, informes y resultados
+históricos se conservaron sin emisión ni correo. Descuento general en monto o
+porcentaje disponible. API/frontend locales HTTP 200, sin commit/push ni
+despliegue remoto. **PENDIENTE_DESPLIEGUE**.
+[Evidencia y límites](../evidencias/T-010/2026-12-08-lista-laboratorio-y-cotizaciones.md).
+
+## Solicitud sin Servicio y oferta / historial comercial — 2026-12-08, local
+
+Solicitud de cuatro pasos: Facturación, Datos del informe, Muestra y Análisis.
+Tipo de servicio y número de oferta no se capturan ni se exigen; se conservan
+los valores históricos. Cotización incorpora Finalizadas / Historial:
+el pago o avance a OT prima sobre una respuesta pendiente o un borrador.
+El PDF se consulta desde el archivo emitido de la versión vinculada al trabajo,
+sin regenerarlo. Comentarios y recotización continúan en seguimiento.
+
+164 unitarias BE, 369 FE y 60 seleccionadas BE (18 OpenAPI, 8 de bandejas/SQL,
+34 documentos) aprobadas, también repetidas en Release. Builds Debug/Release/FE,
+formato, seguridad y auditorías de dependencias correctos.
+API Release actualizada sin correo/semillas; API y frontend HTTP 200.
+Nuevas aserciones HTTP compilan, pero PostgreSQL completo sigue pendiente por
+falta de Docker. Sin emisión/correo reales, navegador automatizado ni commit/push.
+Aceptación humana y despliegue remoto pendientes. **PENDIENTE_DESPLIEGUE**.
+[Evidencia y reglas](../evidencias/T-014/2026-12-08-solicitud-sin-servicio-historial-cotizaciones.md).
+
+## Matriz validada del laboratorio — 2026-12-08, implementación local
+
+Captura progresiva de identificación en Solicitud/Cotización/OT, cuatro
+condiciones de recepción exclusivas de OT y resultados organolépticos técnicos.
+Fuente canónica única, guardado por sección con versión de Solicitud y permisos
+actuales, sincronización final obligatoria con huella de origen. Recepción,
+inicio, fin y emisión tienen eventos automáticos separados; PDF/históricos
+conservados. No se agregan campos de negocio ni migraciones.
+
+162 unitarias BE, 364 pruebas FE, 34 de documentos y 17 OpenAPI aprobadas;
+build Debug/Release y frontend, formato, seguridad y dependencias correctos.
+Repetidas en Release: 162 unitarias y 51 seleccionadas (documentos + OpenAPI).
+API local actualizada con correo/semillas apagados y readiness HTTP 200.
+Frontend local HTTP 200 en puerto 460; sin recorrido visual.
+Las pruebas HTTP PostgreSQL nuevas compilan, pero no se ejecutaron:
+Docker/Testcontainers no disponible. Aceptación humana y despliegue remoto
+pendientes. Sin commit/push, emisión/correo ni navegador automatizado.
+**PENDIENTE_DESPLIEGUE**.
+[Matriz completa y evidencia](../evidencias/T-050/2026-12-08-matriz-validada-flujo-compartido.md).
+
+## Estándar de colores de la interfaz — 2026-12-07, solo local
+
+Títulos, subtítulos, etiquetas y encabezados en verde institucional #246f24;
+texto ingresado/seleccionado en negro #000000 en todos los controles compartidos,
+incluidas fechas, readonly y foco. Placeholders grises, errores/advertencias
+semánticos y acciones blancas sobre verde conservados. El dashboard oscuro
+usa verde claro en su título para mantener contraste.
+Reglas centralizadas en `src/styles/colores.css`, aplicables a módulos,
+portal y diálogos sin cambiar lógica ni datos.
+
+355 pruebas frontend, build, seguridad y audit aprobados (0 vulnerabilidades).
+Sin cambios de backend, plantillas almacenadas, PDF ni datos; sin emisión/correo,
+commit/push o navegador automatizado. Aceptación humana y despliegue remoto
+pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-008/2026-12-07-estandar-colores-interfaz.md).
+
+## Logo SAE opcional en informe — 2026-12-07, aplicación local
+
+La cabecera admite `logoSaeBase64` a la derecha de la descripción, también
+en anexos y continuaciones. Sin imagen vuelve al diseño anterior sin
+reservar espacio para SAE. Carga, eliminación y distribución disponibles en
+Plantillas → Informe de resultados → Logo del documento.
+Por petición expresa se cargó la imagen de un formato original en una nueva
+plantilla activa **V4**; se conservan V3, snapshots y PDF anteriores.
+Ensayo PostgreSQL con rollback y control posterior idempotente aprobados.
+Sin emisión ni correos.
+
+347 pruebas FE, 150 unitarias BE y 21 de documentos/plantillas aprobadas;
+build, Release, formato y seguridad correctos. Tres PDF sintéticos de cuatro
+páginas cotejados, con SAE/sin SAE/sin logos. API y frontend HTTP 200.
+Sin commit/push ni navegador automatizado. Aceptación institucional y
+despliegue remoto pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-023/2026-12-07-logo-sae-opcional.md).
+
+## Fechas por selección, sin escritura — 2026-12-07, solo local
+
+Todos los controles compartidos de fecha abren un selector con clic, sin
+captura de texto ni borrado por teclado. Tres precisiones: Fecha completa,
+Mes y año y Fecha completa + hora. Primero se elige fecha y luego hora,
+minutos y am/pm; solo se cambia el modelo al confirmar. Se retiraron
+«Dato documental» y la captura libre del período de ensayos.
+Presentación: `DD-MM-YYYY`, `MM-YYYY`, `DD-MM-YYYY / hh:mm am/pm`; contrato ISO
+sin inventar días ni horas. El formato se aplica también a PDF nuevos,
+sin modificar documentos emitidos ni históricos.
+
+345 pruebas frontend, 150 unitarias backend y 11 de generación de documentos
+aprobadas; Release sin advertencias, build frontend y seguridad correctos.
+API nueva con readiness 200. Sin commit/push, emisión/correo ni navegador
+automatizado. Pendientes aceptación humana, suite HTTP PostgreSQL completa
+y despliegue remoto. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-012/2026-12-07-selector-fechas-sin-escritura.md).
+
+## Paso 4 «Muestra» única y simplificada — 2026-12-07, solo local
+
+El paso 4 se llama **Muestra** y admite una sola ficha, sin agregar ni quitar.
+Se retiró la guía «Así se corresponden tus datos con el informe» y los campos
+marca, cantidad prevista, conservación prevista, observaciones, tipo de envase,
+contenido declarado, información sanitaria, muestreo de superficie, validación
+de desinfectante y recepción/ejecución del laboratorio. La ficha queda en una
+columna con el orden muestra, descripción, lote/identificación, fechas de
+elaboración y vencimiento, fecha/hora de toma, lugar de toma, responsable,
+muestra tomada por y fecha de recepción; ningún campo es obligatorio.
+**Características organolépticas** solo pide el parámetro en modo muestra.
+`Faltantes()` ya no exige cantidad ni conservación. Toda la SPA muestra e
+ingresa fechas como **DD-MM-AAAA** con formato global, pipe `fechaApp` y
+`app-fecha-input`; el contrato sigue en ISO.
+
+130 unitarias backend y 327 frontend aprobadas, build Release y seguridad
+correctos. La integración PostgreSQL quedó bloqueada porque
+Docker/Testcontainers no está disponible. Sin cambios operativos, migraciones,
+emisión/correo ni navegador automatizado. Sin commit/push; aceptación humana,
+suite HTTP completa y despliegue remoto pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-012/2026-12-07-paso4-muestra-unica.md).
+
+## Solicitud sin paso de entrega — 2026-12-07, solo local
+
+El asistente de solicitud termina en **Análisis** (cinco pasos). Se retiró el
+paso 6 «Forma prevista de entrega»; la acción final es **Generar solicitud de
+análisis**, que valida, guarda y envía al cliente. La entrega digital sigue
+como valor por defecto del contrato sin pedirse en pantalla. El panel de correo
+de revisión se movió a un bloque visible al editar una revisión.
+
+327 pruebas frontend aprobadas, build correcto y bundle sin los textos del paso
+retirado; seguridad y audit de producción con 0 vulnerabilidades. Sin cambios
+operativos, migraciones, emisión/correo ni navegador automatizado. Sin
+commit/push; aceptación humana, suite HTTP completa y despliegue remoto
+pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-012/2026-12-07-solicitud-sin-paso-entrega.md).
+
+## Paso 5 de Solicitud: solo código y nombre — 2026-12-07, solo local
+
+El catálogo del paso 5 y la lista de análisis seleccionados muestran
+únicamente `Código — Nombre`; se retiraron método y unidad de la presentación.
+La búsqueda por código o nombre, la paginación, la selección por muestra, las
+secciones y los metadatos internos se conservan sin cambios de contrato.
+
+325 pruebas frontend aprobadas, build correcto, control de seguridad y audit
+de producción con 0 vulnerabilidades. Sin cambios operativos, migraciones,
+emisión/correo ni navegador automatizado. Sin commit/push; aceptación humana,
+suite HTTP completa y despliegue remoto pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-012/2026-12-07-paso5-solo-codigo-nombre.md).
+
+## Ficha y comparación de fórmulas al cotizar — 2026-12-07, solo local
+
+El selector identifica nombre, versión y tipo de variante. Ficha con expresión
+final, método, límite y unidad; comparador plegable para revisar todas antes de
+elegir. Resultado directo, fórmula calculada y constante legada se distinguen
+sin ejecutar expresiones. Las versiones históricas se consultan por su ID
+dentro del producto, sin convertirlas en opciones activas ni alterar snapshots.
+
+130 unitarias, 93 backend seleccionadas y 324 frontend aprobadas; OpenAPI
+actualizado/cotejado y build/seguridad frontend correctos. Sin cambios operativos
+de precios, fórmulas, cotizaciones o documentos, sin migraciones ni emisión/correo.
+Se mantienen TN comercial, retiros y plantillas/pie anteriores.
+Consulta real READ ONLY: tres productos y 21 variantes activas, versión histórica
+y aislamiento por producto comprobados. 859 filas y 40 archivos intactos.
+Debug/Release/formato correctos y API 5587 restaurada con correo/semillas seguros.
+Sin commit/push ni navegación automatizada. Aceptación humana, suite HTTP
+completa y despliegue remoto pendientes. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-023/2026-12-07-ficha-formulas-cotizacion.md).
+
+## Tabla Nutricional unificada en TN — 2026-12-07, solo local
+
+Se reutiliza TN existente a USD 5 sin IVA y se creó su fórmula directa V1 con
+método INEN 1334-2, unidad/límite vacíos y Solo cotización. TAB-NUT y su fórmula
+quedan retirados del uso activo, conservados solo como trazabilidad. TNFDA intacto.
+La única línea duplicada estaba en el borrador 4474: ya usa TN, conservando
+las otras doce líneas, subtotal 186,00 y total 213,90. No se agregó el servicio
+a otros expedientes. Preparación oficial usa TN; la creación de OT lo excluye
+por código además de la marca congelada. API impide configurarlo como ensayo.
+
+Rollback y aplicación real comprobados; segunda ejecución sin cambios.
+130 unitarias, 86 backend seleccionadas y 317 frontend aprobadas, builds/formato/OpenAPI
+correctos. 859 filas históricas, 40 archivos, resultados, informes y plantillas
+intactos. Sin migraciones nuevas, emisión/correo ni commit/push. API 5587 y
+frontend 460 disponibles; aceptación humana y suite HTTP completa pendientes.
+`PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-023/2026-12-07-unificacion-tabla-nutricional-tn.md).
+
+## Plantillas simplificadas y TAB-NUT localizable — 2026-12-07, solo local
+
+Corrección posterior del pie abreviado del informe: dirección y contactos
+completos confirmados por el usuario en la plantilla activa V3, en ambos campos
+de pie. Diez PDF privados verifican el texto íntegro en 24 páginas. Históricos,
+logos, credenciales y cotizaciones intactos; sin emisión/correo ni cambios de
+código o nuevas migraciones.
+
+Identidades fijas Oferta de servicios/Informe de resultados, sin nombre editable.
+Ambos tipos separan Textos, Logo del documento y Firma/sello institucionales;
+cinco campos de cotización y dos de informe. Retirado el bloque de preparación
+de Tabla Nutricional de Plantillas. El buscador de cotización muestra los
+productos existentes como «Ya agregado», sin duplicarlos y sin distinguir tildes.
+
+Dos nuevas versiones de plantilla con logo/sello blanco y negro y firma de la
+fuente en cotización, logo a color de la fuente en informe; credenciales del
+informe intactas. Cabecera repetida en continuaciones de anexos. Las referencias
+de informes anteriores siguen congeladas; no se reescriben documentos.
+
+121 unitarias, 86 backend seleccionadas y 316 frontend aprobadas; builds,
+formato y controles frontend correctos, audit producción 0 vulnerabilidades.
+20 PDF privados cotejados con logos personalizados en cada página. 859 filas
+históricas y 40 archivos intactos, sin correos nuevos; diez cotizaciones e
+informes sin cambios. API Release 5587, frontend 460 y panel 461 disponibles.
+Sin nuevas migraciones, commit/push, navegador automatizado ni cambios de Jira.
+Pendientes DetSA, aceptación humana, suite HTTP completa Docker y despliegue.
+`PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-023/2026-12-07-ajuste-plantillas-y-tabla-nutricional.md).
+
+## Cotización oficial y plantillas institucionales — 2026-12-07, solo local
+
+Flujo completar datos → vista previa interna → emisión explícita; fórmula,
+método/límite congelados y método no editable por el analista. Plantillas con
+pestañas Cotización/Informe, textos e imágenes versionados; credenciales fuera
+de la bandeja. Reenvío oficial exige nueva revisión comercial.
+
+Dos migraciones aplicadas desde terminal segura autorizada. Diez nuevos
+borradores V2, sin emitir/enviar; 81 revisiones documentales y fórmula comercial
+TAB-NUT, excluida de OT/informe. 4474 muestra 4474-00-FQ1, 13 productos,
+subtotal USD 186,00, IVA 27,90 y total 213,90, sin cambiar la tarifa general.
+DetSA en 4722 carece de precio vigente: Por confirmar y emisión bloqueada.
+
+121 unitarias BE, 80 backend seleccionadas y 309 frontend aprobadas;
+builds/formato/OpenAPI/seguridad frontend/diff check correctos, audit producción
+0 vulnerabilidades. Diez PDF cotejados por texto/geometría: nueve de dos páginas,
+4486 de tres. 859 filas históricas y 40 archivos intactos, informes/resultados
+sin cambios ni correos nuevos. Segunda preparación idempotente: 0 fórmulas nuevas.
+
+API Release 5587, frontend 460 y panel 461 HTTP 200; salud directa/proxy 200,
+documentos y preparación protegidos anónimos 401. ArchivoLocal, worker/semillas
+apagados. No se usó navegador automatizado ni se declara aceptación visual.
+
+Base BE `b27034f382ad` + FE `8df26a2e8125`, más cambios locales conservados;
+sin commit/push ni modificaciones de Jira. Copia frontend sigue la planificación
+publicada. Pendientes precio DetSA, adecuación/regresión HTTP completa aislada
+con Docker, aceptación humana, QA de commits publicados y despliegue remoto.
+`PENDIENTE_DESPLIEGUE`.
+[Evidencia y acceso](../evidencias/T-023/2026-12-06-cotizacion-oficial.md).
+
+## UI/UX responsive transversal — 2026-12-01, solo local
+
+Detalle de Auditoría en diálogo nativo sobre la cabecera, con cierre/pie
+visibles y desplazamiento del cuerpo; eventos y comparaciones como tarjetas
+móviles. Acceso único al perfil sin desbordar, menú móvil accesible cerrado al
+navegar y layout sin scroll anidado. Ajustes compartidos de foco, controles,
+formularios, tablas y portal, sin cambios de reglas ni datos de negocio.
+
+299 pruebas frontend, build, control preventivo y diff check aprobados;
+audit de producción con 0 vulnerabilidades. DOM/CSS sintético en 320, 375, 768,
+1024 y 1440 px; diálogos en 320×640, 812×375 y 1440×900. No sustituye aceptación
+visual humana ni una revisión integral de todas las pantallas.
+
+API Release 5800 y frontend 460 restaurados: salud directa/proxy y shell SPA
+HTTP 200; identidad/auditoría anónimas 401. Proxy temporal, ArchivoLocal,
+worker de correo y semillas deshabilitados, sin migraciones. 859 filas y 40
+archivos intactos, versiones sin cambios ni nuevos correos. Diez informes en
+revisión sin autorizar/emitir. Sin commit/push ni cambios de Jira.
+Docker HTTP aislado, aceptación visual y despliegue remoto pendientes.
+`PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-041/2026-12-01-ui-responsive-transversal.md).
+
+## Perfil propio y cambio de correo sin perder el portal — 2026-11-30, solo local
+
+Usuarios permite editar nombre/correo con los límites de administración
+existentes. Mi perfil está disponible para todos los roles, incluidos clientes:
+nombre, correo y contraseña opcional, confirmados con la contraseña actual.
+Correo/contraseña renuevan el sello de seguridad, invalidan JWT/refresh y tokens
+previos, eliminan la cookie propia y exigen reingreso con aviso.
+
+Se mantienen el ID de usuario y los vínculos del portal. El contacto vigente
+alimenta el directorio y nuevas solicitudes/comunicaciones sin modificar las
+fichas de origen ni los snapshots/documentos anteriores. Sin migración ni
+confirmación ficticia del nuevo buzón; EmailConfirmed queda falso al cambiarlo.
+
+Debug/Release y formato correctos; 110 unitarias, 94 backend seleccionadas y
+285 frontend aprobadas. PostgreSQL con rollback comprobó los seis roles,
+correo/contraseña anteriores inválidos, revocación JWT/refresh y conservación
+del portal/snapshot; sin datos sintéticos persistidos. HTTP aislado con Docker,
+revisión visual/aceptación institucional y despliegue remoto pendientes.
+API Release 5800 verificada con lecturas y validación inválida sin cambiar
+ninguna cuenta real. 859 filas y 40 archivos intactos, diez informes sin cambios;
+sin emisión, versiones nuevas ni correos. Correo ArchivoLocal y semillas falsas.
+Sin commit/push ni cambios de Jira. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-002-perfil-cuenta-20261130.md).
+
+## Roles personalizados y auditoría granular — 2026-11-30, solo local
+
+Usuarios permite crear roles con nombre y 27 permisos agrupados por módulo,
+casillas y requisitos automáticos. Identity/RoleClaims conserva permisos
+efectivos sin migración; servidor y asignación bloquean delegación superior.
+Auditoría separa acciones/cambios y 21 módulos, con filtros AND, búsqueda por
+persona/contenido/número de informe, roles individuales y fechas de Ecuador.
+Comparación por campo y detalle técnico cerrado/protegido; CSV seguro.
+
+Debug/Release/formato correctos; 110 unitarias, 84 pruebas seleccionadas de
+backend y 276 frontend aprobadas. Builds, controles preventivos y consultas de
+vulnerabilidades sin hallazgos informados. PostgreSQL real con rollback:
+claims/asignación/permisos/revocación/auditoría comprobados, sin datos de prueba
+persistidos. API real verificada en 5800; frontend 460 y panel 461 HTTP 200.
+859 filas y 40 archivos íntegros; diez informes sin cambios, autorización,
+emisión ni correo. API con ArchivoLocal y semillas deshabilitadas.
+
+Solo cambios locales sobre BE `b27034f382ad` + FE `8df26a2e8125`, sin commit/push
+ni cambios de Jira. HTTP aislado con Docker, aceptación visual/institucional y
+cotejo de la edición SAE vigente pendientes; no se certifica cumplimiento.
+La copia frontend de planificación sigue el último commit publicado, no esta
+ampliación local. `PENDIENTE_DESPLIEGUE`.
+[Evidencia](../evidencias/T-041/2026-11-30-roles-personalizados-auditoria-granular.md).
+
+## Cada anexo con firma y sello propios — 2026-11-30, solo local
+
+La vista previa con credenciales conserva logo en la cabecera y agrega
+Responsable/firma/sello al final de cada anexo. Cada anexo empieza en una página
+nueva; los extensos se firman una sola vez al terminar. La opción sin imágenes
+permanece sin firma ni sello. También se aplica a futuras emisiones, sin emitir.
+
+Release/formato correctos, 110 unitarias y 29 contrato/PDF/revisión aprobadas.
+Seis PDF sintéticos (incluidos tres anexos y uno de 80 filas) y diez descargas
+reales de los cinco casos con anexo, con/sin credenciales, cotejados.
+859 filas y 40 archivos sin cambios; diez EnRevision, sin nuevas versiones,
+autorización, emisión ni correo. Frontend sin cambios. API local 5800 activa.
+Sin commit/push; Docker aislado y aceptación humana siguen pendientes.
+`PENDIENTE_DESPLIEGUE`.
+[Detalle](../evidencias/T-050/2026-11-30-editor-datos-compartidos.md).
+
+## Editor y PDF de revisión corregidos — 2026-11-30, solo local
+
+Retirados los campos adicionales de recepción y «Notas del anexo», conservando
+los datos legados. Nutriente incorpora «Otro (escribir)» con nombre/unidad libres
+y reapertura persistente. El PDF continúa el cierre tras resultados, conserva
+filas completas, agrupa firma/sello y une cada cabecera de grupo con su primera
+fila. La procedencia administrativa de carga no se imprime.
+
+Nueve borradores renovados sin sincronizar el origen: ocho en v3 y 4486 en v4,
+con sus versiones anteriores intactas; 4474 sigue en v2. Se conservan 77 filas,
+cuatro anexos, fechas mensuales del 4722 y carbohidratos 0,18 del 4491.
+Diez casos vigentes EnRevision, sin autorizar, emitir ni correo.
+Páginas internas 29 → 20; con firma/sello 29 → 21, incluidos los anexos.
+829 filas previas y 30 archivos anteriores íntegros; solo diez versiones/PDF/
+revisiones nuevos para los nueve casos, contando el ajuste adicional del 4486.
+
+Release/formato correctos; 110 unitarias BE, 27 contrato/PDF/revisión y 258 FE
+aprobadas. Dependencias sin vulnerabilidades conocidas; 18 PDF reales cotejados
+por texto, geometría y renderizado privado. API/frontend/proxy/panel HTTP 200.
+HTTP aislado sin Docker y aceptación humana siguen pendientes.
+Sin commit/push ni despliegue remoto. `PENDIENTE_DESPLIEGUE`.
+[Detalle y límites](../evidencias/T-050/2026-11-30-editor-datos-compartidos.md).
+
+## Verificación de los 17 datos del informe — 2026-11-30, activa localmente
+
+Editor exclusivo por informe, seis secciones, campos multilínea con PrimeNG,
+fechas compartidas, ayudas pequeñas y cada texto en su propia fila. Opción
+«Otro» también en Parámetros de Muestras, con persistencia de características
+libres. Sincronización auditada de destinatario/muestra única con doble huella
+de concurrencia, sin tocar facturación, resultados ni documentos anteriores.
+Mes/año se conserva sin inventar día.
+
+Builds correctos; 110 unitarias BE, 17 contrato/PDF/revisión y 256 FE aprobadas.
+HTTP PostgreSQL aislado pendiente de Docker; aceptación visual humana pendiente.
+El usuario autorizó entrada oculta de la clave en una terminal: las dos
+migraciones aditivas se aplicaron y comprobaron sin guardar la contraseña ni
+alterar privilegios. API/frontend/proxy/panel HTTP 200; los diez editores y
+orígenes consultados, conflictos 409 y conservación de versiones/resultados
+verificados. 4474 admite la revisión explícita de su origen Finalizada sin
+reabrirlo. No se hicieron guardados de prueba sobre expedientes históricos.
+Solo local, sin commit/push. [Detalle, límites y SQL](../evidencias/T-050/2026-11-30-editor-datos-compartidos.md).
+
+## Carga operativa histórica y variantes — 2026-11-27, solo local
+
+Actualización posterior autorizada: identificación visible del 4474 corregida
+a `4474-00-FQ1` mediante complementos versionados (versión 2, `EnRevision`).
+Solo cambió el número del informe: doce resultados, un anexo, versión anterior
+y OT interna conservados. Los diez casos siguen en revisión, sin emitir.
+Build, formato, 102 unitarias y 16 contrato/PDF/revisión aprobadas; validación
+HTTP local correcta. Sin commit/push ni cambios frontend. La conservación
+integral del 4474 indicada a continuación corresponde al control previo a
+esta corrección expresamente solicitada.
+
+Los nueve expedientes pendientes fueron preparados como Secretaría y sus
+resultados capturados alternando los dos analistas. La bandeja contiene
+**diez casos vigentes EnRevision, sin autorizar ni emitir**, incluido el 4474
+conservado. Nueve fuentes PDF íntegras, 77 filas y cuatro anexos cotejados.
+Aceptaciones previas confirmadas por el responsable con actor real, sin
+decisiones ficticias del portal ni correo a destinatarios generados.
+
+Variantes con información previa de salida y consulta paginada de usos.
+Corregido el encadenamiento con dependencias redondeadas: el 4491 reproduce
+0,18 sin modificar mediciones. Builds, formato, 102 unitarias BE,
+16 pruebas de contrato/PDF/revisión y 246 FE aprobadas; seguridad de
+dependencias sin hallazgos. Validaciones HTTP operativas y control de
+integridad anterior correctos. Integración PostgreSQL aislada pendiente
+por Docker y aceptación visual a cargo del usuario. Sin commit/push ni
+despliegue; copia frontend de planificación sigue en el último commit publicado.
+[Evidencia](../evidencias/T-033/preparacion-nueve-informes-20261127.md).
+
 ## Características organolépticas en el formato 4474 - 2026-11-16
 
 El PDF muestra `INFORME` destacado y centrado, seguido siempre por la tabla de características para Color, Olor, Sabor, Textura, Aspecto, Estado y Apariencia. Usa los valores registrados y marca `No consta` cuando falten, sin inventarlos. El rótulo de condiciones ambientales queda alineado a la izquierda. Los informes antiguos recuperan los datos desde la muestra al abrirse; el marcador v4 evita reemisiones repetidas. Se retiró el botón manual `Actualizar formato PDF`. [Implementación y QA visual](../evidencias/T-050/2026-11-16-organolepticos-formato-4474.md).
@@ -367,6 +834,12 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 
 ## 5. Sincronización de documentación
 
+Trabajo local 2026-11-26: muestras por etapas y navegación de detalles, sin
+commit/push ni cambios de Jira por instrucción del usuario. Implementación y
+pruebas sin PostgreSQL aprobadas; **pendiente integración aislada con Docker y
+revisión humana**. No es una nueva entrega publicada ni desplegada.
+[Detalle](../evidencias/T-011/muestras-etapas-navegacion-local-20261126.md).
+
 Conciliación Jira y correo (2026-11-26): **76 incidencias, 58 finalizadas,
 8 en curso y 10 pendientes (76,3 %)**. Firma GS-41 y descarga GS-44/GS-45
 cerradas con evidencia; épicas GS-32/GS-47 y documentación GS-48/GS-49 en curso.
@@ -387,6 +860,17 @@ No cambia código de aplicación; despliegue remoto `PENDIENTE_DESPLIEGUE`.
 La corrección local de fórmulas contrastada con los formatos Excel (Fibra con tres pesadas, dependencias entre análisis y resultados intermedios de Proteína y Energía) se documenta en [TRAZABILIDAD_FORMULAS_EXCEL](../operaciones/TRAZABILIDAD_FORMULAS_EXCEL.md). Sus cambios aún están en el árbol de trabajo; la migración `MarcarResultadosIntermediosFormula` requiere comprobación en la base actual antes de considerar la entrega operativa. Por instrucción del usuario, estos cambios permanecen sin commit, push ni despliegue.
 
 El catálogo rotula el campo comercial como **Nombre** y el módulo de fórmulas solicita **Nombre de la fórmula** al crear o versionar cualquier variante. El nombre se guarda por versión en `formula_version.nombre` (máximo 200 caracteres), se copia a `ot_analisis.descripcion_analisis` al crear la orden o cambiar de variante y alimenta la columna **PARÁMETROS** del informe; si una versión histórica no lo tiene, el informe conserva la descripción del análisis. La migración `20261123011421_AgregarNombreFormulaVersion` quedó aplicada en Supabase mediante el migrador seguro y el backfill de las doce variantes y sus órdenes se verificó en base de datos. El `500` de **Vista previa del formato** se originó en un snapshot con acentos codificados incorrectamente que QuestPDF rechazó por glifos ausentes; el snapshot de `2026-00001` se corrigió con SQL UTF-8. El endpoint autenticado devuelve `200`, el PDF resultante tiene tres páginas, muestra los doce parámetros y conserva el anexo al final con una sola firma y sello. Validación local y en CI: build backend sin advertencias, 98 pruebas unitarias y 133 integraciones PostgreSQL en el workflow [45113428462](https://github.com/JOURT1/Assaylab_Back/actions/runs/45113428462); build frontend, 225 pruebas, control de seguridad y auditoría de dependencias sin vulnerabilidades altas, con calidad frontend [45113470044](https://github.com/JOURT1/Assaylab_Front/actions/runs/45113470044) aprobada. [Evidencia](../evidencias/T-050/2026-11-23-nombres-formula-vista-previa.md). Publicado en `developer`; despliegue remoto `PENDIENTE_DESPLIEGUE` por ausencia de destino autorizado.
+
+Contacto del 4474 y PDF vigentes (2026-12-08): el PDF del 4474 muestra el
+correo y el teléfono indicados por el usuario y conserva los importes de la
+referencia (total USD 213,90). Nueve expedientes se reemitieron como versión 2
+con la plantilla V5 y sus PDF anteriores quedan reemplazados e intactos; 4722
+sigue en borrador por el precio DetSA «por confirmar» y solo tiene una vista
+previa privada. Se amplió la columna «Método» de la tabla comercial. 164 pruebas
+unitarias BE, 61 seleccionadas BE y 370 FE aprobadas; OpenAPI regenerado; API
+Release con readiness 200. Sin correos, commit, push ni despliegue.
+**PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-023/2026-12-08-contacto-4474-y-pdf-vigentes.md).
 
 | Destino | Commit de origen | Estado |
 |---|---|---|

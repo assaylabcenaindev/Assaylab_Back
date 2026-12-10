@@ -333,6 +333,14 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DatosDocumentoJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_documento_json");
+
+                    b.Property<DateTime?>("DatosModificadosEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("datos_modificados_en");
+
                     b.Property<decimal>("Descuento")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -365,6 +373,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("motivo_version");
+
+                    b.Property<string>("NumeroDocumento")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("numero_documento");
 
                     b.Property<string>("NumeroOrden")
                         .IsRequired()
@@ -477,15 +490,37 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(250)")
                         .HasColumnName("descripcion");
 
-                    b.Property<string>("MetodoNorma")
+                    b.Property<Guid?>("FormulaVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("formula_version_id");
+
+                    b.Property<string>("Grupo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("grupo");
+
+                    b.Property<string>("LimiteCuantificacion")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
+                        .HasColumnName("limite_cuantificacion");
+
+                    b.Property<string>("MetodoNorma")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("metodo_norma");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
 
                     b.Property<decimal>("PrecioUnitario")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("precio_unitario");
+
+                    b.Property<bool>("SoloCotizacion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("solo_cotizacion");
 
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
@@ -506,6 +541,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AnalisisId");
+
+                    b.HasIndex("FormulaVersionId");
 
                     b.HasIndex("CotizacionId", "AnalisisId")
                         .IsUnique();
@@ -547,15 +584,30 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("entidad_tipo");
 
+                    b.Property<string>("HuellaOrigen")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("huella_origen");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("nombre");
 
+                    b.Property<string>("OrigenGeneracionJson")
+                        .HasColumnType("text")
+                        .HasColumnName("origen_generacion_json");
+
                     b.Property<Guid?>("PlantillaDocumentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("plantilla_documento_id");
+
+                    b.Property<int>("RevisionDocumento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("revision_documento");
 
                     b.Property<string>("RutaRelativa")
                         .IsRequired()
@@ -594,7 +646,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Sha256");
 
-                    b.HasIndex("EntidadTipo", "EntidadId", "Categoria")
+                    b.HasIndex("EntidadTipo", "EntidadId", "Categoria", "RevisionDocumento")
                         .IsUnique();
 
                     b.ToTable("archivo_documento", "assaylab");
@@ -734,6 +786,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("DiferenciaAceptada")
+                        .HasColumnType("boolean")
+                        .HasColumnName("diferencia_aceptada");
+
                     b.Property<Guid>("FormulaVersionId")
                         .HasColumnType("uuid")
                         .HasColumnName("formula_version_id");
@@ -743,6 +799,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nombre");
+
+                    b.Property<decimal?>("ResultadoCalculado")
+                        .HasPrecision(28, 12)
+                        .HasColumnType("numeric(28,12)")
+                        .HasColumnName("resultado_calculado");
 
                     b.Property<decimal>("ResultadoEsperado")
                         .HasPrecision(28, 12)
@@ -958,8 +1019,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AnalisisId");
 
-                    b.HasIndex("FormulaVersionId", "AnalisisId")
-                        .IsUnique();
+                    b.HasIndex("FormulaVersionId", "AnalisisId");
 
                     b.HasIndex("FormulaVersionId", "Nombre")
                         .IsUnique();
@@ -1075,14 +1135,32 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("expresion");
 
+                    b.Property<string>("LimiteCuantificacion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("limite_cuantificacion");
+
+                    b.Property<string>("MetodoNorma")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("metodo_norma");
+
                     b.Property<string>("Nombre")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nombre");
 
+                    b.Property<int>("NumeroVariante")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_variante");
+
                     b.Property<int>("NumeroVersion")
                         .HasColumnType("integer")
                         .HasColumnName("numero_version");
+
+                    b.Property<bool>("SoloCotizacion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("solo_cotizacion");
 
                     b.Property<string>("UnidadResultado")
                         .IsRequired()
@@ -1116,7 +1194,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AnalisisId", "Estado");
 
-                    b.HasIndex("AnalisisId", "NumeroVersion")
+                    b.HasIndex("AnalisisId", "NumeroVariante", "NumeroVersion")
                         .IsUnique();
 
                     b.HasIndex("AnalisisId", "VarianteId", "NumeroVersion")
@@ -1844,8 +1922,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnName("estado");
 
                     b.Property<string>("MetodoNorma")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("metodo_norma");
 
                     b.Property<Guid>("MuestraId")
@@ -2035,6 +2113,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<DateTime?>("AnuladaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("anulada_en");
+
                     b.Property<string>("ClaveIdempotencia")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -2064,6 +2146,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("decision");
 
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo_anulacion");
+
                     b.Property<DateTime>("RespondidaEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("respondida_en");
@@ -2077,10 +2164,12 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClaveIdempotencia")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("anulada_en IS NULL");
 
                     b.HasIndex("CotizacionId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("anulada_en IS NULL");
 
                     b.HasIndex("CuentaPortalId");
 
@@ -2263,6 +2352,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DependenciasSeleccionadasJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("dependencias_seleccionadas_json");
+
                     b.Property<DateTime?>("EditadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("editado_en");
@@ -2287,8 +2381,8 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnName("incertidumbre");
 
                     b.Property<string>("Metodo")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("metodo");
 
                     b.Property<string>("Observacion")
@@ -2543,6 +2637,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DatosDocumentalesJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_documentales_json");
+
                     b.Property<string>("Descripcion")
                         .HasColumnType("text")
                         .HasColumnName("descripcion");
@@ -2619,6 +2717,10 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                     b.Property<string>("Olor")
                         .HasColumnType("text")
                         .HasColumnName("olor");
+
+                    b.Property<string>("OtrosOrganolepticosJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("otros_organolepticos_json");
 
                     b.Property<DateOnly?>("PeriodoEnsayoFin")
                         .HasColumnType("date")
@@ -3581,6 +3683,11 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CotizacionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("AssayLab.Domain.Formulas.FormulaVersion", null)
+                        .WithMany()
+                        .HasForeignKey("FormulaVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Cotizacion");
                 });

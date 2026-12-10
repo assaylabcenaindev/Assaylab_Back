@@ -7,6 +7,7 @@ public enum TipoPlantillaDocumento
     Cotizacion,
     OrdenTrabajo,
     InformeResultados,
+    Solicitud,
 }
 
 public enum CategoriaDocumento
@@ -16,6 +17,7 @@ public enum CategoriaDocumento
     InformeResultados,
     VistaPreviaInforme,
     Referencia,
+    Solicitud,
 }
 
 public enum TipoDocumentoReferencia
@@ -41,7 +43,8 @@ public sealed class PlantillaDocumento : Entidad
         Tipo = tipo;
         NumeroVersion = numeroVersion;
         Nombre = Requerido(nombre, nameof(nombre), 200);
-        ConfiguracionJson = Requerido(configuracionJson, nameof(configuracionJson), 20000);
+        // Tres imágenes PNG/JPEG de hasta 2 MB en Base64 más textos acotados.
+        ConfiguracionJson = Requerido(configuracionJson, nameof(configuracionJson), 8_200_000);
         Activa = activa;
     }
 
@@ -77,7 +80,9 @@ public sealed class ArchivoDocumento : Entidad
         string tipoContenido,
         string rutaRelativa,
         string sha256,
-        long tamanoBytes)
+        long tamanoBytes,
+        string? origenGeneracionJson = null,
+        int revisionDocumento = 1)
     {
         if (entidadId == Guid.Empty) throw new ArgumentException("La entidad propietaria es obligatoria.", nameof(entidadId));
         if (creadoPor == Guid.Empty) throw new ArgumentException("El usuario creador es obligatorio.", nameof(creadoPor));
@@ -94,9 +99,17 @@ public sealed class ArchivoDocumento : Entidad
         TipoContenido = Requerido(tipoContenido, nameof(tipoContenido), 100);
         RutaRelativa = Requerido(rutaRelativa, nameof(rutaRelativa), 500);
         Sha256 = Requerido(sha256, nameof(sha256), 64).ToLowerInvariant();
+        if (revisionDocumento < 1) throw new ArgumentOutOfRangeException(nameof(revisionDocumento));
+        RevisionDocumento = revisionDocumento;
         TamanoBytes = tamanoBytes;
+        OrigenGeneracionJson = origenGeneracionJson;
+        HuellaOrigen = origenGeneracionJson is null ? null : Convert.ToHexStringLower(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(origenGeneracionJson)));
     }
 
+    public int RevisionDocumento { get; private set; } = 1;
+    public string? OrigenGeneracionJson { get; private set; }
+    public string? HuellaOrigen { get; private set; }
     public CategoriaDocumento Categoria { get; private set; }
     public string EntidadTipo { get; private set; } = null!;
     public Guid EntidadId { get; private set; }

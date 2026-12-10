@@ -34,24 +34,25 @@ public static class EndpointsImportacionLista
         catch (ArgumentException error) { return Results.BadRequest(new { title = error.Message }); }
         catch (InvalidDataException) { return Results.BadRequest(new { title = "El archivo no es un Excel válido." }); }
 
-        var resultado = await AplicarAsync(vista, db, auditoria, ct);
-        return Results.Ok(resultado);
+        try { return Results.Ok(await AplicarAsync(vista, db, auditoria, ct)); }
+        catch (ArgumentException error) { return Results.BadRequest(new { title = error.Message }); }
+        catch (InvalidOperationException error) { return Results.Conflict(new { title = error.Message }); }
     }
 
     public static async Task<ResultadoImportacion> AplicarAsync(VistaListaAnalisis vista,
         AssayLabDbContext db, IAuditoria auditoria, CancellationToken ct)
     {
+        var repetidos = vista.Filas.GroupBy(x => x.Codigo.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Where(x => x.Count() > 1).Select(x => x.Key).ToArray();
+        if (repetidos.Length > 0)
+            throw new ArgumentException($"Resuelve los códigos repetidos antes de importar: {string.Join(", ", repetidos)}.");
         var nombreLista = $"Lista laboratorio sin IVA · {vista.Sha256}";
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var anterior = await db.ListasPrecio.Include(x => x.Precios)
             .SingleOrDefaultAsync(x => x.Nombre == nombreLista, ct);
 
         var existentes = await db.Analisis.ToListAsync(ct);
-        var porCodigo = existentes.ToDictionary(x => LectorListaAnalisisXlsx.Normalizar(x.Codigo));
-        var porNombre = existentes.GroupBy(x => LectorListaAnalisisXlsx.Normalizar(x.Nombre))
-            .Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single());
-        var nombreRepetido = vista.Filas.GroupBy(x => LectorListaAnalisisXlsx.Normalizar(x.Nombre))
-            .Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet();
+        var porCodigo = existentes.ToDictionary(x => x.Codigo.Trim(), StringComparer.OrdinalIgnoreCase);
         var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
         var lista = anterior ?? new ListaPrecio(nombreLista, hoy);
         var nuevos = 0;
@@ -66,7 +67,7 @@ public static class EndpointsImportacionLista
         }
         foreach (var fila in vista.Filas)
         {
-            var claveCodigo = LectorListaAnalisisXlsx.Normalizar(fila.Codigo);
+            var claveCodigo = fila.Codigo.Trim();
             var claveNombre = LectorListaAnalisisXlsx.Normalizar(fila.Nombre);
             Analisis analisis;
             if (porCodigo.TryGetValue(claveCodigo, out var porCodigoExistente))
@@ -74,10 +75,8 @@ public static class EndpointsImportacionLista
                 if (LectorListaAnalisisXlsx.Normalizar(porCodigoExistente.Nombre) != claveNombre)
                     throw new InvalidOperationException($"Fila {fila.Fila}: el código ya pertenece a otro análisis.");
                 analisis = porCodigoExistente;
-            }
-            else if (!nombreRepetido.Contains(claveNombre) && porNombre.TryGetValue(claveNombre, out var porNombreExistente))
-            {
-                analisis = porNombreExistente;
+                if (analisis.Codigo != fila.Codigo)
+                    analisis.ActualizarDatosBasicos(fila.Codigo, fila.Nombre);
             }
             else
             {
@@ -88,7 +87,7 @@ public static class EndpointsImportacionLista
             }
             if (caso.Analisis.All(x => x.AnalisisId != analisis.Id))
                 caso.Analisis.Add(new CasoEstudioAnalisis(caso.Id, analisis.Id));
-            if (fila.PrecioSinIva is > 0)
+            if (fila.PrecioSinIva is >= 0)
             {
                 analisis.IncorporarDesdeListaOficial(fila.Nombre, InferirTipo(fila.Nombre));
                 if (lista.Precios.All(x => x.AnalisisId != analisis.Id))
@@ -103,6 +102,8 @@ public static class EndpointsImportacionLista
             actual.Desactivar(hoy.AddDays(-1));
         await db.SaveChangesAsync(ct);
         lista.Activar();
+        var variantesNuevas = vista.EsListaAdjunta
+            ? await VariantesListaLaboratorio.ReplicarAsync(db, auditoria, ct) : 0;
         auditoria.Registrar(new EventoAuditoriaNegocio("ListaPrecio", lista.Id.ToString(),
             "LISTA_LABORATORIO_IMPORTADA", "OK", DespuesJson: JsonSerializer.Serialize(new
             {
@@ -111,6 +112,7 @@ public static class EndpointsImportacionLista
                 nuevos,
                 precios = lista.Precios.Count,
                 sinPrecio,
+                variantesNuevas,
                 activa = true,
             })));
         await db.SaveChangesAsync(ct);

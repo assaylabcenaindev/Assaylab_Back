@@ -34,7 +34,7 @@ public static class EndpointsPagos
     private static async Task<IResult> Registrar(
         string numeroOrden, PagoRequest entrada, ClaimsPrincipal principal, HttpRequest request,
         AssayLabDbContext db, IAuditoria auditoria, ServicioNotificaciones notificaciones,
-        ServicioDocumentosOrdenTrabajo documentosOrdenTrabajo, CancellationToken ct)
+        ServicioDocumentosOrdenTrabajo documentosOrdenTrabajo, TimeProvider reloj, CancellationToken ct)
     {
         var clave = request.Headers["Idempotency-Key"].ToString().Trim();
         if (string.IsNullOrWhiteSpace(clave) || clave.Length > 120)
@@ -87,7 +87,9 @@ public static class EndpointsPagos
                 if (cotizacion is null || cotizacion.Lineas.Count == 0 || muestras.Count == 0)
                     return Results.Conflict(new { title = "No existe una cotización aprobada con muestras y análisis para crear la orden de trabajo." });
 
-                var idsAnalisis = cotizacion.Lineas.Select(x => x.AnalisisId).Distinct().ToArray();
+                var idsAnalisis = cotizacion.Lineas.Where(x =>
+                    !AssayLab.Domain.Catalogo.ProductoTablaNutricional.EsSoloCotizacion(x.Codigo, x.SoloCotizacion))
+                    .Select(x => x.AnalisisId).Distinct().ToArray();
                 var nombresFormula = await db.FormulasVersion.AsNoTracking()
                     .Where(x => idsAnalisis.Contains(x.AnalisisId)
                         && x.Estado == EstadoFormula.Activa
@@ -106,13 +108,16 @@ public static class EndpointsPagos
                     solicitud.NumeroOrden,
                     from muestra in muestras
                     from linea in cotizacion.Lineas
-                    where solicitud.AnalisisSolicitados.Any(x => x.AnalisisId == linea.AnalisisId
+                    where !AssayLab.Domain.Catalogo.ProductoTablaNutricional.EsSoloCotizacion(linea.Codigo, linea.SoloCotizacion)
+                        && solicitud.AnalisisSolicitados.Any(x => x.AnalisisId == linea.AnalisisId
                         && (x.MuestraId == null || x.MuestraId == muestra.Id))
                     select new AnalisisOrdenTrabajoEntrada(
                         muestra.Id, muestra.Nombre, linea.AnalisisId, linea.Codigo,
-                        descripcionesFormula.GetValueOrDefault(linea.AnalisisId, linea.Descripcion),
+                        linea.FormulaVersionId.HasValue ? linea.Descripcion : descripcionesFormula.GetValueOrDefault(linea.AnalisisId, linea.Descripcion),
                         linea.MetodoNorma, linea.Unidad));
                 db.OrdenesTrabajo.Add(ordenTrabajo);
+                foreach (var muestra in muestras) muestra.RegistrarLlegadaLaboratorio(reloj.GetUtcNow().UtcDateTime);
+                db.Entry(solicitud).Property(x => x.ActualizadoEn).IsModified = true;
                 ordenCreada = true;
             }
         }
