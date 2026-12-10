@@ -802,6 +802,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 
 ### T-050 — Informe final: autorización, firma, QR y emisión inmutable
+- **Ampliación 2026-12-10:** colección institucional de firmas/sellos, elección de imágenes al emitir, retiro para usos futuros e históricos conservados. Preparación de los diez expedientes con las dos imágenes aportadas, sin emisión ni envío. [Evidencia](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
 - **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** gestión de la imagen de firma por su titular (`firma_usuario`); autorización del informe por Dirección Técnica; emisión: snapshot final, PDF con encabezado, firma y QR (`qr_token` opaco que abre el portal), SHA-256, estado `EMITIDO` inmutable; anulación con motivo que crea nueva versión; encolado del correo "informe final" y publicación en el portal.
 - **Requisitos:** REQ-INF-02…06, REQ-ADM-04; D-13, D-14, D-19.
@@ -809,7 +810,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Dependencias:** T-042, T-022, T-023.
 - **Responsable / revisor:** `IMPLEMENTACION`; revisan `SEGURIDAD_DATOS` y `QA`.
 - **Contratos:** `POST /api/v1/firmas` (multipart, titular), `POST /api/v1/informes/{id}/autorizar`, `POST /api/v1/informes/{id}/emitir` (Idempotency-Key), `POST /api/v1/informes/{id}/reemitir-formato` (idempotente por versión de composición), `POST /api/v1/informes/{id}/anular`, `GET /api/v1/informes/{id}/documento`.
-- **Casos:** emitir con análisis pendientes → 409 (PR-INF-05); firmar sin permiso o con firma ajena → 403; cambiar plantilla después de emitir → PDF emitido intacto (PR-INF-06).
+- **Casos:** emitir con análisis pendientes → 409 (PR-INF-05); firmar sin permiso → 403; imagen retirada, no disponible o selección ambigua → 409; cambiar plantilla después de emitir → PDF emitido intacto (PR-INF-06).
 - **Criterios de aceptación:** PR-INF-02, 03, 05, 06 aprobadas; QR escaneado desde un móvil abre el portal.
 - **Pruebas:** U, I, A, M.
 - **Evidencias:** reporte; PDF de ejemplo ficticio; hash.

@@ -1266,9 +1266,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Sha256");
 
-                    b.HasIndex("UsuarioId")
-                        .IsUnique()
-                        .HasFilter("activa = true");
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("firma_usuario", "assaylab");
                 });
@@ -1664,9 +1662,7 @@ namespace AssayLab.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Sha256");
 
-                    b.HasIndex("UsuarioId")
-                        .IsUnique()
-                        .HasFilter("activa = true");
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("sello_usuario", "assaylab");
                 });

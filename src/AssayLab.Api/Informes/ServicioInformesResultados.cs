@@ -50,7 +50,9 @@ public sealed record ComplementosInforme(
     DatosDescriptivosInforme? DatosDescriptivos = null,
     string? NumeroInforme = null,
     bool SincronizarOrigen = false,
-    string? OrigenSha256 = null);
+    string? OrigenSha256 = null,
+    Guid? FirmaInstitucionalId = null,
+    Guid? SelloInstitucionalId = null);
 
 public sealed record DatosDescriptivosInforme(string Cliente, string? DireccionCliente, string Muestra,
     string? Descripcion, string? Lote, string? FechaElaboracion, string? FechaVencimiento,
@@ -60,7 +62,7 @@ public sealed record OrigenInformeEditable(Guid SolicitudId, string Sha256, int 
 public sealed record DatosInformeEditable(InformeResultadosDatos Datos, string SnapshotSha256,
     OrigenInformeEditable? Origen = null, Guid? InformeId = null, bool OrigenActualizado = false);
 
-public sealed class ServicioInformesResultados(
+public sealed partial class ServicioInformesResultados(
     AssayLabDbContext db,
     IGeneradorPdfInformeResultados generador,
     IAlmacenamientoArchivos almacenamiento,
@@ -128,6 +130,14 @@ public sealed class ServicioInformesResultados(
         if (entrada.NumeroInforme is not null && ValidarNumeroInforme(entrada.NumeroInforme) != origenActual.NumeroOrden)
             throw new ArgumentException("El número del informe debe coincidir con el número de la solicitud y la orden de trabajo.");
         var datos = datosAnteriores;
+        if (entrada.FirmaInstitucionalId.HasValue != entrada.SelloInstitucionalId.HasValue)
+            throw new ArgumentException("Selecciona firma y sello institucionales juntos.");
+        if (entrada.FirmaInstitucionalId.HasValue)
+        {
+            await ResolverFirmaAsync(entrada.FirmaInstitucionalId, ct);
+            await ResolverSelloAsync(entrada.SelloInstitucionalId, ct);
+            datos = datos with { FirmaInstitucionalId = entrada.FirmaInstitucionalId, SelloInstitucionalId = entrada.SelloInstitucionalId };
+        }
         if (entrada.DatosDescriptivos is { } campos)
         {
             datos = datos with
@@ -396,6 +406,8 @@ public sealed class ServicioInformesResultados(
                 Comentarios = complementosPrevios.Comentarios,
                 Anexos = complementosPrevios.Anexos,
                 TituloComplementario = complementosPrevios.TituloComplementario,
+                FirmaInstitucionalId = complementosPrevios.FirmaInstitucionalId,
+                SelloInstitucionalId = complementosPrevios.SelloInstitucionalId,
             };
         }
         var snapshot = JsonSerializer.Serialize(datos, Json);
@@ -500,14 +512,9 @@ public sealed class ServicioInformesResultados(
 
     private async Task AutorizarConCredencialesAsync(InformeResultados informe, Guid? firmaId, Guid? selloId, Guid usuarioId, CancellationToken ct)
     {
-        var firma = firmaId is { } id
-            ? await FirmasInstitucionales().SingleOrDefaultAsync(x => x.Id == id, ct)
-            : await ObtenerFirmaActivaAsync(ct);
-        if (firma is not { Activa: true }) throw new InvalidOperationException("Registra una firma activa antes de autorizar el informe.");
-        var sello = selloId is { } idSello
-            ? await SellosInstitucionales().SingleOrDefaultAsync(x => x.Id == idSello, ct)
-            : await ObtenerSelloActivoAsync(ct);
-        if (sello is not { Activa: true }) throw new InvalidOperationException("Registra un sello activo antes de autorizar el informe.");
+        var preferencias = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)!;
+        var firma = await ResolverFirmaAsync(firmaId ?? preferencias.FirmaInstitucionalId, ct);
+        var sello = await ResolverSelloAsync(selloId ?? preferencias.SelloInstitucionalId, ct);
         var anterior = informe.Estado;
         informe.Autorizar(firma.Id, sello.Id, usuarioId, reloj.GetUtcNow().UtcDateTime);
         db.RevisionesInforme.Add(new RevisionInforme(
@@ -519,17 +526,21 @@ public sealed class ServicioInformesResultados(
         Guid emitidoPor,
         string claveIdempotencia,
         CancellationToken ct,
-        bool? conFirmaYSello = null)
+        bool? conFirmaYSello = null, Guid? firmaId = null, Guid? selloId = null)
     {
         if (string.IsNullOrWhiteSpace(claveIdempotencia) || claveIdempotencia.Trim().Length > 128)
             throw new ArgumentException("La cabecera Idempotency-Key es obligatoria y admite hasta 128 caracteres.", nameof(claveIdempotencia));
         claveIdempotencia = claveIdempotencia.Trim();
+        if (conFirmaYSello == false && (firmaId.HasValue || selloId.HasValue))
+            throw new ArgumentException("El formato sin imágenes no admite firma ni sello seleccionados.");
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var repetido = await db.InformesResultados.SingleOrDefaultAsync(x => x.ClaveIdempotenciaEmision == claveIdempotencia, ct);
         if (repetido is not null)
         {
             if (repetido.Id != informeId || repetido.DocumentoFinalId is null
-                || (conFirmaYSello.HasValue && conFirmaYSello != repetido.FirmaUsuarioId.HasValue))
+                || (conFirmaYSello.HasValue && conFirmaYSello != repetido.FirmaUsuarioId.HasValue)
+                || (firmaId.HasValue && firmaId != repetido.FirmaUsuarioId)
+                || (selloId.HasValue && selloId != repetido.SelloUsuarioId))
                 throw new InvalidOperationException("La clave de idempotencia ya se utilizó para otra emisión.");
             var archivoRepetido = await db.ArchivosDocumento.SingleAsync(x => x.Id == repetido.DocumentoFinalId.Value, ct);
             await transaccion.CommitAsync(ct);
@@ -552,7 +563,7 @@ public sealed class ServicioInformesResultados(
         if (informe.Estado == EstadoInformeResultados.EnRevision && conFirmaYSello is bool firmar)
         {
             if (firmar)
-                await AutorizarConCredencialesAsync(informe, null, null, emitidoPor, ct);
+                await AutorizarConCredencialesAsync(informe, firmaId, selloId, emitidoPor, ct);
             else
             {
                 informe.Autorizar(null, null, emitidoPor, reloj.GetUtcNow().UtcDateTime);
@@ -562,7 +573,9 @@ public sealed class ServicioInformesResultados(
         }
         if (informe.Estado != EstadoInformeResultados.Autorizado
             || informe.FirmaUsuarioId.HasValue != informe.SelloUsuarioId.HasValue
-            || (conFirmaYSello.HasValue && conFirmaYSello != informe.FirmaUsuarioId.HasValue))
+            || (conFirmaYSello.HasValue && conFirmaYSello != informe.FirmaUsuarioId.HasValue)
+            || (firmaId.HasValue && firmaId != informe.FirmaUsuarioId)
+            || (selloId.HasValue && selloId != informe.SelloUsuarioId))
             throw new InvalidOperationException("El informe debe estar en revisión sin observaciones pendientes o autorizado en el formato elegido.");
 
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == informe.PlantillaDocumentoId, ct);
@@ -573,14 +586,19 @@ public sealed class ServicioInformesResultados(
             && DatosCompartidosInforme(datos) != DatosCompartidosInforme(AplicarOrigenActual(datos, origenEmision)))
             throw new InvalidOperationException("Los datos compartidos cambiaron. Reabre y guarda la revisión antes de emitir.");
         var ahoraEmision = reloj.GetUtcNow().UtcDateTime;
-        datos = datos with { FechaEmision = DateOnly.FromDateTime(ahoraEmision.AddHours(-5)) };
+        datos = datos with
+        {
+            FechaEmision = DateOnly.FromDateTime(ahoraEmision.AddHours(-5)),
+            FirmaInstitucionalId = informe.FirmaUsuarioId,
+            SelloInstitucionalId = informe.SelloUsuarioId
+        };
         byte[]? firmaBytes = null;
         byte[]? selloBytes = null;
-        if (informe.FirmaUsuarioId is Guid firmaId && informe.SelloUsuarioId is Guid selloId)
+        if (informe.FirmaUsuarioId is Guid firmaSeleccionadaId && informe.SelloUsuarioId is Guid selloSeleccionadoId)
         {
-            var firma = await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == firmaId, ct);
+            var firma = await ResolverFirmaAsync(firmaSeleccionadaId, ct);
             firmaBytes = await LeerFirmaVerificadaAsync(firma, ct);
-            var sello = await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == selloId, ct);
+            var sello = await ResolverSelloAsync(selloSeleccionadoId, ct);
             selloBytes = await LeerSelloVerificadoAsync(sello, ct);
         }
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
@@ -890,9 +908,6 @@ public sealed class ServicioInformesResultados(
         try
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var anteriores = await FirmasInstitucionales().Where(x => x.Activa).ToListAsync(ct);
-            foreach (var anterior in anteriores) anterior.Desactivar();
-            await db.SaveChangesAsync(ct);
             db.FirmasUsuario.Add(firma);
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
@@ -922,9 +937,6 @@ public sealed class ServicioInformesResultados(
         try
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var anteriores = await SellosInstitucionales().Where(x => x.Activa).ToListAsync(ct);
-            foreach (var anterior in anteriores) anterior.Desactivar();
-            await db.SaveChangesAsync(ct);
             db.SellosUsuario.Add(sello);
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
@@ -973,12 +985,17 @@ public sealed class ServicioInformesResultados(
         return sello is null ? null : (sello, await LeerSelloVerificadoAsync(sello, ct));
     }
 
-    public async Task<byte[]> GenerarPrevisualizacionFinalAsync(Guid ordenId, bool conFirmaYSello, CancellationToken ct)
+    public async Task<byte[]> GenerarPrevisualizacionFinalAsync(Guid ordenId, bool conFirmaYSello, CancellationToken ct,
+        Guid? firmaId = null, Guid? selloId = null)
     {
         var vigente = await db.InformesResultados.AsNoTracking().Where(x => x.OrdenTrabajoId == ordenId)
             .OrderByDescending(x => x.NumeroVersion).FirstOrDefaultAsync(ct);
         if (vigente is not null && vigente.Estado is not (EstadoInformeResultados.EnRevision or EstadoInformeResultados.Autorizado))
             throw new InvalidOperationException("Prepara la versión vigente para revisar su formato final.");
+        if (vigente?.Estado == EstadoInformeResultados.Autorizado &&
+            (conFirmaYSello != vigente.FirmaUsuarioId.HasValue || firmaId.HasValue && firmaId != vigente.FirmaUsuarioId
+                || selloId.HasValue && selloId != vigente.SelloUsuarioId))
+            throw new InvalidOperationException("La vista previa debe conservar las imágenes de la autorización registrada.");
         var plantilla = vigente is null ? await PlantillaActivaAsync(ct)
             : await db.PlantillasDocumento.SingleAsync(x => x.Id == vigente.PlantillaDocumentoId, ct);
         InformeResultadosDatos datos;
@@ -1000,11 +1017,11 @@ public sealed class ServicioInformesResultados(
         {
             if (vigente?.Estado == EstadoInformeResultados.Autorizado)
             {
-                if (vigente.FirmaUsuarioId is Guid firmaId && vigente.SelloUsuarioId is Guid selloId)
+                if (vigente.FirmaUsuarioId is Guid firmaAutorizadaId && vigente.SelloUsuarioId is Guid selloAutorizadoId)
                 {
                     try
                     {
-                        firma = await LeerFirmaVerificadaAsync(await db.FirmasUsuario.AsNoTracking().SingleAsync(x => x.Id == firmaId, ct), ct);
+                        firma = await LeerFirmaVerificadaAsync(await ResolverFirmaAsync(firmaAutorizadaId, ct), ct);
                     }
                     catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException)
                     {
@@ -1012,7 +1029,7 @@ public sealed class ServicioInformesResultados(
                     }
                     try
                     {
-                        sello = await LeerSelloVerificadoAsync(await db.SellosUsuario.AsNoTracking().SingleAsync(x => x.Id == selloId, ct), ct);
+                        sello = await LeerSelloVerificadoAsync(await ResolverSelloAsync(selloAutorizadoId, ct), ct);
                     }
                     catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException)
                     {
@@ -1022,10 +1039,8 @@ public sealed class ServicioInformesResultados(
             }
             else
             {
-                try { firma = (await LeerFirmaActivaAsync(ct))?.Contenido; }
-                catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException) { firma = null; }
-                try { sello = (await LeerSelloActivoAsync(ct))?.Contenido; }
-                catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException) { sello = null; }
+                firma = await LeerFirmaVerificadaAsync(await ResolverFirmaAsync(firmaId ?? datos.FirmaInstitucionalId, ct), ct);
+                sello = await LeerSelloVerificadoAsync(await ResolverSelloAsync(selloId ?? datos.SelloInstitucionalId, ct), ct);
             }
             if (firma is null || sello is null)
                 throw new InvalidOperationException("La firma o el sello institucional activo no están disponibles o no superaron su verificación. Corrígelos y vuelve a intentar.");

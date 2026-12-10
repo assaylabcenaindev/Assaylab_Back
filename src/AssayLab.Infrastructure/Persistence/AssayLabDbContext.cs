@@ -676,7 +676,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Sha256).HasMaxLength(64);
             e.HasIndex(x => x.RutaRelativa).IsUnique();
             e.HasIndex(x => x.Sha256);
-            e.HasIndex(x => x.UsuarioId).IsUnique().HasFilter("activa = true");
+            e.HasIndex(x => x.UsuarioId);
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<SelloUsuario>(e =>
@@ -688,7 +688,7 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             e.Property(x => x.Sha256).HasMaxLength(64);
             e.HasIndex(x => x.RutaRelativa).IsUnique();
             e.HasIndex(x => x.Sha256);
-            e.HasIndex(x => x.UsuarioId).IsUnique().HasFilter("activa = true");
+            e.HasIndex(x => x.UsuarioId);
             e.HasOne<UsuarioAssayLab>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<DataProtectionKey>(e =>
@@ -756,6 +756,11 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
         {
             if (entrada.State == EntityState.Deleted || entrada.Properties.Any(x => x.IsModified && x.Metadata.Name != nameof(FirmaUsuario.Activa)))
                 throw new InvalidOperationException("Una firma registrada solo puede desactivarse.");
+        }
+        foreach (var entrada in ChangeTracker.Entries<SelloUsuario>().Where(x => x.State is EntityState.Modified or EntityState.Deleted))
+        {
+            if (entrada.State == EntityState.Deleted || entrada.Properties.Any(x => x.IsModified && x.Metadata.Name != nameof(SelloUsuario.Activa)))
+                throw new InvalidOperationException("Un sello registrado solo puede desactivarse.");
         }
     }
 

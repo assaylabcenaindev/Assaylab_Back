@@ -1,5 +1,10 @@
 # Estado del proyecto
 
+## Firmas y sellos de Informe seleccionables — 2026-12-10
+
+Colecciones de imágenes institucionales con selección por fotografía y retiro sin pérdida histórica. Diez expedientes preparados (nueve con firma principal, 4706 con firma excepcional), todos En revisión; sin emisión/correo. 171 unitarias, 39 de documentos y 414 FE aprobadas localmente; CI de publicación se comprueba por SHA. Solicitud y Cotización conservan una sola firma/sello. **PENDIENTE_DESPLIEGUE**.
+[Detalle y verificaciones](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
+
 ## Publicación verificada y Jira actualizado — 2026-12-10
 
 Par publicado `BE@7ae579306811 + FE@fc4171607f4e`, con CI aprobado: 171 unitarias BE, 247 integraciones PostgreSQL y 411 pruebas FE; compilación, formato y controles preventivos aprobados. Solicitud imprime análisis por muestra sin códigos en los diez expedientes. Las 70 variantes están visibles y numeradas sin saltos. Jira y panel actualizados con evidencia: 76 incidencias, 58 finalizadas, ocho en curso y diez pendientes. Servicios locales activos; Docker de pruebas cerrado. **PENDIENTE_DESPLIEGUE**; no se declara aceptación manual ni producción.

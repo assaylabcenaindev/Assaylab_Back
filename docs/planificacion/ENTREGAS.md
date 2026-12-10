@@ -1,5 +1,10 @@
 # Entregas
 
+## Colección de firmas y sellos de Informe — 2026-12-10
+
+Informe admite agregar/retirar varias firmas y sellos y seleccionar las imágenes al emitir. Solicitud/Cotización conservan sus imágenes únicas. Nueve expedientes preparados con la firma principal y 4706 con la excepcional, en nuevas revisiones sin emisión ni correo; 61 versiones y 100 documentos previos intactos. Migración aplicada. Validación local: 171 unitarias BE, 39 de documentos y 414 FE aprobadas, compilaciones y seguridad correctas. Regresión PostgreSQL completa prevista en el CI del commit publicado. **PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
+
 ## Cierre de publicación conjunta — 2026-12-10
 
 Publicado y verificado el par `BE@7ae579306811 + FE@fc4171607f4e`: CI backend con 171 unitarias y 247 integraciones PostgreSQL aprobadas; CI frontend con 411 pruebas, build, seguridad y auditoría de producción aprobados. Gobierno y copia de planificación verificados. Diez Solicitudes actuales muestran análisis por muestra con nombres, sin códigos; lectura repetible e históricos conservados. 70 variantes visibles y sin saltos, 86 filas de informe cotejadas.

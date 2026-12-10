@@ -89,7 +89,9 @@ public sealed record InformeResultadosDatos(
     string? NotaDescargo = null,
     IReadOnlyList<InformeAnexo>? Anexos = null,
     string? TituloComplementario = null,
-    string? VersionFormato = null);
+    string? VersionFormato = null,
+    Guid? FirmaInstitucionalId = null,
+    Guid? SelloInstitucionalId = null);
 
 public sealed record OpcionesPdfInformeResultados(
     bool VistaPrevia,
