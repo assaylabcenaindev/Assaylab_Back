@@ -1634,6 +1634,31 @@
       "ultima_actividad_utc": "2026-11-23T04:20:00Z",
       "nota": "Migracion aplicada y backfill de doce variantes verificado. El 500 de la vista previa se corrigio al normalizar UTF-8 el snapshot 2026-00001; endpoint autenticado 200 y PDF de tres paginas con doce parametros, anexo final y firma unica. Build backend sin advertencias, 98 unitarias y 2 integraciones de PDF; build frontend, 225 pruebas, seguridad y auditoria correctos. Publicacion en developer; PENDIENTE_DESPLIEGUE por ausencia de destino autorizado.",
       "cerrada_utc": "2026-11-23T04:20:00Z"
+    },
+    {
+      "tarea": "T-023, T-050",
+      "agente": "implementacion",
+      "sesion": "EQUIPO-01-20261210-firmas-institucionales",
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:informes",
+        "PLANTILLAS",
+        "MIGRACIONES",
+        "SHARED-FE"
+      ],
+      "jira": "GS-59, GS-39, GS-41",
+      "rama": "developer",
+      "estado": "ACTIVA",
+      "rol": "IMPLEMENTACION",
+      "creada_utc": "2026-12-10T20:36:44.9176406Z",
+      "alcance": "Colecciones de firmas y sellos institucionales solo para Informe de resultados, seleccion al emitir y preservacion historica. Corregir los diez expedientes con las dos imagenes aportadas. Publicacion autorizada por el usuario.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "equipo": "EQUIPO-01",
+      "ultima_actividad_utc": "2026-12-10T20:36:44.9176406Z"
     }
   ]
 }
