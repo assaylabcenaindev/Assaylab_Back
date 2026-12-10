@@ -1,5 +1,10 @@
 # Estado del proyecto
 
+## Publicación verificada y Jira actualizado — 2026-12-10
+
+Par publicado `BE@7ae579306811 + FE@fc4171607f4e`, con CI aprobado: 171 unitarias BE, 247 integraciones PostgreSQL y 411 pruebas FE; compilación, formato y controles preventivos aprobados. Solicitud imprime análisis por muestra sin códigos en los diez expedientes. Las 70 variantes están visibles y numeradas sin saltos. Jira y panel actualizados con evidencia: 76 incidencias, 58 finalizadas, ocho en curso y diez pendientes. Servicios locales activos; Docker de pruebas cerrado. **PENDIENTE_DESPLIEGUE**; no se declara aceptación manual ni producción.
+[Cierre verificable](../evidencias/T-006/2026-12-10-publicacion-conjunta.md). Las notas locales anteriores son históricas.
+
 ## Publicación autorizada — 2026-12-09
 
 Autorizados commit/push de cambios acumulados, actualización de Jira y panel local. Solicitud imprime análisis por muestra con nombres y sin códigos; diez expedientes comprobados por HTTP y reproducción histórica conservada. 171 unitarias BE y 411 FE aprobadas. CI pendiente de confirmar para el SHA de publicación. Las menciones anteriores «sin commit/push» son históricas. **PENDIENTE_DESPLIEGUE**.

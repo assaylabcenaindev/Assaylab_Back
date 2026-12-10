@@ -5,7 +5,7 @@
     {
       "tarea": "T-002, T-003, T-004, T-008, T-011, T-012, T-014, T-023, T-033, T-041, T-050",
       "jira": "GS-2, GS-3, GS-55, GS-76, GS-6, GS-7, GS-8, GS-59, GS-64, GS-33, GS-34, GS-39",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261126-muestras-etapas-navegacion",
@@ -32,8 +32,9 @@
         "MIGRACIONES"
       ],
       "rama": "developer",
-      "ultima_actividad_utc": "2026-12-10T04:37:17.568949Z",
-      "nota": "Publicación autorizada por el usuario: revisión y entrega conjunta de los cambios locales acumulados de catálogo, solicitud, cotización, fórmulas, informes, perfil, auditoría y plantillas; actualización de Jira y panel. Sin despliegue remoto autorizado."
+      "ultima_actividad_utc": "2026-12-10T05:15:10.2008479Z",
+      "nota": "Publicación autorizada terminada: BE@7ae579306811 + FE@fc4171607f4e con CI aprobado (171 unitarias BE, 247 integraciones PostgreSQL y 411 pruebas FE). Diez Solicitudes sin códigos y lectura repetible; 70 variantes sin saltos. Trece incidencias Jira documentadas y panel de 76 incidencias actualizado, sin alterar estados, fechas, estimaciones ni sprints. Servicios locales activos y Docker de pruebas cerrado. Cierre documental posterior sin cambios de aplicación. PENDIENTE_DESPLIEGUE y aceptación externa.",
+      "cerrada_utc": "2026-12-10T05:15:10.2008479Z"
     },
     {
       "tarea": "T-006, T-050, T-051, T-052",

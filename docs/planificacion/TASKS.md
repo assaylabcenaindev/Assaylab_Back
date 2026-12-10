@@ -1,5 +1,7 @@
 # Backlog ejecutable (TASKS)
 
+> **Publicación 2026-12-10:** cambios acumulados publicados y comprobados en `developer`; [par de código, CI y evidencia de Jira](../evidencias/T-006/2026-12-10-publicacion-conjunta.md). Solicitud PDF con nombres sin códigos, 70 variantes sin saltos y pruebas completas aprobadas. La aceptación externa y el despliegue siguen pendientes; no se alteran estimaciones, fechas o sprints.
+
 > **Definiciones, no tablero vivo.** Línea base del 2026-09-29 ampliada el 2026-09-30 a 48 tareas y 73 incidencias. T-001a integrada con QA independiente; T-005/T-006 iniciadas. Consultar Jira y RESERVAS.json remoto para estado operativo. Criterios vigentes de acceso: enlace de activación (D-17) y Angular 20 (D-30). No contraseñas temporales por correo ni tokens en logs, aunque aparezcan en descripciones históricas posteriores.
 
 > **Ampliación propuesta el 2026-11-12:** T-057…T-060 y dos historias nuevas se definen en [CONTROL_BACKLOG_Y_DESPLIEGUE.md](CONTROL_BACKLOG_Y_DESPLIEGUE.md). No tienen aún clave Jira, sprint, estimación ni estado remoto; el token expuesto no se utilizó. Las tareas de VPS y correo ya existentes siguen siendo T-055c y T-056, sin duplicar su cierre.

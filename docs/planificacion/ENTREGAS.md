@@ -1,5 +1,12 @@
 # Entregas
 
+## Cierre de publicación conjunta — 2026-12-10
+
+Publicado y verificado el par `BE@7ae579306811 + FE@fc4171607f4e`: CI backend con 171 unitarias y 247 integraciones PostgreSQL aprobadas; CI frontend con 411 pruebas, build, seguridad y auditoría de producción aprobados. Gobierno y copia de planificación verificados. Diez Solicitudes actuales muestran análisis por muestra con nombres, sin códigos; lectura repetible e históricos conservados. 70 variantes visibles y sin saltos, 86 filas de informe cotejadas.
+
+Jira: 13 incidencias documentadas con commits/CI, sin cambiar fechas, sprints, estimaciones ni estados. Panel actualizado desde las 76 incidencias (58 finalizadas, ocho en curso, diez pendientes). Frontend, API y panel activos en local; Docker de pruebas cerrado. **PENDIENTE_DESPLIEGUE** y aceptación externa según los bloqueos vigentes.
+[Evidencia y enlaces CI](../evidencias/T-006/2026-12-10-publicacion-conjunta.md).
+
 ## Publicación acumulada y Solicitud sin códigos — 2026-12-09
 
 El usuario autoriza commit/push de todos los cambios acumulados y actualización de Jira y panel. Se publica catálogo, solicitud/cotización, editor y versiones de fórmulas, mapeo de resultados, perfiles/roles, auditoría e informes y plantillas. Las notas anteriores «sin commit/push» describen su verificación histórica local y quedan sustituidas por esta autorización para la publicación actual.
