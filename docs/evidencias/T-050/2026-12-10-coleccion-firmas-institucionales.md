@@ -24,3 +24,14 @@ Se generó una revisión nueva por expediente y se dejaron los diez **En revisi�
 Compilación Release sin advertencias ni errores; 171 unitarias y 39 pruebas de documentos aprobadas. Frontend: compilación de producción, seguridad preventiva, auditoría de producción y **414 pruebas** aprobadas. Se incorporó una regresión HTTP/PostgreSQL que comprueba agregar dos firmas y dos sellos, elección explícita, retiro, persistencia del PDF anterior, reintento y rechazo de reutilización. La suite PostgreSQL completa se ejecuta en CI sobre el commit publicado; no se inicia Docker en el equipo para esta comprobación.
 
 La evidencia de CI y los SHA publicados se registran en Jira y en el cierre de entrega. **PENDIENTE_DESPLIEGUE**: la comprobación operativa del proyecto y de la API corresponde al entorno local; no constituye despliegue público ni aceptación manual del laboratorio.
+
+## Publicación y CI comprobados
+
+Par de aplicación publicado en `developer`: **BE@6caacaf104a87 + FE@947600c884d4**.
+
+- [CI backend aprobado](https://github.com/JOURT1/Assaylab_Back/actions/runs/48649116365): 171 unitarias y **248 integraciones PostgreSQL**, sin fallos ni omitidas; formato y compilación Release aprobados. Incluye la regresión de colecciones, selección, retirada e históricos.
+- [CI frontend aprobado](https://github.com/JOURT1/Assaylab_Front/actions/runs/48650225499): **414 pruebas**, compilación y controles de seguridad aprobados. Si la preferencia del expediente fue retirada, se exige elegir otra imagen vigente incluso cuando solo quede una disponible.
+- Gobierno del backend aprobado. Contrato OpenAPI actualizado; copia de planificación sincronizada desde un commit del backend.
+- Jira GS-39, GS-41 y GS-59 documentados con el par y los enlaces CI; fechas, sprints, estimaciones y estados comprobados sin cambios. Panel local regenerado desde las 76 incidencias.
+
+El cierre documental posterior conserva el mismo código de aplicación y se valida también por sus SHA finales. Los diez expedientes continúan En revisión con la selección preparada; emitir sigue siendo una acción explícita del usuario. **PENDIENTE_DESPLIEGUE** y aceptación manual del laboratorio.

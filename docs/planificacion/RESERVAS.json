@@ -1649,7 +1649,7 @@
       ],
       "jira": "GS-59, GS-39, GS-41",
       "rama": "developer",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "rol": "IMPLEMENTACION",
       "creada_utc": "2026-12-10T20:36:44.9176406Z",
       "alcance": "Colecciones de firmas y sellos institucionales solo para Informe de resultados, seleccion al emitir y preservacion historica. Corregir los diez expedientes con las dos imagenes aportadas. Publicacion autorizada por el usuario.",
@@ -1658,7 +1658,9 @@
         "FE"
       ],
       "equipo": "EQUIPO-01",
-      "ultima_actividad_utc": "2026-12-10T20:36:44.9176406Z"
+      "ultima_actividad_utc": "2026-12-10T21:22:25Z",
+      "cerrada_utc": "2026-12-10T21:22:25Z",
+      "nota": "Colecciones y elección por fotografía publicadas en developer. Migración aplicada; diez expedientes preparados sin emisión ni correo y con históricos preservados. CI de aplicación aprobado: 171 unitarias, 248 integraciones PostgreSQL y 414 FE. Jira actualizado, imágenes reales fuera de Git. PENDIENTE_DESPLIEGUE; cierre documental y copia sincronizada."
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 ## Firmas y sellos de Informe seleccionables — 2026-12-10
 
-Colecciones de imágenes institucionales con selección por fotografía y retiro sin pérdida histórica. Diez expedientes preparados (nueve con firma principal, 4706 con firma excepcional), todos En revisión; sin emisión/correo. 171 unitarias, 39 de documentos y 414 FE aprobadas localmente; CI de publicación se comprueba por SHA. Solicitud y Cotización conservan una sola firma/sello. **PENDIENTE_DESPLIEGUE**.
+Colecciones de imágenes institucionales con selección por fotografía y retiro sin pérdida histórica. Diez expedientes preparados (nueve con firma principal, 4706 con firma excepcional), todos En revisión; sin emisión/correo. CI aprobado para `BE@6caacaf104a87 + FE@947600c884d4`: 171 unitarias, 248 integraciones PostgreSQL y 414 FE; compilaciones, formato y seguridad aprobados. Jira GS-39/41/59 y panel actualizados sin cambiar estados, fechas, sprints ni estimaciones. Solicitud y Cotización conservan una sola firma/sello. **PENDIENTE_DESPLIEGUE**.
 [Detalle y verificaciones](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
 
 ## Publicación verificada y Jira actualizado — 2026-12-10

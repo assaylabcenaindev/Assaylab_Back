@@ -2,7 +2,7 @@
 
 ## Colección de firmas y sellos de Informe — 2026-12-10
 
-Informe admite agregar/retirar varias firmas y sellos y seleccionar las imágenes al emitir. Solicitud/Cotización conservan sus imágenes únicas. Nueve expedientes preparados con la firma principal y 4706 con la excepcional, en nuevas revisiones sin emisión ni correo; 61 versiones y 100 documentos previos intactos. Migración aplicada. Validación local: 171 unitarias BE, 39 de documentos y 414 FE aprobadas, compilaciones y seguridad correctas. Regresión PostgreSQL completa prevista en el CI del commit publicado. **PENDIENTE_DESPLIEGUE**.
+Informe admite agregar/retirar varias firmas y sellos y seleccionar las imágenes al emitir. Solicitud/Cotización conservan sus imágenes únicas. Nueve expedientes preparados con la firma principal y 4706 con la excepcional, en nuevas revisiones sin emisión ni correo; 61 versiones y 100 documentos previos intactos. Migración aplicada. Validación local: 171 unitarias BE, 39 de documentos y 414 FE aprobadas, compilaciones y seguridad correctas. CI del par publicado `BE@6caacaf104a87 + FE@947600c884d4` aprobado: 171 unitarias, 248 integraciones PostgreSQL y 414 FE. Jira GS-39/41/59 documentado y panel actualizado; los campos protegidos de Jira permanecen iguales. **PENDIENTE_DESPLIEGUE**.
 [Evidencia](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
 
 ## Cierre de publicación conjunta — 2026-12-10
