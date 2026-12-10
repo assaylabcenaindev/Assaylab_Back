@@ -3,6 +3,39 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-002, T-003, T-004, T-008, T-011, T-012, T-014, T-023, T-033, T-041, T-050",
+      "jira": "GS-2, GS-3, GS-55, GS-76, GS-6, GS-7, GS-8, GS-59, GS-64, GS-33, GS-34, GS-39",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261126-muestras-etapas-navegacion",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Conservar todos los cambios locales previos y la matriz validada de datos compartidos. Ampliacion solicitada 2026-12-08: retirar todo Servicio y oferta, dejar cuatro pasos, conservar metadatos historicos; separar seguimiento de cotizaciones pagadas en Finalizadas / Historial con PDF emitido conservado, pago prioritario sobre respuesta pendiente o borradores y recotizacion con comentarios y envio explicito. Sin migraciones, emision/correo reales, navegador automatizado, commit/push ni cambios de Jira.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "SHARED-FE",
+        "CI:FE",
+        "CONTRATO:identidad",
+        "CONTRATO:auditoria",
+        "CONTRATO:solicitudes",
+        "CONTRATO:cotizaciones",
+        "CONTRATO:documentos",
+        "CONTRATO:informes",
+        "CONTRATO:formulas",
+        "CONTRATO:ot",
+        "PLANTILLAS",
+        "MIGRACIONES"
+      ],
+      "rama": "developer",
+      "ultima_actividad_utc": "2026-12-10T04:37:17.568949Z",
+      "nota": "Publicación autorizada por el usuario: revisión y entrega conjunta de los cambios locales acumulados de catálogo, solicitud, cotización, fórmulas, informes, perfil, auditoría y plantillas; actualización de Jira y panel. Sin despliegue remoto autorizado."
+    },
+    {
       "tarea": "T-006, T-050, T-051, T-052",
       "jira": "GS-39, GS-42, GS-44, GS-72",
       "estado": "COMPLETADA",
@@ -11,8 +44,17 @@
       "sesion": "EQUIPO-01-20261126-correo-jira-panel",
       "rol": "IMPLEMENTACION",
       "alcance": "Ampliar destinatarios SMTP locales sin exponer datos personales, conciliar tareas verificadas con Jira y actualizar panel local y copia de planificacion",
-      "repos": ["BE", "FE"],
-      "recursos": ["REPO:BE", "REPO:FE", "GOBIERNO", "CONFIG:correo", "JIRA"],
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "GOBIERNO",
+        "CONFIG:correo",
+        "JIRA"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-26T18:56:25Z",
       "ultima_actividad_utc": "2026-11-26T19:02:35Z",
@@ -28,8 +70,14 @@
       "sesion": "EQUIPO-01-20261126-unidades-4474",
       "rol": "IMPLEMENTACION",
       "alcance": "Cotejar y corregir las unidades de las doce formulas y del informe en revision 2026-00001 segun fotos del formato 4474, sin modificar resultados",
-      "repos": ["BE"],
-      "recursos": ["REPO:BE", "DATOS:4474", "CONTRATO:informes"],
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "DATOS:4474",
+        "CONTRATO:informes"
+      ],
       "rama": "developer",
       "creada_utc": "2026-11-26T18:00:00Z",
       "ultima_actividad_utc": "2026-11-26T18:09:40Z",
