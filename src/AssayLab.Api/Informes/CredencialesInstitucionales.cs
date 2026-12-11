@@ -32,22 +32,21 @@ public sealed partial class ServicioInformesResultados
     public async Task<bool> RetirarCredencialAsync(Guid id, bool firma,
         AssayLab.Application.Abstractions.Auditoria.IAuditoria auditoria, CancellationToken ct)
     {
+        if (!firma) throw new InvalidOperationException("El sello institucional no se puede quitar. Reemplázalo por una imagen válida.");
+        await using var transaccion = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         if (firma)
         {
             var registro = await FirmasInstitucionales().SingleOrDefaultAsync(x => x.Id == id, ct);
             if (registro is null) return false;
-            registro.Desactivar();
-        }
-        else
-        {
-            var registro = await SellosInstitucionales().SingleOrDefaultAsync(x => x.Id == id, ct);
-            if (registro is null) return false;
+            if (registro.Activa && !await FirmasInstitucionales().AnyAsync(x => x.Activa && x.Id != id, ct))
+                throw new InvalidOperationException("Debe conservarse al menos una firma institucional. Agrega otra antes de quitar esta.");
             registro.Desactivar();
         }
         // Se conserva el registro y la imagen: las emisiones anteriores siguen siendo reproducibles.
         auditoria.Registrar(new AssayLab.Application.Abstractions.Auditoria.EventoAuditoriaNegocio(
             firma ? "FirmaUsuario" : "SelloUsuario", id.ToString(), "CREDENCIAL_INSTITUCIONAL_RETIRADA", "OK"));
         await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
         return true;
     }
 }

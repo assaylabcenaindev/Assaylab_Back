@@ -48,7 +48,8 @@ public sealed class CredencialesInstitucionalesHttpTests(PostgreSqlFixture fixtu
         var sello1 = await Agregar(http, "sellos", "sello-a.png");
         var sello2 = await Agregar(http, "sellos", "sello-b.png");
         Assert.Equal(2, (await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/firmas"))!.Length);
-        Assert.Equal(2, (await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/sellos"))!.Length);
+        Assert.Single((await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/sellos"))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/v1/sellos/{sello1.Id}/imagen")).StatusCode);
 
         Guid informeId;
         Guid ordenId;
@@ -93,14 +94,23 @@ public sealed class CredencialesInstitucionalesHttpTests(PostgreSqlFixture fixtu
             Assert.Equal(firma2.Id, informe.FirmaUsuarioId); Assert.Equal(sello2.Id, informe.SelloUsuarioId);
         }
         Assert.Equal(HttpStatusCode.NoContent, (await http.DeleteAsync($"/api/v1/firmas/{firma2.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await http.DeleteAsync($"/api/v1/sellos/{sello2.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.DeleteAsync($"/api/v1/sellos/{sello2.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.DeleteAsync($"/api/v1/firmas/{firma1.Id}")).StatusCode);
+        using (var invalido = new MultipartFormDataContent())
+        {
+            var vacio = new ByteArrayContent([]); vacio.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            invalido.Add(vacio, "archivo", "vacio.png");
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsync("/api/v1/sellos", invalido)).StatusCode);
+        }
+        Assert.Equal(sello2.Id, Assert.Single((await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/sellos"))!).Id);
+        var sello3 = await Agregar(http, "sellos", "sello-c.png");
         Assert.Single((await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/firmas"))!);
         Assert.Single((await http.GetFromJsonAsync<FirmaUsuarioRespuesta[]>("/api/v1/sellos"))!);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/v1/firmas/{firma2.Id}/imagen")).StatusCode);
         Assert.Equal(bytes, await http.GetByteArrayAsync($"/api/v1/informes/{informeId}/documento"));
         using var repetida = await Emitir(http, informeId, firma2.Id, sello2.Id, "eleccion-b");
         Assert.Equal(HttpStatusCode.OK, repetida.StatusCode);
-        using var distinta = await Emitir(http, informeId, firma1.Id, sello1.Id, "eleccion-b");
+        using var distinta = await Emitir(http, informeId, firma1.Id, sello3.Id, "eleccion-b");
         Assert.Equal(HttpStatusCode.Conflict, distinta.StatusCode);
         await using (var db = fixture.CrearContexto())
         {
@@ -109,8 +119,59 @@ public sealed class CredencialesInstitucionalesHttpTests(PostgreSqlFixture fixtu
             var siguiente = new InformeResultados(ordenId, plantillaId, 2, snapshot, usuarioId);
             db.InformesResultados.Add(siguiente); await db.SaveChangesAsync(); informeId = siguiente.Id;
         }
-        using var retirada = await Emitir(http, informeId, firma2.Id, sello1.Id, "retirada");
+        using var retirada = await Emitir(http, informeId, firma2.Id, sello3.Id, "retirada");
         Assert.Equal(HttpStatusCode.Conflict, retirada.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("solicitud")]
+    [InlineData("cotizacion")]
+    [InlineData("informeResultados")]
+    public async Task PlantillaNoPermiteQuitarImagenesNiActivarVersionVacia(string tipo)
+    {
+        await using (var db = fixture.CrearContexto()) await db.Database.MigrateAsync();
+        using var app = new FabricaApi(fixture.Conexion, "Development");
+        using var http = app.CreateClient();
+        using (var scope = app.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<UsuarioAssayLab>>();
+            var email = $"plantilla-{Guid.NewGuid():N}@example.test";
+            var user = new UsuarioAssayLab { Id = Guid.NewGuid(), Nombre = "Responsable sintético", UserName = email, Email = email, EmailConfirmed = true };
+            Assert.True((await users.CreateAsync(user, "Sintetica!2026")).Succeeded);
+            Assert.True((await users.AddToRoleAsync(user, "ADMIN")).Succeeded);
+            var login = await http.PostAsJsonAsync("/api/v1/auth/login", new CredencialesLogin(email, "Sintetica!2026"));
+            var sesion = (await login.Content.ReadFromJsonAsync<SesionRespuesta>())!;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion.AccessToken);
+        }
+        var lista = (await http.GetFromJsonAsync<JsonElement[]>("/api/v1/plantillas-documento"))!;
+        var actual = lista.Single(x => x.GetProperty("tipo").GetString() == tipo && x.GetProperty("activa").GetBoolean());
+        var config = System.Text.Json.Nodes.JsonNode.Parse(actual.GetProperty("configuracionJson").GetString()!)!.AsObject();
+        var png = Convert.ToBase64String(RecursosPlantilla.LogoPredeterminado());
+        string[] campos = tipo == "informeResultados" ? ["logoBase64"] : ["logoBase64", "firmaBase64", "selloBase64"];
+        // Se conserva una candidata vacía anterior para probar también la protección al activar.
+        var vacia = config.DeepClone().AsObject(); foreach (var campo in campos) vacia[campo] = "";
+        // La plantilla anterior de este tipo puede tener imágenes por otras pruebas de esta clase.
+        Guid vaciaId;
+        await using (var db = fixture.CrearContexto())
+        {
+            var entidad = await db.PlantillasDocumento.SingleAsync(x => x.Id == actual.GetProperty("id").GetGuid());
+            var ultimo = await db.PlantillasDocumento.Where(x => x.Tipo == entidad.Tipo).MaxAsync(x => x.NumeroVersion);
+            var legado = new PlantillaDocumento(entidad.Tipo, ultimo + 1, entidad.Nombre, vacia.ToJsonString());
+            db.PlantillasDocumento.Add(legado); await db.SaveChangesAsync(); vaciaId = legado.Id;
+        }
+        foreach (var campo in campos) config[campo] = png;
+        var crear = await http.PostAsJsonAsync("/api/v1/plantillas-documento", new { tipo, nombre = "Plantilla sintética", configuracionJson = config.ToJsonString() });
+        Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
+        var nueva = (await crear.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await http.PostAsync($"/api/v1/plantillas-documento/{nueva}/activar", null)).StatusCode);
+        foreach (var campo in campos)
+        {
+            var retirada = config.DeepClone().AsObject(); retirada[campo] = "";
+            var respuesta = await http.PostAsJsonAsync("/api/v1/plantillas-documento", new { tipo, nombre = "Plantilla sin imagen", configuracionJson = retirada.ToJsonString() });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, respuesta.StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsync($"/api/v1/plantillas-documento/{vaciaId}/activar", null)).StatusCode);
+        await using (var db = fixture.CrearContexto()) Assert.True((await db.PlantillasDocumento.SingleAsync(x => x.Id == nueva)).Activa);
     }
 
     private static async Task<FirmaUsuarioRespuesta> Agregar(HttpClient http, string ruta, string nombre)

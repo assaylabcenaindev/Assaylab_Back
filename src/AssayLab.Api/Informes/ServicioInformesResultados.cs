@@ -514,7 +514,7 @@ public sealed partial class ServicioInformesResultados(
     {
         var preferencias = JsonSerializer.Deserialize<InformeResultadosDatos>(informe.DatosSnapshotJson, Json)!;
         var firma = await ResolverFirmaAsync(firmaId ?? preferencias.FirmaInstitucionalId, ct);
-        var sello = await ResolverSelloAsync(selloId ?? preferencias.SelloInstitucionalId, ct);
+        var sello = await ResolverSelloAsync(selloId, ct);
         var anterior = informe.Estado;
         informe.Autorizar(firma.Id, sello.Id, usuarioId, reloj.GetUtcNow().UtcDateTime);
         db.RevisionesInforme.Add(new RevisionInforme(
@@ -937,6 +937,9 @@ public sealed partial class ServicioInformesResultados(
         try
         {
             await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            // El reemplazo es atómico: el sello vigente solo se retira al guardar el nuevo.
+            var anteriores = await SellosInstitucionales().Where(x => x.Activa).ToArrayAsync(ct);
+            foreach (var anterior in anteriores) anterior.Desactivar();
             db.SellosUsuario.Add(sello);
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
@@ -1040,7 +1043,7 @@ public sealed partial class ServicioInformesResultados(
             else
             {
                 firma = await LeerFirmaVerificadaAsync(await ResolverFirmaAsync(firmaId ?? datos.FirmaInstitucionalId, ct), ct);
-                sello = await LeerSelloVerificadoAsync(await ResolverSelloAsync(selloId ?? datos.SelloInstitucionalId, ct), ct);
+                sello = await LeerSelloVerificadoAsync(await ResolverSelloAsync(selloId, ct), ct);
             }
             if (firma is null || sello is null)
                 throw new InvalidOperationException("La firma o el sello institucional activo no están disponibles o no superaron su verificación. Corrígelos y vuelve a intentar.");

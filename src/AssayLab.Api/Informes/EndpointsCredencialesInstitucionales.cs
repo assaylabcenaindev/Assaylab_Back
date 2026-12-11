@@ -18,7 +18,12 @@ public static partial class EndpointsInformes
     }
     private static async Task<IResult> RetirarCredencial(Guid id, bool firma, ServicioInformesResultados servicio, IAuditoria auditoria, CancellationToken ct)
     {
-        if (!await servicio.RetirarCredencialAsync(id, firma, auditoria, ct)) return Results.NotFound();
-        return Results.NoContent();
+        try
+        {
+            if (!await servicio.RetirarCredencialAsync(id, firma, auditoria, ct)) return Results.NotFound();
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException ex) { return Results.Conflict(new { title = ex.Message }); }
+        catch (Exception ex) when (ConflictoDeEscritura(ex)) { return ActualizarBandeja(); }
     }
 }

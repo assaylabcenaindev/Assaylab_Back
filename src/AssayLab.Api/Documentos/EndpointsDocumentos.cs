@@ -368,6 +368,9 @@ public static class EndpointsDocumentos
         {
             var identidad = IdentidadPlantillaInstitucional.Normalizar(request.Tipo, request.Nombre, request.ConfiguracionJson);
             ValidarConfiguracion(request.Tipo, identidad.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
+            var vigente = await db.PlantillasDocumento.AsNoTracking().Where(x => x.Tipo == request.Tipo && x.Activa)
+                .Select(x => x.ConfiguracionJson).SingleOrDefaultAsync(ct);
+            IdentidadPlantillaInstitucional.ValidarReemplazoImagenes(request.Tipo, identidad.ConfiguracionJson, vigente);
             var ultimo = await db.PlantillasDocumento
                 .Where(x => x.Tipo == request.Tipo)
                 .Select(x => (int?)x.NumeroVersion)
@@ -407,6 +410,9 @@ public static class EndpointsDocumentos
         try
         {
             ValidarConfiguracion(objetivo.Tipo, objetivo.ConfiguracionJson, generadorCotizacion, generadorOrdenTrabajo, generadorInforme);
+            var vigente = await db.PlantillasDocumento.AsNoTracking().Where(x => x.Tipo == objetivo.Tipo && x.Activa && x.Id != id)
+                .Select(x => x.ConfiguracionJson).SingleOrDefaultAsync(ct);
+            IdentidadPlantillaInstitucional.ValidarReemplazoImagenes(objetivo.Tipo, objetivo.ConfiguracionJson, vigente);
         }
         catch (InvalidOperationException ex)
         {

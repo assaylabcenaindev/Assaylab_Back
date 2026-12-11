@@ -1,5 +1,10 @@
 # Estado del proyecto
 
+## Reemplazo de imágenes fijas — 2026-12-10
+
+Solo firmas de Informe admiten agregar/quitar, conservando al menos una. El sello de Informe es único y se reemplaza; los logos principales y firma/sello de Solicitud/Cotización tampoco admiten quedar vacíos. Carga fallida conserva la imagen anterior; creación y activación impiden eliminar imágenes ya configuradas. Histórico conservado, sin modificar datos reales ni enviar correo. Release sin advertencias, 171 unitarias y 417 pruebas FE aprobadas; build/seguridad FE correctos. Regresión HTTP/PostgreSQL de reemplazo y plantillas incompletas incorporada para CI del SHA publicado. **PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-050/2026-12-10-reemplazo-imagenes-obligatorias.md).
+
 ## Firmas y sellos de Informe seleccionables — 2026-12-10
 
 Colecciones de imágenes institucionales con selección por fotografía y retiro sin pérdida histórica. Diez expedientes preparados (nueve con firma principal, 4706 con firma excepcional), todos En revisión; sin emisión/correo. CI aprobado para `BE@6caacaf104a87 + FE@947600c884d4`: 171 unitarias, 248 integraciones PostgreSQL y 414 FE; compilaciones, formato y seguridad aprobados. Jira GS-39/41/59 y panel actualizados sin cambiar estados, fechas, sprints ni estimaciones. Solicitud y Cotización conservan una sola firma/sello. **PENDIENTE_DESPLIEGUE**.

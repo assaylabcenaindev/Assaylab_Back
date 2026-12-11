@@ -802,6 +802,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Responsable / revisor:** `QA` (sesión distinta); revisa `COORDINACION`.
 
 ### T-050 — Informe final: autorización, firma, QR y emisión inmutable
+- **Corrección 2026-12-10:** solo firmas de Informe como colección. Sello único reemplazable; logos y firma/sello de Solicitud/Cotización no admiten vaciado. Se conserva el último valor válido y el histórico. [Evidencia](../evidencias/T-050/2026-12-10-reemplazo-imagenes-obligatorias.md).
 - **Ampliación 2026-12-10:** colección institucional de firmas/sellos, elección de imágenes al emitir, retiro para usos futuros e históricos conservados. Preparación de los diez expedientes con las dos imágenes aportadas, sin emisión ni envío. [Evidencia](../evidencias/T-050/2026-12-10-coleccion-firmas-institucionales.md).
 - **Jira:** GS-39 (US 5.1) + GS-40 (Tarea 5.1.1) + GS-41 (Tarea 5.1.2) · Sprint 5 · **Estado:** IMPLEMENTADA_Y_VALIDADA / PENDIENTE_DESPLIEGUE_REMOTO · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `MIGRACIONES`
 - **Resultado:** gestión de la imagen de firma por su titular (`firma_usuario`); autorización del informe por Dirección Técnica; emisión: snapshot final, PDF con encabezado, firma y QR (`qr_token` opaco que abre el portal), SHA-256, estado `EMITIDO` inmutable; anulación con motivo que crea nueva versión; encolado del correo "informe final" y publicación en el portal.

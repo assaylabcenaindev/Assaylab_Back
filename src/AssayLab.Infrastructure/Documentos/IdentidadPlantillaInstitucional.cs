@@ -7,6 +7,23 @@ namespace AssayLab.Infrastructure.Documentos;
 /// <summary>Identidad fija para nuevas configuraciones; no reescribe versiones conservadas.</summary>
 public static class IdentidadPlantillaInstitucional
 {
+    public static void ValidarReemplazoImagenes(TipoPlantillaDocumento tipo, string nueva, string? vigente)
+    {
+        if (vigente is null || tipo == TipoPlantillaDocumento.OrdenTrabajo) return;
+        using var anterior = JsonDocument.Parse(vigente);
+        using var destino = JsonDocument.Parse(nueva);
+        string[] campos = tipo == TipoPlantillaDocumento.InformeResultados
+            ? ["logoBase64"] : ["logoBase64", "firmaBase64", "selloBase64"];
+        foreach (var campo in campos)
+        {
+            if (anterior.RootElement.TryGetProperty(campo, out var valor) && valor.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(valor.GetString())
+                && (!destino.RootElement.TryGetProperty(campo, out var reemplazo) || reemplazo.ValueKind != JsonValueKind.String
+                    || string.IsNullOrWhiteSpace(reemplazo.GetString())))
+                throw new InvalidOperationException("El logo, la firma y el sello institucionales no se pueden quitar. Carga un reemplazo válido; se conserva la plantilla vigente.");
+        }
+    }
+
     public static (string Nombre, string ConfiguracionJson) Normalizar(
         TipoPlantillaDocumento tipo, string nombre, string configuracionJson)
     {
