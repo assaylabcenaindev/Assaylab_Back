@@ -1661,6 +1661,29 @@
       "ultima_actividad_utc": "2026-12-10T21:22:25Z",
       "cerrada_utc": "2026-12-10T21:22:25Z",
       "nota": "Colecciones y elección por fotografía publicadas en developer. Migración aplicada; diez expedientes preparados sin emisión ni correo y con históricos preservados. CI de aplicación aprobado: 171 unitarias, 248 integraciones PostgreSQL y 414 FE. Jira actualizado, imágenes reales fuera de Git. PENDIENTE_DESPLIEGUE; cierre documental y copia sincronizada."
+    },
+    {
+      "tarea": "T-023, T-050",
+      "agente": "implementacion",
+      "sesion": "EQUIPO-01-20261210-reemplazo-imagenes",
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "PLANTILLAS",
+        "CONTRATO:informes"
+      ],
+      "jira": "GS-59, GS-39, GS-41",
+      "rama": "developer",
+      "estado": "ACTIVA",
+      "rol": "IMPLEMENTACION",
+      "creada_utc": "2026-12-11T03:38:13Z",
+      "ultima_actividad_utc": "2026-12-11T03:38:13Z",
+      "alcance": "Solo firmas de Informe admiten colección; sello y logos y firmas comerciales se reemplazan sin quedar vacíos. Mantener históricos. Commit y push autorizados.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "equipo": "EQUIPO-01"
     }
   ]
 }
