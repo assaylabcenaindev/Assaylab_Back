@@ -1686,6 +1686,33 @@
       "equipo": "EQUIPO-01",
       "cerrada_utc": "2026-12-11T03:54:38Z",
       "nota": "Reemplazos de imágenes fijas y colección exclusiva de firmas publicados. CI de aplicación aprobado: 171 unitarias, 251 integraciones PostgreSQL y 417 FE. Histórico y datos actuales conservados. Jira actualizado; cierre documental y copia sincronizada. PENDIENTE_DESPLIEGUE."
+    },
+    {
+      "tarea": "T-055a, T-055b, T-055c, T-055d, T-055e",
+      "jira": "GS-66, GS-67, GS-68, GS-69, GS-70",
+      "estado": "ACTIVA",
+      "agente": "operaciones",
+      "equipo": "EQUIPO-LOCAL",
+      "sesion": "EQUIPO-LOCAL-20261211-vps-cicd",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Configurar VPS OVH con staging developer y produccion main aislados, Docker, PostgreSQL por entorno, CI/CD, seguridad SSH, respaldo y documentacion. Autorizacion expresa del usuario del 2026-12-11.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CI:BE",
+        "CI:FE",
+        "INFRA",
+        "GOBIERNO"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-12-11T23:57:25.267Z",
+      "ultima_actividad_utc": "2026-12-11T23:57:25.267Z",
+      "cerrada_utc": null,
+      "nota": "Produccion queda preparada para main; no se migra la base compartida Supabase ni se trasladan datos reales."
     }
   ]
 }
