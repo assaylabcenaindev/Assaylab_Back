@@ -17,3 +17,14 @@ No se reescriben informes, imágenes reales ni plantillas actuales como efecto d
 Se comprueban reemplazo válido/inválido, prohibición de quitar el sello y la última firma, persistencia del PDF histórico después del reemplazo, y rechazo de plantilla vacía en creación y activación. Frontend incluye la preservación de imágenes tras fallo/cancelación y el uso del sello vigente en expedientes pendientes. Compilación Release: cero advertencias y errores; 171 unitarias y 417 pruebas FE aprobadas. Build Angular, seguridad preventiva y auditoría de producción sin vulnerabilidades aprobados. API local y proxy autenticado comprobados; diez expedientes y dos firmas originales sin cambios, con un sello vigente. La suite PostgreSQL completa se ejecuta en GitHub Actions; sus SHA y resultados se registran en Jira al finalizar, sin iniciar Docker local.
 
 **PENDIENTE_DESPLIEGUE**: CI y servicios locales no equivalen a despliegue público ni aceptación manual del laboratorio.
+
+## Publicación comprobada
+
+Par publicado en developer: **BE@a885a7c009459 + FE@6e8749778d92**.
+
+- [CI backend aprobado](https://github.com/JOURT1/Assaylab_Back/actions/runs/48708450488): 171 unitarias y **251 integraciones PostgreSQL**, sin fallos ni omitidas. Compilación Release y formato aprobados.
+- [CI frontend aprobado](https://github.com/JOURT1/Assaylab_Front/actions/runs/48708516284): **417 pruebas**, compilación y controles preventivos aprobados.
+- Local: 57 pruebas de documentos/contratos, 171 unitarias, 417 FE y compilaciones aprobadas; API actualizada y proxy autenticado correctos. Los diez expedientes y sus dos firmas originales siguen intactos.
+- Jira GS-39/41/59 documentado con commits y CI; estados, fechas, sprints y estimaciones sin cambios. Panel actualizado. La reserva se completa y se publica la copia documental.
+
+Los commits posteriores de cierre solo registran esta evidencia y sincronización; sus CI se comprueban por SHA antes de comunicar el cierre. No se emite ni envía ningún informe y no se declara despliegue público.

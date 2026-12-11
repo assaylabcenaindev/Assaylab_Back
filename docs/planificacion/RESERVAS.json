@@ -1674,16 +1674,18 @@
       ],
       "jira": "GS-59, GS-39, GS-41",
       "rama": "developer",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "rol": "IMPLEMENTACION",
       "creada_utc": "2026-12-11T03:38:13Z",
-      "ultima_actividad_utc": "2026-12-11T03:38:13Z",
+      "ultima_actividad_utc": "2026-12-11T03:54:38Z",
       "alcance": "Solo firmas de Informe admiten colección; sello y logos y firmas comerciales se reemplazan sin quedar vacíos. Mantener históricos. Commit y push autorizados.",
       "repos": [
         "BE",
         "FE"
       ],
-      "equipo": "EQUIPO-01"
+      "equipo": "EQUIPO-01",
+      "cerrada_utc": "2026-12-11T03:54:38Z",
+      "nota": "Reemplazos de imágenes fijas y colección exclusiva de firmas publicados. CI de aplicación aprobado: 171 unitarias, 251 integraciones PostgreSQL y 417 FE. Histórico y datos actuales conservados. Jira actualizado; cierre documental y copia sincronizada. PENDIENTE_DESPLIEGUE."
     }
   ]
 }
