@@ -1,0 +1,11 @@
+[Unit]
+Description=Respaldo diario AssayLab a las 03:00 America/Guayaquil
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=assaylab-backup.service
+
+[Install]
+WantedBy=timers.target

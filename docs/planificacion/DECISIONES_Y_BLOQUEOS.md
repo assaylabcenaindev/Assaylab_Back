@@ -139,3 +139,8 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 | RK-07 | Staging y producción en la misma VPS compiten por recursos | Media / Media | Límites de recursos por contenedor; staging apagable; monitoreo (T-055c). |
 | RK-08 | Documentos emitidos regenerados no reproducen el mismo archivo | Media / Alta | Conservar el PDF exacto emitido con SHA-256 (T-050). |
 | RK-09 | Dos agentes toman la misma tarea | Media / Media | Reservas por Git con push no forzado (`PROTOCOLO_MULTIAGENTE.md` §5). |
+
+
+## Autorizacion operativa del 2026-12-11
+
+El usuario autoriza el VPS OVH, dos ambientes Docker Compose, PostgreSQL propio en cada uno, `developer` como staging y `main` como produccion, con CI/CD automatico despues de las pruebas. Esta instruccion sustituye la preferencia previa de instalacion nativa en ese servidor. No autoriza copiar datos operativos de Supabase ni promover implicitamente la rama inicial `main`. Se conservan los pendientes de DNS corporativo, SMTP y respaldo externo. El estado y la operacion se documentan en [VPS_OVH_CICD.md](../operaciones/VPS_OVH_CICD.md).

@@ -1,0 +1,100 @@
+name: assaylab-${ENVIRONMENT:?Defina ENVIRONMENT}
+
+x-restrictions: &restrictions
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  postgres:
+    <<: *restrictions
+    image: ${POSTGRES_IMAGE:?Defina una imagen PostgreSQL 17 con digest}
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_DB: assaylab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Defina POSTGRES_ADMIN_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    tmpfs: [/tmp, /var/run/postgresql]
+    read_only: true
+    shm_size: 128m
+    mem_limit: 512m
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'test "$$(cat /proc/1/comm)" = postgres && pg_isready -U postgres -d assaylab']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *restrictions
+    image: ${API_IMAGE:?Defina API_IMAGE}
+    env_file: ${API_ENV_FILE:?Defina API_ENV_FILE}
+    volumes:
+      - documentos-data:/data/documentos
+      - ${CERTIFICATE_FILE:?Defina CERTIFICATE_FILE}:/run/secrets/dataprotection.pfx:ro
+    read_only: true
+    tmpfs: [/tmp:rw,nosuid,size=128m]
+    mem_limit: 1g
+    pids_limit: 256
+    networks: [application, database]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://localhost:8080/health/ready]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+
+  web:
+    <<: *restrictions
+    image: ${WEB_IMAGE:?Defina WEB_IMAGE}
+    ports: ["127.0.0.1:${WEB_PORT:?Defina WEB_PORT}:8080"]
+    read_only: true
+    tmpfs: [/tmp:rw,nosuid,size=32m]
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [application]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/health/ready]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  migrator:
+    image: ${MIGRATOR_IMAGE:?Defina MIGRATOR_IMAGE}
+    profiles: [tools]
+    env_file: ${API_ENV_FILE}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [database]
+    mem_limit: 768m
+
+  provisioning:
+    image: ${PROVISIONING_IMAGE:?Defina PROVISIONING_IMAGE}
+    profiles: [tools]
+    env_file: ${API_ENV_FILE}
+    volumes:
+      - ${CERTIFICATE_FILE}:/run/secrets/dataprotection.pfx:ro
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [database]
+    mem_limit: 768m
+
+networks:
+  application: {}
+  database: {internal: true}
+
+volumes:
+  postgres-data: {}
+  documentos-data: {}

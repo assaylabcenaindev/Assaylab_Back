@@ -1,0 +1,13 @@
+[Unit]
+Description=Respaldo consistente de PostgreSQL y documentos de AssayLab
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/assaylab/bin/backup-daily.sh
+User=root
+Group=root
+UMask=0077
+TimeoutStartSec=20min
+Nice=10

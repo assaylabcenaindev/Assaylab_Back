@@ -1149,3 +1149,8 @@ GS-25. Proyección ligera de variantes, consultas separadas del detalle y reinte
 - Verificación: 23/23 pruebas frontend, build y control preventivo aprobados.
 - Revisión independiente: aprobada técnicamente con bloqueo funcional documentado: el backend aún devuelve solo `clienteId`, por lo que una recarga completa no puede rellenar automáticamente todos los datos del cliente.
 - Estado: GS-7 permanece en QA; falta cerrar el contrato cliente/tipoServicio y ejecutar recorrido HTTP/UI completo.
+
+
+## 2026-12-11 — VPS OVH y CI/CD, preparacion de entrega
+
+T-055a…T-055e / GS-66…GS-70. Autorizacion humana para staging `developer` y produccion `main`, Docker y PostgreSQL separados. Infraestructura base, llaves restringidas, SSH reforzado, firewall, Fail2ban y TLS preparados; Github Environments con politicas de ramas y secretos por componente. Par base BE@456b782ef10bee196766cdfccc81e61396ce0715 + FE@8c91be8697d394f70a9fd2b77a060b2c127ea666. Parche Microsoft 10.0.16: 171 unitarias y 251 integraciones aprobadas; frontend: build, 417 pruebas y auditoria runtime sin vulnerabilidades. Validacion de workflows y limites del receptor aprobada. Publicacion y smoke remoto de la aplicacion pendientes de CI para el nuevo SHA. Main aun no contiene una candidata del producto. [Guia](../operaciones/VPS_OVH_CICD.md).

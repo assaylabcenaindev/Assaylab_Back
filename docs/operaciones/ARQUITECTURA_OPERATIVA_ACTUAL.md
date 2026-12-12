@@ -1,5 +1,8 @@
 # Arquitectura operativa actual y transición prevista
 
+> Actualizacion autorizada 2026-12-11: el VPS utiliza Docker Compose con PostgreSQL por ambiente, Caddy TLS y Nginx para el SPA. Staging sigue `developer`; produccion se reserva a `main`. La nueva [guia OVH/CI-CD](VPS_OVH_CICD.md) prevalece sobre las propuestas nativas y las menciones historicas de ausencia de VPS de este documento. No se copian datos desde Supabase.
+
+
 Actualizado: 2026-11-06. Este documento distingue lo que funciona hoy de la infraestructura futura. Los detalles de diseño están en `../planificacion/ARQUITECTURA.md`.
 
 ## 1. Tecnologías vigentes

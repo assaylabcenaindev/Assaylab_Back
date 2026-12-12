@@ -1,5 +1,10 @@
 # Estado del proyecto
 
+## VPS OVH y CI/CD — 2026-12-11, implementacion
+
+El usuario autorizo Docker Compose, staging sobre `developer` y produccion sobre `main` en ambos repositorios. VPS accesible y endurecido por llave, firewall y Fail2ban; dos PostgreSQL aislados saludables, proxy TLS verificado y secretos separados cargados en los ambientes GitHub con restricciones de rama. Workflows y migracion automatica preparados; publicacion y verificacion de la aplicacion pendientes en esta revision. `main` conserva su inicializacion y no se ha promovido codigo ni datos reales. Proteccion nativa de ramas privadas no disponible en GitHub Free. [Operacion y limites](../operaciones/VPS_OVH_CICD.md).
+
+
 ## Reemplazo de imágenes fijas — 2026-12-10
 
 Solo firmas de Informe admiten agregar/quitar, conservando al menos una. El sello de Informe es único y se reemplaza; los logos principales y firma/sello de Solicitud/Cotización tampoco admiten quedar vacíos. Carga fallida conserva la imagen anterior; creación y activación impiden eliminar imágenes ya configuradas. Histórico conservado, sin modificar datos reales ni enviar correo. Release sin advertencias, 171 unitarias y 417 pruebas FE aprobadas; build/seguridad FE correctos. CI aprobado para `BE@a885a7c00945 + FE@6e8749778d92`: 171 unitarias, 251 integraciones PostgreSQL y 417 FE, sin fallos. Jira GS-39/41/59 actualizado sin modificar campos protegidos. **PENDIENTE_DESPLIEGUE**.

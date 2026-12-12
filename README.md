@@ -1,5 +1,8 @@
 # AssayLab Backend
 
+VPS y CI/CD (autorizado 2026-12-11): [staging `developer`, produccion `main`, Docker, migraciones y seguridad](docs/operaciones/VPS_OVH_CICD.md). Esta guia actualiza las propuestas anteriores de infraestructura de este README.
+
+
 API del Sistema Integral de Gestión de Laboratorio AssayLab. La solución usa .NET 10 y una arquitectura monolítica modular con dependencias dirigidas hacia el dominio.
 
 Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCION_Y_ESTADO.md). La arquitectura vigente y la Definition of Done están en [`docs/operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md`](docs/operaciones/ARQUITECTURA_OPERATIVA_ACTUAL.md) y [`docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md`](docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md).
@@ -9,7 +12,7 @@ Guía operativa completa: [`docs/GUIA_EJECUCION_Y_ESTADO.md`](docs/GUIA_EJECUCIO
 - SDK .NET 10.0.401 o una revisión posterior de la misma feature band, según `global.json`.
 - Git con `core.hooksPath` configurado en `.githooks`.
 - Docker con motor Linux es opcional para ejecutar la suite de integración aislada; no forma parte de la operación local actual ni equivale a un despliegue.
-- PostgreSQL 17 para desarrollo; EF Core 10.0.13 y Npgsql EF 10.0.3 están fijados en el proyecto.
+- PostgreSQL 17 para desarrollo; EF Core 10.0.16 y Npgsql EF 10.0.3 están fijados en el proyecto.
 
 Comprueba el SDK activo:
 

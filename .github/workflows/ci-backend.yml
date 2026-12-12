@@ -1,98 +1,73 @@
-name: Agente QA automático - backend
-
+name: Calidad y despliegue del backend
 on:
-  workflow_dispatch:
-    inputs:
-      tarea:
-        description: Tarea a validar (por ejemplo T-011)
-        required: false
-        default: regresion
   push:
-    branches: [developer]
+    branches: [developer, main]
   pull_request:
-    branches: [developer]
-
+    branches: [developer, main]
+  workflow_dispatch:
 permissions:
   contents: read
-
 concurrency:
-  group: calidad-backend-developer
-  cancel-in-progress: true
-
+  group: backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  qa_automatico_backend:
-    name: QA independiente - restaurar, compilar y probar
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  calidad:
+    name: Calidad backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - name: Obtener código
-        uses: actions/checkout@v4
-
-      - name: Configurar .NET 10
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-
-      - name: Comprobar Docker para integraciones
-        run: docker version
-
-      - name: Restaurar dependencias
-        run: dotnet restore AssayLab.sln
-
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Restaurar y bloquear dependencias vulnerables
+        run: dotnet restore AssayLab.sln -p:NuGetAuditMode=all -p:NuGetAuditLevel=moderate -warnaserror:NU1902,NU1903,NU1904
       - name: Comprobar formato
         run: dotnet format AssayLab.sln --verify-no-changes --no-restore
-
-      - name: Compilar en Release
-        run: dotnet build AssayLab.sln -c Release --no-restore
-
-      - name: Ejecutar pruebas unitarias e integración
+      - name: Compilar Release
+        run: dotnet build AssayLab.sln -c Release --no-restore --warnaserror
+      - name: Pruebas unitarias e integraciones PostgreSQL reales
         run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFilePrefix=pruebas" --results-directory TestResults
-
-      - name: Empaquetar API para el futuro despliegue
-        if: success()
+      - name: Validar herramientas y limites del despliegue
         run: |
-          dotnet publish src/AssayLab.Api/AssayLab.Api.csproj -c Release --no-restore -o PublicacionApi
-          find PublicacionApi -type f -print0 | sort -z | xargs -0 sha256sum > PublicacionApi.sha256
-
-      - name: Conservar paquete verificable de la API
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: api-${{ github.sha }}
-          path: |
-            PublicacionApi/
-            PublicacionApi.sha256
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Emitir dictamen del agente QA
+          python -m unittest discover -s herramientas -p 'test_*.py'
+          python -m unittest discover -s docs/planificacion/herramientas -p 'test_*.py'
+          python -m unittest discover -s deploy/vps/tests -p 'test_*.py'
+          for script in deploy/vps/*.sh; do bash -n "$script"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        env:
-          RESULTADO: ${{ job.status }}
-          TAREA: ${{ inputs.tarea || 'regresion' }}
-          SHA_PROBADO: ${{ github.sha }}
-          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          mkdir -p TestResults
-          {
-            echo "# Dictamen del agente QA automático"
-            echo
-            echo "- Repositorio: $GITHUB_REPOSITORY"
-            echo "- Tarea solicitada: $TAREA"
-            echo "- Commit probado: $SHA_PROBADO"
-            echo "- Resultado del job: $RESULTADO"
-            echo "- Ejecución: $EJECUCION"
-            echo
-            echo "Este dictamen cubre formato, compilación y suites automáticas del backend."
-            echo "No sustituye criterios E2E, manuales, de seguridad o de negocio que la tarea exija."
-          } > TestResults/dictamen-qa-backend.md
-          cat TestResults/dictamen-qa-backend.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Publicar resultados de pruebas
-        if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: dictamen-agente-qa-backend
+          name: pruebas-backend-${{ github.sha }}
           path: TestResults
-          if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
+  desplegar:
+    name: Desplegar backend aprobado
+    needs: calidad
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/developer' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: ${{ vars.DEPLOY_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir imagenes del SHA probado y desplegar por SSH restringido
+        env:
+          COMPONENT: backend
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: bash deploy/vps/ci-deploy.sh
