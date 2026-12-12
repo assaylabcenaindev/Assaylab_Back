@@ -71,6 +71,8 @@ services:
     image: ${MIGRATOR_IMAGE:?Defina MIGRATOR_IMAGE}
     profiles: [tools]
     env_file: ${API_ENV_FILE}
+    volumes:
+      - ${CERTIFICATE_FILE}:/run/secrets/dataprotection.pfx:ro
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     read_only: true

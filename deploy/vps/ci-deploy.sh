@@ -21,7 +21,7 @@ else
     docker save "assaylab-web:$GITHUB_SHA" | gzip -1 > images.tar.gz
 fi
 # First deployment waits for the approved counterpart; later updates are serialized on the VPS.
-for attempt in {1..15}; do
+for attempt in {1..30}; do
     result=0
     ssh -T -i "$HOME/.ssh/assaylab-deploy" -p "$DEPLOY_PORT" \
         -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
