@@ -20,6 +20,8 @@ PostgreSQL y la API no publican puertos al exterior. Nginx publica solamente un 
 
 ## Pipeline
 
+La primera promocion conserva la historia publicada. `.github/historia-previa.txt` fija el SHA existente al recibir el encargo: sus ancestros no se someten retroactivamente a las reglas de metadatos nuevas; todos los commits posteriores, incluidas ramas laterales, se validan. El hito debe ser un SHA completo y antecesor del extremo comprobado. No se reescribe ningun commit historico.
+
 Los workflows de cada repositorio ejecutan calidad en push/PR contra `developer` y `main`, y permiten ejecucion manual sobre esas ramas. Los pull requests no reciben llaves ni despliegan. Cada job de despliegue depende de la aprobacion de todas las comprobaciones del job de calidad del mismo SHA.
 
 - Backend: auditoria NuGet bloqueante desde severidad moderada, formato, compilacion Release, unitarias, integraciones contra PostgreSQL real y validacion de las herramientas de despliegue.
@@ -37,6 +39,8 @@ El paquete Docker se envia directamente desde el runner al VPS: no se contrata r
 `main` contenia solamente la inicializacion de los repositorios al recibir este encargo. Preparar su infraestructura no promueve automaticamente el contenido de `developer`. La primera promocion del codigo debe incorporar estos workflows a `main`; desde ese momento los cambios de `main` se desplegaran automaticamente tras superar sus pruebas. Hasta la promocion, el proxy de produccion muestra mantenimiento y su base permanece separada, sin datos de staging.
 
 ## Operacion en el servidor
+
+Las plantillas revisables del proxy estan en `deploy/vps/edge.compose.yml` y `Caddyfile.example`. Requieren un digest Caddy revisado, correo ACME y nombres DNS; el proxy actual del servidor mantiene sus valores privados configurados por el administrador. API, migrador y aprovisionador reutilizan una publicacion Docker comun para evitar recompilaciones y consumir menos minutos.
 
 Configuracion y scripts viven en `/opt/assaylab`; binarios/controlador de despliegue pertenecen a root. Las configuraciones no se toman del checkout ni se admiten scripts enviados por el pipeline. Los secretos de cada ambiente permanecen en `/opt/assaylab/secrets/<ambiente>` con permisos privados. Los certificados Data Protection estan protegidos por clave y se incluyen en el respaldo.
 

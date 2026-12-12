@@ -34,7 +34,7 @@ jobs:
           if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
             BASE="$(git rev-parse "$HEAD^" 2>/dev/null || git rev-list --max-parents=0 "$HEAD")"
           fi
-          python herramientas/validar_commits.py --rango "$BASE..$HEAD"
+          python herramientas/validar_commits.py --rango "$BASE..$HEAD" --historia-previa .github/historia-previa.txt
       - name: Restaurar y bloquear dependencias vulnerables
         run: dotnet restore AssayLab.sln -p:NuGetAuditMode=all -p:NuGetAuditLevel=moderate -warnaserror:NU1902,NU1903,NU1904
       - name: Comprobar formato

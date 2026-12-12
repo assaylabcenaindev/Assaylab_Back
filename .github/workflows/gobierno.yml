@@ -27,4 +27,4 @@ jobs:
           if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ]; then
             BASE="$(git rev-list --max-parents=0 "$HEAD")"
           fi
-          python herramientas/validar_commits.py --rango "$BASE..$HEAD"
+          python herramientas/validar_commits.py --rango "$BASE..$HEAD" --historia-previa .github/historia-previa.txt

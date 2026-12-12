@@ -38,5 +38,20 @@ class ValidacionCommits(unittest.TestCase):
         ejecutar_git.assert_called_once_with("rev-list", "base..head")
 
 
+class HistoriaPreviaFija(unittest.TestCase):
+    @patch("validar_commits.git", side_effect=["", "nuevo\nlateral"])
+    def test_excluye_solo_ancestros_del_hito(self, ejecutar_git):
+        hito = "a" * 40
+        self.assertEqual(["nuevo", "lateral"], listar_commits("base..head", hito))
+        self.assertEqual(("merge-base", "--is-ancestor", hito, "head"), ejecutar_git.call_args_list[0].args)
+        self.assertEqual(("rev-list", "base..head", "^" + hito), ejecutar_git.call_args_list[1].args)
+
+    def test_rechaza_referencias_y_opciones_como_hito(self):
+        for hito in ("HEAD", "--all", "a" * 39, "A" * 40):
+            with self.subTest(hito=hito):
+                with self.assertRaises(ValueError):
+                    listar_commits("base..head", hito)
+
+
 if __name__ == "__main__":
     unittest.main()

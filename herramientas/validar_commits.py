@@ -34,10 +34,17 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True, encoding="utf-8").strip()
 
 
-def listar_commits(rango):
-    # Incluye los commits introducidos por ramas laterales; first-parent ocultaría
-    # exactamente los mensajes que una integración con merge debe inspeccionar.
-    return git("rev-list", rango).splitlines()
+def listar_commits(rango, historia_previa=None):
+    # La historia anterior al encargo se conserva sin reescribirla.
+    # Las ramas laterales y todos los commits posteriores siguen siendo obligatorios.
+    argumentos = ["rev-list", rango]
+    if historia_previa:
+        if not re.fullmatch(r"[a-f0-9]{40}", historia_previa):
+            raise ValueError("La referencia historica debe ser un SHA completo.")
+        extremo = rango.rsplit("..", 1)[-1]
+        git("merge-base", "--is-ancestor", historia_previa, extremo)
+        argumentos.append("^" + historia_previa)
+    return git(*argumentos).splitlines()
 
 
 def main():
@@ -46,13 +53,17 @@ def main():
     fuente.add_argument("--archivo", type=Path)
     fuente.add_argument("--rango", help="Rango Git; valida todos los commits introducidos, incluidas ramas fusionadas")
     parser.add_argument("--identidad", action="store_true")
+    parser.add_argument("--historia-previa", type=Path, help="SHA historico fijo anterior a la puesta en marcha del CI/CD")
     args = parser.parse_args()
+    if args.historia_previa and not args.rango:
+        parser.error("--historia-previa solo se admite con --rango")
+    historia_previa = args.historia_previa.read_text(encoding="utf-8").strip() if args.historia_previa else None
     if args.archivo:
         identidades = [git("var", n) for n in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT")] if args.identidad else []
         errores = validar(args.archivo.read_text(encoding="utf-8"), identidades)
     else:
         errores = []
-        for sha in listar_commits(args.rango):
+        for sha in listar_commits(args.rango, historia_previa):
             mensaje = git("show", "-s", "--format=%B", sha)
             ids = git("show", "-s", "--format=%an <%ae>%n%cn <%ce>", sha).splitlines()
             errores.extend(f"{sha[:12]}: {e}" for e in validar(mensaje, ids))
