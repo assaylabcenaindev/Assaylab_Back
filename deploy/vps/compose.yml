@@ -37,7 +37,7 @@ services:
       - documentos-data:/data/documentos
       - ${CERTIFICATE_FILE:?Defina CERTIFICATE_FILE}:/run/secrets/dataprotection.pfx:ro
     read_only: true
-    tmpfs: [/tmp:rw,nosuid,size=128m]
+    tmpfs: ["/tmp:rw,nosuid,size=128m"]
     mem_limit: 1g
     pids_limit: 256
     networks: [application, database]
@@ -55,7 +55,7 @@ services:
     image: ${WEB_IMAGE:?Defina WEB_IMAGE}
     ports: ["127.0.0.1:${WEB_PORT:?Defina WEB_PORT}:8080"]
     read_only: true
-    tmpfs: [/tmp:rw,nosuid,size=32m]
+    tmpfs: ["/tmp:rw,nosuid,size=32m"]
     mem_limit: 128m
     pids_limit: 64
     networks: [application]
