@@ -1690,7 +1690,7 @@
     {
       "tarea": "T-055a, T-055b, T-055c, T-055d, T-055e",
       "jira": "GS-66, GS-67, GS-68, GS-69, GS-70",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "operaciones",
       "equipo": "EQUIPO-LOCAL",
       "sesion": "EQUIPO-LOCAL-20261211-vps-cicd",
@@ -1710,9 +1710,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-12-11T23:57:25.267Z",
-      "ultima_actividad_utc": "2026-12-11T23:57:25.267Z",
-      "cerrada_utc": null,
-      "nota": "Produccion queda preparada para main; no se migra la base compartida Supabase ni se trasladan datos reales."
+      "ultima_actividad_utc": "2026-12-12T01:02:11.591Z",
+      "cerrada_utc": "2026-12-12T01:02:11.591Z",
+      "nota": "Infraestructura y staging publicados y comprobados: BE@b384173db776 + FE@0bf60ba1f40e, CI/CD aprobado, HTTPS/login 200, respaldo/restauracion de 54 migraciones y recuperacion automatica tras reinicio. Produccion con base y TLS separados, pendiente primera promocion autorizada a main. Pendientes SMTP, DNS corporativo, copia externa diaria y aceptacion de negocio; Jira intacto. Cierre documental sujeto a su propio CI."
     }
   ]
 }

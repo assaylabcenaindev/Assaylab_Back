@@ -22,7 +22,7 @@ import sys
 RUTA_DOCS = "docs/planificacion"
 MANIFIESTO = "MANIFIESTO_SINCRONIZACION.json"
 VERSION_ESQUEMA = "1.0.0"
-REMOTO_BACK = "https://github.com/JOURT1/Assaylab_Back"
+REMOTO_BACK = "https://github.com/assaylabcenaindev/Assaylab_Back"
 RAMA_BACK = "developer"
 # Archivos que no se copian: el manifiesto se genera en destino.
 EXCLUIDOS = {MANIFIESTO}
