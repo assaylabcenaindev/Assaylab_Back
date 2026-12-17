@@ -1,5 +1,11 @@
 # Estado del proyecto
 
+## Regresión y reversión comprobadas — 2026-12-17
+
+Par BE@c07aed3af931 + FE@888e9a1092d2 aprobado por CI/CD y ejecutado en staging. Recorrido HTTPS real de 62 peticiones desde los seis roles hasta informe sintético y QR automático. Reversión a imágenes anteriores y regreso probados con esquema/datos conservados; producción permaneció intacta. [Evidencia](../evidencias/T-055e/2026-12-17-regresion-reversion.md). La etiqueta de candidata identifica los extremos finales validados de la entrega. La aceptación física del QR, SMTP real, respaldo externo/snapshot y revisión documental permanecen diferenciados.
+
+El usuario ratifica que solo existen developer y main en ambos repositorios. Se retiran las siete ramas automáticas, se evita la creación de PR de dependencias y se mantiene auditoría semanal sin crear ramas. [Decisión](DECISIONES_Y_BLOQUEOS.md).
+
 ## Aislamiento HTTP y documentación — 2026-12-17
 
 T-006a implementada: 171 unitarias y 256 integraciones PostgreSQL aprobadas tanto con perfil limpio como con secretos sintéticos adversos. La fábrica excluye el perfil personal y mantiene los comportamientos de Development solicitados. Se agrega regresión al CI. [Evidencia](../evidencias/T-006a/2026-12-17-aislamiento-http.md).

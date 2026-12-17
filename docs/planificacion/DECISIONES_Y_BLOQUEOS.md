@@ -3,6 +3,8 @@
 Fuente autoritativa: este archivo en `Assaylab_Back`, rama `developer`, `docs/planificacion/`.
 Identificadores de fuentes: ver `INVENTARIO_FUENTES.md`.
 
+Confirmación expresa del usuario por chat, 2026-12-17: ambos repositorios conservan únicamente `developer` (staging) y `main` (producción). Se retiran las ramas automáticas y PR de Dependabot, conservando referencias recuperables. Los límites de PR automáticos pasan a cero y las actualizaciones se incorporan directamente en developer, con CI y auditoría semanal de lectura. Los hooks pre-push rechazan publicar otras ramas. Las etiquetas de candidata son referencias de versión, no ramas. Esta confirmación ratifica D-35 y también se aplica a automatizaciones.
+
 Estados de una decisión: `PENDIENTE` (requiere respuesta humana), `PROPUESTA` (el plan la adopta por defecto; puede objetarse), `APROBADA` (confirmada por una persona; registrar quién y cuándo), `DESCARTADA`.
 
 Regla: un agente **no** cambia el estado de una decisión a `APROBADA` sin una confirmación humana explícita registrada (quién, fecha, medio).

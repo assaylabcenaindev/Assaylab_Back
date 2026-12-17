@@ -1,20 +1,21 @@
 version: 2
+# Las actualizaciones se incorporan directamente en developer; solo se permiten dos ramas.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
     target-branch: developer
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
   - package-ecosystem: docker
     directory: /
     schedule: {interval: weekly}
     target-branch: developer
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
   - package-ecosystem: nuget
     directory: /
     schedule: {interval: weekly}
     target-branch: developer
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
     groups:
       microsoft:
         patterns: ["Microsoft.*"]

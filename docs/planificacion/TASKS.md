@@ -887,8 +887,9 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Criterios de aceptación:** PR-OPS-02 aprobada con hashes de archivos coincidentes.
 
 ### T-055e — Regresión en staging, reversión y candidata de versión
-- **Jira:** GS-70 (subtarea de GS-50, sin estimación) · **Estado:** PENDIENTE (T-055d)
+- **Jira:** GS-70 (subtarea de GS-50, sin estimación) · **Estado:** VALIDADA_TECNICAMENTE_EN_STAGING; cierre de candidata condicionado a etiquetas remotas y CI del extremo final.
 - **Resultado:** regresión completa en staging; guion de reversión probado (PR-OPS-04); candidata etiquetada (`vX.Y.Z-rc.N`) en la rama de integración de ambos repos con el par de commits probado y paquete de evidencias.
+- **Evidencia 2026-12-17:** [62 peticiones HTTPS, QR automático y reversión real sin cambios de datos](../evidencias/T-055e/2026-12-17-regresion-reversion.md). El cierre se verifica con `v1.0.0-rc.1` en ambos repositorios y sus workflows; no certifica correo externo, revisión física del QR ni respaldo externo recurrente.
 
 ### T-055f — Promoción a producción (requiere autorización humana)
 - **Jira:** GS-71 (subtarea de GS-50, sin estimación) · **Estado:** BLOQUEADA hasta autorización humana explícita · Riesgo: alto

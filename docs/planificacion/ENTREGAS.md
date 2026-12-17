@@ -1,5 +1,11 @@
 # Entregas
 
+## Staging: regresión, reversión y política de dos ramas — 2026-12-17
+
+BE@c07aed3af931 + FE@888e9a1092d2: CI/CD aprobado, 171 unitarias, 256 integraciones PostgreSQL, 417 FE, 62 peticiones HTTPS de extremo a extremo y QR automático con hash coincidente. Reversión real a imágenes previas y regreso, esquema y datos conservados, sin cambiar contenedores de producción. [Evidencia T-055e](../evidencias/T-055e/2026-12-17-regresion-reversion.md). Las etiquetas de candidata se verifican sobre los extremos finales que aprueben sus propios workflows.
+
+Por confirmación expresa del usuario se conservan solo developer/staging y main/producción. Se retiran siete ramas de Dependabot y sus PR sin integrar cambios de dependencias no probados; sus referencias quedan recuperables. Límites automáticos a cero, hooks de ramas y auditorías semanales sin escritura remota.
+
 ## Aislamiento HTTP y paquete documental — 2026-12-17
 
 T-006a: bootstrap/configuración de pruebas independientes del perfil personal y repetición adversa en CI. Local: Release correcto, 171 unitarias y 256 integraciones aprobadas por perfil limpio/adverso. [Evidencia](../evidencias/T-006a/2026-12-17-aislamiento-http.md).

@@ -28,7 +28,7 @@ cutoff = datetime.datetime.now().timestamp() - 14 * 86400
 for item in root.iterdir():
     if (not item.is_symlink() and item.is_dir()
             and item.resolve().parent == root.resolve()
-            and re.fullmatch(r'\d{8}T\d{6}Z-(daily|predeploy|manual)', item.name)
+            and re.fullmatch(r'\d{8}T\d{6}Z-(daily|predeploy|prerollback|manual)', item.name)
             and item.stat().st_mtime < cutoff):
         shutil.rmtree(item)
 PY

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # Se permite retirar una rama adicional para conciliar la politica de dos ramas.
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    case "$remote_ref" in
+        refs/heads/developer|refs/heads/main) ;;
+        refs/heads/*)
+            echo 'Solo se permite publicar las ramas developer (staging) y main (produccion).' >&2
+            exit 1
+            ;;
+    esac
+done

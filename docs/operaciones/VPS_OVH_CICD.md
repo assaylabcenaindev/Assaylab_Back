@@ -26,7 +26,7 @@ Los workflows de cada repositorio ejecutan calidad en push/PR contra `developer`
 
 - Backend: auditoria NuGet bloqueante desde severidad moderada, formato, compilacion Release, unitarias, integraciones contra PostgreSQL real y validacion de las herramientas de despliegue.
 - Frontend: `npm ci`, control preventivo, auditoria de dependencias de runtime, build de produccion y pruebas Karma/ChromeHeadless.
-- Actions oficiales fijadas por SHA completo, credenciales del checkout sin persistencia, permisos minimos de workflow y Dependabot semanal.
+- Actions oficiales fijadas por SHA completo, credenciales del checkout sin persistencia y permisos minimos. Por confirmacion del usuario el 2026-12-17 solo existen developer y main: Dependabot no abre PR/ramas automaticos; la auditoria semanal se ejecuta mediante workflows de lectura y las correcciones se integran directamente en developer.
 - Imagenes Docker etiquetadas con el SHA y comprobacion de su revision al recibirlas.
 - Transporte por OpenSSH, host key fijada, llaves diferentes por ambiente y repositorio. El servidor acepta exclusivamente la orden `deploy <sha> <numero>` de cada llave; no permite shell, SFTP ni tuneles con esas llaves.
 - Los ambientes GitHub restringen staging a `developer` y produccion a `main`. El bloqueo `flock` del servidor serializa ambas aplicaciones y los respaldos del mismo ambiente.
