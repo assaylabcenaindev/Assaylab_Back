@@ -207,6 +207,14 @@ if (app.Environment.IsDevelopment()
     await SemillaCatalogo.AplicarAsync(app.Services);
 }
 
+if (app.Configuration.GetValue("Plantillas:SemillaInstitucional:Habilitada", true)
+    && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
+{
+    var plantillasCreadas = await SemillaPlantillasInstitucionales.AplicarAsync(app.Services);
+    if (plantillasCreadas > 0)
+        app.Logger.LogInformation("Plantillas institucionales base creadas: {Creadas}.", plantillasCreadas);
+}
+
 if (app.Configuration.GetValue<bool>("Formulas:SemillaFormatosReales:Habilitada")
     && !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AssayLab")))
 {

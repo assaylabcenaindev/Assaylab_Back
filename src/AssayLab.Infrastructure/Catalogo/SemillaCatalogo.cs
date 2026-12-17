@@ -104,29 +104,8 @@ public static class SemillaCatalogo
             colorPrimario = "#44ad33",
             piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
         });
-        var configuracionOrden = JsonSerializer.Serialize(new
-        {
-            organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
-            titulo = "ORDEN DE TRABAJO",
-            aviso = "Documento interno de ejecución del laboratorio.",
-            colorPrimario = "#44ad33",
-            piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
-        });
-        var configuracionInforme = JsonSerializer.Serialize(new
-        {
-            organizacion = "Laboratorio CENAIN AssayLab Cía. Ltda.",
-            titulo = "INFORME DE RESULTADOS",
-            subtitulo = "Análisis físico-químico y microbiológico de alimentos, aguas y afines",
-            colorPrimario = "#44ad33",
-            piePagina = "Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador",
-            responsable = "Dirección Técnica",
-            cargoResponsable = "Responsable autorizado del laboratorio",
-            descripcionLaboratorio = "Análisis Físico - Químico y Microbiológico de Alimentos, Aguas y Afines. Servicios Profesionales",
-            notaAcreditacion = "Los métodos cubiertos por acreditación se identifican según el alcance oficial vigente del laboratorio.",
-            codigoFormato = "Informe de resultados · formato controlado",
-            contactoPie = "Av. Real Audiencia N66-97 y De Los Eucaliptos, Piso 3 • Teléfonos: 248 3333 / 350 0276/ 346 5302 Cel: 0997101449 e-mail: assaylabcenain@gmail.com •Pagina Web: www.assaylabcenain.com.ec Quito - Ecuador",
-            acreditacionCabecera = "Información de acreditación según alcance oficial vigente",
-        });
+        var configuracionOrden = SemillaPlantillasInstitucionales.ConfiguracionOrdenTrabajo();
+        var configuracionInforme = SemillaPlantillasInstitucionales.ConfiguracionInforme();
         await AsegurarPlantillaAsync(db, TipoPlantillaDocumento.Cotizacion, "Cotización institucional", configuracionCotizacion);
         if (!await db.PlantillasDocumento.AnyAsync(p => p.Tipo == TipoPlantillaDocumento.Solicitud))
         {

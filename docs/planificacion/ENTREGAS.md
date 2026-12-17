@@ -1,5 +1,10 @@
 # Entregas
 
+## Plantillas institucionales base en staging y producción — 2026-12-16
+
+Staging y producción no tenían plantillas: la única semilla corría solo en desarrollo. Nueva semilla de plantillas institucionales en todos los entornos; crea la plantilla de un tipo solo si no hay una activa y nunca reemplaza versiones configuradas. Sin migrar datos de Supabase; logo, firma y sello se cargan desde Plantillas institucionales. Verificado que Solicitud, Cotización, Orden de trabajo e Informe se reconstruyen desde la base (origen + SHA-256) sin conservar el PDF. Local: formato correcto, 171 unitarias y 254 integraciones PostgreSQL aprobadas. **PENDIENTE_DESPLIEGUE**.
+[Evidencia](../evidencias/T-023/2026-12-16-plantillas-base-entornos.md).
+
 ## Reemplazo de imágenes fijas — 2026-12-10
 
 Solo firmas de Informe admiten agregar/quitar, conservando al menos una. El sello de Informe es único y se reemplaza; los logos principales y firma/sello de Solicitud/Cotización tampoco admiten quedar vacíos. Carga fallida conserva la imagen anterior; creación y activación impiden eliminar imágenes ya configuradas. Histórico conservado, sin modificar datos reales ni enviar correo. Release sin advertencias, 171 unitarias y 417 pruebas FE aprobadas; build/seguridad FE correctos. CI aprobado para `BE@a885a7c00945 + FE@6e8749778d92`: 171 unitarias, 251 integraciones PostgreSQL y 417 FE, sin fallos. Jira GS-39/41/59 actualizado sin modificar campos protegidos. **PENDIENTE_DESPLIEGUE**.

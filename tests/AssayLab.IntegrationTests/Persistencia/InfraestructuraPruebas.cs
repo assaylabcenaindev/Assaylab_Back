@@ -57,6 +57,7 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing", str
                 ["Documentos:Directorio"] = directorioDocumentosPrueba,
                 ["Catalogo:SemillaDesarrollo:Habilitada"] = entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false",
                 ["Formulas:SemillaFormatosReales:Habilitada"] = "false",
+                ["Plantillas:SemillaInstitucional:Habilitada"] = "false",
             }));
     }
 
