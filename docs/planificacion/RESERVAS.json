@@ -1713,6 +1713,28 @@
       "ultima_actividad_utc": "2026-12-12T01:02:11.591Z",
       "cerrada_utc": "2026-12-12T01:02:11.591Z",
       "nota": "Infraestructura y staging publicados y comprobados: BE@b384173db776 + FE@0bf60ba1f40e, CI/CD aprobado, HTTPS/login 200, respaldo/restauracion de 54 migraciones y recuperacion automatica tras reinicio. Produccion con base y TLS separados, pendiente primera promocion autorizada a main. Pendientes SMTP, DNS corporativo, copia externa diaria y aceptacion de negocio; Jira intacto. Cierre documental sujeto a su propio CI."
+    },
+    {
+      "tarea": "T-023, T-055c",
+      "jira": "GS-59, GS-68",
+      "estado": "EN_PROGRESO",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-LOCAL",
+      "sesion": "EQUIPO-LOCAL-20261216-plantillas-documentos-entornos",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Plantillas institucionales base disponibles en staging y produccion sin migrar datos de Supabase; documentos construidos desde la base sin conservar PDF generados. Autorizacion expresa del usuario del 2026-12-16.",
+      "repos": [
+        "BE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "CI:BE",
+        "PLANTILLAS",
+        "CONTRATO:documentos"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-12-17T04:31:34.469Z",
+      "ultima_actividad_utc": "2026-12-17T04:31:34.469Z"
     }
   ]
 }
