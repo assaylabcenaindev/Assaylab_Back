@@ -141,6 +141,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Dependencias:** ninguna para gobierno; ambas ramas developer para cierre conjunto. Sincronizar copia frontend solo desde commit backend publicado.
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
 
+### T-006a — Aislar pruebas HTTP de User Secrets del host
+- **Jira:** GS-74 · **Estado:** COMPLETADA_TECNICAMENTE, validación remota de la entrega en curso.
+- **Resultado:** bootstrap de pruebas sin secretos personales, configuración controlada y entornos explícitos conservados; ejecutor reproducible con perfiles desechables limpio/adverso y regresión en CI.
+- **Pruebas:** 171 unitarias y 256 integraciones aprobadas en cada perfil, sin omitidas. Los conteos 24/33 del reporte original son históricos.
+- **Evidencia:** [aislamiento HTTP](../evidencias/T-006a/2026-12-17-aislamiento-http.md). El cierre Jira se realiza después de validar el SHA publicado.
+
 ### T-007 — PostgreSQL compartido, identidad persistente y migración portable
 - **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** COMPLETADA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
 - **Resultado:** Supabase utilizado exclusivamente como PostgreSQL temporal de integración; esquema e historial EF portables; roles de propietario, migración y aplicación; Data Protection compartido por entorno; aprovisionamiento único de ADMIN; respaldo y restauración comprobados en PostgreSQL 17 limpio.
@@ -856,6 +862,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Jira:** GS-48 (US 5.4) + GS-49 (Tarea 5.4.1) · Sprint 5 · **Estado:** EN_CURSO · Complejidad: L
 - **Resultado:** manual de usuario por rol, manual del cliente v2, manual técnico (instalación, configuración, respaldo, restauración), C4 N2/N3/N4 y modelo ER actualizados, secciones 6.x del documento Capstone (diseño, desarrollo, pruebas, resultados) con evidencias reales.
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
+- **Avance 2026-12-17:** paquete de alcance, manual de seis roles, manual técnico, diagramas y material 6.x entregado en [manuales](../manuales/README.md). Sigue pendiente la revisión del equipo y la incorporación al documento académico, que no se modifica por la instrucción vigente. [Evidencia](../evidencias/T-054/2026-12-17-manuales-tecnicos.md).
 
 ### T-055a — Empaquetado reproducible para VPS
 - **Jira:** GS-66 (subtarea histórica de GS-50, sin estimación) · Sprint 5 · **Estado:** PENDIENTE (T-053) · Complejidad: M · Riesgo: medio · Recursos: `INFRA`

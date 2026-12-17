@@ -65,6 +65,8 @@ rollback() {
 }
 trap rollback ERR
 compose up -d --wait --wait-timeout 150 postgres
+previous_migrations=''
+if [[ -f "$ENV_DIR/initialized" ]]; then previous_migrations=$(migrations_sha256); fi
 if [[ "$component" == backend || ! -f "$ENV_DIR/initialized" ]]; then
     compose stop api || true
     "$ROOT/bin/backup.sh" "$environment" predeploy
@@ -91,4 +93,9 @@ curl --fail --silent --show-error "http://127.0.0.1:$WEB_PORT/health/ready"
 curl --fail --silent --show-error "http://127.0.0.1:$WEB_PORT/login" -o /dev/null
 printf '%s\n' "$(date -u +%FT%TZ) BE=$API_IMAGE FE=$WEB_IMAGE componente=$component run=$run" >> "$ENV_DIR/deployments.log"
 cp "$previous" "$ENV_DIR/previous-release.env"
+if [[ -n "$previous_migrations" ]]; then
+    printf '%s\n' "$previous_migrations" > "$ENV_DIR/previous-release.migrations.sha256"
+else
+    rm -f -- "$ENV_DIR/previous-release.migrations.sha256"
+fi
 echo "Entrega saludable: $environment $component $sha"

@@ -1,9 +1,11 @@
+using AssayLab.Api.Persistencia;
 using AssayLab.Domain.Common;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,29 +39,62 @@ public sealed class FabricaApi(string? conexion, string entorno = "Testing", str
     private readonly string directorioDocumentosPrueba = directorioDocumentos
         ?? Path.Combine(Path.GetTempPath(), "assaylab-documentos-prueba", Guid.CreateVersion7().ToString("N"));
 
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        // La entrada minimal carga los valores predeterminados antes de ejecutar
+        // ConfigureAppConfiguration. Evita cargar user-secrets durante esa fase.
+        builder.UseEnvironment("Testing");
+        builder.ConfigureHostConfiguration(configuracion => configuracion.AddInMemoryCollection(ConfiguracionPrueba()));
+        return base.CreateHost(builder);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(entorno);
         builder.UseSetting("Identidad:Jwt:Clave", "clave-local-de-pruebas-con-longitud-suficiente-2026");
         builder.UseSetting("Documentos:Directorio", directorioDocumentosPrueba);
         builder.UseSetting("Pruebas:SembrarRoles", entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false");
-        builder.ConfigureServices(servicios => servicios.AddHostedService<SemillaRolesPrueba>());
-        builder.ConfigureAppConfiguration((_, configuracion) => configuracion.AddInMemoryCollection(
-            new Dictionary<string, string?>
+        builder.ConfigureServices(servicios =>
+        {
+            foreach (var servicio in servicios)
+                if (servicio.ImplementationInstance is IHostEnvironment ambiente)
+                    ambiente.EnvironmentName = entorno;
+            servicios.AddHostedService<SemillaRolesPrueba>();
+            // El arranque inicial Testing no registra estos observadores de Development.
+            if (entorno == "Development")
             {
-                ["ConnectionStrings:AssayLab"] = conexion,
-                ["Identidad:Jwt:Clave"] = "clave-local-de-pruebas-con-longitud-suficiente-2026",
-                ["Identidad:Jwt:MinutosAcceso"] = "15",
-                ["Cors:AllowedOrigins:0"] = "http://localhost:460",
-                ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:460",
-                ["Correo:Worker:Habilitado"] = "false",
-                ["Correo:Proveedor"] = "ArchivoLocal",
-                ["Documentos:Directorio"] = directorioDocumentosPrueba,
-                ["Catalogo:SemillaDesarrollo:Habilitada"] = entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false",
-                ["Formulas:SemillaFormatosReales:Habilitada"] = "false",
-                ["Plantillas:SemillaInstitucional:Habilitada"] = "false",
-            }));
+                servicios.AddScoped<MedicionLecturas>();
+                servicios.AddSingleton<IInterceptor, MedicionLecturas.Conexion>();
+                servicios.AddSingleton<IInterceptor, MedicionLecturas.Lectura>();
+            }
+        });
+        builder.ConfigureAppConfiguration((contexto, configuracion) =>
+        {
+            // Una superposicion no elimina claves adicionales del perfil (PFX, CORS,
+            // SMTP). Solo se admiten los valores versionados y los de esta fabrica.
+            configuracion.Sources.Clear();
+            configuracion.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
+            configuracion.AddJsonFile($"appsettings.{entorno}.json", optional: true, reloadOnChange: false);
+            contexto.HostingEnvironment.EnvironmentName = entorno;
+            configuracion.AddInMemoryCollection(ConfiguracionPrueba());
+        });
     }
+
+    private Dictionary<string, string?> ConfiguracionPrueba() => new()
+    {
+        ["ConnectionStrings:AssayLab"] = conexion,
+        ["Identidad:Jwt:Clave"] = "clave-local-de-pruebas-con-longitud-suficiente-2026",
+        ["Identidad:Jwt:MinutosAcceso"] = "15",
+        ["Cors:AllowedOrigins:0"] = "http://localhost:460",
+        ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:460",
+        ["Correo:Worker:Habilitado"] = "false",
+        ["Correo:Proveedor"] = "ArchivoLocal",
+        ["Documentos:Directorio"] = directorioDocumentosPrueba,
+        ["Catalogo:SemillaDesarrollo:Habilitada"] = entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false",
+        ["Formulas:SemillaFormatosReales:Habilitada"] = "false",
+        ["Plantillas:SemillaInstitucional:Habilitada"] = "false",
+        ["Pruebas:SembrarRoles"] = entorno == "Development" && !string.IsNullOrWhiteSpace(conexion) ? "true" : "false",
+    };
 
     protected override void Dispose(bool disposing)
     {

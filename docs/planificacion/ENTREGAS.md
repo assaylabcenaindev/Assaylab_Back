@@ -1,5 +1,11 @@
 # Entregas
 
+## Aislamiento HTTP y paquete documental — 2026-12-17
+
+T-006a: bootstrap/configuración de pruebas independientes del perfil personal y repetición adversa en CI. Local: Release correcto, 171 unitarias y 256 integraciones aprobadas por perfil limpio/adverso. [Evidencia](../evidencias/T-006a/2026-12-17-aislamiento-http.md).
+
+T-054: alcance, manual por rol, técnico y arquitectura, más insumos Capstone sin editar el documento Word. T-055e: guion de reversión con validación de SHA/esquema, bloqueo y respaldo; comprobación real y candidata se registran al ejecutarse. La publicación remota aún debe validar su propio SHA.
+
 ## Plantillas institucionales base en staging y producción — 2026-12-16
 
 Staging y producción no tenían plantillas: la única semilla corría solo en desarrollo. Nueva semilla de plantillas institucionales en todos los entornos; crea la plantilla de un tipo solo si no hay una activa y nunca reemplaza versiones configuradas. Sin migrar datos de Supabase; logo, firma y sello se cargan desde Plantillas institucionales. Verificado que Solicitud, Cotización, Orden de trabajo e Informe se reconstruyen desde la base (origen + SHA-256) sin conservar el PDF. Local: formato correcto, 171 unitarias y 254 integraciones PostgreSQL aprobadas. **PENDIENTE_DESPLIEGUE**.

@@ -43,6 +43,8 @@ jobs:
         run: dotnet build AssayLab.sln -c Release --no-restore --warnaserror
       - name: Pruebas unitarias e integraciones PostgreSQL reales
         run: dotnet test AssayLab.sln -c Release --no-build --no-restore --logger "trx;LogFilePrefix=pruebas" --results-directory TestResults
+      - name: Repetir HTTP con secretos de perfil sinteticos adversos
+        run: python herramientas/validar_aislamiento_http.py --perfil contaminado --filter Categoria=HTTP
       - name: Validar herramientas y limites del despliegue
         run: |
           python -m unittest discover -s herramientas -p 'test_*.py'

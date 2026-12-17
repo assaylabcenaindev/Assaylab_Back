@@ -1,5 +1,11 @@
 # Estado del proyecto
 
+## Aislamiento HTTP y documentación — 2026-12-17
+
+T-006a implementada: 171 unitarias y 256 integraciones PostgreSQL aprobadas tanto con perfil limpio como con secretos sintéticos adversos. La fábrica excluye el perfil personal y mantiene los comportamientos de Development solicitados. Se agrega regresión al CI. [Evidencia](../evidencias/T-006a/2026-12-17-aislamiento-http.md).
+
+Se entrega el [paquete de manuales](../manuales/README.md) con alcance, seis roles, operación y diagramas; la revisión del equipo e incorporación de Capstone siguen pendientes. Se implementa un guion de reversión de imágenes con huella de migraciones y respaldo previo; su prueba operativa se registra aparte. Publicación y validación remota de esta entrega en curso; no se declaran sus resultados anticipadamente.
+
 ## Primera produccion autorizada — 2026-12-17
 
 El usuario autoriza expresamente la promocion de `developer` a `main` de frontend y backend y el despliegue completo mediante CI/CD en el ambiente aislado de produccion. Base funcional: BE@807afb09088a + FE@4c5c7b3075a1, con CI/CD de staging aprobado, salud HTTPS y cuatro plantillas activas comprobadas. La base de produccion estaba vacia; se inicializa mediante migraciones, roles, plantillas institucionales y un administrador de secretos, sin importar cuentas ni datos de prueba. La autorizacion esta registrada en [DECISIONES_Y_BLOQUEOS.md](DECISIONES_Y_BLOQUEOS.md). La ejecucion y su verificacion se distinguen del permiso para promover; los workflows de `main` deben aprobar antes de desplegar. [Evidencia de preparacion](../evidencias/T-055f/2026-12-17-primera-promocion.md). SMTP real, DNS corporativo y respaldo externo diario siguen pendientes.

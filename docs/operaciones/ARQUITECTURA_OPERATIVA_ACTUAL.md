@@ -1,5 +1,7 @@
 # Arquitectura operativa actual y transición prevista
 
+Actualización 2026-12-17: staging y producción ya ejecutan Docker Compose con PostgreSQL 17 separado y CI/CD por rama. SMTP real sigue deshabilitado. Consulte la [arquitectura vigente](../manuales/arquitectura-vps-v1.md) y el [manual técnico](../manuales/manual-tecnico-v1.md). Las referencias siguientes a falta de VPS o de promoción son antecedentes históricos.
+
 > Actualizacion autorizada 2026-12-11: el VPS utiliza Docker Compose con PostgreSQL por ambiente, Caddy TLS y Nginx para el SPA. Staging sigue `developer`; produccion se reserva a `main`. La nueva [guia OVH/CI-CD](VPS_OVH_CICD.md) prevalece sobre las propuestas nativas y las menciones historicas de ausencia de VPS de este documento. No se copian datos desde Supabase.
 
 

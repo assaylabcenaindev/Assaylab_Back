@@ -1,5 +1,7 @@
 # Manual interno de Sprint 2
 
+Documento histórico. Consulte el [manual por rol vigente](manual-roles-v1.md). La OT automática tras el pago ya está implementada; las referencias siguientes a trabajo futuro describen únicamente el Sprint 2.
+
 ## Confirmar un pago administrativo
 
 Esta operación registra que la empresa comprobó el pago por un medio externo. No cobra al cliente ni consulta un banco.

@@ -27,6 +27,11 @@ compose() {
         --env-file "$SECRET_DIR/compose.env" -f "$ROOT/compose.yml" "$@"
 }
 
+migrations_sha256() {
+    compose exec -T postgres psql -U postgres -d assaylab -At -v ON_ERROR_STOP=1 \
+        -c 'SELECT "MigrationId" FROM assaylab."__EFMigrationsHistory" ORDER BY "MigrationId";' | sha256sum | cut -d ' ' -f 1
+}
+
 release_write() {
     local temporary
     temporary=$(mktemp "$ENV_DIR/release.env.XXXXXX")
