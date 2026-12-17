@@ -144,3 +144,11 @@ T-006/GS-72 y T-005b/GS-73 se crearon sin estimación; GS-73 queda cancelada sin
 ## Autorizacion operativa del 2026-12-11
 
 El usuario autoriza el VPS OVH, dos ambientes Docker Compose, PostgreSQL propio en cada uno, `developer` como staging y `main` como produccion, con CI/CD automatico despues de las pruebas. Esta instruccion sustituye la preferencia previa de instalacion nativa en ese servidor. No autoriza copiar datos operativos de Supabase ni promover implicitamente la rama inicial `main`. Se conservan los pendientes de DNS corporativo, SMTP y respaldo externo. El estado y la operacion se documentan en [VPS_OVH_CICD.md](../operaciones/VPS_OVH_CICD.md).
+
+## Autorizacion expresa de primera produccion — 2026-12-17
+
+El usuario solicita en esta conversacion promover todo el frontend y backend de la rama de desarrollo a `main`, incluidas migraciones y plantillas, y activar el ambiente de produccion de la VPS con su propia base. Confirma ademas que produccion debe tener CI/CD. Esta autorizacion escrita habilita T-055f y sustituye el aplazamiento de la primera promocion registrado el 2026-12-11; no solicita copiar cuentas ni datos de prueba de staging.
+
+Candidata funcional comprobada en staging: BE@807afb09088ac8a86d20cec2d0e1e69ea2354487 + FE@4c5c7b3075a1977ff24fac5e1e61e596bcdf6601. Los commits posteriores de esta promocion solo registran autorizacion, operacion, evidencia y coordinacion; no cambian el codigo funcional de esa candidata. La promocion adelanta `main` por fast-forward en ambos repositorios, conservando la historia publicada. Cada SHA promovido debe superar el workflow de calidad de `main` antes de que su job de produccion reciba la llave restringida.
+
+Produccion inicializa su esquema con las migraciones, los roles del sistema, cuatro plantillas institucionales y una cuenta administradora configurada en secretos. Semillas de catalogo/formulas de desarrollo permanecen deshabilitadas. No se importa el PostgreSQL de staging ni Supabase; JWT, certificados, claves de base, volumenes y redes son propios. Dominio corporativo, SMTP real y copia externa diaria permanente conservan sus pendientes hasta disponer de su configuracion y verificarlos.

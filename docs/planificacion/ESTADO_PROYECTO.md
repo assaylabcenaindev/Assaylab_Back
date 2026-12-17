@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Primera produccion autorizada — 2026-12-17
+
+El usuario autoriza expresamente la promocion de `developer` a `main` de frontend y backend y el despliegue completo mediante CI/CD en el ambiente aislado de produccion. Base funcional: BE@807afb09088a + FE@4c5c7b3075a1, con CI/CD de staging aprobado, salud HTTPS y cuatro plantillas activas comprobadas. La base de produccion estaba vacia; se inicializa mediante migraciones, roles, plantillas institucionales y un administrador de secretos, sin importar cuentas ni datos de prueba. La autorizacion esta registrada en [DECISIONES_Y_BLOQUEOS.md](DECISIONES_Y_BLOQUEOS.md). La ejecucion y su verificacion se distinguen del permiso para promover; los workflows de `main` deben aprobar antes de desplegar. [Evidencia de preparacion](../evidencias/T-055f/2026-12-17-primera-promocion.md). SMTP real, DNS corporativo y respaldo externo diario siguen pendientes.
+
 ## VPS OVH y CI/CD — 2026-12-11, implementacion
 
 El usuario autorizo Docker Compose, staging sobre `developer` y produccion sobre `main` en ambos repositorios. VPS accesible y endurecido por llave, firewall y Fail2ban; dos PostgreSQL aislados saludables, proxy TLS verificado y secretos separados cargados en los ambientes GitHub con restricciones de rama. Staging desplegado con CI/CD aprobado para BE@b384173db776 + FE@0bf60ba1f40e; login y salud HTTPS 200, cookie protegida, respaldo diario y restauracion aislada de 54 migraciones comprobados. Parches del sistema activados mediante reinicio real y recuperacion automatica comprobada. La correccion del montaje temporal quedo cubierta por pruebas de Compose. Las nuevas revisiones vuelven a pasar calidad antes del despliegue. `main` conserva su inicializacion y no se ha promovido codigo ni datos reales. Proteccion nativa de ramas privadas no disponible en GitHub Free; consumo adicional de Actions bloqueado con presupuesto USD 0. [Operacion y limites](../operaciones/VPS_OVH_CICD.md).

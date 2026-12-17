@@ -36,7 +36,7 @@ Los workflows de cada repositorio ejecutan calidad en push/PR contra `developer`
 
 El paquete Docker se envia directamente desde el runner al VPS: no se contrata registro ni almacenamiento de imagenes. Los informes de pruebas tienen retencion corta. GitHub Actions hospedado tiene una cuota gratuita para repositorios privados; no es uso ilimitado. No se autoriza ninguna ampliacion de pago ni se cambian repositorios a publicos. La proteccion nativa de ramas privadas fue rechazada por GitHub con requisito de Pro; se conserva ese limite y la puerta de calidad del pipeline.
 
-`main` contenia solamente la inicializacion de los repositorios al recibir este encargo. Preparar su infraestructura no promueve automaticamente el contenido de `developer`. La primera promocion del codigo debe incorporar estos workflows a `main`; desde ese momento los cambios de `main` se desplegaran automaticamente tras superar sus pruebas. Hasta la promocion, el proxy de produccion muestra mantenimiento y su base permanece separada, sin datos de staging.
+`main` contenia solamente la inicializacion de los repositorios al recibir este encargo. El 2026-12-17 el usuario autorizo expresamente la primera promocion de frontend y backend. La autorizacion y la candidata funcional figuran en `DECISIONES_Y_BLOQUEOS.md`; la promocion conserva la historia mediante fast-forward e incorpora estos workflows a `main`. Sus cambios se despliegan en `production` solamente despues de aprobar calidad para ese SHA. La base se inicializa mediante migraciones y plantillas del producto; las cuentas de prueba y los datos de staging no se trasladan.
 
 ## Operacion en el servidor
 
@@ -77,4 +77,4 @@ sudo systemctl list-timers assaylab-backup.timer
 
 La restauracion de comprobacion utiliza otro PostgreSQL sin red ni puertos, comprueba hashes y elimina solo su contenedor/volumen temporal identificado. No modifica la base original. Restaurar el ambiente operativo requiere detener escrituras, revisar el respaldo y seguir un procedimiento manual; nunca se ejecuta un restore destructivo automatico.
 
-Los respaldos diarios residen en el mismo VPS. La copia externa permanente y sus credenciales siguen pendientes; una copia local no cubre la perdida completa del servidor. El dominio corporativo definitivo, SMTP real y la primera promocion a `main` tambien se registran como pendientes hasta su verificacion.
+Los respaldos diarios residen en el mismo VPS. La copia externa permanente y sus credenciales siguen pendientes; una copia local no cubre la perdida completa del servidor. El dominio corporativo definitivo y SMTP real tambien se registran como pendientes hasta su verificacion. La primera produccion autorizada debe comprobar imagenes/SHAs ejecutados, migraciones, cuatro plantillas activas, un administrador inicial, login HTTPS, separacion de bases y respaldo/restauracion; su evidencia esta en `docs/evidencias/T-055f/`.
