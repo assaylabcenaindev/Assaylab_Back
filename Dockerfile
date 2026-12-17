@@ -8,7 +8,7 @@ RUN dotnet publish src/AssayLab.Api/AssayLab.Api.csproj -c Release -o /app/api -
     && dotnet publish src/AssayLab.DatabaseMigrator/AssayLab.DatabaseMigrator.csproj -c Release -o /app/migrator --no-restore /p:UseAppHost=false \
     && dotnet publish src/AssayLab.Provisioning/AssayLab.Provisioning.csproj -c Release -o /app/provisioning --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime-base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1 AS runtime-base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
