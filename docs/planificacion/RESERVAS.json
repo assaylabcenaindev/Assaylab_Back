@@ -1796,7 +1796,7 @@
     {
       "tarea": "T-006a, T-054, T-055e",
       "jira": "GS-74, GS-48, GS-49, GS-70",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion",
       "equipo": "EQUIPO-LOCAL",
       "sesion": "EQUIPO-LOCAL-20261217-cierre-tecnico",
@@ -1816,9 +1816,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-12-17T05:53:59.1302425Z",
-      "ultima_actividad_utc": "2026-12-17T05:53:59.1302425Z",
-      "cerrada_utc": null,
-      "nota": "Usuario autoriza implementacion, commits, despliegue staging/produccion y transiciones de cierre de Jira. Sin modificar fechas, sprints, estimaciones ni responsables; sin certificar pruebas o servicios externos que no se hayan ejecutado."
+      "ultima_actividad_utc": "2026-12-17T06:30:20.254766+00:00",
+      "cerrada_utc": "2026-12-17T06:30:20.254766+00:00",
+      "nota": "Implementacion publicada: aislamiento HTTP, manuales, regresion HTTPS y reversion real, politica de dos ramas y auditorias semanales. Par funcional c07aed3/888e9a1 verificado. Los extremos finales 800148c/eb638ee deben aprobar su propio CI/CD. Continuan las operaciones autorizadas de candidata, promocion y cierre Jira con evidencia. Este cierre de escritor no anticipa esos resultados ni acepta dependencias externas."
     }
   ]
 }
