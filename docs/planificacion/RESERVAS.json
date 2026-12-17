@@ -1767,7 +1767,7 @@
     {
       "tarea": "T-055f",
       "jira": "GS-71",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "operaciones",
       "equipo": "EQUIPO-LOCAL",
       "sesion": "EQUIPO-LOCAL-20261217-primera-produccion",
@@ -1789,9 +1789,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-12-17T05:01:37.1513057Z",
-      "ultima_actividad_utc": "2026-12-17T05:01:37.1513057Z",
-      "cerrada_utc": null,
-      "nota": "Candidata funcional ya desplegada y aprobada en staging: BE@807afb09088ac8a86d20cec2d0e1e69ea2354487 + FE@4c5c7b3075a1977ff24fac5e1e61e596bcdf6601. Autorizacion escrita del usuario en esta conversacion el 2026-12-17. Jira GS-68/69/70/71 consultado sin cambios."
+      "ultima_actividad_utc": "2026-12-17T05:05:36.8736472Z",
+      "cerrada_utc": "2026-12-17T05:05:36.8736472Z",
+      "nota": "Coordinacion y autorizacion de promocion registradas y publicadas, con copia FE sincronizada. Solo documentacion sobre la candidata funcional aprobada BE@807afb0 + FE@4c5c7b3. Se adelantara main a los extremos finales y cada workflow de main comprobara calidad antes del primer despliegue. La verificacion operativa posterior queda en el registro sanitizado de la ejecucion; este cierre de escritor no declara anticipadamente la aceptacion de produccion ni el SMTP real."
     }
   ]
 }
