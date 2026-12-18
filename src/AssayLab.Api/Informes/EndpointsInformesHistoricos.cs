@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Informes;
 using AssayLab.Domain.Portal;
 using AssayLab.Domain.Solicitudes;
@@ -23,6 +24,7 @@ public static class EndpointsInformesHistoricos
         internos.MapGet("/{id:guid}", Obtener).RequireAuthorization("INFORME_REVISAR");
         internos.MapGet("/{id:guid}/revisiones", ListarRevisiones).RequireAuthorization("INFORME_REVISAR");
         internos.MapGet("/{id:guid}/documento", Descargar).RequireAuthorization("INFORME_REVISAR");
+        internos.MapGet("/{id:guid}/pdf-final", GenerarPdfFinal).RequireAuthorization("INFORME_REVISAR");
         internos.MapPost("", Importar)
             .RequireAuthorization(Permisos.DocumentosReferenciaGestionar)
             .DisableAntiforgery();
@@ -78,23 +80,41 @@ public static class EndpointsInformesHistoricos
 
     private static async Task<IResult> Listar(AssayLabDbContext db, CancellationToken ct)
     {
-        var informes = await db.InformesHistoricos.AsNoTracking()
-            .Where(x => !ReservadosIngresoManual.Contains(x.NumeroOriginal))
-            .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id,
-                (i, c) => new { Informe = i, Cliente = c })
-            .OrderByDescending(x => x.Informe.FechaEmisionOriginal)
-            .ThenByDescending(x => x.Informe.NumeroOriginal)
-            .Select(x => new InformeHistoricoResumen(x.Informe.Id, x.Informe.NumeroOriginal,
-                x.Informe.FechaEmisionOriginal, x.Informe.Muestra, x.Cliente.Id, x.Cliente.RazonSocial,
-                x.Cliente.Email ?? string.Empty, x.Cliente.IdentificacionSimulada, x.Informe.DatosVerificados, x.Informe.PdfSha256))
-            .ToListAsync(ct);
+        var informes = (await ResumenesAsync(db, "%", ct))
+            .OrderByDescending(x => x.FechaEmisionOriginal)
+            .ThenByDescending(x => x.NumeroOriginal)
+            .ToArray();
         return Results.Ok(informes);
+    }
+
+    internal static async Task<InformeHistoricoResumen[]> ResumenesAsync(
+        AssayLabDbContext db, string patronCodigo, CancellationToken ct)
+    {
+        var filas = await (from informe in db.InformesHistoricos.AsNoTracking()
+                           join cliente in db.Clientes on informe.ClienteId equals cliente.Id
+                           where EF.Functions.ILike(informe.NumeroOriginal, patronCodigo)
+                           select new
+                           {
+                               informe.DatosTranscritosJson,
+                               Resumen = new InformeHistoricoResumen(informe.Id, informe.NumeroOriginal,
+                                   informe.FechaEmisionOriginal, informe.Muestra, cliente.Id, cliente.RazonSocial,
+                                   cliente.Email ?? "", cliente.IdentificacionSimulada, informe.DatosVerificados, informe.PdfSha256)
+                           }).ToArrayAsync(ct);
+        return filas.Select(x =>
+        {
+            using var transcripcion = JsonDocument.Parse(x.DatosTranscritosJson);
+            if (transcripcion.RootElement.ValueKind == JsonValueKind.Object
+                && transcripcion.RootElement.TryGetProperty("correoContacto", out var campo)
+                && campo.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(campo.GetString()))
+                return x.Resumen with { ClienteEmail = campo.GetString()! };
+            return x.Resumen;
+        }).ToArray();
     }
 
     private static async Task<IResult> Obtener(Guid id, AssayLabDbContext db, CancellationToken ct)
     {
         var informe = await db.InformesHistoricos.AsNoTracking()
-            .Where(x => x.Id == id && !ReservadosIngresoManual.Contains(x.NumeroOriginal))
+            .Where(x => x.Id == id)
             .Select(x => new InformeHistoricoDetalle(x.Id, x.NumeroOriginal, x.FechaEmisionOriginal,
                 x.Muestra, x.ClienteId, x.DatosTranscritosJson, x.DatosVerificados, x.PdfSha256))
             .SingleOrDefaultAsync(ct);
@@ -301,6 +321,41 @@ public static class EndpointsInformesHistoricos
 
     private static async Task<IResult> Descargar(Guid id, AssayLabDbContext db, CancellationToken ct) =>
         await Archivo(id, db, ct, clienteIds: null);
+
+    private static async Task<IResult> GenerarPdfFinal(Guid id, AssayLabDbContext db,
+        ServicioInformesResultados informes, IGeneradorPdfInformeResultados generador, CancellationToken ct)
+    {
+        var origen = await (from informe in db.InformesHistoricos.AsNoTracking()
+                            join cliente in db.Clientes on informe.ClienteId equals cliente.Id
+                            where informe.Id == id
+                            select new
+                            {
+                                informe.NumeroOriginal,
+                                informe.FechaEmisionOriginal,
+                                informe.Muestra,
+                                informe.DatosTranscritosJson,
+                                cliente.RazonSocial,
+                                cliente.Direccion
+                            }).SingleOrDefaultAsync(ct);
+        if (origen is null) return Results.NotFound();
+        var snapshot = await (from informe in db.InformesResultados.AsNoTracking()
+                              join orden in db.OrdenesTrabajo on informe.OrdenTrabajoId equals orden.Id
+                              where orden.NumeroOrden == origen.NumeroOriginal
+                              orderby informe.NumeroVersion descending
+                              select informe.DatosSnapshotJson).FirstOrDefaultAsync(ct);
+        try
+        {
+            var expediente = snapshot is null ? null : JsonSerializer.Deserialize<InformeResultadosDatos>(
+                snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var datos = GeneradorInformeHistorico.Preparar(origen.NumeroOriginal, origen.FechaEmisionOriginal,
+                origen.RazonSocial, origen.Direccion, origen.Muestra, origen.DatosTranscritosJson, expediente);
+            var plantilla = await informes.PlantillaActivaAsync(ct);
+            var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: false));
+            return Results.File(contenido, "application/pdf", $"informe-historico-{origen.NumeroOriginal}.pdf");
+        }
+        catch (JsonException) { return Invalido("Los datos del informe histórico tienen un formato inválido."); }
+        catch (InvalidOperationException ex) { return Invalido(ex.Message); }
+    }
 
     private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct, int? pagina)
     {

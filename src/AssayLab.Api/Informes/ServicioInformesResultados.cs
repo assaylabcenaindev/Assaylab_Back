@@ -1091,7 +1091,7 @@ public sealed partial class ServicioInformesResultados(
                 && (x.Estado == EstadoInformeResultados.Emitido || x.Estado == EstadoInformeResultados.Anulado), ct);
     }
 
-    private async Task<PlantillaDocumento> PlantillaActivaAsync(CancellationToken ct) =>
+    internal async Task<PlantillaDocumento> PlantillaActivaAsync(CancellationToken ct) =>
         await db.PlantillasDocumento.SingleOrDefaultAsync(
             x => x.Tipo == TipoPlantillaDocumento.InformeResultados && x.Activa, ct)
         ?? throw new InvalidOperationException("No existe una plantilla activa para el informe de resultados.");

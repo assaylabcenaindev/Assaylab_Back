@@ -730,6 +730,29 @@ public class AssayLabDbContext : IdentityDbContext<UsuarioAssayLab, RolAssayLab,
             if (estadoAnterior == EstadoInformeResultados.Anulado)
                 throw new InvalidOperationException("Un informe anulado es inmutable.");
             if (estadoAnterior != EstadoInformeResultados.Emitido) continue;
+            if (entrada.Entity.Estado == EstadoInformeResultados.EnRevision)
+            {
+                var camposDeEmision = new HashSet<string>
+                {
+                    nameof(InformeResultados.DocumentoFinalId), nameof(InformeResultados.ClaveIdempotenciaEmision),
+                    nameof(InformeResultados.QrTokenHash), nameof(InformeResultados.EmitidoPorId),
+                    nameof(InformeResultados.EmitidoEn), nameof(InformeResultados.AutorizadoPorId),
+                    nameof(InformeResultados.AutorizadoEn), nameof(InformeResultados.FirmaUsuarioId),
+                    nameof(InformeResultados.SelloUsuarioId), nameof(InformeResultados.AnuladoPorId),
+                    nameof(InformeResultados.AnuladoEn), nameof(InformeResultados.MotivoAnulacion),
+                };
+                var tieneRevision = ChangeTracker.Entries<RevisionInforme>().Any(revision =>
+                    revision.State == EntityState.Added
+                    && revision.Entity.InformeId == entrada.Entity.Id
+                    && revision.Entity.EstadoAnterior == estadoAnterior
+                    && revision.Entity.EstadoNuevo == entrada.Entity.Estado);
+                if (!tieneRevision
+                    || entrada.Properties.Any(x => camposDeEmision.Contains(x.Metadata.Name) && x.CurrentValue is not null)
+                    || entrada.Properties.Any(x => x.IsModified && x.Metadata.Name != nameof(InformeResultados.Estado)
+                        && !camposDeEmision.Contains(x.Metadata.Name)))
+                    throw new InvalidOperationException("La reapertura debe registrar su revisión y liberar únicamente los datos de emisión.");
+                continue;
+            }
             var cambiosPermitidos = new HashSet<string>
             {
                 nameof(InformeResultados.Estado), nameof(InformeResultados.AnuladoPorId),

@@ -14,6 +14,7 @@ public static class EndpointsProcesos
     public static IEndpointRouteBuilder MapearProcesos(this IEndpointRouteBuilder app)
     {
         var procesos = app.MapGroup("/api/v1/procesos").WithTags("Procesos");
+        procesos.MapGet("/conteos", ContarBandejas).RequireAuthorization(Permisos.ProcesosConsultar);
         procesos.MapGet("", Listar)
             .RequireAuthorization(Permisos.ProcesosConsultar)
             .WithName("ListarProcesosInternos")
@@ -30,6 +31,20 @@ public static class EndpointsProcesos
             .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status404NotFound);
         return app;
+    }
+
+    private static IQueryable<Solicitud> ConsultaSeguimiento(AssayLabDbContext db, IQueryable<Guid> finalizadas) =>
+        db.Solicitudes.AsNoTracking().Where(s => !finalizadas.Contains(s.Id)
+            && db.Cotizaciones.Any(c => c.SolicitudId == s.Id && c.Estado != EstadoCotizacion.Borrador));
+
+    private static async Task<IResult> ContarBandejas(AssayLabDbContext db, CancellationToken ct)
+    {
+        var finalizadas = ConsultaFinalizadas(db).Select(s => s.Id);
+        return Results.Ok(new
+        {
+            seguimiento = await ConsultaSeguimiento(db, finalizadas).CountAsync(ct),
+            finalizadas = await finalizadas.CountAsync(ct),
+        });
     }
 
     private static async Task<IResult> Listar(
@@ -55,7 +70,7 @@ public static class EndpointsProcesos
                 || finalizadas.Contains(s.Id));
         consulta = bandejaNormalizada switch
         {
-            "seguimiento" => consulta.Where(s => !finalizadas.Contains(s.Id)),
+            "seguimiento" => ConsultaSeguimiento(db, finalizadas),
             "finalizadas" => consulta.Where(s => finalizadas.Contains(s.Id)),
             _ => consulta,
         };

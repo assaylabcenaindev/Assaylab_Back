@@ -45,6 +45,11 @@ public static class EndpointsPortal
             .WithName("ObtenerProcesoPortal")
             .Produces<PortalProcesoDetalle>()
             .Produces(StatusCodes.Status404NotFound);
+        portal.MapGet("/solicitudes/{id:guid}/documento", DescargarSolicitud)
+            .WithName("DescargarSolicitudPortal")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         portal.MapGet("/cotizaciones/{id:guid}/documento", DescargarCotizacion)
             .WithName("DescargarCotizacionPortal")
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
@@ -384,6 +389,35 @@ public static class EndpointsPortal
         {
             await transaccion.RollbackAsync(ct);
             return Results.Conflict(new { title = "Otra operación registró primero la respuesta." });
+        }
+    }
+
+    private static async Task<IResult> DescargarSolicitud(Guid id, ClaimsPrincipal principal,
+        AssayLabDbContext db, ServicioDocumentosSolicitud documentos, IAuditoria auditoria, CancellationToken ct)
+    {
+        var cuenta = await ResolverCuentaAsync(principal, db, ct);
+        if (cuenta is null) return Results.Unauthorized();
+        var clientes = ClientesDeCuenta(db, cuenta.Id);
+        var fueCompartida = await db.Solicitudes.AsNoTracking().AnyAsync(s => s.Id == id
+            && clientes.Contains(s.ClienteId)
+            && s.RevisionesCliente.Any(r => r.CuentaPortalId == cuenta.Id), ct);
+        if (!fueCompartida) return Results.NotFound();
+        try
+        {
+            var resultado = await documentos.ObtenerAsync(id, cuenta.UsuarioId, ct);
+            if (resultado is null) return Results.NotFound();
+            auditoria.Registrar(new EventoAuditoriaNegocio("Solicitud", id.ToString(), "DOCUMENTO_SOLICITUD_CONSULTADO_PORTAL", "OK"));
+            await db.SaveChangesAsync(ct);
+            return Results.File(resultado.Value.Contenido, "application/pdf", resultado.Value.Archivo.Nombre);
+        }
+        catch (InvalidDataException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "El documento no superó la verificación de integridad.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: ex.Message);
         }
     }
 

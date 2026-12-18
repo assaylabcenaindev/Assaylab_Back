@@ -67,7 +67,14 @@ public static partial class EndpointsOrdenesTrabajo
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["muestras"] = ["Indica muestras de la orden, sin repetir."] }, statusCode: 422);
         try
         {
-            foreach (var muestra in entrada.Muestras) CamposMuestraPorEtapa.Validar(muestra, seccion);
+            foreach (var muestra in entrada.Muestras)
+            {
+                CamposMuestraPorEtapa.Validar(muestra, seccion);
+                if (seccion != "organolepticos") continue;
+                var actual = origen.Muestras.FirstOrDefault(m => m.Id == muestra.MuestraId)
+                    ?? throw new ArgumentException("La muestra no pertenece a esta orden.");
+                CamposMuestraPorEtapa.ValidarSoloResultados(muestra.Organolepticos, actual);
+            }
             origen.ActualizarTrazabilidad(entrada.Muestras);
             db.Entry(origen).Property(x => x.ActualizadoEn).IsModified = true;
             // Participar en la concurrencia del cierre: no aceptar una edición simultánea

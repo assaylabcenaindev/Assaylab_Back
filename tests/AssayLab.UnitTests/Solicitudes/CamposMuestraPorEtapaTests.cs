@@ -47,6 +47,19 @@ public sealed class CamposMuestraPorEtapaTests
     }
 
     [Fact]
+    public void TrabajoSoloPermiteResultadosDeParametrosSolicitados()
+    {
+        var muestra = new Muestra(Guid.NewGuid(), new("", Organolepticos: new(
+            Otros: [new("Color", ""), new("Consistencia", "")])));
+        var resultados = new OrganolepticosEntrada(Color: "Característico", Otros: [new("Consistencia", "Espesa")]);
+        CamposMuestraPorEtapa.ValidarSoloResultados(resultados, muestra);
+        Assert.Throws<ArgumentException>(() => CamposMuestraPorEtapa.ValidarSoloResultados(
+            resultados with { Otros = [new("Aspecto", "Blanda")] }, muestra));
+        Assert.Throws<ArgumentException>(() => CamposMuestraPorEtapa.ValidarSoloResultados(
+            resultados with { Otros = [] }, muestra));
+    }
+
+    [Fact]
     public void CapturaInicialPermiteParametrosPeroNoResultadosNiRecepcion()
     {
         CamposMuestraPorEtapa.ValidarCapturaInicial(new("", Organolepticos: new(Otros: [new("Color", "")])));

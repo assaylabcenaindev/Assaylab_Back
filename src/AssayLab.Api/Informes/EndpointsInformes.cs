@@ -24,6 +24,7 @@ public static partial class EndpointsInformes
 
         var grupo = app.MapGroup("/api/v1/informes").WithTags("Informes de resultados");
         grupo.MapGet("", Listar).RequireAuthorization("INFORME_REVISAR").Produces<IReadOnlyList<InformeBandejaRespuesta>>();
+        grupo.MapGet("/conteos", ContarBandejas).RequireAuthorization("INFORME_REVISAR");
         grupo.MapGet("/pagina", ListarPagina).RequireAuthorization("INFORME_REVISAR").WithName("ListarPaginaInformes");
         grupo.MapGet("/{informeId:guid}/datos", ObtenerDatos).RequireAuthorization("INFORME_REVISAR");
         grupo.MapPut("/{informeId:guid}/complementos", GuardarComplementos).RequireAuthorization("INFORME_REVISAR");
@@ -54,7 +55,7 @@ public static partial class EndpointsInformes
         firmas.MapGet("/activa", ObtenerFirmaActiva);
         firmas.MapGet("/activa/imagen", ObtenerFirmaActivaImagen);
         firmas.MapGet("", async (ServicioInformesResultados s, CancellationToken ct) => Results.Ok(
-            (await s.ListarFirmasAsync(ct)).Select(f => new FirmaUsuarioRespuesta(f.Id, f.NombreArchivo, f.TipoContenido, f.Sha256, f.CreadoEn))));
+            (await s.ListarFirmasAsync(ct)).Select(f => new FirmaUsuarioRespuesta(f.Id, NombreFirmaVisible(f.NombreArchivo, f.TipoContenido), f.TipoContenido, f.Sha256, f.CreadoEn))));
         firmas.MapGet("/{id:guid}/imagen", (Guid id, ServicioInformesResultados s, HttpResponse respuesta, CancellationToken ct) => ImagenCredencial(id, true, s, respuesta, ct));
         firmas.MapDelete("/{id:guid}", (Guid id, ServicioInformesResultados s, IAuditoria a, CancellationToken ct) => RetirarCredencial(id, true, s, a, ct));
 
@@ -63,7 +64,7 @@ public static partial class EndpointsInformes
         sellos.MapGet("/activo", ObtenerSelloActivo);
         sellos.MapGet("/activo/imagen", ObtenerSelloActivoImagen);
         sellos.MapGet("", async (ServicioInformesResultados s, CancellationToken ct) => Results.Ok(
-            (await s.ListarSellosAsync(ct)).Select(f => new FirmaUsuarioRespuesta(f.Id, f.NombreArchivo, f.TipoContenido, f.Sha256, f.CreadoEn))));
+            (await s.ListarSellosAsync(ct)).Select(f => new FirmaUsuarioRespuesta(f.Id, NombreSelloVisible(f.TipoContenido), f.TipoContenido, f.Sha256, f.CreadoEn))));
         sellos.MapGet("/{id:guid}/imagen", (Guid id, ServicioInformesResultados s, HttpResponse respuesta, CancellationToken ct) => ImagenCredencial(id, false, s, respuesta, ct));
         sellos.MapDelete("/{id:guid}", (Guid id, ServicioInformesResultados s, IAuditoria a, CancellationToken ct) => RetirarCredencial(id, false, s, a, ct));
 
@@ -77,15 +78,36 @@ public static partial class EndpointsInformes
         return app;
     }
 
+    private static IQueryable<OrdenTrabajo> OrdenesParaInforme(AssayLabDbContext db) =>
+        db.OrdenesTrabajo.AsNoTracking().Where(orden =>
+            (orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme || db.InformesResultados.Any(i => i.OrdenTrabajoId == orden.Id))
+            && !db.InformesHistoricos.Any(i => i.NumeroOriginal == orden.NumeroOrden));
+
+    private static IQueryable<Guid> OrdenesConInformeFinal(AssayLabDbContext db) =>
+        db.InformesResultados.AsNoTracking()
+            .Where(i => (i.Estado == EstadoInformeResultados.Emitido || i.Estado == EstadoInformeResultados.Anulado)
+                && !db.InformesResultados.Any(v => v.OrdenTrabajoId == i.OrdenTrabajoId && v.NumeroVersion > i.NumeroVersion))
+            .Select(i => i.OrdenTrabajoId);
+
+    private static async Task<IResult> ContarBandejas(AssayLabDbContext db, CancellationToken ct)
+    {
+        var ordenes = OrdenesParaInforme(db);
+        var finales = OrdenesConInformeFinal(db);
+        return Results.Ok(new
+        {
+            pendientes = await ordenes.CountAsync(x => !finales.Contains(x.Id), ct),
+            finales = await ordenes.CountAsync(x => finales.Contains(x.Id), ct)
+                + await db.InformesHistoricos.CountAsync(ct),
+        });
+    }
+
     private static async Task<IResult> ListarPagina(string vista, int pagina, string? codigo, string? correo,
         AssayLabDbContext db, CancellationToken ct)
     {
         if (pagina is < 1 or > 1_000_000 || vista is not ("pendientes" or "finales")) return Results.BadRequest();
-        var ordenes = from orden in db.OrdenesTrabajo.AsNoTracking()
+        var ordenes = from orden in OrdenesParaInforme(db)
                       join solicitud in db.Solicitudes on orden.SolicitudId equals solicitud.Id
                       join cliente in db.Clientes on solicitud.ClienteId equals cliente.Id
-                      where orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
-                          || db.InformesResultados.Any(i => i.OrdenTrabajoId == orden.Id)
                       let informe = db.InformesResultados.Where(i => i.OrdenTrabajoId == orden.Id)
                           .OrderByDescending(i => i.NumeroVersion).FirstOrDefault()
                       select new
@@ -96,10 +118,10 @@ public static partial class EndpointsInformes
                           Email = solicitud.InformeEmail ?? solicitud.FacturacionEmail ?? cliente.Email ?? "",
                           Informe = informe,
                       };
+        var finales = OrdenesConInformeFinal(db);
         if (vista == "pendientes")
         {
-            var pendientes = await ordenes.Where(x => x.Informe == null
-                    || (x.Informe.Estado != EstadoInformeResultados.Emitido && x.Informe.Estado != EstadoInformeResultados.Anulado))
+            var pendientes = await ordenes.Where(x => !finales.Contains(x.Id))
                 .OrderByDescending(x => x.EnviadaAInformeEn).ThenBy(x => x.Id)
                 .Skip((pagina - 1) * 20).Take(21).Select(x => x.Id).ToArrayAsync(ct);
             var detalle = await ConsultarBandeja(db, pendientes.Take(20).ToArray(), ct);
@@ -108,9 +130,7 @@ public static partial class EndpointsInformes
 
         var patronCodigo = $"%{codigo?.Trim()}%";
         var patronCorreo = $"%{correo?.Trim()}%";
-        var generados = ordenes.Where(x => x.Informe != null &&
-                (x.Informe.Estado == EstadoInformeResultados.Emitido || x.Informe.Estado == EstadoInformeResultados.Anulado)
-                && EF.Functions.ILike(x.Email, patronCorreo))
+        var generados = ordenes.Where(x => finales.Contains(x.Id) && EF.Functions.ILike(x.Email, patronCorreo))
             .AsEnumerable()
             .Where(x =>
             {
@@ -132,30 +152,22 @@ public static partial class EndpointsInformes
                 ? (DateOnly?)DateOnly.FromDateTime(x.Informe.EmitidoEn.Value) : null,
                 Historico = false
             });
-        var archivo = from informe in db.InformesHistoricos.AsNoTracking()
-                      join cliente in db.Clientes on informe.ClienteId equals cliente.Id
-                      where !EndpointsInformesHistoricos.ReservadosIngresoManual.Contains(informe.NumeroOriginal)
-                          && EF.Functions.ILike(informe.NumeroOriginal, patronCodigo)
-                          && EF.Functions.ILike(cliente.Email ?? "", patronCorreo)
-                      select new { informe.Id, Fecha = (DateOnly?)informe.FechaEmisionOriginal, Historico = true };
+        var resumenesHistoricos = (await EndpointsInformesHistoricos.ResumenesAsync(db, patronCodigo, ct))
+            .Where(x => string.IsNullOrWhiteSpace(correo) || x.ClienteEmail.Contains(correo.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(x => x.Id);
+        var archivo = resumenesHistoricos.Values.Select(informe =>
+            new { informe.Id, Fecha = (DateOnly?)informe.FechaEmisionOriginal, Historico = true });
         var generadosArray = generados.ToArray();
-        var archivoArray = await archivo.ToArrayAsync(ct);
-        var consulta = generadosArray.Concat(archivoArray);
+        var consulta = generadosArray.Concat(archivo);
         var total = consulta.Count();
         var claves = consulta.OrderByDescending(x => x.Fecha ?? DateOnly.MinValue)
             .ThenBy(x => x.Historico).ThenBy(x => x.Id).Skip((pagina - 1) * 20).Take(20).ToArray();
         var bandeja = (await ConsultarBandeja(db, claves.Where(x => !x.Historico).Select(x => x.Id).ToArray(), ct))
             .ToDictionary(x => x.OrdenTrabajoId);
-        var idsHistoricos = claves.Where(x => x.Historico).Select(x => x.Id).ToArray();
-        var historicos = await db.InformesHistoricos.AsNoTracking().Where(x => idsHistoricos.Contains(x.Id))
-            .Join(db.Clientes.AsNoTracking(), i => i.ClienteId, c => c.Id, (i, c) =>
-                new InformeHistoricoResumen(i.Id, i.NumeroOriginal, i.FechaEmisionOriginal, i.Muestra,
-                    c.Id, c.RazonSocial, c.Email ?? "", c.IdentificacionSimulada, i.DatosVerificados, i.PdfSha256))
-            .ToDictionaryAsync(x => x.Id, ct);
         var items = claves.Select(x => new
         {
             informe = x.Historico ? null : bandeja.GetValueOrDefault(x.Id),
-            historico = x.Historico ? historicos.GetValueOrDefault(x.Id) : null,
+            historico = x.Historico ? resumenesHistoricos.GetValueOrDefault(x.Id) : null,
         }).Where(x => x.informe != null || x.historico != null);
         return Results.Ok(new { items, pagina, total });
     }
@@ -172,6 +184,7 @@ public static partial class EndpointsInformes
                              where (ordenesIds == null || ordenesIds.Contains(orden.Id))
                                  && (orden.Estado == EstadoOrdenTrabajo.EnviadaAInforme
                                      || db.InformesResultados.Any(informe => informe.OrdenTrabajoId == orden.Id))
+                                 && !db.InformesHistoricos.Any(i => i.NumeroOriginal == orden.NumeroOrden)
                              orderby orden.EnviadaAInformeEn descending, orden.Id
                              select new
                              {
@@ -577,7 +590,7 @@ public static partial class EndpointsInformes
         await archivo.CopyToAsync(memoria, ct);
         try
         {
-            var firma = await servicio.RegistrarFirmaAsync(usuarioId, archivo.FileName, archivo.ContentType, memoria.ToArray(), ct);
+            var firma = await servicio.RegistrarFirmaAsync(usuarioId, NombreFirmaVisible(archivo.FileName, archivo.ContentType), archivo.ContentType, memoria.ToArray(), ct);
             return Results.Created($"/api/v1/firmas/{firma.Id}", new FirmaUsuarioRespuesta(firma.Id, firma.NombreArchivo, firma.TipoContenido, firma.Sha256, firma.CreadoEn));
         }
         catch (ArgumentException ex) { return EntradaInvalida("archivo", ex.Message); }
@@ -591,7 +604,7 @@ public static partial class EndpointsInformes
         var firma = await servicio.ObtenerFirmaActivaAsync(ct);
         return firma is null
             ? Results.NotFound()
-            : Results.Ok(new FirmaUsuarioRespuesta(firma.Id, firma.NombreArchivo, firma.TipoContenido, firma.Sha256, firma.CreadoEn));
+            : Results.Ok(new FirmaUsuarioRespuesta(firma.Id, NombreFirmaVisible(firma.NombreArchivo, firma.TipoContenido), firma.TipoContenido, firma.Sha256, firma.CreadoEn));
     }
 
     private static async Task<IResult> ObtenerFirmaActivaImagen(
@@ -624,7 +637,7 @@ public static partial class EndpointsInformes
         await archivo.CopyToAsync(memoria, ct);
         try
         {
-            var sello = await servicio.RegistrarSelloAsync(usuarioId, archivo.FileName, archivo.ContentType, memoria.ToArray(), ct);
+            var sello = await servicio.RegistrarSelloAsync(usuarioId, NombreSelloVisible(archivo.ContentType), archivo.ContentType, memoria.ToArray(), ct);
             return Results.Created($"/api/v1/sellos/{sello.Id}", new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
         }
         catch (ArgumentException ex) { return EntradaInvalida("archivo", ex.Message); }
@@ -638,8 +651,20 @@ public static partial class EndpointsInformes
         var sello = await servicio.ObtenerSelloActivoAsync(ct);
         return sello is null
             ? Results.NotFound()
-            : Results.Ok(new SelloUsuarioRespuesta(sello.Id, sello.NombreArchivo, sello.TipoContenido, sello.Sha256, sello.CreadoEn));
+            : Results.Ok(new SelloUsuarioRespuesta(sello.Id, NombreSelloVisible(sello.TipoContenido), sello.TipoContenido, sello.Sha256, sello.CreadoEn));
     }
+
+    private static string NombreSelloVisible(string tipo) => $"Sello institucional{ExtensionImagen(tipo)}";
+
+    private static string NombreFirmaVisible(string nombre, string tipo) =>
+        nombre.Contains("codex", StringComparison.OrdinalIgnoreCase) ||
+        nombre.Contains("clipboard", StringComparison.OrdinalIgnoreCase) ||
+        nombre.Contains("cloud", StringComparison.OrdinalIgnoreCase)
+            ? $"Firma institucional{ExtensionImagen(tipo)}"
+            : nombre;
+
+    private static string ExtensionImagen(string tipo) =>
+        string.Equals(tipo, "image/jpeg", StringComparison.OrdinalIgnoreCase) ? ".jpg" : ".png";
 
     private static async Task<IResult> ObtenerSelloActivoImagen(
         ServicioInformesResultados servicio,

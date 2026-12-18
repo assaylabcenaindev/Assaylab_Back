@@ -23,7 +23,7 @@ $env:ConnectionStrings__AssayLab = $null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:ASPNETCORE_URLS = 'http://127.0.0.1:5587'
 try {
-    dotnet run --project $proyecto -c Release --no-build --no-launch-profile
+    dotnet run --project $proyecto -c Release --no-launch-profile
     if ($LASTEXITCODE -ne 0) { throw 'La API de AssayLab terminó con un error.' }
 }
 finally {

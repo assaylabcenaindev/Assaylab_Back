@@ -9,6 +9,7 @@ using AssayLab.Domain.Resultados;
 using AssayLab.Domain.Solicitudes;
 using AssayLab.Infrastructure.Identidad;
 using AssayLab.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -37,6 +38,7 @@ public static partial class EndpointsOrdenesTrabajo
             .Produces(401)
             .Produces(403);
 
+        grupo.MapGet("/conteos", ContarBandejas);
         grupo.MapGet("/bandeja", BandejaPaginada)
             .WithName("ListarPaginaBandejaOrdenesTrabajo")
             .WithSummary("Lista hasta 20 órdenes por vista, con filtros y alcance según el rol.")
@@ -133,11 +135,7 @@ public static partial class EndpointsOrdenesTrabajo
             var alcanceGlobal = false;
             if (vista is "completadas" or "todas")
             {
-                alcanceGlobal = await (from asignacion in db.UserRoles
-                                       join rol in db.Roles on asignacion.RoleId equals rol.Id
-                                       where asignacion.UserId == usuarioId &&
-                                             (rol.Name == "ADMIN" || (vista == "todas" && rol.Name == "SECRETARIA"))
-                                       select rol.Id).AnyAsync(token);
+                alcanceGlobal = await TieneAlcanceGlobal(db, usuarioId, vista == "todas", token);
                 if (vista == "todas" && !alcanceGlobal) return Results.Forbid();
             }
 
@@ -145,7 +143,7 @@ public static partial class EndpointsOrdenesTrabajo
             consulta = vista switch
             {
                 "general" => OrdenesActivas(consulta),
-                "editables" => OrdenesActivas(consulta).Where(x => x.Asignaciones.Any(a => a.UsuarioId == usuarioId)),
+                "editables" => OrdenesEditables(consulta, usuarioId),
                 "completadas" => OrdenesFinalizadas(consulta, alcanceGlobal ? null : usuarioId),
                 _ => consulta,
             };
@@ -192,6 +190,40 @@ public static partial class EndpointsOrdenesTrabajo
             return Results.Ok(new { items, pagina, haySiguiente = filas.Count > TamanoPagina });
         }, ct);
     }
+
+    private static Task<bool> TieneAlcanceGlobal(AssayLabDbContext db, Guid usuarioId, bool incluirSecretaria, CancellationToken ct) =>
+        (from asignacion in db.UserRoles
+         join rol in db.Roles on asignacion.RoleId equals rol.Id
+         where asignacion.UserId == usuarioId &&
+             (rol.Name == "ADMIN" || (incluirSecretaria && rol.Name == "SECRETARIA"))
+         select rol.Id).AnyAsync(ct);
+
+    private static async Task<IResult> ContarBandejas(ClaimsPrincipal principal, IAuthorizationService autorizacion,
+        IServiceScopeFactory scopes, CancellationToken ct)
+    {
+        if (!ObtenerUsuarioId(principal, out var usuarioId)) return Results.Unauthorized();
+        var puedeRegistrar = (await autorizacion.AuthorizeAsync(principal, Permisos.ResultadoRegistrar)).Succeeded;
+        return await ConsultarAsync(scopes, async (db, token) =>
+        {
+            var consulta = db.OrdenesTrabajo.AsNoTracking();
+            if (!puedeRegistrar)
+            {
+                if (!await TieneAlcanceGlobal(db, usuarioId, incluirSecretaria: true, token)) return Results.Forbid();
+                return Results.Ok(new { general = await consulta.CountAsync(token) });
+            }
+
+            var alcanceGlobal = await TieneAlcanceGlobal(db, usuarioId, incluirSecretaria: false, token);
+            return Results.Ok(new
+            {
+                general = await OrdenesActivas(consulta).CountAsync(token),
+                editables = await OrdenesEditables(consulta, usuarioId).CountAsync(token),
+                completadas = await OrdenesFinalizadas(consulta, alcanceGlobal ? null : usuarioId).CountAsync(token),
+            });
+        }, ct);
+    }
+
+    private static IQueryable<OrdenTrabajo> OrdenesEditables(IQueryable<OrdenTrabajo> consulta, Guid usuarioId) =>
+        OrdenesActivas(consulta).Where(x => x.Asignaciones.Any(a => a.UsuarioId == usuarioId));
 
     private static IQueryable<OrdenTrabajo> OrdenesActivas(IQueryable<OrdenTrabajo> consulta) =>
         consulta.Where(x => x.Estado == EstadoOrdenTrabajo.Pendiente || x.Estado == EstadoOrdenTrabajo.EnProceso);
@@ -786,11 +818,14 @@ public static partial class EndpointsOrdenesTrabajo
         var tiposCaptura = await db.Analisis.AsNoTracking()
             .Where(x => orden.Analisis.Select(a => a.AnalisisId).Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.TieneFormula, ct);
+        var idsAnalisis = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
+        var cotizadas = await db.CotizacionesLineas.AsNoTracking()
+            .Where(x => x.CotizacionId == orden.CotizacionId && idsAnalisis.Contains(x.AnalisisId) && x.FormulaVersionId != null)
+            .ToDictionaryAsync(x => x.AnalisisId, x => x.FormulaVersionId!.Value, ct);
         var formulasCongeladas = orden.Analisis
             .Where(x => x.Resultado.FormulaVersionId is not null)
             .Select(x => x.Resultado.FormulaVersionId!.Value)
-            .ToArray();
-        var idsAnalisis = orden.Analisis.Select(x => x.AnalisisId).Distinct().ToArray();
+            .Concat(cotizadas.Values).Distinct().ToArray();
         var secciones = await db.SolicitudesAnalisis.AsNoTracking()
             .Where(x => x.SolicitudId == orden.SolicitudId && x.MuestraId != null && idsAnalisis.Contains(x.AnalisisId))
             .ToDictionaryAsync(x => new { x.MuestraId, x.AnalisisId }, x => x.Seccion, ct);
@@ -808,6 +843,8 @@ public static partial class EndpointsOrdenesTrabajo
                 x.UnidadResultado,
                 x.Nombre,
                 x.EscalaResultado,
+                x.NumeroVariante,
+                x.MetodoNorma,
                 EsDirecta = x.Expresion == "resultado" && x.Variables.Any()
                     && !x.Constantes.Any() && !x.Dependencias.Any() && !x.CalculosDerivados.Any(),
                 SinEntradas = !x.Variables.Any() && !x.Constantes.Any() && !x.Dependencias.Any()
@@ -838,7 +875,9 @@ public static partial class EndpointsOrdenesTrabajo
                         formula.UnidadResultado,
                         formula.Nombre,
                         formula.Expresion,
-                        formula.EscalaResultado);
+                        formula.EscalaResultado,
+                        formula.NumeroVariante,
+                        formula.MetodoNorma);
                 }).ToArray());
         return new OrdenTrabajoRespuesta(
             orden.Id,
@@ -862,13 +901,15 @@ public static partial class EndpointsOrdenesTrabajo
                     var valor = esFormula
                         ? x.Resultado.ValorCalculado
                         : x.Resultado.Campos.SingleOrDefault(c => c.Clave == "valor")?.Valor;
+                    var tieneFormulaCotizada = cotizadas.TryGetValue(x.AnalisisId, out var formulaCotizada);
+                    var formulaId = x.Resultado.FormulaVersionId ?? (tieneFormulaCotizada ? formulaCotizada : null);
                     return new OrdenTrabajoAnalisisRespuesta(
                         x.Id, x.MuestraId, muestrasActuales.GetValueOrDefault(x.MuestraId, x.MuestraNombre), x.AnalisisId, x.CodigoAnalisis,
                         x.DescripcionAnalisis, x.MetodoNorma, x.Unidad, x.Estado.ToString(),
                         esFormula ? "formula" : "directa",
-                        x.Resultado.FormulaVersionId,
-                        x.Resultado.FormulaVersionId is Guid formulaId
-                            ? versionesFormula.GetValueOrDefault(formulaId)
+                        formulaId,
+                        formulaId is Guid versionId
+                            ? versionesFormula.GetValueOrDefault(versionId)
                             : null,
                         variantesPorAnalisis.GetValueOrDefault(x.AnalisisId, []),
                         valor,
@@ -878,7 +919,8 @@ public static partial class EndpointsOrdenesTrabajo
                         x.AnalistaAsignadoId,
                         x.AnalistaAsignadoId is Guid analistaId ? nombres.GetValueOrDefault(analistaId, "Analista") : null,
                         x.AnalistaAsignadoEn,
-                        x.AnalistaAsignadoId is Guid rolUsuarioId ? roles.GetValueOrDefault(rolUsuarioId) : null);
+                        x.AnalistaAsignadoId is Guid rolUsuarioId ? roles.GetValueOrDefault(rolUsuarioId) : null,
+                        tieneFormulaCotizada);
                 })
                 .ToArray());
     }
@@ -1003,11 +1045,12 @@ public static partial class EndpointsOrdenesTrabajo
         IReadOnlyList<VarianteFormulaRespuesta> VariantesFormula, string? ValorResultado,
         string? UnidadResultado, DateTime? ResultadoRegistradoEn, string? Seccion = null,
         Guid? AnalistaAsignadoId = null, string? AnalistaAsignadoNombre = null,
-        DateTime? AnalistaAsignadoEn = null, string? AnalistaAsignadoRol = null);
+        DateTime? AnalistaAsignadoEn = null, string? AnalistaAsignadoRol = null, bool TieneFormulaCotizada = false);
 
     public sealed record VarianteFormulaRespuesta(
         Guid Id, int NumeroVersion, string Tipo, string Resumen, string UnidadResultado,
-        string? Nombre = null, string? Expresion = null, int? EscalaResultado = null);
+        string? Nombre = null, string? Expresion = null, int? EscalaResultado = null,
+        int NumeroVariante = 0, string? MetodoNorma = null);
 
     public sealed record SeleccionarVarianteRequest(Guid FormulaVersionId, bool ReiniciarMediciones = false);
 

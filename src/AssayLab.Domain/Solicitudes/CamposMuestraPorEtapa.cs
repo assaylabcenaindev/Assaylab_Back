@@ -48,8 +48,7 @@ public static class CamposMuestraPorEtapa
     public static void ValidarSoloParametros(OrganolepticosEntrada? propuesta, Muestra? actual)
     {
         if (propuesta is null) return;
-        var previos = actual is null ? [] : Filas(new(actual.Color, actual.Olor, actual.Sabor, actual.Textura, actual.Aspecto,
-            actual.EstadoOrganoleptico, actual.Apariencia, actual.OtrosOrganolepticos));
+        var previos = actual is null ? [] : Filas(OrganolepticosActuales(actual));
         var nuevos = Filas(propuesta);
         if (nuevos.Any(f => !string.IsNullOrWhiteSpace(f.Resultado)
             && !previos.Any(p => string.Equals(p.Parametro.Trim(), f.Parametro.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -61,6 +60,20 @@ public static class CamposMuestraPorEtapa
                 && p.Resultado.Trim() == f.Resultado.Trim())))
             throw new ArgumentException("Los resultados organolépticos existentes solo se corrigen desde la etapa técnica.");
     }
+
+    public static void ValidarSoloResultados(OrganolepticosEntrada? propuesta, Muestra actual)
+    {
+        if (propuesta is null) return;
+        var previos = Filas(OrganolepticosActuales(actual)).Select(f => f.Parametro.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var nuevos = Filas(propuesta).Select(f => f.Parametro.Trim());
+        if (!previos.SetEquals(nuevos))
+            throw new ArgumentException("En Orden de trabajo solo se registran los resultados de los parámetros solicitados.");
+    }
+
+    private static OrganolepticosEntrada OrganolepticosActuales(Muestra actual) =>
+        new(actual.Color, actual.Olor, actual.Sabor, actual.Textura, actual.Aspecto,
+            actual.EstadoOrganoleptico, actual.Apariencia, actual.OtrosOrganolepticos);
 
     private static IReadOnlyList<OrganolepticoAdicional> Filas(OrganolepticosEntrada datos)
     {

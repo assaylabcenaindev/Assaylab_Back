@@ -1,5 +1,15 @@
 # Estado del proyecto
 
+## Candidata con expedientes históricos — 2026-12-18
+
+La candidata local incluye la generación bajo demanda de PDF históricos y los
+ajustes de bandejas, cotización, órdenes, resultados y portal. La publicación
+valida primero el par de repositorios en staging. La carga toma los diez
+expedientes de referencia, el catálogo, las listas de precios, las fórmulas, las
+plantillas institucionales y los perfiles autorizados. Los borradores y el
+expediente del recorrido de prueba quedan fuera de la carga. El proveedor de
+correo de los entornos conserva su configuración.
+
 ## Regresión y reversión comprobadas — 2026-12-17
 
 Par BE@c07aed3af931 + FE@888e9a1092d2 aprobado por CI/CD y ejecutado en staging. Recorrido HTTPS real de 62 peticiones desde los seis roles hasta informe sintético y QR automático. Reversión a imágenes anteriores y regreso probados con esquema/datos conservados; producción permaneció intacta. [Evidencia](../evidencias/T-055e/2026-12-17-regresion-reversion.md). La etiqueta de candidata identifica los extremos finales validados de la entrega. La aceptación física del QR, SMTP real, respaldo externo/snapshot y revisión documental permanecen diferenciados.

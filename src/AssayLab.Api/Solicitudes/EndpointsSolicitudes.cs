@@ -33,6 +33,7 @@ public static class EndpointsSolicitudes
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
         var solicitudes = app.MapGroup("/api/v1/solicitudes").WithTags("Solicitudes");
+        solicitudes.MapGet("/conteos", ContarBandejas).RequireAuthorization(Permisos.SolicitudConsultar);
         solicitudes.MapGet("", Listar).RequireAuthorization(Permisos.SolicitudConsultar)
             .WithName("ListarSolicitudes").WithSummary("Lista solicitudes persistidas con paginación y filtro.")
             .Produces<PaginaSolicitudesRespuesta>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
@@ -149,6 +150,20 @@ public static class EndpointsSolicitudes
         return Convert.ToInt32(await comando.ExecuteScalarAsync(ct));
     }
 
+    private static IQueryable<Solicitud> Borradores(IQueryable<Solicitud> consulta) =>
+        consulta.Where(x => x.Estado == EstadoSolicitud.Borrador || x.Estado == EstadoSolicitud.Incompleta);
+
+    private static async Task<IResult> ContarBandejas(AssayLabDbContext db, CancellationToken ct)
+    {
+        var consulta = db.Solicitudes.AsNoTracking();
+        var borradores = Borradores(consulta).Select(x => x.Id);
+        return Results.Ok(new
+        {
+            borradores = await borradores.CountAsync(ct),
+            seguimiento = await consulta.CountAsync(x => !borradores.Contains(x.Id), ct),
+        });
+    }
+
     private static async Task<IResult> Listar(
         int? pagina, int? tamano, string? filtro, string? grupoEstado,
         string? cliente, string? identificacion, string? numeroOrden,
@@ -192,14 +207,11 @@ public static class EndpointsSolicitudes
                     ["grupoEstado"] = ["Use todas, borradores, seguimiento, listas, revision, correcciones, aprobadas, pendientesCotizacion o cerradas."],
                 }, statusCode: 422);
 
+            var borradores = Borradores(db.Solicitudes).Select(x => x.Id);
             consulta = grupoNormalizado switch
             {
-                "borradores" => consulta.Where(x =>
-                    x.Estado == EstadoSolicitud.Borrador
-                    || x.Estado == EstadoSolicitud.Incompleta),
-                "seguimiento" => consulta.Where(x =>
-                    x.Estado != EstadoSolicitud.Borrador
-                    && x.Estado != EstadoSolicitud.Incompleta),
+                "borradores" => Borradores(consulta),
+                "seguimiento" => consulta.Where(x => !borradores.Contains(x.Id)),
                 "listas" => consulta.Where(x => x.Estado == EstadoSolicitud.Completa),
                 "revision" => consulta.Where(x => x.Estado == EstadoSolicitud.PendienteRevisionCliente),
                 "correcciones" => consulta.Where(x => x.Estado == EstadoSolicitud.CorreccionSolicitada),
