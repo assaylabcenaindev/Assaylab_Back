@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5587/"
+      "url": "http://localhost/"
     }
   ],
   "paths": {
@@ -3379,6 +3379,29 @@
         ]
       }
     },
+    "/api/v1/solicitudes/conteos": {
+      "get": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/solicitudes": {
       "get": {
         "tags": [
@@ -5095,6 +5118,54 @@
         ]
       }
     },
+    "/api/v1/portal/solicitudes/{id}/documento": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "DescargarSolicitudPortal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/portal/cotizaciones/{id}/documento": {
       "get": {
         "tags": [
@@ -5694,6 +5765,29 @@
         ]
       }
     },
+    "/api/v1/ot/conteos": {
+      "get": {
+        "tags": [
+          "Órdenes de trabajo"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/ot/bandeja": {
       "get": {
         "tags": [
@@ -5940,6 +6034,29 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/procesos/conteos": {
+      "get": {
+        "tags": [
+          "Procesos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
           }
         },
         "security": [
@@ -6776,6 +6893,29 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes/conteos": {
+      "get": {
+        "tags": [
+          "Informes de resultados"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "401": {
             "description": "No autenticado o sesión no válida."
@@ -7818,6 +7958,40 @@
       }
     },
     "/api/v1/informes-historicos/{id}/documento": {
+      "get": {
+        "tags": [
+          "Informes históricos"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/informes-historicos/{id}/pdf-final": {
       "get": {
         "tags": [
           "Informes históricos"
@@ -13954,6 +14128,10 @@
               "null",
               "string"
             ]
+          },
+          "tieneFormulaCotizada": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -16958,6 +17136,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "numeroVariante": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "metodoNorma": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
