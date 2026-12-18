@@ -1819,6 +1819,31 @@
       "ultima_actividad_utc": "2026-12-17T06:30:20.254766+00:00",
       "cerrada_utc": "2026-12-17T06:30:20.254766+00:00",
       "nota": "Implementacion publicada: aislamiento HTTP, manuales, regresion HTTPS y reversion real, politica de dos ramas y auditorias semanales. Par funcional c07aed3/888e9a1 verificado. Los extremos finales 800148c/eb638ee deben aprobar su propio CI/CD. Continuan las operaciones autorizadas de candidata, promocion y cierre Jira con evidencia. Este cierre de escritor no anticipa esos resultados ni acepta dependencias externas."
+    },
+    {
+      "tarea": "T-023, T-050",
+      "jira": "GS-39",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261218-candidata-historicos",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Publicar la candidata local y validar la carga histórica en staging antes de promover a producción.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:informes",
+        "PLANTILLAS"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-12-18T14:45:25.359082+00:00",
+      "ultima_actividad_utc": "2026-12-18T14:45:25.359082+00:00",
+      "cerrada_utc": null,
+      "nota": ""
     }
   ]
 }
