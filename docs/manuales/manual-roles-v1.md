@@ -21,7 +21,9 @@ Las notificaciones internas conducen al expediente relacionado si su cuenta cons
 
 En Administración → Usuarios, cree o edite la cuenta, elija el rol conforme a la responsabilidad y compruebe su estado. Dar acceso a un módulo no debe confundirse con asignar una tarea de laboratorio. La retirada del acceso y la eliminación definitiva son acciones distintas; revise sus consecuencias antes de confirmarlas. Secretaría solo gestiona cuentas operativas admitidas; no sustituye las atribuciones de Administración.
 
-En Catálogo mantenga los análisis y precios. En Fórmulas, seleccione análisis y variante, cree una versión, complete variables, constantes y cálculos, simule y valide antes de activar. Una versión nueva conserva la variante elegida y su historial. Una fórmula provisional no debe presentarse como validada por el laboratorio.
+En **Catálogo y precios**, la sección **Lista laboratorio de productos sin IVA** reúne los análisis y sus precios unitarios. Registre e importe todos los precios sin IVA. El impuesto se aplica al generar la cotización.
+
+En Fórmulas, seleccione análisis y variante, cree una versión, complete variables, constantes y cálculos, simule y valide antes de activar. Una versión nueva conserva la variante elegida y su historial. Una fórmula provisional no debe presentarse como validada por el laboratorio.
 
 En Plantillas institucionales seleccione Solicitud, Cotización, Orden de trabajo o Informe. Complete textos e imágenes, revise la vista previa y active la versión correcta. Informe permite colecciones de firmas y elección al emitir; las restricciones para reemplazar o retirar imágenes conservan los documentos históricos. Una carga fallida conserva la imagen anterior. No emplee fotografías de firmas ajenas sin autorización de su titular.
 
