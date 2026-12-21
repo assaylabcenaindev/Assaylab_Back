@@ -1,3 +1,4 @@
+using AssayLab.Application.Abstractions.Documentos;
 using AssayLab.Domain.Informes;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,22 @@ public sealed partial class ServicioInformesResultados
     public async Task<byte[]> LeerImagenInstitucionalAsync(Guid id, bool firma, CancellationToken ct) => firma
         ? await LeerFirmaVerificadaAsync(await ResolverFirmaAsync(id, ct), ct)
         : await LeerSelloVerificadoAsync(await ResolverSelloAsync(id, ct), ct);
+
+    internal async Task<OpcionesPdfInformeResultados> OpcionesPdfHistoricoAsync(
+        Guid? firmaId, Guid? selloId, CancellationToken ct)
+    {
+        if (firmaId is null && selloId is null)
+            return new OpcionesPdfInformeResultados(VistaPrevia: false);
+
+        // Una imagen retirada sigue siendo válida para reproducir el expediente que la registró.
+        var firma = await db.FirmasUsuario.AsNoTracking().SingleOrDefaultAsync(x => x.Id == firmaId, ct)
+            ?? throw new InvalidOperationException("La firma registrada para el informe histórico no está disponible.");
+        var sello = await db.SellosUsuario.AsNoTracking().SingleOrDefaultAsync(x => x.Id == selloId, ct)
+            ?? throw new InvalidOperationException("El sello registrado para el informe histórico no está disponible.");
+        return new OpcionesPdfInformeResultados(VistaPrevia: false,
+            FirmaImagen: await LeerFirmaVerificadaAsync(firma, ct),
+            SelloImagen: await LeerSelloVerificadoAsync(sello, ct));
+    }
 
     public async Task<bool> RetirarCredencialAsync(Guid id, bool firma,
         AssayLab.Application.Abstractions.Auditoria.IAuditoria auditoria, CancellationToken ct)

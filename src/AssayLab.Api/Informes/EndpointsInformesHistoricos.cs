@@ -342,19 +342,29 @@ public static class EndpointsInformesHistoricos
                               join orden in db.OrdenesTrabajo on informe.OrdenTrabajoId equals orden.Id
                               where orden.NumeroOrden == origen.NumeroOriginal
                               orderby informe.NumeroVersion descending
-                              select informe.DatosSnapshotJson).FirstOrDefaultAsync(ct);
+                              select new
+                              {
+                                  informe.DatosSnapshotJson,
+                                  informe.FirmaUsuarioId,
+                                  informe.SelloUsuarioId
+                              }).FirstOrDefaultAsync(ct);
         try
         {
             var expediente = snapshot is null ? null : JsonSerializer.Deserialize<InformeResultadosDatos>(
-                snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                snapshot.DatosSnapshotJson, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             var datos = GeneradorInformeHistorico.Preparar(origen.NumeroOriginal, origen.FechaEmisionOriginal,
                 origen.RazonSocial, origen.Direccion, origen.Muestra, origen.DatosTranscritosJson, expediente);
             var plantilla = await informes.PlantillaActivaAsync(ct);
-            var contenido = generador.Generar(datos, plantilla, new OpcionesPdfInformeResultados(VistaPrevia: false));
+            var opciones = await informes.OpcionesPdfHistoricoAsync(
+                snapshot?.FirmaUsuarioId ?? expediente?.FirmaInstitucionalId,
+                snapshot?.SelloUsuarioId ?? expediente?.SelloInstitucionalId, ct);
+            var contenido = generador.Generar(datos, plantilla, opciones);
             return Results.File(contenido, "application/pdf", $"informe-historico-{origen.NumeroOriginal}.pdf");
         }
         catch (JsonException) { return Invalido("Los datos del informe histórico tienen un formato inválido."); }
         catch (InvalidOperationException ex) { return Invalido(ex.Message); }
+        catch (InvalidDataException ex) { return Invalido(ex.Message); }
+        catch (FileNotFoundException) { return Invalido("Falta la imagen de firma o sello registrada para el informe histórico."); }
     }
 
     private static async Task<IResult> ListarPortal(ClaimsPrincipal principal, AssayLabDbContext db, CancellationToken ct, int? pagina)

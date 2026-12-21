@@ -9,3 +9,9 @@ Se solicitaron los diez históricos a través del proxy del frontend. Todos los 
 Se comprobó que el histórico cuyo contacto fue corregido usa el correo documental indicado por el responsable. Los datos personales de contacto quedan fuera de esta evidencia.
 
 La validación cubre compilación backend, servicio HTTP, generación documental y cotejo de datos. La revisión visual de la interfaz queda a cargo del usuario. Cambios locales pendientes de publicación y despliegue remoto.
+
+## Firma y sello en el PDF final histórico
+
+Al reconstruir un PDF desde **Todos los informes finales**, la aplicación recupera la firma y el sello registrados en el expediente, verifica la integridad de ambos archivos y los incorpora junto al logo. La firma del `4706-00-FQ1M1` corresponde a Vivien. Los otros nueve expedientes tienen registrada la de Alexandra. El retiro de una imagen de Plantillas institucionales conserva su uso en los expedientes que ya la seleccionaron.
+
+En la API candidata local se verificaron por HTTP los diez PDF y las 89 filas. Las imágenes incrustadas coincidieron con el logo, el sello y la firma esperada en cada expediente. La compilación Release y las 172 pruebas unitarias aprobaron. Frontend de referencia `2f94d34fdd1d21de6ac9cc56077eed8e47b7a931`.
