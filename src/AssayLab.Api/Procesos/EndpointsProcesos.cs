@@ -14,6 +14,13 @@ public static class EndpointsProcesos
     public static IEndpointRouteBuilder MapearProcesos(this IEndpointRouteBuilder app)
     {
         var procesos = app.MapGroup("/api/v1/procesos").WithTags("Procesos");
+        procesos.MapPost("/{numeroOrden}/reenviar-acceso", ReenviarAcceso)
+            .RequireAuthorization(Permisos.CotizacionReenviar)
+            .WithName("ReenviarAccesoPortal")
+            .WithSummary("Reenvía la activación pendiente sin modificar cotizaciones, contraseñas ni cuentas activas.")
+            .Produces<ResultadoReenvioAcceso>().Produces<ResultadoReenvioAcceso>(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         procesos.MapGet("/conteos", ContarBandejas).RequireAuthorization(Permisos.ProcesosConsultar);
         procesos.MapGet("", Listar)
             .RequireAuthorization(Permisos.ProcesosConsultar)
@@ -271,6 +278,25 @@ public static class EndpointsProcesos
             EstadoSolicitud.Cotizada => "EN_ESPERA_RESPUESTA",
             _ => estado.ToString().ToUpperInvariant(),
         };
+
+    private static async Task<IResult> ReenviarAcceso(
+        string numeroOrden, HttpRequest request, ServicioPortalCliente portal, CancellationToken ct)
+    {
+        var clave = request.Headers["Idempotency-Key"].ToString().Trim();
+        if (string.IsNullOrWhiteSpace(clave) || clave.Length > 120)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["Idempotency-Key"] = ["La cabecera es obligatoria y admite hasta 120 caracteres."],
+            }, statusCode: 422);
+        try
+        {
+            var resultado = await portal.ReenviarAccesoAsync(numeroOrden, clave, ct);
+            return resultado.CuentaActivada ? Results.Ok(resultado)
+                : Results.Accepted($"/api/v1/correos/{resultado.CorreoId}", resultado);
+        }
+        catch (KeyNotFoundException) { return Results.NotFound(); }
+        catch (ConflictoCuentaPortalException ex) { return Results.Conflict(new { title = ex.Message }); }
+    }
 
     private static async Task<IResult> Reenviar(
         Guid id,

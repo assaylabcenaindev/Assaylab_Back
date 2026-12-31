@@ -90,7 +90,7 @@ internal static class PlantillasCorreoHtml
             introduccion,
             "Revisar cotización",
             portal,
-            "Ingresa con tu cuenta de cliente para consultar la información protegida del proceso.",
+            "Ingresa con el correo donde recibiste este mensaje y tu contraseña. Si es tu primer acceso, abre antes el correo «Activa tu acceso a AssayLab» y elige tu contraseña. Si el enlace venció o no llegó, solicita al laboratorio el reenvío de tu acceso.",
             "Desde el portal puedes",
             [
                 "Consultar y descargar la cotización vigente.",
@@ -116,7 +116,7 @@ internal static class PlantillasCorreoHtml
             $"La revisión {revision} de la solicitud <strong>{numeroOrden}</strong> está disponible. Confirma que las muestras, análisis y datos registrados sean correctos antes de que el laboratorio prepare la cotización.",
             "Revisar solicitud",
             portal,
-            "Puedes aprobarla, solicitar una corrección con comentarios o rechazar el proceso.",
+            "Si es tu primer acceso, abre antes el correo «Activa tu acceso a AssayLab» y elige tu contraseña. Luego ingresa con el correo donde recibiste este mensaje para aprobar la solicitud o pedir cambios. Si el enlace venció o no llegó, solicita al laboratorio el reenvío de tu acceso.",
             "Antes de responder",
             [
                 "Comprueba los datos de la empresa y del informe.",
@@ -254,6 +254,8 @@ internal static class PlantillasCorreoHtml
             Revisa la cotización desde el portal:
             {UrlTexto(variables, "portalUrl")}
 
+            Si es tu primer acceso, abre antes el correo «Activa tu acceso a AssayLab» y elige tu contraseña. Ingresa con el correo donde recibiste este mensaje. Si el enlace venció o no llegó, solicita al laboratorio el reenvío de tu acceso.
+
             Podrás descargarla, aprobarla, rechazarla o solicitar una corrección. Desde el mismo portal podrás seguir el estado de tus análisis y descargar el informe final cuando esté publicado.
 
             Guía de uso: {UrlTexto(variables, "manualUrl")}
@@ -272,6 +274,8 @@ internal static class PlantillasCorreoHtml
 
             Revisa las muestras, los análisis y los datos registrados desde el portal:
             {UrlTexto(variables, "portalUrl")}
+
+            Si es tu primer acceso, abre antes el correo «Activa tu acceso a AssayLab» y elige tu contraseña. Ingresa con el correo donde recibiste este mensaje. Si el enlace venció o no llegó, solicita al laboratorio el reenvío de tu acceso.
 
             Puedes aprobar la solicitud, pedir una corrección con comentarios o rechazar el proceso. La cotización se preparará únicamente después de tu aprobación.
 

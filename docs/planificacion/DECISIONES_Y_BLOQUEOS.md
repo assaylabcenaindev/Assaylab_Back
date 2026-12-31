@@ -1,5 +1,14 @@
 # Decisiones, contradicciones, bloqueos y riesgos
 
+## Instrucción de publicación ratificada — 2026-12-31
+
+El usuario confirma por chat que developer corresponde a staging y main a
+producción. Autoriza corregir marca, primer acceso y auditoría, publicar primero
+en developer de ambos repositorios, comprobar CI/staging y después promover main
+con su CI/despliegue/verificación. No se crean ramas adicionales ni migraciones
+sin cambio de esquema. Se recupera escritura con credencial del propietario,
+guardada fuera de Git; no se debilitan controles ni se fuerza historia.
+
 Fuente autoritativa: este archivo en `Assaylab_Back`, rama `developer`, `docs/planificacion/`.
 Identificadores de fuentes: ver `INVENTARIO_FUENTES.md`.
 

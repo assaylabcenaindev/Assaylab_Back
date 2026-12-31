@@ -1,5 +1,15 @@
 # Entregas
 
+## Marca institucional y primer acceso — 2026-12-31
+
+Candidata integrada desde BE@431c478572e566a2e82a8f4f046729a3b767c353 y
+FE@7a76cb68963ec4c3a4c5a6672680f00f809f2897: 172 unitarias, 261 integraciones
+PostgreSQL, 427 FE, 15 casos HTTP de metadatos y 55 comprobaciones previas de
+auditoría en VPS aprobados. Incluye reenvío de acceso transaccional sin modificar
+la cotización y vista previa sin logos. Sin migraciones ni nuevas ramas.
+Publicación y CI/CD pendientes de comprobar por sus SHA exactos.
+[Detalle y límites](../evidencias/T-053/2026-12-31-marca-acceso-auditoria.md).
+
 ## Staging: regresión, reversión y política de dos ramas — 2026-12-17
 
 BE@c07aed3af931 + FE@888e9a1092d2: CI/CD aprobado, 171 unitarias, 256 integraciones PostgreSQL, 417 FE, 62 peticiones HTTPS de extremo a extremo y QR automático con hash coincidente. Reversión real a imágenes previas y regreso, esquema y datos conservados, sin cambiar contenedores de producción. [Evidencia T-055e](../evidencias/T-055e/2026-12-17-regresion-reversion.md). Las etiquetas de candidata se verifican sobre los extremos finales que aprueben sus propios workflows.

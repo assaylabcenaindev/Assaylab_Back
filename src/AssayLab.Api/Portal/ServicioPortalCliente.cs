@@ -28,6 +28,7 @@ public sealed record ResultadoActivacionPortal(bool Exitosa, bool TokenInvalido,
 public sealed record ResultadoReenvioCotizacion(CorreoSalida Correo, bool Creado);
 
 public sealed record EstadoCorreoRevision(string Destinatario, string Estado, DateTime? AceptadoEn);
+public sealed record ResultadoReenvioAcceso(Guid? CorreoId, bool CuentaActivada);
 
 public sealed class ServicioPortalCliente(
     UserManager<UsuarioAssayLab> usuarios,
@@ -70,7 +71,7 @@ public sealed class ServicioPortalCliente(
             ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        await EncolarActivacionAsync(cuenta, cuentaNueva, email, variablesComunes, baseUrl, horasVigencia, ct);
+        await EncolarActivacionAsync(cuenta, cuenta.ActivadaEn is null, email, variablesComunes, baseUrl, horasVigencia, ct);
 
         await bandejaCorreo.EncolarAsync(
             cotizacion.NumeroVersion == 1 ? TipoPlantillaCorreo.Cotizacion : TipoPlantillaCorreo.Recotizacion,
@@ -117,7 +118,7 @@ public sealed class ServicioPortalCliente(
         solicitud.EnviarARevisionCliente();
         db.RevisionesSolicitudCliente.Add(revision);
 
-        await EncolarCorreoRevisionAsync(solicitud, revision, cuenta, cuentaNueva, email, clienteNombre,
+        await EncolarCorreoRevisionAsync(solicitud, revision, cuenta, cuenta.ActivadaEn is null, email, clienteNombre,
             ClaveCorreoRevision(revision.Id), ct);
         auditoria.Registrar(new EventoAuditoriaNegocio(
             "Solicitud", solicitud.Id.ToString(), "SOLICITUD_ENVIADA_REVISION", "OK",
@@ -161,7 +162,7 @@ public sealed class ServicioPortalCliente(
         ValidarDestinatarioRevision(email);
         var correo = await EncolarCorreoRevisionAsync(solicitud, revision, revision.CuentaPortal,
             revision.CuentaPortal.ActivadaEn is null, email, usuario.Nombre,
-            $"{ClaveCorreoRevision(revision.Id)}:{Guid.CreateVersion7():N}", ct);
+            $"{ClaveCorreoRevision(revision.Id)}:{Guid.CreateVersion7():N}", ct, reenviarActivacion: true);
         auditoria.Registrar(new EventoAuditoriaNegocio("Solicitud", solicitud.Id.ToString(),
             "SOLICITUD_REENVIO_SOLICITADO", "OK",
             DespuesJson: JsonSerializer.Serialize(new { revision.NumeroRevision, correoId = correo.Id })));
@@ -194,7 +195,7 @@ public sealed class ServicioPortalCliente(
 
     private async Task<CorreoSalida> EncolarCorreoRevisionAsync(
         Solicitud solicitud, RevisionSolicitudCliente revision, CuentaPortal cuenta, bool enviarActivacion,
-        string email, string clienteNombre, string clave, CancellationToken ct)
+        string email, string clienteNombre, string clave, CancellationToken ct, bool reenviarActivacion = false)
     {
         var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
         var horasVigencia = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
@@ -207,7 +208,7 @@ public sealed class ServicioPortalCliente(
             ["version"] = revision.NumeroRevision.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["vigenciaHoras"] = horasVigencia.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
-        await EncolarActivacionAsync(cuenta, enviarActivacion, email, variables, baseUrl, horasVigencia, ct);
+        await EncolarActivacionAsync(cuenta, enviarActivacion, email, variables, baseUrl, horasVigencia, ct, reenviarActivacion);
         return await bandejaCorreo.EncolarAsync(TipoPlantillaCorreo.RevisionSolicitud, email, variables, clave, ct);
     }
 
@@ -392,32 +393,80 @@ public sealed class ServicioPortalCliente(
         return (cuenta, cuentaNueva);
     }
 
-    private async Task EncolarActivacionAsync(
+    public async Task<ResultadoReenvioAcceso> ReenviarAccesoAsync(string numeroOrden, string clave, CancellationToken ct)
+    {
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        var solicitud = await db.Solicitudes
+            .FromSqlInterpolated($"SELECT solicitud.*, solicitud.xmin FROM assaylab.solicitud WHERE numero_orden = {numeroOrden} FOR UPDATE")
+            .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
+        var cuenta = await (from enlace in db.CuentasPortalClientes
+                            join portal in db.CuentasPortal on enlace.CuentaPortalId equals portal.Id
+                            where enlace.ClienteId == solicitud.ClienteId
+                            select portal).SingleOrDefaultAsync(ct)
+            ?? throw new ConflictoCuentaPortalException("El cliente aún no tiene una invitación. Envía primero su solicitud o cotización.");
+        if (cuenta.ActivadaEn is not null)
+            return new ResultadoReenvioAcceso(null, true);
+        var usuario = await usuarios.FindByIdAsync(cuenta.UsuarioId.ToString())
+            ?? throw new ConflictoCuentaPortalException("No se encontró la cuenta vinculada al cliente.");
+        var email = usuario.Email ?? throw new ConflictoCuentaPortalException("La cuenta no tiene un correo válido.");
+        ValidarDestinatarioRevision(email);
+        var claveCorreo = $"portal-reenvio-acceso:{cuenta.Id:N}:{clave}";
+        var anterior = await db.CorreosSalida.SingleOrDefaultAsync(x => x.ClaveIdempotencia == claveCorreo, ct);
+        if (anterior is not null) return new ResultadoReenvioAcceso(anterior.Id, false);
+        var baseUrl = (configuracion["Portal:UrlBase"] ?? "http://127.0.0.1:460").TrimEnd('/');
+        var horas = Math.Clamp(configuracion.GetValue("Portal:Activacion:HorasVigencia", 24), 1, 168);
+        var variables = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["portalUrl"] = $"{baseUrl}/portal/procesos/{Uri.EscapeDataString(numeroOrden)}",
+            ["manualUrl"] = $"{baseUrl}/api/v1/public/manual-cliente",
+            ["clienteNombre"] = usuario.Nombre,
+            ["numeroOrden"] = numeroOrden,
+            ["vigenciaHoras"] = horas.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+        var correo = await EncolarActivacionAsync(cuenta, true, email, variables, baseUrl, horas, ct,
+            reenviar: true, claveCorreo: claveCorreo);
+        if (correo is null) return new ResultadoReenvioAcceso(null, true);
+        auditoria.Registrar(new EventoAuditoriaNegocio("CuentaPortal", cuenta.Id.ToString(),
+            "CUENTA_PORTAL_ACTIVACION_REENVIADA", "OK",
+            DespuesJson: JsonSerializer.Serialize(new { solicitudId = solicitud.Id, numeroOrden, correoId = correo!.Id })));
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+        return new ResultadoReenvioAcceso(correo!.Id, false);
+    }
+
+    private async Task<CorreoSalida?> EncolarActivacionAsync(
         CuentaPortal cuenta,
         bool enviarActivacion,
         string email,
         IReadOnlyDictionary<string, string> variables,
         string baseUrl,
         int horasVigencia,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool reenviar = false,
+        string? claveCorreo = null)
     {
-        if (!enviarActivacion) return;
+        if (!enviarActivacion || cuenta.ActivadaEn is not null) return null;
         var titular = await sesiones.BloquearUsuarioAsync(cuenta.UsuarioId, ct);
         if (titular is null || !string.Equals(titular.Email, email, StringComparison.OrdinalIgnoreCase))
             throw new ConflictoCuentaPortalException("El correo de la cuenta cambió. Vuelve a solicitar el envío con sus datos vigentes.");
-        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        if (await db.CuentasPortal.AsNoTracking().AnyAsync(x => x.Id == cuenta.Id && x.ActivadaEn != null, ct))
+            return null;
         var ahora = reloj.GetUtcNow().UtcDateTime;
+        if (!reenviar && await db.TokensActivacionPortal.AnyAsync(
+                x => x.CuentaPortalId == cuenta.Id && x.ConsumidoEn == null && x.ExpiraEn > ahora, ct))
+            return null;
+        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var tokenPersistido = new TokenActivacionPortal(cuenta.Id, Hash(token), ahora.AddHours(horasVigencia));
         db.TokensActivacionPortal.Add(tokenPersistido);
         var variablesActivacion = new Dictionary<string, string>(variables, StringComparer.Ordinal)
         {
-            ["enlace"] = $"{baseUrl}/activar-cuenta?token={Uri.EscapeDataString(token)}",
+            ["enlace"] = $"{baseUrl}/activar-cuenta?token={Uri.EscapeDataString(token)}&returnUrl={Uri.EscapeDataString($"/portal/procesos/{variables["numeroOrden"]}")}",
         };
-        await bandejaCorreo.EncolarAsync(
+        return await bandejaCorreo.EncolarAsync(
             TipoPlantillaCorreo.Activacion,
             email,
             variablesActivacion,
-            $"portal-activacion:{tokenPersistido.Id:N}",
+            claveCorreo ?? $"portal-activacion:{tokenPersistido.Id:N}",
             ct);
     }
 

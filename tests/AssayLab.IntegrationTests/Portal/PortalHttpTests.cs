@@ -621,6 +621,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         using var previa = await direccion.PostAsync($"/api/v1/ot/{ordenTrabajoId}/informes/vista-previa", null);
         Assert.Equal(HttpStatusCode.OK, previa.StatusCode);
         var informe = (await previa.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
+        await ComprobarVistaPreviaSinLogosAsync(informe.Id);
         var datosIniciales = (await direccion.GetFromJsonAsync<AssayLab.Api.Informes.DatosInformeEditable>(
             $"/api/v1/informes/{informe.Id}/datos"))!;
         var iniciales = datosIniciales.Datos;
@@ -660,6 +661,7 @@ public sealed partial class PortalHttpTests(PostgreSqlFixture fixture) : IClassF
         Assert.Equal(iniciales.NumeroInforme, originales.Datos.NumeroInforme);
         var borradorActualizado = await direccion.PostAsync($"/api/v1/ot/{ordenTrabajoId}/informes/vista-previa", null);
         var siguiente = (await borradorActualizado.Content.ReadFromJsonAsync<AssayLab.Api.Informes.InformeRespuesta>())!;
+        await ComprobarVistaPreviaSinLogosAsync(siguiente.Id);
         Assert.Equal(informe.NumeroVersion + 1, siguiente.NumeroVersion);
         Assert.NotEqual(informe.Id, siguiente.Id);
         var pdfFormato = await direccion.GetAsync($"/api/v1/ot/{ordenTrabajoId}/informes/previsualizar-final?conFirmaYSello=false");

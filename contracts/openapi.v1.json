@@ -6043,6 +6043,81 @@
         ]
       }
     },
+    "/api/v1/procesos/{numeroOrden}/reenviar-acceso": {
+      "post": {
+        "tags": [
+          "Procesos"
+        ],
+        "summary": "Reenvía la activación pendiente sin modificar cotizaciones, contraseñas ni cuentas activas.",
+        "operationId": "ReenviarAccesoPortal",
+        "parameters": [
+          {
+            "name": "numeroOrden",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoReenvioAcceso"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoReenvioAcceso"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o sesión no válida."
+          },
+          "403": {
+            "description": "Usuario autenticado pero no autorizado, por cuenta no vigente o permiso insuficiente."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/procesos/conteos": {
       "get": {
         "tags": [
@@ -16345,6 +16420,25 @@
           },
           "unidad": {
             "type": "string"
+          }
+        }
+      },
+      "ResultadoReenvioAcceso": {
+        "required": [
+          "correoId",
+          "cuentaActivada"
+        ],
+        "type": "object",
+        "properties": {
+          "correoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "cuentaActivada": {
+            "type": "boolean"
           }
         }
       },

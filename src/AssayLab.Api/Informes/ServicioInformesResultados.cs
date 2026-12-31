@@ -221,7 +221,7 @@ public sealed partial class ServicioInformesResultados(
         var destino = new InformeResultados(informe.OrdenTrabajoId, informe.PlantillaDocumentoId,
             informe.NumeroVersion + 1, snapshot, usuarioId);
         var plantilla = await db.PlantillasDocumento.SingleAsync(x => x.Id == destino.PlantillaDocumentoId, ct);
-        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true);
+        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true, MostrarLogo: false);
         var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(CategoriaDocumento.VistaPreviaInforme, destino.Id, usuarioId, plantilla.Id,
             $"vista-previa-informe-{datos.NumeroInforme}-v{destino.NumeroVersion}.pdf",
@@ -412,7 +412,7 @@ public sealed partial class ServicioInformesResultados(
         }
         var snapshot = JsonSerializer.Serialize(datos, Json);
         var informe = new InformeResultados(ordenId, plantilla.Id, (ultima?.NumeroVersion ?? 0) + 1, snapshot, creadoPor);
-        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true);
+        var opcionesPdf = new OpcionesPdfInformeResultados(VistaPrevia: true, MostrarLogo: false);
         var contenido = generador.Generar(datos, plantilla, opcionesPdf);
         var archivo = CrearArchivo(
             CategoriaDocumento.VistaPreviaInforme,

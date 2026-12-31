@@ -1,5 +1,16 @@
 # Estado del proyecto
 
+## Marca, acceso de cliente y auditoría — 2026-12-31
+
+Integración de la candidata institucional: logo en pestaña/enlaces, SEO técnico
+del acceso público, activación con retorno al expediente, reenvío de acceso
+auditado e idempotente y vista previa de revisión sin logos. Local: 172 unitarias,
+261 integraciones PostgreSQL, 427 FE y 15 casos HTTP de metadatos aprobados.
+Auditoría de la VPS previa: 55 comprobaciones aprobadas. Publicación y CI/CD en
+curso; no se declara aún despliegue ni aceptación. Sin migraciones. Orden humano
+ratificado: developer/staging antes de main/producción.
+[Evidencia](../evidencias/T-053/2026-12-31-marca-acceso-auditoria.md).
+
 ## Candidata con expedientes históricos — 2026-12-18
 
 La candidata local incluye la generación bajo demanda de PDF históricos y los

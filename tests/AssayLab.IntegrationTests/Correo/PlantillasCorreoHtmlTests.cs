@@ -6,6 +6,25 @@ namespace AssayLab.IntegrationTests.Correo;
 public sealed class PlantillasCorreoHtmlTests
 {
     [Theory]
+    [InlineData(TipoPlantillaCorreo.Cotizacion)]
+    [InlineData(TipoPlantillaCorreo.Recotizacion)]
+    [InlineData(TipoPlantillaCorreo.RevisionSolicitud)]
+    public void PrimerAcceso_ExplicaActivacionYReenvioSinContraseña(TipoPlantillaCorreo tipo)
+    {
+        var variables = new Dictionary<string, string>(Variables)
+        {
+            ["portalUrl"] = "https://portal.prueba.local/portal/procesos/ORDEN-DEMO",
+            ["manualUrl"] = "https://portal.prueba.local/api/v1/public/manual-cliente",
+        };
+        var html = PlantillasCorreoHtml.Crear(tipo, variables)!;
+        var texto = PlantillasCorreoHtml.CrearTexto(tipo, variables, "respaldo");
+        Assert.Contains("Activa tu acceso a AssayLab", html, StringComparison.Ordinal);
+        Assert.Contains("Activa tu acceso a AssayLab", texto, StringComparison.Ordinal);
+        Assert.Contains("reenvío de tu acceso", html, StringComparison.Ordinal);
+        Assert.Contains("reenvío de tu acceso", texto, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(TipoPlantillaCorreo.Activacion)]
     [InlineData(TipoPlantillaCorreo.RevisionSolicitud)]
     [InlineData(TipoPlantillaCorreo.VistaPrevia)]
