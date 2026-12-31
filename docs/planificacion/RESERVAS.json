@@ -1823,7 +1823,7 @@
     {
       "tarea": "T-023, T-050",
       "jira": "GS-39",
-      "estado": "ACTIVA",
+      "estado": "TRANSFERIDA",
       "agente": "implementacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261218-candidata-historicos",
@@ -1841,9 +1841,38 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-12-18T14:45:25.359082+00:00",
-      "ultima_actividad_utc": "2026-12-18T14:45:25.359082+00:00",
+      "ultima_actividad_utc": "2026-12-31T07:43:52.217534+00:00",
+      "cerrada_utc": "2026-12-31T07:43:52.217534+00:00",
+      "nota": "Continuidad de la misma intervención autorizada: la carga histórica y publicación anteriores quedaron integradas; se recuperó escritura y se transfiere a la corrección de marca, acceso de cliente y regresión de auditoría solicitadas por el usuario, con staging antes de producción."
+    },
+    {
+      "tarea": "T-021, T-050, T-052, T-053",
+      "jira": "GS-39, GS-46",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261231-marca-acceso-auditoria",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Logo institucional al compartir y en pestaña, SEO técnico del acceso público, activación contextual y reenvío de acceso auditado, vista previa sin logos. Publicación y verificación developer/staging antes de main/producción, por autorización del usuario.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE",
+        "CONTRATO:portal",
+        "CONTRATO:informes",
+        "PLANTILLAS",
+        "CI:BE",
+        "CI:FE",
+        "INFRA"
+      ],
+      "rama": "developer",
+      "creada_utc": "2026-12-31T07:43:52.217534+00:00",
+      "ultima_actividad_utc": "2026-12-31T07:43:52.217534+00:00",
       "cerrada_utc": null,
-      "nota": ""
+      "nota": "Candidata aislada validada: 172 unitarias, 261 integraciones PostgreSQL, 427 FE, 15 casos HTTP de metadatos y 55 comprobaciones de auditoría en VPS. No requiere migraciones. Solo developer y main."
     }
   ]
 }
