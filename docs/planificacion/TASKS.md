@@ -1,5 +1,18 @@
 # Backlog ejecutable (TASKS)
 
+## Despliegue de marca, acceso y auditoría — 2027-01-02
+
+Par funcional BE@db65a4c7250fea97c275417065b20e7bd656b45c + FE@77ae764013cf7c2891a9a3c6dc1ef666f5416085 desplegado y
+verificado: developer y CI/staging primero; main y CI/producción después, por
+autorización del usuario. Salud HTTPS, marca/metadatos, reenvío de acceso de
+cuenta activa e historial/auditoría comprobados. Staging: recorrido de 45
+solicitudes, resultado 1.08 g/100 g, vista previa sin logos y cuatro envíos SMTP.
+Producción conserva su base independiente; ambas mantienen 54 migraciones.
+Sin nuevas ramas ni migraciones. Se libera la reserva al cerrar la entrega
+funcional; este cierre documental no altera la aplicación. UAT/compatibilidad,
+aceptación institucional y QR físico siguen diferenciados.
+[Evidencia](../evidencias/T-053/2026-12-31-marca-acceso-auditoria.md).
+
 ## Actualización transversal — 2026-12-31
 
 Corrección de T-021/T-050/T-052 y regresión T-053, trazada en GS-39/GS-46:

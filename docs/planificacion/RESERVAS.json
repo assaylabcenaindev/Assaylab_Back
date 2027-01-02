@@ -1848,7 +1848,7 @@
     {
       "tarea": "T-021, T-050, T-052, T-053",
       "jira": "GS-39, GS-46",
-      "estado": "ACTIVA",
+      "estado": "COMPLETADA",
       "agente": "implementacion",
       "equipo": "EQUIPO-01",
       "sesion": "EQUIPO-01-20261231-marca-acceso-auditoria",
@@ -1870,9 +1870,9 @@
       ],
       "rama": "developer",
       "creada_utc": "2026-12-31T07:43:52.217534+00:00",
-      "ultima_actividad_utc": "2026-12-31T07:43:52.217534+00:00",
-      "cerrada_utc": null,
-      "nota": "Candidata aislada validada: 172 unitarias, 261 integraciones PostgreSQL, 427 FE, 15 casos HTTP de metadatos y 55 comprobaciones de auditoría en VPS. No requiere migraciones. Solo developer y main."
+      "ultima_actividad_utc": "2027-01-02T07:05:37.798799+00:00",
+      "cerrada_utc": "2027-01-02T07:05:37.798799+00:00",
+      "nota": "Par funcional BE@db65a4c7250f + FE@77ae764013cf publicado developer y aprobado CI/staging antes de main y CI/producción. 172 unitarias, 261 integraciones y 427 FE; recorrido HTTPS, vista previa sin logos, cuatro SMTP y auditoría comprobados. 54 migraciones por ambiente, sin nuevas ramas. Cierre documental sin cambios de aplicación; aceptación institucional y UAT permanecen diferenciados."
     }
   ]
 }

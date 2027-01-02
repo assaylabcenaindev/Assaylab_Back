@@ -1,0 +1,40 @@
+{
+  "verifiedAtUtc": "2027-01-02T07:05:37.798799+00:00",
+  "state": "DESPLEGADO_PRODUCCION",
+  "functionalRevisions": {
+    "backend": "db65a4c7250fea97c275417065b20e7bd656b45c",
+    "frontend": "77ae764013cf7c2891a9a3c6dc1ef666f5416085"
+  },
+  "workflowUrls": [
+    "https://github.com/assaylabcenaindev/Assaylab_Back/actions/runs/52925822387",
+    "https://github.com/assaylabcenaindev/Assaylab_Front/actions/runs/53261751535",
+    "https://github.com/assaylabcenaindev/Assaylab_Back/actions/runs/53262392876",
+    "https://github.com/assaylabcenaindev/Assaylab_Front/actions/runs/53263156044"
+  ],
+  "stagingRegression": {
+    "order": "2027-00001",
+    "requests": 45,
+    "formula": 1.08,
+    "previewImages": 0,
+    "finalImages": 5,
+    "smtpAccepted": 4,
+    "syntheticRecordsOnly": true
+  },
+  "productionSmoke": true,
+  "auditProduction": true,
+  "migrationsPerEnvironment": 54,
+  "newMigrations": 0,
+  "extraBranches": 0,
+  "institutionalSiteChanged": false,
+  "finalClosureCommitIsDocumentationOnly": true,
+  "formalAcceptancePending": [
+    "UAT/compatibilidad",
+    "QR físico desde celular",
+    "aceptación institucional"
+  ],
+  "developmentDependencyAuditRemaining": {
+    "moderate": 24,
+    "high": 13,
+    "critical": 2
+  }
+}
