@@ -3,6 +3,15 @@
 Estado de esta entrega: **desplegada en staging y producción**, verificada el 2027-01-02.
 Par funcional: BE@db65a4c7250fea97c275417065b20e7bd656b45c + FE@77ae764013cf7c2891a9a3c6dc1ef666f5416085.
 
+## Pantalla compartida de acceso
+
+La pantalla de inicio de sesión atiende a clientes y administrativos. Solo
+presenta «Ingresa con tu correo y contraseña» antes del formulario. La explicación
+extensa sobre la primera solicitud/cotización se retiró por solicitud del usuario
+el 2027-01-02; la ayuda de primera activación corresponde al correo y a su pantalla
+específica. Se conservan los mensajes de validación y los avisos de seguridad
+cuando corresponden. No se altera el acceso, la recuperación ni el retorno.
+
 ## Primera invitación
 
 El laboratorio registra el correo del cliente. Al enviar una solicitud a revisión

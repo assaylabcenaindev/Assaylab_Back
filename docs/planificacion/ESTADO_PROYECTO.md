@@ -1,5 +1,15 @@
 # Estado del proyecto
 
+## Ajuste del acceso compartido — 2027-01-02
+
+Se retira la explicación extensa de primera solicitud/cotización del login y
+queda «Ingresa con tu correo y contraseña», válido para clientes y
+administrativos. FE@0fa86229a0a80820cb46eda1383a696fe813d108 aprobado por 427 pruebas,
+CI/despliegue developer y HTTP en staging; promovido a main por autorización
+vigente. La verificación final de producción se conserva en Jira y el TXT de
+entrega, por SHA y workflow, sin anticiparla. Sin cambios de API, datos o esquema.
+[Evidencia](../evidencias/T-053/2027-01-02-login-compacto.md).
+
 ## Despliegue de marca, acceso y auditoría — 2027-01-02
 
 Par funcional BE@db65a4c7250fea97c275417065b20e7bd656b45c + FE@77ae764013cf7c2891a9a3c6dc1ef666f5416085 desplegado y
