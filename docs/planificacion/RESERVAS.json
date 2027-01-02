@@ -1873,6 +1873,29 @@
       "ultima_actividad_utc": "2027-01-02T07:05:37.798799+00:00",
       "cerrada_utc": "2027-01-02T07:05:37.798799+00:00",
       "nota": "Par funcional BE@db65a4c7250f + FE@77ae764013cf publicado developer y aprobado CI/staging antes de main y CI/producción. 172 unitarias, 261 integraciones y 427 FE; recorrido HTTPS, vista previa sin logos, cuatro SMTP y auditoría comprobados. 54 migraciones por ambiente, sin nuevas ramas. Cierre documental sin cambios de aplicación; aceptación institucional y UAT permanecen diferenciados."
+    },
+    {
+      "tarea": "T-006, T-053",
+      "jira": "GS-46",
+      "estado": "ACTIVA",
+      "agente": "implementacion",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20270102-login-compacto",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Retirar las instrucciones extensas de primera solicitud/cotización del acceso compartido de clientes y administrativos; publicar developer/staging antes de main/producción.",
+      "repos": [
+        "BE",
+        "FE"
+      ],
+      "recursos": [
+        "REPO:BE",
+        "REPO:FE"
+      ],
+      "rama": "developer",
+      "creada_utc": "2027-01-02T07:16:07.572333+00:00",
+      "ultima_actividad_utc": "2027-01-02T07:16:07.572333+00:00",
+      "cerrada_utc": null,
+      "nota": "Ajuste de texto solicitado durante la verificación final. Se conserva la activación y su ayuda contextual en el correo y la pantalla específica."
     }
   ]
 }
